@@ -200,6 +200,32 @@ mod mutation_tests {
     }
 
     #[test]
+    fn underflow_floor_boundary() {
+        let threshold = f32::MIN_POSITIVE / (50.0 * f32::EPSILON);
+        let mut found = false;
+        for bits in threshold.to_bits() - 128..=threshold.to_bits() + 128 {
+            let scale = f32::from_bits(bits);
+            let r = rule15i(
+                &mut |x: f32| {
+                    let t = 1.0 / (1.0 + x);
+                    scale * t * t
+                },
+                0.0,
+                1,
+                0.0,
+                1.0,
+            )
+            .unwrap();
+            if r.resabs == threshold {
+                println!("boundary scale={scale:e}, {r:?}");
+                assert!(r.abserr < f32::MIN_POSITIVE);
+                found = true;
+            }
+        }
+        assert!(found);
+    }
+
+    #[test]
     fn whole_line_visits_opposite_nodes_in_pairs() {
         let mut nodes = [0.0_f64; 30];
         let mut count = 0;
