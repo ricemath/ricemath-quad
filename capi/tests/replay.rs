@@ -1,3 +1,4 @@
+//! Replay every fixture family through the C ABI and compare core result bits.
 #[path = "../../tests/common/mod.rs"]
 mod common;
 use common::catalog::{PROBLEMS, Problem, problem};
@@ -42,14 +43,8 @@ impl Report {
 }
 fn status(s: Status) -> i32 {
     match s {
-        Status::Converged => 0,
-        Status::SubdivisionLimit => 1,
-        Status::Roundoff => 2,
-        Status::BadIntegrand => 3,
-        Status::NoConvergence => 4,
-        Status::Divergent => 5,
         Status::EvaluationLimit => 6,
-        _ => panic!("unmapped core status"),
+        _ => s.ier() as i32,
     }
 }
 macro_rules! replay {
