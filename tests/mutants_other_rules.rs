@@ -251,3 +251,16 @@ fn transform_tail_work_is_independent_of_integrand_scale() {
         assert_eq!(a.value, b.value * 2.0_f64.powi(40));
     }
 }
+
+#[test]
+fn simpson_quartic_one_panel_error() {
+    let mut o = options(100);
+    o.epsabs = 0.001;
+    let r = adaptive_simpson(|x: f64| x.powi(4), 0.0, 1.0, &o).unwrap();
+    // The refined quartic quadrature has error 1/1920 before correction.
+    assert_eq!(
+        (r.steps, r.evaluations, r.status),
+        (1, 5, Status::Converged)
+    );
+    assert!((r.abserr - 1.0 / 1920.0).abs() < 1e-16);
+}
