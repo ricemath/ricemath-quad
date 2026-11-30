@@ -18,6 +18,7 @@ fn rounded_endpoints_are_never_called_or_charged() {
                     |x| {
                         assert!(x > lo && x < hi, "endpoint: {lo:e} {hi:e} {x:e}");
                         calls += 1;
+                        assert!(calls <= budget);
                         0.0
                     },
                     lo,
