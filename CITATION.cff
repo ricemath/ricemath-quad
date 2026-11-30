@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "ricemath-quad"
+version: 0.0.0
+license: "MIT OR Apache-2.0"
+authors:
+  - family-names: "Rice"
+    given-names: "Kevin J."
+abstract: "One-dimensional numerical integration for f32 and f64: Gauss-Legendre and Gauss-Kronrod rules, ports of the public-domain QUADPACK routines QAG, QAGS and QAGI, double exponential and classic rules."

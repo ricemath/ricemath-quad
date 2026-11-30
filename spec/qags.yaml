@@ -1,0 +1,32 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: qags
+module: qags
+status: planned
+row: QAGS-ADAPTIVE-WITH-EXTRAPOLATION
+signature: "pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(f: F, a: T, b: T, options: &Options<T>, work: &mut Workspace<T, N>) -> Result<Integral<T>, Error<T>>"
+summary: "Global adaptive integration over a finite interval with the epsilon algorithm (QUADPACK dqags/dqagse, the routine of scipy.integrate.quad)."
+method: "dqagse: the 21-point pair, bisection of the largest error, extrapolation of the sequence of sums over the small intervals with dqelg"
+quadpack: "dqags.f, dqagse.f, dqpsrt.f, dqelg.f"
+fixture: cases/qags
+citations:
+  - source: "QUADPACK by R. Piessens and E. de Doncker (the authors named in the files), netlib, public domain: dqags.f, dqagse.f, dqpsrt.f"
+    locator: "subroutines dqags, dqagse, dqpsrt (prologue and code)"
+    read: direct
+  - source: "Piessens, R., de Doncker-Kapenga, E., Ueberhuber, C. W., Kahaner, D. K. (1983), QUADPACK: A Subroutine Package for Automatic Integration, Springer"
+    locator: "missing"
+    read: none
+  - source: "scipy.integrate.quad, scipy 1.16.3 (BSD-3-Clause)"
+    locator: "behaviour only (route X); the source was not read"
+    read: none
+validation:
+  - route: O
+    what: "the exact integral (closed form in mpmath at 60 digits, cross-checked with mpmath.quad), tests/fixtures/cases.tsv and cases_f32.tsv, rows qags; converged rows: |value - o| <= tol"
+    test: tests/qags.rs
+  - route: X
+    what: "scipy.integrate.quad (scipy 1.16.3 (BSD-3-Clause); QUADPACK qagse or qagie, limit 50) at the same tolerances; |value - x| <= tol + |x - o|; x_neval and x_ier are information, not a demand"
+    test: tests/qags.rs
+  - route: P
+    what: "the replay rules of tests/common/replay.rs: evaluations equal the probe count and stay within max_evals; converged rows: status Converged, abserr <= 2 * tolerance(value), the true error is not above abserr (class smooth), reversed limits give -o, the two halves add to o (class smooth)"
+    test: tests/qags.rs
+evaluations: "at most 21 * (2 N - 1); fixture rows: N = 50 (2079)"
+types: [f32, f64]

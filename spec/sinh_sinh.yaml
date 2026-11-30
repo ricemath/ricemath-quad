@@ -1,0 +1,29 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: sinh_sinh
+module: sinh_sinh
+status: planned
+row: EXP-SINH-AND-SINH-SINH-INFINITE-RANGES
+signature: "pub fn sinh_sinh<T: Float, F: FnMut(T) -> T>(f: F, options: &Options<T>) -> Result<Integral<T>, Error<T>>"
+summary: "Sinh-sinh (double exponential) integration over the whole real line."
+method: "x = sinh(pi/2 sinh t), the trapezoid rule in t with step 2^-k"
+quadpack: "none"
+fixture: cases/sinh_sinh
+citations:
+  - source: "the double exponential rules (Takahasi and Mori 1974, and later papers)"
+    locator: "missing"
+    read: none
+  - source: "scipy.integrate.tanhsinh, scipy 1.16.3 (BSD-3-Clause)"
+    locator: "behaviour only (route X); the source was not read"
+    read: none
+validation:
+  - route: O
+    what: "the exact integral (closed form in mpmath at 60 digits, cross-checked with mpmath.quad), tests/fixtures/cases.tsv and cases_f32.tsv, rows sinh_sinh; converged rows: |value - o| <= tol"
+    test: tests/sinh_sinh.rs
+  - route: X
+    what: "scipy.integrate.tanhsinh (scipy 1.16.3 (BSD-3-Clause)) at the same tolerances; |value - x| <= tol + |x - o|"
+    test: tests/sinh_sinh.rs
+  - route: P
+    what: "the replay rules of tests/common/replay.rs: evaluations equal the probe count and stay within max_evals; converged rows: status Converged, abserr <= 2 * tolerance(value), the true error is not above abserr (class smooth), reversed limits give -o, the two halves add to o (class smooth)"
+    test: tests/sinh_sinh.rs
+evaluations: "at most 4096 in the fixture rows (options.max_evaluations)"
+types: [f32, f64]

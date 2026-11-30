@@ -1,0 +1,29 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: qagi
+module: qagi
+status: planned
+row: QAGI-INFINITE-RANGE
+signature: "pub fn qagi<T: Float, F: FnMut(T) -> T, const N: usize>(f: F, a: T, b: T, options: &Options<T>, work: &mut Workspace<T, N>) -> Result<Integral<T>, Error<T>>"
+summary: "Integration over an infinite or half-infinite range (QUADPACK dqagi/dqagie with dqk15i)."
+method: "map the range onto (0, 1] with x = bound + (1 - t) / t, then dqagie: the transformed 15-point rule dqk15i, bisection and extrapolation"
+quadpack: "dqagi.f, dqagie.f, dqk15i.f, dqpsrt.f, dqelg.f"
+fixture: cases/qagi
+citations:
+  - source: "QUADPACK by R. Piessens and E. de Doncker (the authors named in the files), netlib, public domain: dqagi.f, dqagie.f, dqk15i.f"
+    locator: "subroutines dqagi, dqagie, dqk15i (prologue and code)"
+    read: direct
+  - source: "Piessens, R., de Doncker-Kapenga, E., Ueberhuber, C. W., Kahaner, D. K. (1983), QUADPACK: A Subroutine Package for Automatic Integration, Springer"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "the exact integral (closed form in mpmath at 60 digits, cross-checked with mpmath.quad), tests/fixtures/cases.tsv and cases_f32.tsv, rows qagi; converged rows: |value - o| <= tol"
+    test: tests/qagi.rs
+  - route: X
+    what: "scipy.integrate.quad (scipy 1.16.3 (BSD-3-Clause); QUADPACK qagse or qagie, limit 50) at the same tolerances; |value - x| <= tol + |x - o|"
+    test: tests/qagi.rs
+  - route: P
+    what: "the replay rules of tests/common/replay.rs: evaluations equal the probe count and stay within max_evals; converged rows: status Converged, abserr <= 2 * tolerance(value), the true error is not above abserr (class smooth), reversed limits give -o, the two halves add to o (class smooth)"
+    test: tests/qagi.rs
+evaluations: "at most 15 * (2 N - 1), twice that for (-inf, +inf); fixture rows: 1485 or 2970"
+types: [f32, f64]

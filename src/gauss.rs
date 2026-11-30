@@ -1,0 +1,113 @@
+//! Fixed Gauss-Legendre rules.
+//!
+//! Method: the n-point Gauss-Legendre rule on `[a, b]`. The nodes are the roots of the
+//! Legendre polynomial `P_n` and the weights are `2 / ((1 - x^2) P_n'(x)^2)`; the tables in
+//! `src/generated/tables.rs` come from `tools/oracle/rules.py` (mpmath, 90 digits), not from a
+//! book. The rule is exact for polynomials of degree up to `2n - 1`. Written in the seed of the
+//! crate (spec `spec/gauss_legendre.yaml`).
+
+use crate::float::Float;
+use crate::outcome::{Error, check_finite_limits, eval};
+use crate::tables;
+
+/// The orders `n` that [`gauss_legendre`] accepts: 1 to 20, 24, 32, 40, 48, 64, 96 and 128.
+pub const GAUSS_LEGENDRE_ORDERS: &[u32] = &tables::GL_ORDERS;
+
+/// Integrates `f` over `[a, b]` with the `n`-point Gauss-Legendre rule.
+///
+/// With `centr = (a + b) / 2` and `hlgth = (b - a) / 2` the rule evaluates `f` at
+/// `centr - hlgth * x` and `centr + hlgth * x` for each positive node `x` (largest first), and
+/// at `centr` when `n` is odd, and returns `hlgth * sum(w * f)`. `b < a` is allowed and gives
+/// the negative of the integral over `[b, a]` (the same bits). `a == b` gives 0 and does not
+/// call `f`.
+///
+/// Evaluations: exactly `n` (0 when `a == b`).
+///
+/// # Errors
+///
+/// - [`Error::InvalidInput`]: `n` is not in [`GAUSS_LEGENDRE_ORDERS`], or a limit is not finite.
+/// - [`Error::NonFiniteValue`]: `f` returned NaN or an infinite value.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_quad::gauss_legendre;
+/// // The 3-point rule is exact for x^5.
+/// let v = gauss_legendre(|x: f64| x * x * x * x * x, 0.0, 1.0, 3).unwrap();
+/// assert!((v - 1.0 / 6.0).abs() < 1e-15);
+/// ```
+pub fn gauss_legendre<T: Float, F: FnMut(T) -> T>(
+    mut f: F,
+    a: T,
+    b: T,
+    n: u32,
+) -> Result<T, Error<T>> {
+    let Some((xs, ws)) = tables::gauss_legendre(n) else {
+        return Err(Error::InvalidInput {
+            reason: "no Gauss-Legendre rule of this order (see GAUSS_LEGENDRE_ORDERS)",
+        });
+    };
+    check_finite_limits(a, b)?;
+    if a == b {
+        return Ok(T::ZERO);
+    }
+    let centr = T::HALF * (a + b);
+    let hlgth = T::HALF * (b - a);
+    let mut sum = T::ZERO;
+    for (&x, &w) in xs.iter().zip(ws) {
+        let w = T::from_f64(w);
+        if x == 0.0 {
+            sum += w * eval(&mut f, centr)?;
+        } else {
+            let absc = hlgth * T::from_f64(x);
+            let f1 = eval(&mut f, centr - absc)?;
+            let f2 = eval(&mut f, centr + absc)?;
+            sum += w * (f1 + f2);
+        }
+    }
+    Ok(sum * hlgth)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{GAUSS_LEGENDRE_ORDERS, gauss_legendre};
+    use crate::outcome::Error;
+
+    #[test]
+    fn counts_and_symmetry() {
+        for &n in GAUSS_LEGENDRE_ORDERS {
+            let mut calls = 0;
+            let v = gauss_legendre(
+                |x: f64| {
+                    calls += 1;
+                    libm::exp(x)
+                },
+                -1.0,
+                2.0,
+                n,
+            )
+            .unwrap();
+            assert_eq!(calls, n);
+            let r = gauss_legendre(libm::exp, 2.0, -1.0, n).unwrap();
+            assert_eq!(r.to_bits(), (-v).to_bits(), "n = {n}");
+        }
+    }
+
+    #[test]
+    fn errors() {
+        let bad = |r: Result<f64, Error<f64>>| matches!(r, Err(Error::InvalidInput { .. }));
+        assert!(bad(gauss_legendre(|x| x, 0.0, 1.0, 0)));
+        assert!(bad(gauss_legendre(|x| x, 0.0, 1.0, 21)));
+        assert!(bad(gauss_legendre(|x| x, f64::NAN, 1.0, 5)));
+        assert!(bad(gauss_legendre(|x| x, 0.0, f64::INFINITY, 5)));
+        assert_eq!(gauss_legendre(|_| panic!("called"), 1.0, 1.0, 5), Ok(0.0));
+        assert!(matches!(
+            gauss_legendre(|x: f64| 1.0 / x, 0.0, 1.0, 3),
+            Ok(v) if v.is_finite()
+        ));
+        assert!(matches!(
+            gauss_legendre(|x: f64| 1.0 / x, -1.0, 1.0, 3),
+            Err(Error::NonFiniteValue { x, .. }) if x == 0.0
+        ));
+    }
+}

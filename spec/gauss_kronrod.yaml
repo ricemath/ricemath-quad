@@ -1,0 +1,32 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: gauss_kronrod
+module: kronrod
+status: implemented
+row: seed
+signature: "pub fn gauss_kronrod<T: Float, F: FnMut(T) -> T>("
+summary: "One QUADPACK Gauss-Kronrod pair (dqk15 to dqk61) on [a, b], with result, abserr, resabs and resasc."
+method: "the (2n + 1)-point Kronrod rule and its n-point Gauss rule; abserr = resasc min(1, (200 |resk - resg| h / resasc)^1.5), at least 50 eps resabs"
+quadpack: "dqk15.f, dqk21.f, dqk31.f, dqk41.f, dqk51.f, dqk61.f"
+fixture: rules/gk21
+citations:
+  - source: "QUADPACK by R. Piessens and E. de Doncker (the authors named in the files), netlib, public domain: dqk15.f, dqk21.f, dqk31.f, dqk41.f, dqk51.f, dqk61.f"
+    locator: "subroutines dqk15 to dqk61 (prologue, data statements and code)"
+    read: direct
+  - source: "Piessens, R., de Doncker-Kapenga, E., Ueberhuber, C. W., Kahaner, D. K. (1983), QUADPACK: A Subroutine Package for Automatic Integration, Springer"
+    locator: "missing"
+    read: none
+  - source: "tools/oracle/rules.py of this repository (Kronrod nodes from the Stieltjes polynomial)"
+    locator: "function kronrod"
+    read: direct
+validation:
+  - route: O
+    what: "the rule and its QUADPACK sums in exact arithmetic at the float nodes, tests/fixtures/rules.tsv and rules_f32.tsv, rows gk<n>; |result - o_rule| <= tol, abserr in [abserr_lo, abserr_hi]"
+    test: tests/kronrod.rs
+  - route: X
+    what: "the node and weight tables agree with the data statements of the QUADPACK files (generator check, at most 2 units of the last printed digit)"
+    test: tests/kronrod.rs
+  - route: P
+    what: "the Kronrod points as calls; reversed limits give -result (same bits) and the same abserr, resabs, resasc; exact for x^k up to 3n + 1 (n even) or 3n + 2 (n odd); for est_ok rows |result - o| <= abserr + tol"
+    test: tests/kronrod.rs
+evaluations: "the Kronrod points: 15, 21, 31, 41, 51 or 61 (0 when a == b)"
+types: [f32, f64]

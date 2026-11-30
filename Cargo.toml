@@ -1,0 +1,29 @@
+[package]
+name = "ricemath-quad"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "One-dimensional numerical integration for f32 and f64: Gauss-Legendre and Gauss-Kronrod rules, ports of the QUADPACK routines QAG, QAGS and QAGI, double exponential rules and classic rules; no_std, no allocation, bit-identical on every platform through libm."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["quadrature", "integration", "quadpack", "gauss-kronrod", "no-std"]
+categories = ["science", "mathematics", "no-std"]
+repository = "https://github.com/ricemath/ricemath-quad-rust"
+# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
+publish = false
+
+[features]
+default = ["std"]
+std = []
+
+# The only dependency (owner decision 2026-11-28: all transcendental math goes through libm, so
+# results are bit-identical on every platform). No dev-dependency.
+[dependencies]
+libm = "0.2"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
