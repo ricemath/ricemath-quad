@@ -362,7 +362,8 @@ fn epsilon_candidate_selection_respects_binary_scaling() {
 
 #[test]
 fn infinite_rules_skip_overflowing_weights() {
-    let o = options(20000);
+    let mut o = options(20000);
+    o.epsabs = f64::MIN_POSITIVE;
     let half = exp_sinh(|_: f64| 1e-308, 0.0, f64::INFINITY, &o).unwrap();
     let whole = sinh_sinh(
         |x: f64| {
@@ -376,5 +377,19 @@ fn infinite_rules_skip_overflowing_weights() {
         assert_ne!(r.status, Status::BadIntegrand);
         assert!(r.value.is_finite());
         assert!(r.evaluations <= o.max_evaluations);
+    }
+}
+
+#[test]
+fn infinite_rules_accept_the_maximum_evaluation_budget() {
+    let o = options(u32::MAX);
+    for r in [
+        exp_sinh(|_: f64| 0.0, 0.0, f64::INFINITY, &o).unwrap(),
+        sinh_sinh(|_: f64| 0.0, &o).unwrap(),
+    ] {
+        assert_eq!(
+            (r.steps, r.evaluations, r.status),
+            (2, 5, Status::Converged)
+        );
     }
 }
