@@ -318,6 +318,7 @@ pub(crate) fn adaptive<
 #[cfg(test)]
 mod tests {
     use super::*;
+    use Status::{BadIntegrand, Converged, Divergent, Roundoff, SubdivisionLimit};
 
     fn options(tolerance: f64) -> Options<f64> {
         Options {
@@ -367,17 +368,14 @@ mod tests {
                 },
                 &mut w,
             );
+            let (status, steps) = if saturated == 3 {
+                (Roundoff, 11)
+            } else {
+                (SubdivisionLimit, 16)
+            };
             assert_eq!(
-                r.status,
-                if saturated == 3 {
-                    Status::Roundoff
-                } else {
-                    Status::SubdivisionLimit
-                }
-            );
-            assert_eq!(
-                (r.steps, r.evaluations),
-                if saturated == 3 { (11, 21) } else { (16, 31) }
+                (r.status, r.steps, r.evaluations),
+                (status, steps, 2 * steps - 1)
             );
         }
     }
@@ -385,16 +383,11 @@ mod tests {
     #[test]
     fn partition_records_both_child_levels_and_error_order() {
         for (start, end, right_error, status) in [
-            (0.0, 1.0, 0.125, Status::SubdivisionLimit),
-            (0.0, 1.0, 0.25, Status::SubdivisionLimit),
-            (0.0, 1.0, 0.5, Status::SubdivisionLimit),
-            (0.0, f64::MIN_POSITIVE, 0.25, Status::BadIntegrand),
-            (
-                1.0,
-                1.0 + 1.0 / (1_u64 << 45) as f64,
-                0.25,
-                Status::BadIntegrand,
-            ),
+            (0.0, 1.0, 0.125, SubdivisionLimit),
+            (0.0, 1.0, 0.25, SubdivisionLimit),
+            (0.0, 1.0, 0.5, SubdivisionLimit),
+            (0.0, f64::MIN_POSITIVE, 0.25, BadIntegrand),
+            (1.0, 1.0 + 1.0 / (1_u64 << 45) as f64, 0.25, BadIntegrand),
         ] {
             let mut w = Workspace::<_, 2>::new();
             let r = adaptive(
@@ -449,14 +442,7 @@ mod tests {
             );
             assert_eq!(r.value.to_bits(), 0.0_f64.to_bits());
             assert_eq!(r.abserr.to_bits(), 0.0_f64.to_bits());
-            assert_eq!(
-                r.status,
-                if resabs == 1.0 {
-                    Status::Divergent
-                } else {
-                    Status::Converged
-                }
-            );
+            assert_eq!(r.status, if resabs == 1.0 { Divergent } else { Converged });
             assert_eq!(r.evaluations, 2 * r.steps - 1);
             assert!(r.steps > 3);
         }
@@ -478,18 +464,15 @@ mod tests {
                 &mut w,
             );
             if scale < 1.0 {
-                assert_eq!(
-                    (r.status, r.steps, r.evaluations),
-                    (Status::Divergent, 40, 79)
-                );
+                assert_eq!((r.status, r.steps, r.evaluations), (Divergent, 40, 79));
                 continue;
             }
             assert_eq!(
                 (r.status, r.steps, r.evaluations, r.abserr),
                 if flat {
-                    (Status::SubdivisionLimit, 40, 79, 1.0)
+                    (SubdivisionLimit, 40, 79, 1.0)
                 } else {
-                    (Status::Roundoff, 30, 59, 30.0)
+                    (Roundoff, 30, 59, 30.0)
                 }
             );
             assert_eq!(r.value, w.sums().0);
