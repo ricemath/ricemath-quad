@@ -65,3 +65,48 @@ fn input_rules() {
         );
     }
 }
+
+#[test]
+fn budgets_and_capacity() {
+    let mut o = Options::<f64>::default();
+    for budget in [1, 20, 21, 62, 63, 104, 105, 209, 210] {
+        o.max_evaluations = budget;
+        let mut calls = 0;
+        let r = qags(
+            |x| {
+                calls += 1;
+                1.0 / libm::sqrt(x)
+            },
+            0.0,
+            1.0,
+            &o,
+            &mut Workspace::<_, 50>::new(),
+        )
+        .unwrap();
+        assert_eq!(r.evaluations, calls);
+        assert!(calls <= budget);
+        assert_eq!(r.status, Status::EvaluationLimit);
+        assert_eq!(
+            calls,
+            if budget < 21 {
+                0
+            } else {
+                21 + 42 * ((budget - 21) / 42)
+            }
+        );
+    }
+    let r = qags(|_| panic!(), 0.0, 1.0, &o, &mut Workspace::<_, 0>::new()).unwrap();
+    assert_eq!((r.status, r.evaluations), (Status::SubdivisionLimit, 0));
+    let r = qags(
+        |x| 1.0 / libm::sqrt(x),
+        0.0,
+        1.0,
+        &o,
+        &mut Workspace::<_, 2>::new(),
+    )
+    .unwrap();
+    assert_eq!(
+        (r.status, r.evaluations, r.steps),
+        (Status::SubdivisionLimit, 63, 2)
+    );
+}
