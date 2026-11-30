@@ -42,4 +42,21 @@ else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
 fi
 
+step "C library: release build"
+cargo build --offline --locked $J --release -p ricemath-quad-capi
+mkdir -p target/capi
+
+step "C library: header is valid C99 and C++11, and each declared function links"
+if command -v cc >/dev/null 2>&1; then
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/link.c target/release/libricemath_quad_capi.a -ldl -lpthread -lm -o target/capi/link
+  target/capi/link
+else
+  echo "SKIPPED: cc is not installed; C library header and link check"
+fi
+if command -v c++ >/dev/null 2>&1; then
+  printf '#include "ricemath_quad.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
+else
+  echo "SKIPPED: c++ is not installed; C library header check"
+fi
+
 printf '\nGATE GREEN\n'
