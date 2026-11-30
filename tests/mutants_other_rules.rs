@@ -374,6 +374,7 @@ fn infinite_rules_skip_overflowing_weights() {
     )
     .unwrap();
     for r in [half, whole] {
+        assert!(r.steps >= 8, "{r:?}");
         assert_ne!(r.status, Status::BadIntegrand);
         assert!(r.value.is_finite());
         assert!(r.evaluations <= o.max_evaluations);
