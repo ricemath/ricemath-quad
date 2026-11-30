@@ -10,7 +10,8 @@ use crate::{Error, Float, Integral, Options, Status};
 /// neither endpoint is evaluated. Below a distance of `sqrt(T::EPSILON)`
 /// times the half-width, a growing, integrable endpoint power is continued
 /// from three interior samples. This avoids losing singular tails when nodes
-/// round to a limit. Other tails use direct evaluations. The tails stop when the distance vanishes
+/// round to a nonzero limit. Other tails use direct evaluations. The tails
+/// stop when the distance vanishes
 /// or the weight falls below the smallest normal value of `T`.
 ///
 /// Successive level differences estimate the absolute error. The result has
@@ -62,19 +63,23 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
     let pi = T::from_f64(core::f64::consts::PI);
     let radius = half * T::EPSILON.sqrt();
     let mut tails = [Tail::default(); 2];
-    let anchors = [
-        (lo + radius, lo + radius + radius),
-        (hi - radius, hi - radius - radius),
-    ];
+    let anchors = [(lo, T::ONE), (hi, -T::ONE)].map(|(endpoint, sign)| {
+        let x = endpoint + sign * radius;
+        let y = endpoint + sign * radius * T::from_u32(2);
+        let z = endpoint + (y - endpoint) * T::from_u32(2);
+        (x, y, z)
+    });
     let probes = anchors
         .iter()
         .enumerate()
-        .filter(|&(i, &(x, y))| {
+        .filter(|&(i, &(x, y, z))| {
             (if i == 0 { lo } else { hi }) != T::ZERO
                 && x > lo
                 && x < hi
                 && y > lo
                 && y < hi
+                && z > lo
+                && z < hi
                 && x != y
         })
         .count() as u32
@@ -101,10 +106,18 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
         }
         let mut calls = 0;
         if first {
-            for (i, &(x, y)) in anchors.iter().enumerate() {
+            for (i, &(x, y, z)) in anchors.iter().enumerate() {
                 let endpoint = if i == 0 { lo } else { hi };
-                if endpoint != T::ZERO && x > lo && x < hi && y > lo && y < hi && x != y {
-                    tails[i] = Tail::fit(&mut f, x, y, endpoint)?;
+                if endpoint != T::ZERO
+                    && x > lo
+                    && x < hi
+                    && y > lo
+                    && y < hi
+                    && z > lo
+                    && z < hi
+                    && x != y
+                {
+                    tails[i] = Tail::fit(&mut f, x, y, z, endpoint)?;
                     calls += 3;
                 }
             }
@@ -124,7 +137,7 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
                     // overflowing extrapolated f at extremely small distances.
                     let tail = tails[i];
                     sum += tail.value
-                        * (tail.power * (distance / tail.radius).ln() + weight.ln()).exp();
+                        * (tail.power * (distance.ln() - tail.radius.ln()) + weight.ln()).exp();
                 } else if x > lo && x < hi {
                     sum += eval(&mut f, x)? * weight;
                     calls += 1;
@@ -190,10 +203,9 @@ impl<T: Float> Tail<T> {
         distance < self.radius
     }
 
-    fn fit<F: FnMut(T) -> T>(f: &mut F, x: T, y: T, endpoint: T) -> Result<Self, Error<T>> {
+    fn fit<F: FnMut(T) -> T>(f: &mut F, x: T, y: T, z: T, endpoint: T) -> Result<Self, Error<T>> {
         let value = eval(f, x)?;
         let outer = eval(f, y)?;
-        let z = endpoint + (y - endpoint) * T::from_u32(2);
         let far = eval(f, z)?;
         let radius = (x - endpoint).abs();
         let ratio = outer / value;
