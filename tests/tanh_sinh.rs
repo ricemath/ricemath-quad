@@ -44,7 +44,12 @@ fn input_rules() {
     let mut invalid = options;
     invalid.max_evaluations = 0;
     assert_eq!(
-        tanh_sinh(|_| panic!("invalid options must not call f"), 0.0, 0.0, &invalid),
+        tanh_sinh(
+            |_| panic!("invalid options must not call f"),
+            0.0,
+            0.0,
+            &invalid
+        ),
         invalid.validate().map(|()| unreachable!())
     );
     let result = tanh_sinh(
@@ -55,7 +60,8 @@ fn input_rules() {
         0.0,
         1.0,
         &options,
-    ).unwrap();
+    )
+    .unwrap();
     assert_eq!(result.status, Status::Converged);
     assert!((result.value - 2.0).abs() < 1e-7);
 }
