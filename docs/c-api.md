@@ -204,7 +204,7 @@ compares both outputs with this block.
 
 <!-- expected output of capi/examples/example.c -->
 ```text
-qags: 1.785398163397 error 8.72e-15 evaluations 21 converged
+qags: 0.785398163397 error 8.72e-15 evaluations 21 converged
 qagi: 1.57079632679 error 2.58e-10 evaluations 45 converged
 tanh_sinh_f32: 0.7854 error 8.24e-05 evaluations 29 converged
 simpson: 41.3333333333
