@@ -193,10 +193,12 @@ mod mutation_tests {
 
     #[test]
     fn whole_line_visits_opposite_nodes_in_pairs() {
-        let mut nodes = std::vec::Vec::new();
+        let mut nodes = [0.0_f64; 30];
+        let mut count = 0;
         let r = rule15i(
             &mut |x: f64| {
-                nodes.push(x);
+                nodes[count] = x;
+                count += 1;
                 0.0
             },
             0.0,
@@ -205,7 +207,7 @@ mod mutation_tests {
             1.0,
         )
         .unwrap();
-        assert_eq!(nodes.len(), 30);
+        assert_eq!(count, 30);
         assert_eq!(nodes[1].to_bits(), (-nodes[0]).to_bits());
         for group in nodes[2..].chunks_exact(4) {
             assert!(group[0] > 0.0 && group[1] > 0.0);
