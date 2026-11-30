@@ -18,7 +18,7 @@ fn fixture_evaluation_counts() {
         let mut w = Workspace::<_, 50>::new();
         let r = qags(|x| p.f(x), reference.a, reference.b, &o, &mut w).unwrap();
         assert_eq!(r.evaluations, row[8].parse::<u32>().unwrap(), "{}", row[1]);
-        assert_eq!(r.status.ier(), row[9].parse::<u8>().unwrap(), "{}", row[1]);
+        assert_eq!(r.status.ier(), row[9].parse::<u32>().unwrap(), "{}", row[1]);
         assert_eq!(r.steps as usize, w.len());
         for s in w.segments() {
             assert_eq!((s.b - s.a).abs(), (reference.b - reference.a).abs() / 2.0_f64.powi(s.level as i32));
