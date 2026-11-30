@@ -1,5 +1,5 @@
 //! Boundary and observable-state checks for mutation survivors.
-use ricemath_quad::{Error, Integral, Options, Pair, Status, Workspace, gauss_kronrod};
+use ricemath_quad::{Error, Options, Pair, Status, Workspace, gauss_kronrod};
 use ricemath_quad::{adaptive_simpson::adaptive_simpson, exp_sinh::exp_sinh};
 use ricemath_quad::{extrapolation::EpsilonTable, romberg::romberg};
 use ricemath_quad::{sampled::simpson, sinh_sinh::sinh_sinh};
@@ -54,7 +54,8 @@ fn even_sample_correction_preserves_quadratics() {
 fn populated_workspace_and_all_statuses() {
     let mut w = Workspace::<f64, 4>::new();
     assert!(w.is_empty());
-    ricemath_quad::qag::qag(|x| x, 0.0, 1.0, Pair::Gk15, &options(100), &mut w).unwrap();
+    let mut r =
+        ricemath_quad::qag::qag(|x| x, 0.0, 1.0, Pair::Gk15, &options(100), &mut w).unwrap();
     assert!(!w.is_empty());
     w.clear();
     assert!(w.is_empty());
@@ -67,13 +68,7 @@ fn populated_workspace_and_all_statuses() {
         Status::NoConvergence,
         Status::Divergent,
     ] {
-        let r = Integral {
-            value: 0.0,
-            abserr: 0.0,
-            evaluations: 0,
-            steps: 0,
-            status,
-        };
+        r.status = status;
         assert_eq!(r.is_converged(), status == Status::Converged);
     }
 }
@@ -96,12 +91,9 @@ fn epsilon_known_limits_and_error_history() {
         }
     }
     let mut t = EpsilonTable::<f64>::new();
-    for _ in 0..8 {
-        let e = t.push(8.0_f64);
-        if t.len() == 1 && e.abserr != f64::MAX {
-            assert_eq!(e.abserr, 40.0 * f64::EPSILON);
-        }
-    }
+    t.push(8.0_f64);
+    t.push(8.0_f64);
+    assert_eq!(t.push(8.0_f64).abserr, 40.0 * f64::EPSILON);
     let mut t = EpsilonTable::<f64>::new();
     t.push(1.0);
     t.push(2.0);
