@@ -140,3 +140,125 @@ fn rule15i<T: Float, F: FnMut(T) -> T>(
         evaluations: if inf == 2 { 30 } else { 15 },
     })
 }
+
+#[cfg(test)]
+mod mutation_tests {
+    use super::rule15i;
+    use crate::{Pair, gauss_kronrod};
+
+    #[test]
+    fn mapped_polynomials_match_finite_rule() {
+        // x/(1+x)^3 maps to 1-t; x^2/(1+x)^4 maps to (1-t)^2.
+        for power in [0, 1, 2, 7, 14] {
+            for (a, b) in [(0.0, 1.0), (0.25, 0.5), (0.5, 1.0)] {
+                for scale in [1.0, -1.0, 1e-280, 1e-300] {
+                    let mut f = |x: f64| {
+                        let t = 1.0 / (1.0 + x);
+                        scale * libm::pow(1.0 - t, f64::from(power)) * t * t
+                    };
+                    let actual = rule15i(&mut f, 0.0, 1, a, b).unwrap();
+                    let expected = gauss_kronrod(
+                        |t: f64| scale * libm::pow(1.0 - t, f64::from(power)),
+                        a,
+                        b,
+                        Pair::Gk15,
+                    )
+                    .unwrap();
+                    for (got, want) in [
+                        (actual.result, expected.result),
+                        (actual.resabs, expected.resabs),
+                        (actual.resasc, expected.resasc),
+                    ] {
+                        assert!(
+                            (got - want).abs() <= 2e-14 * scale.abs() + 1e-323,
+                            "power={power}, [{a},{b}], scale={scale}: {got} != {want}"
+                        );
+                    }
+                    let rounding = if scale.abs() < 1e-290 { 2e-14 } else { 1e-27 };
+                    assert!(
+                        (actual.abserr - expected.abserr).abs()
+                            <= 1e-6 * expected.abserr + rounding * scale.abs() + 1e-320
+                    );
+                    assert_eq!(actual.evaluations, 15);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn underflow_floor_boundary() {
+        let threshold = f32::MIN_POSITIVE / (50.0 * f32::EPSILON);
+        let mut found = false;
+        for bits in threshold.to_bits() - 128..=threshold.to_bits() + 128 {
+            let scale = f32::from_bits(bits);
+            let r = rule15i(
+                &mut |x: f32| {
+                    let t = 1.0 / (1.0 + x);
+                    scale * t * t
+                },
+                0.0,
+                1,
+                0.0,
+                1.0,
+            )
+            .unwrap();
+            if r.resabs == threshold {
+                assert!(r.abserr < f32::MIN_POSITIVE);
+                found = true;
+            }
+        }
+        assert!(found);
+    }
+
+    #[test]
+    fn subnormal_error_survives_zero_deviation() {
+        let found = (1..256).any(|bits| {
+            let scale = f32::from_bits(bits);
+            let r = rule15i(
+                &mut |x: f32| {
+                    let t = 1.0 / (1.0 + x);
+                    scale * t * t
+                },
+                0.0,
+                1,
+                0.5,
+                1.0,
+            )
+            .unwrap();
+            r.resasc == 0.0 && r.abserr > 0.0
+        });
+        assert!(
+            found,
+            "zero deviation must retain a nonzero subnormal rule difference"
+        );
+    }
+
+    #[test]
+    fn whole_line_visits_opposite_nodes_in_pairs() {
+        let mut nodes = [0.0_f64; 30];
+        let mut count = 0;
+        let r = rule15i(
+            &mut |x: f64| {
+                nodes[count] = x;
+                count += 1;
+                0.0
+            },
+            0.0,
+            2,
+            0.0,
+            1.0,
+        )
+        .unwrap();
+        assert_eq!(count, 30);
+        assert_eq!(nodes[1].to_bits(), (-nodes[0]).to_bits());
+        for group in nodes[2..].chunks_exact(4) {
+            assert!(group[0] > 0.0 && group[1] > 0.0);
+            assert_eq!(group[2].to_bits(), (-group[0]).to_bits());
+            assert_eq!(group[3].to_bits(), (-group[1]).to_bits());
+        }
+        assert_eq!(r.evaluations, 30);
+        for v in [r.result, r.abserr, r.resabs, r.resasc] {
+            assert_eq!(v.to_bits(), 0.0_f64.to_bits());
+        }
+    }
+}
