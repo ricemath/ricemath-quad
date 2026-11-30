@@ -121,7 +121,8 @@ fn shifted_endpoint_singularities() {
                     a,
                     b,
                     &options,
-                ).unwrap();
+                )
+                .unwrap();
                 assert_eq!(result.status, Status::Converged);
                 assert_eq!(result.evaluations, calls);
                 let exact = 1.0 / (power + 1.0);

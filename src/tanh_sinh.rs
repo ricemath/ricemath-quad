@@ -7,7 +7,10 @@ use crate::{Error, Float, Integral, Options, Status};
 ///
 /// The trapezoid step starts at one and halves at each level, reusing the
 /// previous sum. Nodes are computed from their distance to the nearer limit;
-/// neither endpoint is evaluated. The tails stop when the distance vanishes
+/// neither endpoint is evaluated. Below a distance of `sqrt(T::EPSILON)`
+/// times the half-width, a growing, integrable endpoint power is continued
+/// from two interior samples. This avoids losing singular tails when nodes
+/// round to a limit. Other tails use direct evaluations. The tails stop when the distance vanishes
 /// or the weight falls below the smallest normal value of `T`.
 ///
 /// Successive level differences estimate the absolute error. The result has
@@ -57,17 +60,29 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
     let half = hi * T::HALF - lo * T::HALF;
     let center = lo * T::HALF + hi * T::HALF;
     let pi = T::from_f64(core::f64::consts::PI);
+    let radius = half * T::EPSILON.sqrt();
+    let mut tails = [Tail::default(); 2];
+    let anchors = [
+        (lo + radius, lo + radius + radius),
+        (hi - radius, hi - radius - radius),
+    ];
+    let probes = anchors
+        .iter()
+        .filter(|&&(x, y)| x > lo && x < hi && y > lo && y < hi && x != y)
+        .count() as u32
+        * 2;
     let mut step = T::ONE;
     loop {
         let first = result.steps == 0;
         let stride = if first { 1 } else { 2 };
         // Count the entire level before calling f, so a budget stop always
         // returns a completed level without spending calls on a partial sum.
-        let mut needed = u32::from(first && center > lo && center < hi);
+        let mut needed =
+            u32::from(first && center > lo && center < hi) + if first { probes } else { 0 };
         let mut j = 1;
-        while let Some((left, right, _)) = node(lo, hi, half, pi, T::from_u32(j) * step) {
-            needed += u32::from(left > lo && left < hi);
-            needed += u32::from(right > lo && right < hi);
+        while let Some((left, right, _, distance)) = node(lo, hi, half, pi, T::from_u32(j) * step) {
+            needed += u32::from(!tails[0].covers(distance) && left > lo && left < hi);
+            needed += u32::from(!tails[1].covers(distance) && right > lo && right < hi);
             if needed > options.max_evaluations - result.evaluations {
                 return Ok(result);
             }
@@ -76,17 +91,36 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
         if needed > options.max_evaluations - result.evaluations {
             return Ok(result);
         }
+        let mut calls = 0;
+        if first {
+            for (i, &(x, y)) in anchors.iter().enumerate() {
+                if x > lo && x < hi && y > lo && y < hi && x != y {
+                    let endpoint = if i == 0 { lo } else { hi };
+                    tails[i] = Tail::fit(&mut f, x, y, endpoint)?;
+                    calls += 2;
+                }
+            }
+        }
         let mut sum = T::ZERO;
         if first && center > lo && center < hi {
             sum = eval(&mut f, center)? * half * (pi * T::HALF);
+            calls += 1;
         }
         let mut j = 1;
-        while let Some((left, right, weight)) = node(lo, hi, half, pi, T::from_u32(j) * step) {
-            if left > lo && left < hi {
-                sum += eval(&mut f, left)? * weight;
-            }
-            if right > lo && right < hi {
-                sum += eval(&mut f, right)? * weight;
+        while let Some((left, right, weight, distance)) =
+            node(lo, hi, half, pi, T::from_u32(j) * step)
+        {
+            for (i, x) in [left, right].into_iter().enumerate() {
+                if tails[i].covers(distance) {
+                    // Combine the power and weight in logarithms, avoiding an
+                    // overflowing extrapolated f at extremely small distances.
+                    let tail = tails[i];
+                    sum += tail.value
+                        * (tail.power * (distance / tail.radius).ln() + weight.ln()).exp();
+                } else if x > lo && x < hi {
+                    sum += eval(&mut f, x)? * weight;
+                    calls += 1;
+                }
             }
             j += stride;
         }
@@ -102,7 +136,7 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
         };
         result.value = value * sign;
         result.abserr = abserr;
-        result.evaluations += needed;
+        result.evaluations += calls;
         result.steps += 1;
         if !first && abserr <= options.tolerance(result.value) {
             result.status = Status::Converged;
@@ -113,7 +147,7 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
 }
 
 // Use exp(-2u) to avoid the overflow in exp(u) * cosh(u).
-fn node<T: Float>(lo: T, hi: T, half: T, pi: T, t: T) -> Option<(T, T, T)> {
+fn node<T: Float>(lo: T, hi: T, half: T, pi: T, t: T) -> Option<(T, T, T, T)> {
     let q = (-pi * t.sinh()).exp();
     let denominator = T::ONE + q;
     let distance = half * ((q + q) / denominator);
@@ -121,6 +155,47 @@ fn node<T: Float>(lo: T, hi: T, half: T, pi: T, t: T) -> Option<(T, T, T)> {
     if distance == T::ZERO || weight < T::MIN_POSITIVE {
         None
     } else {
-        Some((lo + distance, hi - distance, weight))
+        Some((lo + distance, hi - distance, weight, distance))
+    }
+}
+
+// Fit only integrable growth; bounded or sign-changing tails stay direct.
+#[derive(Clone, Copy)]
+struct Tail<T> {
+    radius: T,
+    value: T,
+    power: T,
+}
+
+impl<T: Float> Default for Tail<T> {
+    fn default() -> Self {
+        Self {
+            radius: T::ZERO,
+            value: T::ZERO,
+            power: T::ZERO,
+        }
+    }
+}
+
+impl<T: Float> Tail<T> {
+    fn covers(self, distance: T) -> bool {
+        distance < self.radius
+    }
+
+    fn fit<F: FnMut(T) -> T>(f: &mut F, x: T, y: T, endpoint: T) -> Result<Self, Error<T>> {
+        let value = eval(f, x)?;
+        let outer = eval(f, y)?;
+        let radius = (x - endpoint).abs();
+        let ratio = outer / value;
+        let power = ratio.ln() / ((y - endpoint).abs() / radius).ln();
+        if ratio > T::ZERO && power < T::ZERO && power > -T::ONE {
+            Ok(Self {
+                radius,
+                value,
+                power,
+            })
+        } else {
+            Ok(Self::default())
+        }
     }
 }
