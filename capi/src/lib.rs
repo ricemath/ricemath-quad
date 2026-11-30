@@ -274,6 +274,91 @@ adaptive_exports!(
     rm_quad_romberg_f32,
     rm_quad_adaptive_simpson_f32
 );
+// SAFETY contract: for n > 0, data spans n aligned, initialized, readable values
+// in one allocation, with total size at most isize::MAX; it stays valid for 'a.
+unsafe fn array_slice<'a, T>(data: *const T, n: usize) -> &'a [T] {
+    if n == 0 {
+        &[]
+    } else {
+        // SAFETY: the caller guarantees the slice requirements for nonempty arrays.
+        unsafe { core::slice::from_raw_parts(data, n) }
+    }
+}
+macro_rules! array_export {
+    ($t:ty, $name:ident, [$($array:ident),+], ($($arg:ident: $ty:ty),*), $result:ty, $call:expr) => {
+        #[doc = concat!("Applies the core array routine through `", stringify!($name), "`.")]
+        /// Writes output only on code 0 and detail on every return when non-null.
+        /// Null arrays with n > 0 or a null output return 5. Empty arrays are not read.
+        /// # Safety
+        /// Each array must hold n aligned, initialized, readable values in one allocation,
+        /// with total size at most isize::MAX, and remain valid throughout the call.
+        /// For n = 0 arrays may be null. Non-null outputs must be aligned, writable,
+        /// exclusively accessible and disjoint from each other and the arrays.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(
+            $($array: *const $t,)+ n: usize, $($arg: $ty,)*
+            out: *mut $result, detail: *mut RmQuadError<$t>,
+        ) -> i32 {
+            // SAFETY: caller supplies valid arrays and outputs; guard checks nulls
+            // before constructing slices, and empty arrays never dereference pointers.
+            unsafe { guarded(n == 0 || ($(!$array.is_null()) && +), out, detail, || {
+                $(let $array = array_slice($array, n);)+
+                $call
+            }) }
+        }
+    };
+}
+macro_rules! array_exports {
+    ($t:ty, $trap:ident, $trap_x:ident, $simp:ident, $eps:ident) => {
+        array_export!($t, $trap, [y], (dx: $t), $t,
+            ricemath_quad::sampled::trapezoid(y, dx));
+        array_export!($t, $trap_x, [x, y], (), $t,
+            ricemath_quad::sampled::trapezoid_x(x, y));
+        array_export!($t, $simp, [y], (dx: $t), $t,
+            ricemath_quad::sampled::simpson(y, dx));
+        array_export!($t, $eps, [terms], (), RmQuadExtrapolation<$t>, {
+            let (&first, rest) = terms.split_first().ok_or(Error::InvalidInput {
+                reason: "at least one term is required",
+            })?;
+            let mut table = ricemath_quad::extrapolation::EpsilonTable::<$t>::new();
+            let mut result = table.push(first);
+            for &term in rest { result = table.push(term); }
+            Ok(RmQuadExtrapolation { value: result.value, abserr: result.abserr })
+        });
+    };
+}
+array_exports!(
+    f64,
+    rm_quad_trapezoid,
+    rm_quad_trapezoid_x,
+    rm_quad_simpson,
+    rm_quad_epsilon_limit
+);
+array_exports!(
+    f32,
+    rm_quad_trapezoid_f32,
+    rm_quad_trapezoid_x_f32,
+    rm_quad_simpson_f32,
+    rm_quad_epsilon_limit_f32
+);
+/// Returns the number of supported Gauss-Legendre orders.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_quad_gauss_legendre_order_count() -> u32 {
+    ricemath_quad::GAUSS_LEGENDRE_ORDERS.len() as u32
+}
+/// Returns the order at index, or zero if the index is outside the list.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_quad_gauss_legendre_order(index: u32) -> u32 {
+    ricemath_quad::GAUSS_LEGENDRE_ORDERS
+        .get(index as usize)
+        .copied()
+        .unwrap_or(0)
+}
+/// Returns the Kronrod point count for pair keys 1 through 6, or zero otherwise.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_quad_pair_points(pair: u32) -> u32 {
+    pair_of(pair).map_or(0, Pair::kronrod_points)
+}
 /// Returns a static NUL-terminated return-code name.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_quad_code_name(code: i32) -> *const c_char {
@@ -672,6 +757,140 @@ mod tests {
         rm_quad_romberg_f32,
         rm_quad_adaptive_simpson_f32
     );
+    macro_rules! array_tests {
+        ($name:ident, $t:ty, $trap:ident, $trap_x:ident, $simp:ident, $eps:ident) => {
+            #[test]
+            fn $name() {
+                use ricemath_quad::{extrapolation::EpsilonTable, sampled};
+                let y: [$t; 5] = [1.0, 4.0, 9.0, 16.0, 25.0];
+                let x: [$t; 5] = [0.0, 0.5, 2.0, 3.0, 5.0];
+                let mut out: $t = -9.0;
+                let mut d = RmQuadError {
+                    status: -1,
+                    x: 0.0,
+                    value: 0.0,
+                    reason: [1; 96],
+                };
+                // SAFETY: arrays are readable and outputs live, aligned and disjoint;
+                // null pointers are supplied only to exercise boundary validation.
+                unsafe {
+                    let call = |i, x, y, n, out, d| match i {
+                        0 => $trap(y, n, 0.5, out, d),
+                        1 => $simp(y, n, 0.5, out, d),
+                        _ => $trap_x(x, y, n, out, d),
+                    };
+                    let core = |i, x: &[$t], y: &[$t]| match i {
+                        0 => sampled::trapezoid(y, 0.5),
+                        1 => sampled::simpson(y, 0.5),
+                        _ => sampled::trapezoid_x(x, y),
+                    };
+                    for i in 0..3 {
+                        for n in [4, 5] {
+                            assert_eq!(call(i, x.as_ptr(), y.as_ptr(), n, &mut out, &mut d), 0);
+                            assert_eq!(out.to_bits(), core(i, &x[..n], &y[..n]).unwrap().to_bits());
+                            assert_eq!(d.status, 0);
+                            assert!(d.x.is_nan() && d.value.is_nan());
+                            assert_eq!(d.reason, [0; 96]);
+                        }
+                        let saved = out.to_bits();
+                        assert_eq!(
+                            call(i, core::ptr::null(), core::ptr::null(), 0, &mut out, &mut d),
+                            3
+                        );
+                        let err = core(i, &[], &[]).unwrap_err();
+                        assert_reason!(d, err);
+                        assert_eq!(out.to_bits(), saved);
+                        assert_eq!(
+                            call(i, x.as_ptr(), core::ptr::null(), 3, &mut out, &mut d),
+                            5
+                        );
+                        assert_eq!(d.status, 5);
+                        assert_eq!(out.to_bits(), saved);
+                        assert_eq!(call(i, x.as_ptr(), y.as_ptr(), 3, null_mut(), &mut d), 5);
+                        assert_eq!(d.status, 5);
+                        if i == 2 {
+                            assert_eq!(
+                                call(i, core::ptr::null(), y.as_ptr(), 3, &mut out, &mut d),
+                                5
+                            );
+                            assert_eq!(out.to_bits(), saved);
+                        }
+                        let bad = [1.0, <$t>::NAN, 3.0];
+                        assert_eq!(call(i, x.as_ptr(), bad.as_ptr(), 3, &mut out, &mut d), 3);
+                        let err = core(i, &x[..3], &bad).unwrap_err();
+                        assert_reason!(d, err);
+                        assert_eq!(out.to_bits(), saved);
+                        assert_eq!(call(i, x.as_ptr(), y.as_ptr(), 5, &mut out, null_mut()), 0);
+                    }
+                    let mut terms = [0.0 as $t; 10];
+                    let mut sum: $t = 0.0;
+                    for (i, term) in terms.iter_mut().enumerate() {
+                        sum += (if i % 2 == 0 { 1.0 } else { -1.0 }) / ((i + 1) as $t);
+                        *term = sum;
+                    }
+                    let mut result = RmQuadExtrapolation::<$t>::default();
+                    for n in [1, 2, 10] {
+                        let mut table = EpsilonTable::<$t>::new();
+                        let mut expected = table.push(terms[0]);
+                        for &term in &terms[1..n] {
+                            expected = table.push(term);
+                        }
+                        assert_eq!($eps(terms.as_ptr(), n, &mut result, &mut d), 0);
+                        assert_eq!(result.value.to_bits(), expected.value.to_bits());
+                        assert_eq!(result.abserr.to_bits(), expected.abserr.to_bits());
+                        assert_eq!(d.status, 0);
+                        assert!(d.x.is_nan() && d.value.is_nan());
+                        assert_eq!(d.reason, [0; 96]);
+                    }
+                    let saved = result;
+                    assert_eq!($eps(core::ptr::null(), 0, &mut result, &mut d), 3);
+                    assert_eq!(d.status, 3);
+                    assert_eq!(d.reason, reason_bytes("at least one term is required"));
+                    assert_eq!(result, saved);
+                    assert_eq!($eps(core::ptr::null(), 3, &mut result, &mut d), 5);
+                    assert_eq!(d.status, 5);
+                    assert_eq!(result, saved);
+                    assert_eq!($eps(terms.as_ptr(), 3, null_mut(), &mut d), 5);
+                    assert_eq!(d.status, 5);
+                    assert_eq!($eps(terms.as_ptr(), 10, &mut result, null_mut()), 0);
+                    assert_eq!(result, saved);
+                }
+            }
+        };
+    }
+    array_tests!(
+        arrays_f64,
+        f64,
+        rm_quad_trapezoid,
+        rm_quad_trapezoid_x,
+        rm_quad_simpson,
+        rm_quad_epsilon_limit
+    );
+    array_tests!(
+        arrays_f32,
+        f32,
+        rm_quad_trapezoid_f32,
+        rm_quad_trapezoid_x_f32,
+        rm_quad_simpson_f32,
+        rm_quad_epsilon_limit_f32
+    );
+    #[test]
+    fn rule_lists() {
+        let orders = ricemath_quad::GAUSS_LEGENDRE_ORDERS;
+        assert_eq!(rm_quad_gauss_legendre_order_count(), orders.len() as u32);
+        for (i, &order) in orders.iter().enumerate() {
+            assert_eq!(rm_quad_gauss_legendre_order(i as u32), order);
+        }
+        for index in [orders.len() as u32, u32::MAX] {
+            assert_eq!(rm_quad_gauss_legendre_order(index), 0);
+        }
+        for pair in Pair::ALL {
+            assert_eq!(rm_quad_pair_points(pair.key()), pair.kronrod_points());
+        }
+        for pair in [0, 7, u32::MAX] {
+            assert_eq!(rm_quad_pair_points(pair), 0);
+        }
+    }
     #[test]
     fn names_version_and_reason() {
         macro_rules! names {
