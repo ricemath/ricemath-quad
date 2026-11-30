@@ -122,14 +122,15 @@ fn epsilon_error_respects_scaling_and_translation() {
     let mut a = EpsilonTable::new();
     let mut b = EpsilonTable::new();
     let mut sum = 0.0;
+    let factor = 2.0_f64.powi(100);
     for k in 1..=40 {
         sum += if k % 2 == 1 { 1.0 } else { -1.0 } / f64::from(k);
         let x = a.push(sum);
-        let y = b.push(8.0 * sum);
+        let y = b.push(factor * sum);
         assert_eq!(a.len(), b.len());
-        assert_eq!(y.value, 8.0 * x.value);
+        assert_eq!(y.value, factor * x.value);
         if x.abserr != f64::MAX {
-            assert_eq!(y.abserr, 8.0 * x.abserr);
+            assert_eq!(y.abserr, factor * x.abserr);
         }
         if k >= 15 {
             assert!((x.value - libm::log(2.0)).abs() < 1e-9);
@@ -240,7 +241,10 @@ fn transform_tail_work_is_independent_of_integrand_scale() {
             (r, nodes)
         };
         let (a, na) = run(1.0);
-        println!("half_line={half_line} result={a:?}");
+        assert_eq!(
+            (a.evaluations, a.steps),
+            if half_line { (185, 6) } else { (91, 6) }
+        );
         let (b, nb) = run(2.0_f64.powi(-40));
         assert_eq!(na, nb);
         assert_eq!(a.steps, b.steps);
