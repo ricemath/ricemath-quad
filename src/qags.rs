@@ -5,19 +5,16 @@ use crate::kronrod::{Pair, RuleEstimate};
 use crate::workspace::Segment;
 use crate::{Error, Float, Integral, Options, Status, Workspace};
 
-/// Integrates a finite interval using the 21-point Gauss-Kronrod pair and
-/// Wynn's epsilon extrapolation on the sequence of small-interval sums.
-/// The method follows QUADPACK `dqagse.f`, with `dqags.f` driver checks,
-/// `dqpsrt.f` error ordering and `dqelg.f` extrapolation (netlib, public domain).
-/// Reversed limits are supported; equal limits require no evaluations.
-/// Status codes 0--5 are `Converged`, `SubdivisionLimit`, `Roundoff`,
-/// `BadIntegrand`, `NoConvergence`, and `Divergent`. `EvaluationLimit` stops
-/// before a rule exceeds the budget; no initial rule gives zero and infinite error.
-///
+/// Integrates a finite interval with the 21-point Gauss-Kronrod pair and Wynn's
+/// epsilon extrapolation. Sources: QUADPACK `dqagse.f`, `dqags.f`, `dqpsrt.f`
+/// and `dqelg.f` (netlib, public domain). Reversed limits are supported.
+/// Equal limits return zero without evaluations. Codes 0--5 are `Converged`,
+/// `SubdivisionLimit`, `Roundoff`, `BadIntegrand`, `NoConvergence`, `Divergent`.
+/// `EvaluationLimit` stops before exceeding the budget; no initial rule gives
+/// zero and infinite error. The workspace retains the final partition.
 /// # Errors
-/// Returns invalid options unchanged, `Error::InvalidInput` for non-finite
-/// limits, or `Error::NonFiniteValue` for a non-finite integrand value.
-///
+/// Returns option validation errors unchanged, `Error::InvalidInput` for
+/// non-finite limits, or `Error::NonFiniteValue` for non-finite integrand values.
 /// # Examples
 /// ```
 /// use ricemath_quad::{Options, Workspace, qags::qags};
@@ -121,9 +118,7 @@ pub(crate) fn adaptive<
     let mut erlarg = errsum;
     let mut ertest = errbnd;
     let mut correc = T::ZERO;
-    let mut extrap = false;
-    let mut noext = false;
-    let mut ierro = false;
+    let (mut extrap, mut noext, mut ierro) = (false, false, false);
     let (mut iroff1, mut iroff2, mut iroff3, mut ktmin) = (0, 0, 0, 0);
     let positive = first.result.abs() >= (T::ONE - T::from_u32(50) * T::EPSILON) * first.resabs;
     let mut direct = false;
