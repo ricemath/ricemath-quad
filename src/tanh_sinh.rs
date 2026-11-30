@@ -9,7 +9,7 @@ use crate::{Error, Float, Integral, Options, Status};
 /// previous sum. Nodes are computed from their distance to the nearer limit;
 /// neither endpoint is evaluated. Below a distance of `sqrt(T::EPSILON)`
 /// times the half-width, a growing, integrable endpoint power is continued
-/// from two interior samples. This avoids losing singular tails when nodes
+/// from three interior samples. This avoids losing singular tails when nodes
 /// round to a limit. Other tails use direct evaluations. The tails stop when the distance vanishes
 /// or the weight falls below the smallest normal value of `T`.
 ///
@@ -68,9 +68,17 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
     ];
     let probes = anchors
         .iter()
-        .filter(|&&(x, y)| x > lo && x < hi && y > lo && y < hi && x != y)
+        .enumerate()
+        .filter(|&(i, &(x, y))| {
+            (if i == 0 { lo } else { hi }) != T::ZERO
+                && x > lo
+                && x < hi
+                && y > lo
+                && y < hi
+                && x != y
+        })
         .count() as u32
-        * 2;
+        * 3;
     let mut step = T::ONE;
     loop {
         let first = result.steps == 0;
@@ -94,10 +102,10 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
         let mut calls = 0;
         if first {
             for (i, &(x, y)) in anchors.iter().enumerate() {
-                if x > lo && x < hi && y > lo && y < hi && x != y {
-                    let endpoint = if i == 0 { lo } else { hi };
+                let endpoint = if i == 0 { lo } else { hi };
+                if endpoint != T::ZERO && x > lo && x < hi && y > lo && y < hi && x != y {
                     tails[i] = Tail::fit(&mut f, x, y, endpoint)?;
-                    calls += 2;
+                    calls += 3;
                 }
             }
         }
@@ -185,10 +193,19 @@ impl<T: Float> Tail<T> {
     fn fit<F: FnMut(T) -> T>(f: &mut F, x: T, y: T, endpoint: T) -> Result<Self, Error<T>> {
         let value = eval(f, x)?;
         let outer = eval(f, y)?;
+        let z = endpoint + (y - endpoint) * T::from_u32(2);
+        let far = eval(f, z)?;
         let radius = (x - endpoint).abs();
         let ratio = outer / value;
         let power = ratio.ln() / ((y - endpoint).abs() / radius).ln();
-        if ratio > T::ZERO && power < T::ZERO && power > -T::ONE {
+        let outer_power = (far / outer).ln() / T::from_u32(2).ln();
+        // Logarithmic factors do not have a stable local power. Continue only
+        // a power that agrees across two adjacent scales within roundoff.
+        if ratio > T::ZERO
+            && power < -T::EPSILON.sqrt()
+            && power > -T::ONE
+            && (power - outer_power).abs() <= T::from_u32(64) * T::EPSILON.sqrt()
+        {
             Ok(Self {
                 radius,
                 value,
