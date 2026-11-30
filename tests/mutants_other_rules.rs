@@ -63,9 +63,22 @@ fn populated_workspace_and_all_statuses() {
     assert!(!w.is_empty());
     w.clear();
     assert!(w.is_empty());
-    for status in [Status::Converged, Status::EvaluationLimit, Status::SubdivisionLimit,
-        Status::Roundoff, Status::BadIntegrand, Status::NoConvergence, Status::Divergent] {
-        let r = Integral { value: 0.0, abserr: 0.0, evaluations: 0, steps: 0, status };
+    for status in [
+        Status::Converged,
+        Status::EvaluationLimit,
+        Status::SubdivisionLimit,
+        Status::Roundoff,
+        Status::BadIntegrand,
+        Status::NoConvergence,
+        Status::Divergent,
+    ] {
+        let r = Integral {
+            value: 0.0,
+            abserr: 0.0,
+            evaluations: 0,
+            steps: 0,
+            status,
+        };
         assert_eq!(r.is_converged(), status == Status::Converged);
     }
 }
@@ -130,12 +143,21 @@ fn infinite_zero_levels_at_exact_budget() {
     for budget in [13, 17] {
         for half_line in [false, true] {
             let mut nodes = Vec::new();
-            let mut f = |x: f64| { assert!(x.is_finite()); nodes.push(x); 0.0 };
+            let mut f = |x: f64| {
+                assert!(x.is_finite());
+                nodes.push(x);
+                0.0
+            };
             let r = if half_line {
                 exp_sinh(&mut f, 0.0, f64::INFINITY, &options(budget)).unwrap()
-            } else { sinh_sinh(&mut f, &options(budget)).unwrap() };
-            let (steps, calls, status) = if budget == 13 { (1, 3, Status::EvaluationLimit) }
-                else { (2, 5, Status::Converged) };
+            } else {
+                sinh_sinh(&mut f, &options(budget)).unwrap()
+            };
+            let (steps, calls, status) = if budget == 13 {
+                (1, 3, Status::EvaluationLimit)
+            } else {
+                (2, 5, Status::Converged)
+            };
             assert_eq!((r.steps, r.evaluations, r.status), (steps, calls, status));
             assert_eq!(nodes.len(), calls as usize);
             assert_eq!(r.value.to_bits(), 0.0_f64.to_bits());
@@ -149,8 +171,13 @@ fn infinite_zero_levels_at_exact_budget() {
 
 #[test]
 fn unrepresentable_half_line_nodes_are_not_evaluated() {
-    let r = exp_sinh(|_| panic!("rounded or overflowing node"), 1e308,
-        f64::INFINITY, &options(100)).unwrap();
+    let r = exp_sinh(
+        |_| panic!("rounded or overflowing node"),
+        1e308,
+        f64::INFINITY,
+        &options(100),
+    )
+    .unwrap();
     assert_eq!((r.value, r.evaluations), (0.0, 0));
     assert!(r.is_converged());
 }
@@ -162,6 +189,8 @@ fn kronrod_subnormal_error_is_not_rounded_up() {
     assert!(r.abserr < tiny, "{r:?}");
     let r = gauss_kronrod(|_| 0.0_f64, -1.0, 1.0, Pair::Gk15).unwrap();
     assert_eq!(r.abserr.to_bits(), 0.0_f64.to_bits());
-    assert!(matches!(exp_sinh(|_| f64::INFINITY, 0.0, f64::INFINITY,
-        &options(13)), Err(Error::NonFiniteValue { .. })));
+    assert!(matches!(
+        exp_sinh(|_| f64::INFINITY, 0.0, f64::INFINITY, &options(13)),
+        Err(Error::NonFiniteValue { .. })
+    ));
 }
