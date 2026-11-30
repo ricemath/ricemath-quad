@@ -48,17 +48,13 @@ fn input_rules() {
         ),
         Err(Error::NonFiniteValue { .. })
     ));
-    for field in 0..4 {
-        o = Options::default();
-        match field {
-            0 => o.epsabs = -1.0,
-            1 => o.epsrel = f64::NAN,
-            2 => o.max_evaluations = 0,
-            _ => {
-                o.epsabs = 0.0;
-                o.epsrel = 0.0;
-            }
-        }
+    for invalid in [
+        (-1.0, o.epsrel, 100),
+        (0.0, f64::NAN, 100),
+        (0.0, 1e-8, 0),
+        (0.0, 0.0, 100),
+    ] {
+        (o.epsabs, o.epsrel, o.max_evaluations) = invalid;
         assert_eq!(
             qags(|_| panic!(), 0.0, 1.0, &o, &mut w),
             o.validate().map(|()| unreachable!())
@@ -72,6 +68,7 @@ fn budgets_and_capacity() {
     for budget in [1, 20, 21, 62, 63, 104, 105, 209, 210] {
         o.max_evaluations = budget;
         let mut calls = 0;
+        let mut w = Workspace::<_, 50>::new();
         let r = qags(
             |x| {
                 calls += 1;
@@ -80,7 +77,7 @@ fn budgets_and_capacity() {
             0.0,
             1.0,
             &o,
-            &mut Workspace::<_, 50>::new(),
+            &mut w,
         )
         .unwrap();
         assert_eq!(r.evaluations, calls);
@@ -97,14 +94,8 @@ fn budgets_and_capacity() {
     }
     let r = qags(|_| panic!(), 0.0, 1.0, &o, &mut Workspace::<_, 0>::new()).unwrap();
     assert_eq!((r.status, r.evaluations), (Status::SubdivisionLimit, 0));
-    let r = qags(
-        |x| 1.0 / libm::sqrt(x),
-        0.0,
-        1.0,
-        &o,
-        &mut Workspace::<_, 2>::new(),
-    )
-    .unwrap();
+    let mut w = Workspace::<_, 2>::new();
+    let r = qags(|x| 1.0 / libm::sqrt(x), 0.0, 1.0, &o, &mut w).unwrap();
     assert_eq!(
         (r.status, r.evaluations, r.steps),
         (Status::SubdivisionLimit, 63, 2)
