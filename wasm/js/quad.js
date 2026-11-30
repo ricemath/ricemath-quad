@@ -105,19 +105,25 @@ export async function load(source) {
       const pair = uint(options.pair === undefined ? 2 : options.pair);
       const limit = uint(options.limit === undefined ? 50 : options.limit);
       if (options.maxEvaluations !== undefined) uint(options.maxEvaluations);
-      const opts = { ...defaults(), ...options };
+      const fallback = defaults();
       return callback(f, handle => fn('integrate')(routine, handle, a, b, pair, limit,
-        opts.epsabs === undefined ? defaults().epsabs : opts.epsabs,
-        opts.epsrel === undefined ? defaults().epsrel : opts.epsrel,
-        opts.maxEvaluations === undefined ? defaults().maxEvaluations : opts.maxEvaluations), integral);
+        options.epsabs === undefined ? fallback.epsabs : options.epsabs,
+        options.epsrel === undefined ? fallback.epsrel : options.epsrel,
+        options.maxEvaluations === undefined ? fallback.maxEvaluations : options.maxEvaluations), integral);
     }
     function arrays(inputs, call, read) {
-      const allocations = [];
-      try {
-        const pointers = inputs.map(input => {
+      // Snapshot before any allocation can detach a view of module memory.
+      const copies = inputs.map(input => {
           if (!Array.isArray(input) && (!ArrayBuffer.isView(input) || input instanceof DataView)) {
             throw new TypeError('expected an array of numbers or a typed array');
           }
+          const copy = Array.from(input);
+          if (copy.some(value => typeof value !== 'number')) throw new TypeError('expected numbers');
+          return copy;
+      });
+      const allocations = [];
+      try {
+        const pointers = copies.map(input => {
           const bytes = uint(input.length * width);
           if (!bytes) return 0;
           const ptr = exports.rm_quad_wasm_alloc(bytes);
