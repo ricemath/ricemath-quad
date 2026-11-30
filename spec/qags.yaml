@@ -1,7 +1,7 @@
 # Spec of one public item; checked by tools/check_specs.py.
 name: qags
 module: qags
-status: planned
+status: implemented
 row: QAGS-ADAPTIVE-WITH-EXTRAPOLATION
 signature: "pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(f: F, a: T, b: T, options: &Options<T>, work: &mut Workspace<T, N>) -> Result<Integral<T>, Error<T>>"
 summary: "Global adaptive integration over a finite interval with the epsilon algorithm (QUADPACK dqags/dqagse, the routine of scipy.integrate.quad)."

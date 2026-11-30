@@ -23,20 +23,44 @@ fn input_rules() {
     let mut o = Options::<f64>::default();
     let mut w = Workspace::<_, 50>::new();
     for limit in [f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
-        assert!(matches!(qags(|_| panic!(), limit, 1.0, &o, &mut w), Err(Error::InvalidInput { .. })));
-        assert!(matches!(qags(|_| panic!(), 0.0, limit, &o, &mut w), Err(Error::InvalidInput { .. })));
+        assert!(matches!(
+            qags(|_| panic!(), limit, 1.0, &o, &mut w),
+            Err(Error::InvalidInput { .. })
+        ));
+        assert!(matches!(
+            qags(|_| panic!(), 0.0, limit, &o, &mut w),
+            Err(Error::InvalidInput { .. })
+        ));
     }
     let r = qags(|_| panic!(), 2.0, 2.0, &o, &mut w).unwrap();
-    assert_eq!((r.value, r.evaluations, r.status), (0.0, 0, Status::Converged));
-    assert!(matches!(qags(|x| if x == 0.5 { f64::NAN } else { x }, 0.0, 1.0, &o, &mut w), Err(Error::NonFiniteValue { .. })));
+    assert_eq!(
+        (r.value, r.evaluations, r.status),
+        (0.0, 0, Status::Converged)
+    );
+    assert!(matches!(
+        qags(
+            |x| if x == 0.5 { f64::NAN } else { x },
+            0.0,
+            1.0,
+            &o,
+            &mut w
+        ),
+        Err(Error::NonFiniteValue { .. })
+    ));
     for field in 0..4 {
         o = Options::default();
         match field {
             0 => o.epsabs = -1.0,
             1 => o.epsrel = f64::NAN,
             2 => o.max_evaluations = 0,
-            _ => { o.epsabs = 0.0; o.epsrel = 0.0; }
+            _ => {
+                o.epsabs = 0.0;
+                o.epsrel = 0.0;
+            }
         }
-        assert_eq!(qags(|_| panic!(), 0.0, 1.0, &o, &mut w), o.validate().map(|()| unreachable!()));
+        assert_eq!(
+            qags(|_| panic!(), 0.0, 1.0, &o, &mut w),
+            o.validate().map(|()| unreachable!())
+        );
     }
 }
