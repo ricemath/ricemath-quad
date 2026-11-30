@@ -21,6 +21,20 @@
 //! let r = gauss_kronrod(|x: f64| x.sqrt(), 0.0, 1.0, Pair::Gk15).unwrap();
 //! assert!((r.result - 2.0 / 3.0).abs() <= r.abserr);
 //! ```
+//! Adaptive and sampled-data routines are also available at the crate root:
+//!
+//! ```
+//! use ricemath_quad::{
+//!     qag, qags, qagi, tanh_sinh, exp_sinh, sinh_sinh, romberg, adaptive_simpson,
+//!     trapezoid, trapezoid_x, simpson, EpsilonTable, Extrapolation, Pair, Options, Workspace,
+//! };
+//! let result = qag(|x: f64| x * x, 0.0, 1.0, Pair::Gk21,
+//!                  &Options::default(), &mut Workspace::<_, 50>::new()).unwrap();
+//! assert!((result.value - 1.0 / 3.0).abs() < 1e-14);
+//! let mut table = EpsilonTable::<f64>::new();
+//! let estimate: Extrapolation<f64> = table.push(1.0);
+//! assert_eq!(estimate.value, 1.0);
+//! ```
 #![cfg_attr(not(feature = "std"), no_std)]
 
 mod float;
