@@ -1,6 +1,57 @@
 //! Observable boundary contracts for finite-range double exponential integration.
 use ricemath_quad::{Error, Options, Status, tanh_sinh::tanh_sinh};
 
+fn rounded_interval<T: ricemath_quad::Float>(lo: T, hi: T, zero_bits: impl Fn(T)) {
+    let full = tanh_sinh(
+        |x| {
+            assert!(x > lo && x < hi);
+            T::ZERO
+        },
+        lo,
+        hi,
+        &Options::default(),
+    )
+    .unwrap();
+    let mut options = Options::default();
+    options.max_evaluations = full.evaluations.saturating_sub(1).max(1);
+    let partial = tanh_sinh(|_| T::ZERO, lo, hi, &options).unwrap();
+    for budget in [
+        1,
+        3,
+        7,
+        32,
+        256,
+        full.evaluations.max(1),
+        partial.evaluations.max(1),
+    ] {
+        options.max_evaluations = budget;
+        let mut calls = 0;
+        let result = tanh_sinh(
+            |x| {
+                assert!(x > lo && x < hi);
+                calls += 1;
+                assert!(calls <= budget);
+                T::ZERO
+            },
+            lo,
+            hi,
+            &options,
+        )
+        .unwrap();
+        assert_eq!(result.evaluations, calls);
+        if budget >= full.evaluations {
+            assert_eq!(result, full);
+        } else if budget >= partial.evaluations {
+            assert_eq!(result, partial);
+        }
+        zero_bits(result.value);
+        if result.status == Status::Converged {
+            zero_bits(result.abserr);
+            assert_eq!(result.steps, 2);
+        }
+    }
+}
+
 #[test]
 fn rounded_endpoints_are_never_called_or_charged() {
     for lo in [-1e300_f64, -1.0, 0.0, 1e-300, 1.0, 1e300] {
@@ -10,56 +61,7 @@ fn rounded_endpoints_are_never_called_or_charged() {
             } else {
                 lo.to_bits() + ulps
             });
-            let full = tanh_sinh(
-                |x| {
-                    assert!(x > lo && x < hi);
-                    0.0
-                },
-                lo,
-                hi,
-                &Options::default(),
-            )
-            .unwrap();
-            let mut options = Options::default();
-            options.max_evaluations = full.evaluations.saturating_sub(1).max(1);
-            let partial = tanh_sinh(|_| 0.0, lo, hi, &options).unwrap();
-            for budget in [
-                1,
-                3,
-                7,
-                32,
-                256,
-                full.evaluations.max(1),
-                partial.evaluations.max(1),
-            ] {
-                let mut options = Options::default();
-                options.max_evaluations = budget;
-                let mut calls = 0;
-                let result = tanh_sinh(
-                    |x| {
-                        assert!(x > lo && x < hi, "endpoint: {lo:e} {hi:e} {x:e}");
-                        calls += 1;
-                        assert!(calls <= budget);
-                        0.0
-                    },
-                    lo,
-                    hi,
-                    &options,
-                )
-                .unwrap();
-                assert_eq!(result.evaluations, calls);
-                if budget >= full.evaluations {
-                    assert_eq!(result, full);
-                } else if budget >= partial.evaluations {
-                    assert_eq!(result, partial);
-                }
-                assert!(calls <= budget);
-                assert_eq!(result.value.to_bits(), 0.0_f64.to_bits());
-                if result.status == Status::Converged {
-                    assert_eq!(result.abserr.to_bits(), 0.0_f64.to_bits());
-                    assert_eq!(result.steps, 2);
-                }
-            }
+            rounded_interval(lo, hi, |v| assert_eq!(v.to_bits(), 0.0_f64.to_bits()));
         }
     }
 }
@@ -167,52 +169,7 @@ fn single_precision_rounded_anchors_stay_inside() {
             } else {
                 lo.to_bits() + ulps
             });
-            let full = tanh_sinh(
-                |x| {
-                    assert!(x > lo && x < hi);
-                    0.0
-                },
-                lo,
-                hi,
-                &Options::default(),
-            )
-            .unwrap();
-            let mut options = Options::default();
-            options.max_evaluations = full.evaluations.saturating_sub(1).max(1);
-            let partial = tanh_sinh(|_| 0.0, lo, hi, &options).unwrap();
-            for budget in [
-                1,
-                3,
-                7,
-                32,
-                256,
-                full.evaluations.max(1),
-                partial.evaluations.max(1),
-            ] {
-                let mut options = Options::default();
-                options.max_evaluations = budget;
-                let mut calls = 0;
-                let result = tanh_sinh(
-                    |x| {
-                        assert!(x > lo && x < hi);
-                        calls += 1;
-                        assert!(calls <= budget);
-                        0.0
-                    },
-                    lo,
-                    hi,
-                    &options,
-                )
-                .unwrap();
-                assert_eq!(result.evaluations, calls);
-                if budget >= full.evaluations {
-                    assert_eq!(result, full);
-                } else if budget >= partial.evaluations {
-                    assert_eq!(result, partial);
-                }
-                assert_eq!(result.value.to_bits(), 0.0_f32.to_bits());
-                assert!(calls <= budget);
-            }
+            rounded_interval(lo, hi, |v| assert_eq!(v.to_bits(), 0.0_f32.to_bits()));
         }
     }
 }
