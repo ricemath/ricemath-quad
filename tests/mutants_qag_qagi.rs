@@ -1,0 +1,85 @@
+//! Observable boundaries of the adaptive routines.
+use ricemath_quad::{Options, Pair, Status, Workspace, gauss_kronrod, qag::qag, qagi::qagi};
+
+#[test]
+fn qag_tolerance_exactly_at_initial_error() {
+    let first = gauss_kronrod(|_: f64| 1.0, 0.0, 1.0, Pair::Gk21).unwrap();
+    let mut options = Options::default();
+    options.epsabs = first.abserr;
+    options.epsrel = 0.0;
+    let mut work = Workspace::<_, 50>::new();
+    let r = qag(|_| 1.0, 0.0, 1.0, Pair::Gk21, &options, &mut work).unwrap();
+    assert_eq!(r.value.to_bits(), 1.0_f64.to_bits());
+    assert_eq!(r.abserr.to_bits(), first.abserr.to_bits());
+    assert_eq!(
+        (r.status, r.evaluations, r.steps),
+        (Status::Converged, 21, 1)
+    );
+}
+
+#[test]
+fn qag_equal_children_preserve_partition_order() {
+    let mut options = Options::default();
+    options.epsabs = 1e-30;
+    options.epsrel = 0.0;
+    options.max_evaluations = 63;
+    let mut work = Workspace::<_, 50>::new();
+    let r = qag(
+        |x: f64| (x - 0.5).abs(),
+        0.0,
+        1.0,
+        Pair::Gk21,
+        &options,
+        &mut work,
+    )
+    .unwrap();
+    assert_eq!(r.value.to_bits(), 0.25_f64.to_bits());
+    assert_eq!(r.status, Status::EvaluationLimit);
+    assert_eq!((r.evaluations, r.steps), (63, 2));
+    let segments = work.segments();
+    assert_eq!(segments[0].abserr.to_bits(), segments[1].abserr.to_bits());
+    assert_eq!(
+        (segments[0].a, segments[0].b, segments[0].level),
+        (0.0, 0.5, 1)
+    );
+    assert_eq!(
+        (segments[1].a, segments[1].b, segments[1].level),
+        (0.5, 1.0, 1)
+    );
+    let expected = gauss_kronrod(|x: f64| (x - 0.5).abs(), 0.0, 0.5, Pair::Gk21).unwrap();
+    assert_eq!(r.abserr.to_bits(), (2.0 * expected.abserr).to_bits());
+}
+
+#[test]
+fn qagi_rational_tails_and_reversals() {
+    for (a, b, whole) in [
+        (0.0, f64::INFINITY, false),
+        (f64::NEG_INFINITY, 0.0, false),
+        (f64::NEG_INFINITY, f64::INFINITY, true),
+    ] {
+        let mut options = Options::default();
+        options.epsabs = 1e-10;
+        options.epsrel = 0.0;
+        let f = |x: f64| {
+            let t = 1.0 / (1.0 + x.abs());
+            t * t
+        };
+        let mut work = Workspace::<_, 50>::new();
+        let r = qagi(f, a, b, &options, &mut work).unwrap();
+        let reversed = qagi(f, b, a, &options, &mut Workspace::<_, 50>::new()).unwrap();
+        assert_eq!(
+            r.value.to_bits(),
+            (if whole { 2.0_f64 } else { 1.0_f64 }).to_bits()
+        );
+        assert_eq!(r.status, Status::Converged);
+        assert_eq!((r.evaluations, r.steps), (if whole { 30 } else { 15 }, 1));
+        assert_eq!(r.steps as usize, work.len());
+        assert!(r.abserr > 0.0 && r.abserr <= options.epsabs);
+        assert_eq!(reversed.value.to_bits(), (-r.value).to_bits());
+        assert_eq!(reversed.abserr.to_bits(), r.abserr.to_bits());
+        assert_eq!(
+            (reversed.status, reversed.evaluations, reversed.steps),
+            (r.status, r.evaluations, r.steps)
+        );
+    }
+}
