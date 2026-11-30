@@ -151,91 +151,62 @@ unsafe fn guarded<T: Float, R>(
     d.status
 }
 macro_rules! exports {
-    ($t:ty, $defaults:ident, $gl:ident, $gk:ident) => {
+    ($($t:ty, $defaults:ident, $gl:ident, $gk:ident);* $(;)?) => { $(
         /// Writes the core default options. Null output returns 5.
         /// # Safety
         /// A non-null output must be aligned, writable and exclusively accessible.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $defaults(out: *mut RmQuadOptions<$t>) -> i32 {
             // SAFETY: output contract is forwarded to the shared guard.
-            unsafe {
-                guarded::<$t, _>(true, out, core::ptr::null_mut(), || {
-                    let o = Options::<$t>::default();
-                    Ok(RmQuadOptions {
-                        epsabs: o.epsabs,
-                        epsrel: o.epsrel,
-                        max_evaluations: o.max_evaluations,
-                    })
+            unsafe { guarded::<$t, _>(true, out, core::ptr::null_mut(), || {
+                let o = Options::<$t>::default();
+                Ok(RmQuadOptions {
+                    epsabs: o.epsabs, epsrel: o.epsrel, max_evaluations: o.max_evaluations,
                 })
-            }
+            }) }
         }
-        /// Applies a Gauss-Legendre rule; writes output only on code 0, detail on every return.
-        /// Null callback or output returns 5 without invoking the callback; context and detail may be null.
+        /// Applies Gauss-Legendre; writes output only on code 0, detail on every return.
+        /// Null callback or output returns 5 without calling f; context and detail may be null.
         /// # Safety
         /// Non-null outputs must be aligned, writable, exclusive and disjoint. The callback
         /// must accept this context and every sample, and must not unwind or invalidate outputs.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $gl(
-            f: RmQuadFn<$t>,
-            ctx: *mut c_void,
-            a: $t,
-            b: $t,
-            n: u32,
-            out: *mut $t,
-            detail: *mut RmQuadError<$t>,
+            f: RmQuadFn<$t>, ctx: *mut c_void, a: $t, b: $t, n: u32,
+            out: *mut $t, detail: *mut RmQuadError<$t>,
         ) -> i32 {
             // SAFETY: caller guarantees output and callback contracts; guard checks nulls.
-            unsafe {
-                guarded(f.is_some(), out, detail, || {
-                    ricemath_quad::gauss_legendre(|x| f.unwrap()(x, ctx), a, b, n)
-                })
-            }
+            unsafe { guarded(f.is_some(), out, detail, || {
+                ricemath_quad::gauss_legendre(|x| f.unwrap()(x, ctx), a, b, n)
+            }) }
         }
-        /// Applies a Gauss-Kronrod pair; writes output only on code 0, detail on every return.
-        /// Null callback or output returns 5 without invoking the callback; context and detail may be null.
+        /// Applies Gauss-Kronrod; writes output only on code 0, detail on every return.
+        /// Null callback or output returns 5 without calling f; context and detail may be null.
         /// # Safety
         /// Non-null outputs must be aligned, writable, exclusive and disjoint. The callback
         /// must accept this context and every sample, and must not unwind or invalidate outputs.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $gk(
-            f: RmQuadFn<$t>,
-            ctx: *mut c_void,
-            a: $t,
-            b: $t,
-            pair: u32,
-            out: *mut RmQuadRule<$t>,
-            detail: *mut RmQuadError<$t>,
+            f: RmQuadFn<$t>, ctx: *mut c_void, a: $t, b: $t, pair: u32,
+            out: *mut RmQuadRule<$t>, detail: *mut RmQuadError<$t>,
         ) -> i32 {
             // SAFETY: caller guarantees output and callback contracts; guard checks nulls.
-            unsafe {
-                guarded(f.is_some(), out, detail, || {
-                    let pair = pair_of(pair).ok_or(Error::InvalidInput {
-                        reason: "pair must be 1 to 6",
-                    })?;
-                    let r = ricemath_quad::gauss_kronrod(|x| f.unwrap()(x, ctx), a, b, pair)?;
-                    Ok(RmQuadRule {
-                        result: r.result,
-                        abserr: r.abserr,
-                        resabs: r.resabs,
-                        resasc: r.resasc,
-                        evaluations: r.evaluations,
-                    })
+            unsafe { guarded(f.is_some(), out, detail, || {
+                let pair = pair_of(pair).ok_or(Error::InvalidInput {
+                    reason: "pair must be 1 to 6",
+                })?;
+                let r = ricemath_quad::gauss_kronrod(|x| f.unwrap()(x, ctx), a, b, pair)?;
+                Ok(RmQuadRule {
+                    result: r.result, abserr: r.abserr, resabs: r.resabs,
+                    resasc: r.resasc, evaluations: r.evaluations,
                 })
-            }
+            }) }
         }
-    };
+    )* };
 }
 exports!(
-    f64,
-    rm_quad_options_default,
-    rm_quad_gauss_legendre,
-    rm_quad_gauss_kronrod
-);
-exports!(
-    f32,
-    rm_quad_options_default_f32,
-    rm_quad_gauss_legendre_f32,
-    rm_quad_gauss_kronrod_f32
+    f64, rm_quad_options_default, rm_quad_gauss_legendre, rm_quad_gauss_kronrod;
+    f32, rm_quad_options_default_f32, rm_quad_gauss_legendre_f32, rm_quad_gauss_kronrod_f32;
 );
 /// Returns a static NUL-terminated return-code name.
 #[unsafe(no_mangle)]
@@ -291,7 +262,7 @@ mod tests {
     };
     use ricemath_quad::{gauss_kronrod as gk_core, gauss_legendre as gl_core};
     macro_rules! precision_tests {
-        ($name:ident, $t:ty, $gl:ident, $gk:ident, $default:ident, $layout:expr) => {
+        ($($name:ident, $t:ty, $gl:ident, $gk:ident, $default:ident, $layout:expr);* $(;)?) => { $(
             #[test]
             fn $name() {
                 use super::{$default as defaults, $gk as gk, $gl as gl};
@@ -403,7 +374,7 @@ mod tests {
                     $layout
                 );
             }
-        };
+        )* };
     }
     fn assert_reason<T: Float>(d: RmQuadError<T>, err: Error<T>) {
         let Error::InvalidInput { reason } = err else {
@@ -413,60 +384,25 @@ mod tests {
         assert_eq!(d.reason, reason_bytes(reason));
     }
     precision_tests!(
-        f64_contract,
-        f64,
-        rm_quad_gauss_legendre,
-        rm_quad_gauss_kronrod,
-        rm_quad_options_default,
-        [24, 16, 32, 16, 20, 24, 40, 32, 16, 120, 8, 16, 24]
-    );
-    precision_tests!(
-        f32_contract,
-        f32,
-        rm_quad_gauss_legendre_f32,
-        rm_quad_gauss_kronrod_f32,
-        rm_quad_options_default_f32,
-        [12, 8, 20, 8, 12, 16, 20, 16, 8, 108, 4, 8, 12]
+        f64_contract, f64, rm_quad_gauss_legendre, rm_quad_gauss_kronrod,
+        rm_quad_options_default, [24,16,32,16,20,24,40,32,16,120,8,16,24];
+        f32_contract, f32, rm_quad_gauss_legendre_f32, rm_quad_gauss_kronrod_f32,
+        rm_quad_options_default_f32, [12,8,20,8,12,16,20,16,8,108,4,8,12];
     );
     #[test]
     fn names_version_and_reason() {
-        let codes = [
-            (0, "ok"),
-            (2, "non_finite_value"),
-            (3, "invalid_input"),
-            (5, "null_pointer"),
-            (6, "panic"),
-            (7, "unknown_error"),
-            (1, "unknown"),
-            (4, "unknown"),
-            (99, "unknown"),
-        ];
-        let statuses = [
-            (0, "converged"),
-            (1, "subdivision_limit"),
-            (2, "roundoff"),
-            (3, "bad_integrand"),
-            (4, "no_convergence"),
-            (5, "divergent"),
-            (6, "evaluation_limit"),
-            (7, "unknown"),
-            (-1, "unknown"),
-        ];
-        for (entries, name_fn) in [
-            (
-                &codes,
-                rm_quad_code_name as extern "C" fn(i32) -> *const c_char,
-            ),
-            (&statuses, rm_quad_status_name),
-        ] {
-            for &(code, text) in entries {
+        macro_rules! names {
+            ($fun:ident; $($code:expr => $text:literal),* $(,)?) => { $(
                 // SAFETY: exports return static NUL-terminated text.
-                assert_eq!(
-                    unsafe { CStr::from_ptr(name_fn(code)) }.to_str().unwrap(),
-                    text
-                );
-            }
+                assert_eq!(unsafe { CStr::from_ptr($fun($code)) }.to_str().unwrap(), $text);
+            )* };
         }
+        names!(rm_quad_code_name; 0 => "ok", 2 => "non_finite_value", 3 => "invalid_input",
+            5 => "null_pointer", 6 => "panic", 7 => "unknown_error",
+            1 => "unknown", 4 => "unknown", 99 => "unknown");
+        names!(rm_quad_status_name; 0 => "converged", 1 => "subdivision_limit", 2 => "roundoff",
+            3 => "bad_integrand", 4 => "no_convergence", 5 => "divergent",
+            6 => "evaluation_limit", 7 => "unknown", -1 => "unknown");
         // SAFETY: version is static and NUL-terminated.
         assert_eq!(
             unsafe { CStr::from_ptr(rm_quad_version()) }
