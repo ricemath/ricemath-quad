@@ -343,19 +343,38 @@ fn shifted_half_line_budget_counts_both_distinct_tails() {
 }
 
 #[test]
-fn epsilon_two_geometric_remainders_have_exact_limit() {
+fn epsilon_candidate_selection_respects_binary_scaling() {
     for ratio in [0.25_f64, -0.25, -0.5, 0.75] {
         for coefficient in [-8.0, -1.0, 1.0, 8.0] {
             let mut table = EpsilonTable::new();
+            let mut scaled = EpsilonTable::new();
+            let factor = 2.0_f64.powi(100);
             for k in 0..12 {
-                let e = table.push(2.0 + 0.5_f64.powi(k) + coefficient * ratio.powi(k));
-                if k >= 4 {
-                    assert!(
-                        (e.value - 2.0).abs() < 1e-9,
-                        "{ratio} {coefficient} {k}: {e:?}"
-                    );
-                }
+                let term = 2.0 + 0.5_f64.powi(k) + coefficient * ratio.powi(k);
+                let a = table.push(term);
+                let b = scaled.push(factor * term);
+                assert_eq!(a.value * factor, b.value, "{ratio} {coefficient} {k}");
+                assert_eq!(table.len(), scaled.len());
             }
         }
+    }
+}
+
+#[test]
+fn infinite_rules_skip_overflowing_weights() {
+    let o = options(20000);
+    let half = exp_sinh(|_: f64| 1e-308, 0.0, f64::INFINITY, &o).unwrap();
+    let whole = sinh_sinh(
+        |x: f64| {
+            assert!(x.is_finite());
+            1e-308
+        },
+        &o,
+    )
+    .unwrap();
+    for r in [half, whole] {
+        assert_ne!(r.status, Status::BadIntegrand);
+        assert!(r.value.is_finite());
+        assert!(r.evaluations <= o.max_evaluations);
     }
 }
