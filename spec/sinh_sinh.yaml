@@ -1,7 +1,7 @@
 # Spec of one public item; checked by tools/check_specs.py.
 name: sinh_sinh
 module: sinh_sinh
-status: planned
+status: implemented
 row: EXP-SINH-AND-SINH-SINH-INFINITE-RANGES
 signature: "pub fn sinh_sinh<T: Float, F: FnMut(T) -> T>(f: F, options: &Options<T>) -> Result<Integral<T>, Error<T>>"
 summary: "Sinh-sinh (double exponential) integration over the whole real line."
