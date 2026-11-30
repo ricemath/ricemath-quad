@@ -264,3 +264,19 @@ fn simpson_quartic_one_panel_error() {
     );
     assert!((r.abserr - 1.0 / 1920.0).abs() < 1e-16);
 }
+
+#[test]
+fn epsilon_error_is_unchanged_by_translation_after_history_fills() {
+    let mut original = EpsilonTable::new();
+    let mut shifted = EpsilonTable::new();
+    let mut sum = 0.0;
+    for k in 1..=20 {
+        sum += if k % 2 == 1 { 1.0 } else { -1.0 } / f64::from(k);
+        let a = original.push(sum);
+        let b = shifted.push(sum + 8.0);
+        assert!((b.value - a.value - 8.0).abs() < 1e-12);
+        if k >= 6 {
+            assert!((b.abserr - a.abserr).abs() < 1e-12, "{k}: {a:?} {b:?}");
+        }
+    }
+}
