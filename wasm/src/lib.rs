@@ -284,3 +284,21 @@ mod tests {
             CStr::from_ptr(rm_quad_wasm_version()).to_str().unwrap(), q::VERSION ); } for i in 0..30 { assert_eq!( rm_quad_wasm_gauss_legendre_order(i),
             capi::rm_quad_gauss_legendre_order(i) ); } for p in 0..8 { assert_eq!(rm_quad_wasm_pair_points(p), capi::rm_quad_pair_points(p)); } }
 }
+
+#[cfg(feature = "catalog")]
+#[path = "../../tests/common/mod.rs"]
+mod common;
+/// Number of embedded fixture problems (available only with `catalog`).
+#[cfg(feature = "catalog")]
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_quad_wasm_catalog_len() -> u32 {
+    common::catalog::PROBLEMS.len() as u32
+}
+/// Evaluate a fixture integrand using libm; an out-of-range index returns NaN.
+#[cfg(feature = "catalog")]
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_quad_wasm_catalog_eval(index: u32, x: f64) -> f64 {
+    common::catalog::PROBLEMS
+        .get(index as usize)
+        .map_or(f64::NAN, |p| p.f(x))
+}
