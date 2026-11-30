@@ -226,6 +226,29 @@ mod mutation_tests {
     }
 
     #[test]
+    fn probe_zero_deviation() {
+        for bits in 1..20000 {
+            let scale = f32::from_bits(bits);
+            let r = rule15i(
+                &mut |x: f32| {
+                    let t = 1.0 / (1.0 + x);
+                    scale * t * t
+                },
+                0.0,
+                1,
+                0.5,
+                1.0,
+            )
+            .unwrap();
+            if r.resasc == 0.0 && r.abserr > 0.0 {
+                println!("zero deviation bits={bits}: {r:?}");
+                return;
+            }
+        }
+        println!("no zero deviation found");
+    }
+
+    #[test]
     fn whole_line_visits_opposite_nodes_in_pairs() {
         let mut nodes = [0.0_f64; 30];
         let mut count = 0;
