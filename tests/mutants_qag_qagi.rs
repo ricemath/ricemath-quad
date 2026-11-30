@@ -132,3 +132,45 @@ fn qag_roundoff_after_refinement() {
         );
     }
 }
+
+#[test]
+fn qag_collapsed_interval_and_exact_error_boundary() {
+    for (a, b) in [
+        (1.0, 1.0 + 100.0 * f64::EPSILON),
+        (0.0, 100.0 * f64::MIN_POSITIVE),
+    ] {
+        let cut = a + (b - a) * 0.3;
+        let f = |x: f64| if x < cut { -1.0 } else { 1.0 };
+        let mid = (a + b) * 0.5;
+        let left = gauss_kronrod(f, a, mid, Pair::Gk21).unwrap();
+        let right = gauss_kronrod(f, mid, b, Pair::Gk21).unwrap();
+        let first = gauss_kronrod(f, a, b, Pair::Gk21).unwrap();
+        // Match the public accumulated error, including its cancellation rounding.
+        let boundary = first.abserr + (left.abserr + right.abserr - first.abserr);
+        for equal in [false, true] {
+            let mut options = Options::default();
+            options.epsabs = if equal { boundary } else { boundary * 0.5 };
+            options.epsrel = 0.0;
+            let r = qag(
+                f,
+                a,
+                b,
+                Pair::Gk21,
+                &options,
+                &mut Workspace::<_, 50>::new(),
+            )
+            .unwrap();
+            assert_eq!((r.evaluations, r.steps), (63, 2));
+            assert_eq!(
+                r.status,
+                if equal {
+                    Status::Converged
+                } else {
+                    Status::BadIntegrand
+                }
+            );
+            assert_eq!(r.value.to_bits(), (left.result + right.result).to_bits());
+            assert_eq!(r.abserr.to_bits(), (left.abserr + right.abserr).to_bits());
+        }
+    }
+}
