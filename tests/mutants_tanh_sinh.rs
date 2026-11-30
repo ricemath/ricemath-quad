@@ -20,7 +20,18 @@ fn rounded_endpoints_are_never_called_or_charged() {
                 &Options::default(),
             )
             .unwrap();
-            for budget in [1, 3, 7, 32, 256, full.evaluations.max(1)] {
+            let mut options = Options::default();
+            options.max_evaluations = full.evaluations.saturating_sub(1).max(1);
+            let partial = tanh_sinh(|_| 0.0, lo, hi, &options).unwrap();
+            for budget in [
+                1,
+                3,
+                7,
+                32,
+                256,
+                full.evaluations.max(1),
+                partial.evaluations.max(1),
+            ] {
                 let mut options = Options::default();
                 options.max_evaluations = budget;
                 let mut calls = 0;
@@ -39,6 +50,8 @@ fn rounded_endpoints_are_never_called_or_charged() {
                 assert_eq!(result.evaluations, calls);
                 if budget >= full.evaluations {
                     assert_eq!(result, full);
+                } else if budget >= partial.evaluations {
+                    assert_eq!(result, partial);
                 }
                 assert!(calls <= budget);
                 assert_eq!(result.value.to_bits(), 0.0_f64.to_bits());
@@ -164,7 +177,18 @@ fn single_precision_rounded_anchors_stay_inside() {
                 &Options::default(),
             )
             .unwrap();
-            for budget in [1, 3, 7, 32, 256, full.evaluations.max(1)] {
+            let mut options = Options::default();
+            options.max_evaluations = full.evaluations.saturating_sub(1).max(1);
+            let partial = tanh_sinh(|_| 0.0, lo, hi, &options).unwrap();
+            for budget in [
+                1,
+                3,
+                7,
+                32,
+                256,
+                full.evaluations.max(1),
+                partial.evaluations.max(1),
+            ] {
                 let mut options = Options::default();
                 options.max_evaluations = budget;
                 let mut calls = 0;
@@ -183,10 +207,29 @@ fn single_precision_rounded_anchors_stay_inside() {
                 assert_eq!(result.evaluations, calls);
                 if budget >= full.evaluations {
                     assert_eq!(result, full);
+                } else if budget >= partial.evaluations {
+                    assert_eq!(result, partial);
                 }
                 assert_eq!(result.value.to_bits(), 0.0_f32.to_bits());
                 assert!(calls <= budget);
             }
         }
     }
+}
+
+#[test]
+fn nonfinite_second_anchor_is_reported() {
+    let anchor = 1.0 + 1.0 / ((1_u64 << 26) as f64);
+    assert_eq!(
+        tanh_sinh(
+            |x| if x == anchor { f64::INFINITY } else { 0.0 },
+            1.0,
+            2.0,
+            &Options::default()
+        ),
+        Err(Error::NonFiniteValue {
+            x: anchor,
+            value: f64::INFINITY
+        })
+    );
 }
