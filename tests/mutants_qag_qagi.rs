@@ -83,3 +83,32 @@ fn qagi_rational_tails_and_reversals() {
         );
     }
 }
+
+#[test]
+fn probe_roundoff() {
+    for kind in 0..8 {
+        let mut options = Options::default();
+        options.epsabs = 1e-30;
+        options.epsrel = 0.0;
+        let mut work = Workspace::<_, 200>::new();
+        let r = qag(
+            |x: f64| match kind {
+                0 => 1.0 + 0.001 * if x < 0.3 { -1.0 } else { 1.0 },
+                1 => libm::sin(1000.0 * x),
+                2 => libm::sin(1.0 / x),
+                3 => libm::sin(10000.0 * x),
+                4 => libm::sin(1e6 * x),
+                5 => (x - 0.3).abs(),
+                6 => libm::sqrt(x),
+                _ => libm::sin(x * 100.0) + 1.0,
+            },
+            0.0,
+            1.0,
+            Pair::Gk21,
+            &options,
+            &mut work,
+        )
+        .unwrap();
+        println!("kind={kind} {r:?}");
+    }
+}

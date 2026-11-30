@@ -193,7 +193,7 @@ mod mutation_tests {
 
     #[test]
     fn whole_line_visits_opposite_nodes_in_pairs() {
-        let mut pending = None;
+        let mut pending: Option<f64> = None;
         let mut pairs = 0;
         let r = rule15i(
             &mut |x: f64| {
