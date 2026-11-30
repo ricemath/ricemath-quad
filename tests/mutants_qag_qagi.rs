@@ -190,11 +190,9 @@ fn qag_guards_roundoff_counters() {
             &mut Workspace::<_, 50>::new(),
         )
         .unwrap();
-        if mode == 3 {
-            println!("slow drift {r:?}");
-            continue;
-        }
-        let expected = if mode == 0 {
+        let expected = if mode == 3 {
+            (Status::Roundoff, 315, 8)
+        } else if mode == 0 {
             (Status::Roundoff, 1239, 30)
         } else {
             (Status::SubdivisionLimit, 2079, 50)
