@@ -426,6 +426,9 @@ mod tests {
             assert_eq!(w.segments[0].abserr, 0.25_f64.max(right_error));
             assert_eq!((w.segments[0].level, w.segments[1].level), (1, 1));
         }
+        let mut w = Workspace::<_, 4>::new();
+        run(|a, b| Ok(estimate(b - a, 1.0, 1.0)), &mut w);
+        assert_eq!((w.segments[2].a, w.segments[3].a), (0.25, 0.75));
     }
     #[test]
     fn extrapolated_zero_distinguishes_cancellation_from_divergence() {
