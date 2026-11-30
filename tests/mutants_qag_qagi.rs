@@ -159,7 +159,7 @@ fn qag_collapsed_interval_and_exact_error_boundary() {
 
 #[test]
 fn qag_guards_roundoff_counters() {
-    for mode in 0..3 {
+    for mode in 0..4 {
         let mut options = Options::default();
         options.epsabs = 1e-30;
         options.epsrel = 0.0;
@@ -171,6 +171,8 @@ fn qag_guards_roundoff_counters() {
                 calls += 1;
                 if batch == 0 {
                     if x < 0.3 { -1e-15 } else { 1e-15 }
+                } else if mode == 3 {
+                    1048576.0 * (1.0 + x + (batch as f64) * 1e-7)
                 } else if mode == 0 {
                     (batch as f64) * (1.0 + x)
                 } else if mode == 1 {
@@ -188,6 +190,10 @@ fn qag_guards_roundoff_counters() {
             &mut Workspace::<_, 50>::new(),
         )
         .unwrap();
+        if mode == 3 {
+            println!("slow drift {r:?}");
+            continue;
+        }
         let expected = if mode == 0 {
             (Status::Roundoff, 1239, 30)
         } else {
