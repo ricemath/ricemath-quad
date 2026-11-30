@@ -1,4 +1,4 @@
-64 not caught before; 58 killed by this row; 5 equivalent; 1 unresolved.
+64 not caught before; 58 killed by this row; 5 equivalent; 1 still missed.
 
 These counts cover the 64 original MISSED entries, excluding the four original TIMEOUT entries. Regression tests are in `tests/mutants_other_rules.rs`. Production code and generated fixtures are unchanged.
 
@@ -21,4 +21,4 @@ The zero-deviation Kronrod case includes zero divided by zero: `Float::min` sele
 
 Tail stopping and nonfinite sums can exit these loops but impose no iteration limit. All four mutations timed out with an eight-second test limit. Targeted full-suite runs classify 67 of the 68 original entries. The broader nine-file sweep uses focused tests first, followed by full-suite survivor checks.
 
-Unresolved: `src/sinh_sinh.rs:51:29`, `*` to `+`, survives the tests but is not claimed equivalent: f32 rounding invalidates exact dyadic-grid translation once indices exceed 2^24. Reaching that level through the public API requires tens of millions of preflight node calculations; no regression within the five-second test limit has been established.
+Still missed: `src/sinh_sinh.rs:51:29`, `*` to `+`, is not equivalent: an analysis probe using the actual libm f32 functions confirms one extra preflight node at dyadic level 24 because grid translation rounds differently once indices exceed 2^24. Reaching that level through the public API requires tens of millions of preflight node calculations; no regression within the five-second test limit has been established.
