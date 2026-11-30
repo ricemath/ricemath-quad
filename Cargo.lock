@@ -22,3 +22,11 @@ dependencies = [
  "libm",
  "ricemath-quad",
 ]
+
+[[package]]
+name = "ricemath-quad-wasm"
+version = "0.1.0"
+dependencies = [
+ "ricemath-quad",
+ "ricemath-quad-capi",
+]
