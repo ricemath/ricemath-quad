@@ -3,3 +3,4 @@ Read the repository rules and ABI before writing the wrapper; preserve the assig
 Validate callback recovery, nested calls, memory growth, and the required Node examples.
 Run the declared project gate and record results here; the launcher owns commits.
 Confirmed ABI layouts and callback lifetime rules; the initial Node import fails because quad.js is absent. Node 22 is installed; wasm32 target is not installed, so attempt the required build and validate independently where possible.
+- 2026-11-30T08:57:40Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-f7069beb437f4d7ea33c9c47caeff6f4.md.
