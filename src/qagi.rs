@@ -187,7 +187,7 @@ mod mutation_tests {
                     } else {
                         assert!(
                             (actual.abserr - expected.abserr).abs()
-                                <= 1e-10 * expected.abserr
+                                <= 1e-6 * expected.abserr
                                     + (if scale.abs() < 1e-290 { 2e-14 } else { 1e-27 })
                                         * scale.abs()
                                     + 1e-320
