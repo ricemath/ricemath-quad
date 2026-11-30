@@ -240,6 +240,7 @@ fn transform_tail_work_is_independent_of_integrand_scale() {
             (r, nodes)
         };
         let (a, na) = run(1.0);
+        println!("half_line={half_line} result={a:?}");
         let (b, nb) = run(2.0_f64.powi(-40));
         assert_eq!(na, nb);
         assert_eq!(a.steps, b.steps);
