@@ -1,15 +1,5 @@
 //! Adaptive Simpson integration.
 //!
-//! Status: implemented. Row `ROMBERG-AND-ADAPTIVE-SIMPSON` writes this module and its test file
-//! `tests/adaptive_simpson.rs`, and sets `status: implemented` in `spec/adaptive_simpson.yaml`.
-//!
-//! Items to write (keep each signature exactly; the spec file holds the method, the citations
-//! and the routes):
-//!
-//! ```text
-//! pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Integral<T>, Error<T>>
-//! ```
-//!
 //! Method: Simpson's rule on an interval and on its two halves; accept when
 //! `|S_left + S_right - S| <= 15 * tol` and add `(S_left + S_right - S) / 15`; else recurse into the
 //! halves with `tol / 2` each. The start tolerance is `options.tolerance` of the first Simpson
@@ -91,9 +81,15 @@ pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(
     let mut root = panel;
     let mut stack = [panel; 50];
     let mut pending = 0;
+    let mut previous_pass: Option<Integral<T>> = None;
     result.evaluations = 3;
     loop {
         if options.max_evaluations - result.evaluations < 2 {
+            if let Some(mut previous) = previous_pass {
+                previous.evaluations = result.evaluations;
+                previous.status = Status::EvaluationLimit;
+                return Ok(previous);
+            }
             result.value += panel.value;
             for p in &stack[..pending] {
                 result.value += p.value;
@@ -124,8 +120,9 @@ pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(
                     return Ok(result);
                 }
                 // Cancellation can make the initial relative tolerance too large.
-                // Refine again with a smaller budget, retaining the root samples.
-                root.tol = root.tol * T::HALF;
+                // Refine again with a smaller tolerance, retaining the root samples.
+                previous_pass = Some(result);
+                root.tol *= T::HALF;
                 panel = root;
                 result.value = T::ZERO;
                 result.abserr = T::ZERO;

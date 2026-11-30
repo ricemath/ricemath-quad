@@ -74,3 +74,16 @@ fn evaluation_budget_and_levels() {
         );
     }
 }
+
+#[test]
+fn exhausted_levels_do_not_claim_convergence() {
+    let mut o = Options::<f64>::default();
+    o.epsabs = 1e-30;
+    o.epsrel = 0.0;
+    o.max_evaluations = (1 << 19) + 1;
+    let r = romberg(|x| if x == 0.0 { 1.0 } else { 0.0 }, 0.0, 1.0, &o).unwrap();
+    assert_eq!(
+        (r.status, r.steps, r.evaluations),
+        (Status::NoConvergence, 20, o.max_evaluations)
+    );
+}

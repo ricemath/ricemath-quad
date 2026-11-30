@@ -69,3 +69,13 @@ fn input_rules_and_budget() {
         o.validate().map(|()| unreachable!())
     );
 }
+
+#[test]
+fn depth_limit_is_reported() {
+    let mut o = Options::<f64>::default();
+    o.epsabs = 1e-30;
+    o.epsrel = 0.0;
+    let r = adaptive_simpson(|x| if x < 0.3 { 0.0 } else { 1.0 }, 0.0, 1.0, &o).unwrap();
+    assert_eq!(r.status, Status::SubdivisionLimit);
+    assert!(r.evaluations < o.max_evaluations);
+}
