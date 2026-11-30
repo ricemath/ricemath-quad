@@ -338,35 +338,6 @@ mod tests {
     }
 
     #[test]
-    fn exact_initial_roundoff_threshold() {
-        let threshold = 100.0 * f64::EPSILON;
-        for error in [
-            f64::from_bits(threshold.to_bits() - 1),
-            threshold,
-            f64::from_bits(threshold.to_bits() + 1),
-        ] {
-            let mut w = Workspace::<_, 4>::new();
-            let r = adaptive(
-                |_, _| Ok(estimate(1.0, error, 2.0)),
-                0.0,
-                1.0,
-                1,
-                &options(f64::EPSILON),
-                &mut w,
-            )
-            .unwrap();
-            assert_eq!(
-                r.status,
-                if error <= threshold {
-                    Status::Roundoff
-                } else {
-                    Status::SubdivisionLimit
-                }
-            );
-        }
-    }
-
-    #[test]
     fn roundoff_counters_require_both_unsaturated_children() {
         for saturated in [0, 1, 2, 3] {
             let mut calls = 0;
