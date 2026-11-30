@@ -494,18 +494,24 @@ mod tests {
     }
     #[test]
     fn increasing_errors_trigger_twenty_late_roundoff_events() {
+        let mut calls = 0;
+        let mut w = Workspace::<_, 40>::new();
         let r = adaptive(
-            |_, _| Ok(estimate(1.0, 1.0, 2.0)),
+            |_, _| {
+                calls += 1;
+                Ok(estimate(1.0 + ((calls * 17) % 23) as f64 / 256.0, 1.0, 2.0))
+            },
             0.0,
             1.0,
             1,
             &options(1e-30),
-            &mut Workspace::<_, 40>::new(),
+            &mut w,
         )
         .unwrap();
         assert_eq!(
-            (r.status, r.steps, r.evaluations, r.value, r.abserr),
-            (Status::Roundoff, 30, 59, 30.0, 30.0)
+            (r.status, r.steps, r.evaluations, r.abserr),
+            (Status::Roundoff, 30, 59, 30.0)
         );
+        assert_eq!(r.value, w.sums().0);
     }
 }
