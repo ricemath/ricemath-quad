@@ -10,12 +10,9 @@ use crate::{Error, Float, Integral, Options, Status, Workspace};
 /// The method follows QUADPACK `dqagse.f`, with `dqags.f` driver checks,
 /// `dqpsrt.f` error ordering and `dqelg.f` extrapolation (netlib, public domain).
 /// Reversed limits are supported; equal limits require no evaluations.
-///
-/// Status codes are `Converged` (0), `SubdivisionLimit` (1), `Roundoff` (2),
-/// `BadIntegrand` (3), `NoConvergence` (4), and `Divergent` (5).
-/// `EvaluationLimit` stops before a rule would exceed the evaluation budget.
-/// With no room for the first rule, the value is zero and error is infinite.
-/// The workspace retains the final partition.
+/// Status codes 0--5 are `Converged`, `SubdivisionLimit`, `Roundoff`,
+/// `BadIntegrand`, `NoConvergence`, and `Divergent`. `EvaluationLimit` stops
+/// before a rule exceeds the budget; no initial rule gives zero and infinite error.
 ///
 /// # Errors
 /// Returns invalid options unchanged, `Error::InvalidInput` for non-finite
@@ -305,7 +302,8 @@ pub(crate) fn adaptive<
                 direct = true;
             }
         }
-        if !direct
+        if output.status != Status::EvaluationLimit
+            && !direct
             && (positive || output.value.abs().max(area.abs()) > T::from_f64(0.01) * first.resabs)
             && (output.value / area < T::from_f64(0.01)
                 || output.value / area > T::from_u32(100)
