@@ -17,7 +17,7 @@ use std::path::PathBuf;
 
 use ricemath_quad::{Error, Float, Integral, Options, RuleEstimate, Status};
 
-use super::catalog::{problem, Problem};
+use super::catalog::{Problem, problem};
 
 fn num(field: &str, at: &str) -> f64 {
     field

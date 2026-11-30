@@ -1,3 +1,5 @@
+//! QAG replay routes and input, workspace and budget checks.
+
 mod common;
 
 use ricemath_quad::qag::qag;
@@ -104,4 +106,77 @@ fn input_rules_and_subdivision_limit() {
     .unwrap();
     assert_eq!(r.status, Status::SubdivisionLimit);
     assert_eq!(work.len(), 4);
+}
+
+#[test]
+fn evaluation_budgets_and_pairs() {
+    for pair in Pair::ALL {
+        let points = pair.kronrod_points();
+        for budget in [points - 1, points, 3 * points - 1, 3 * points] {
+            let mut options = Options::<f64>::default();
+            options.max_evaluations = budget;
+            let mut work = Workspace::<_, 50>::new();
+            let mut calls = 0;
+            let r = qag(
+                |x| {
+                    calls += 1;
+                    libm::pow(x, -0.9)
+                },
+                0.0,
+                1.0,
+                pair,
+                &options,
+                &mut work,
+            )
+            .unwrap();
+            let expected = if budget < points {
+                0
+            } else if budget < 3 * points {
+                points
+            } else {
+                3 * points
+            };
+            assert_eq!(r.evaluations, expected);
+            assert_eq!(calls, expected);
+            assert_eq!(r.status, Status::EvaluationLimit);
+            assert_eq!(r.steps as usize, work.len());
+            if !work.is_empty() {
+                assert_eq!((r.value, r.abserr), work.sums());
+            }
+        }
+        let r = qag(
+            |x: f64| x * x,
+            0.0,
+            1.0,
+            pair,
+            &Options::default(),
+            &mut Workspace::<_, 50>::new(),
+        )
+        .unwrap();
+        assert_eq!(r.status, Status::Converged);
+        assert_eq!(r.evaluations, points);
+        assert!((r.value - 1.0 / 3.0).abs() < 1e-14);
+    }
+}
+
+#[test]
+fn initial_roundoff_and_empty_workspace() {
+    let mut options = Options::<f64>::default();
+    options.epsabs = 1e-30;
+    options.epsrel = 0.0;
+    let mut work = Workspace::<_, 50>::new();
+    let r = qag(|_| 1.0, 0.0, 1.0, Pair::Gk21, &options, &mut work).unwrap();
+    assert_eq!(r.status, Status::Roundoff);
+    assert_eq!(r.evaluations, 21);
+    let r = qag(
+        |_| panic!("empty workspace called f"),
+        0.0,
+        1.0,
+        Pair::Gk21,
+        &options,
+        &mut Workspace::<_, 0>::new(),
+    )
+    .unwrap();
+    assert_eq!(r.status, Status::SubdivisionLimit);
+    assert_eq!((r.evaluations, r.steps), (0, 0));
 }
