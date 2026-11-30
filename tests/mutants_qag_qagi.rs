@@ -198,5 +198,43 @@ fn qag_increasing_rule_errors() {
         &mut Workspace::<_, 100>::new(),
     )
     .unwrap();
-    println!("increasing {r:?}");
+    assert_eq!(
+        (r.status, r.evaluations, r.steps),
+        (Status::Roundoff, 1239, 30)
+    );
+    assert_eq!(calls, r.evaluations);
+    assert!(r.value.is_finite() && r.abserr > options.epsabs);
+}
+
+#[test]
+fn probe_guarded_counters() {
+    for mode in 0..2 {
+        let mut options = Options::default();
+        options.epsabs = 1e-30;
+        options.epsrel = 0.0;
+        let mut calls = 0;
+        let r = qag(
+            |x: f64| {
+                let batch = calls / 21;
+                let node = calls % 21;
+                calls += 1;
+                if batch == 0 {
+                    if x < 0.3 { -1e-15 } else { 1e-15 }
+                } else if mode == 0 {
+                    (if batch % 2 == 0 { -1.0 } else { 1.0 }) * (1.0 + x)
+                } else if batch % 2 == 1 {
+                    libm::pow(4.0, batch as f64) * (if node % 2 == 0 { -1.0 } else { 1.0 })
+                } else {
+                    1.0 + x
+                }
+            },
+            0.0,
+            1.0,
+            Pair::Gk21,
+            &options,
+            &mut Workspace::<_, 50>::new(),
+        )
+        .unwrap();
+        println!("mode {mode} {r:?}");
+    }
 }
