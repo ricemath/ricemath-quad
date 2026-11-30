@@ -7,11 +7,7 @@ use ricemath_quad::{Error, Options, Status, tanh_sinh::tanh_sinh};
 #[test]
 fn replay_f64() {
     let report = common::replay::replay_routine::<f64, _>("tanh_sinh", |c, p, o| {
-        let result = tanh_sinh(|x| p.f(x), c.a, c.b, o);
-        if c.row.id.starts_with("chebw") {
-            eprintln!("{}: {:?}, oracle {}", c.row.id, result, c.row.o);
-        }
-        result
+        tanh_sinh(|x| p.f(x), c.a, c.b, o)
     });
     assert_eq!(report.rows, 58);
     assert_eq!(report.converged_rows, 34);
@@ -70,4 +66,38 @@ fn input_rules() {
     .unwrap();
     assert_eq!(result.status, Status::Converged);
     assert!((result.value - 2.0).abs() < 1e-7);
+}
+
+#[test]
+fn evaluation_budget_preserves_completed_levels() {
+    let mut options = Options::<f64>::default();
+    options.max_evaluations = 1;
+    let empty = tanh_sinh(|_| panic!("first level exceeds budget"), 0.0, 1.0, &options).unwrap();
+    assert_eq!(empty.status, Status::EvaluationLimit);
+    assert_eq!(empty.evaluations, 0);
+    assert_eq!(empty.steps, 0);
+    assert_eq!(empty.value, 0.0);
+
+    options = Options::default();
+    let full = tanh_sinh(|x| x * x, 0.0, 1.0, &options).unwrap();
+    assert_eq!(full.status, Status::Converged);
+    options.max_evaluations = full.evaluations - 1;
+    let mut calls = 0;
+    let limited = tanh_sinh(
+        |x| {
+            calls += 1;
+            x * x
+        },
+        0.0,
+        1.0,
+        &options,
+    )
+    .unwrap();
+    assert_eq!(limited.status, Status::EvaluationLimit);
+    assert_eq!(limited.evaluations, calls);
+    assert!(limited.evaluations <= options.max_evaluations);
+    assert!(limited.steps > 0 && limited.steps < full.steps);
+    options.max_evaluations = limited.evaluations;
+    let exact_budget = tanh_sinh(|x| x * x, 0.0, 1.0, &options).unwrap();
+    assert_eq!(exact_budget, limited);
 }
