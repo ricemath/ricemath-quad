@@ -20,9 +20,20 @@ fn replay_f32() {
 
 #[test]
 fn invalid_limits() {
-    for (a, b) in [(0.0, 1.0), (f64::NEG_INFINITY, f64::INFINITY),
-        (f64::INFINITY, f64::INFINITY), (f64::NAN, 0.0)] {
-        assert!(matches!(exp_sinh(|_| panic!("invalid limits called f"), a, b,
-            &Options::default()), Err(Error::InvalidInput { .. })));
+    for (a, b) in [
+        (0.0, 1.0),
+        (f64::NEG_INFINITY, f64::INFINITY),
+        (f64::INFINITY, f64::INFINITY),
+        (f64::NAN, 0.0),
+    ] {
+        assert!(matches!(
+            exp_sinh(
+                |_| panic!("invalid limits called f"),
+                a,
+                b,
+                &Options::default()
+            ),
+            Err(Error::InvalidInput { .. })
+        ));
     }
 }
