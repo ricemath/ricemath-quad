@@ -28,3 +28,26 @@ iterations; it cannot bound a loop whose nodes require no calls.
 | 203:18 | `<` to `>` | No independent cap: default zero-radius tails cover positive distances and bypass evaluation accounting. |
 
 These are mutation-induced risks; this test-only change does not alter the loops.
+
+## Equivalent survivors
+
+Locations refer to the unchanged production source. Strict interior guards and
+monotone anchor ordering remain in place on each equivalent comparison.
+
+| Location | Mutation | Code fact |
+|---|---|---|
+| 56:31 | `<` to `<=` | Equal limits return before this comparison, so its operands differ. |
+| 79:22 | `>` to `>=` | If y equals lo, monotone anchor ordering forces x or z to fail its strict lower-bound guard. |
+| 80:22 | `<` to `<=` | If y equals hi, monotone anchor ordering forces x or z to fail its strict upper-bound guard. |
+| 81:22 | `>` to `>=` | Left z equals lo only when x also equals lo; right z remains near hi because four radii are less than the width. |
+| 82:22 | `<` to `<=` | Right z equals hi only when x also equals hi; left z remains near lo because four radii are less than the width. |
+| 94:39 | `>` to `>=` | A midpoint rounded to lo implies no representable interior point; charging one phantom call still fits every valid positive budget. |
+| 94:54 | `<` to `<=` | A midpoint rounded to hi implies no representable interior point; charging one phantom call still fits every valid positive budget. |
+| 114:26 | `>` to `>=` | The same y lower-bound redundancy as 79:22 applies to the guarded fit. |
+| 115:26 | `<` to `<=` | The same y upper-bound redundancy as 80:22 applies to the guarded fit. |
+| 116:26 | `>` to `>=` | The same z lower-bound redundancy as 81:22 applies to the guarded fit. |
+| 117:26 | `<` to `<=` | The same z upper-bound redundancy as 82:22 applies to the guarded fit. |
+| 151:26 | `*` to `/` | The sign is exactly +1 or -1, for which multiplication and division give identical bits. |
+| 156:20 | `*` to `/` | The sign is exactly +1 or -1, for which multiplication and division give identical bits. |
+| 158:30 | `*` to `/` | The sign is exactly +1 or -1, for which multiplication and division give identical bits. |
+| 216:18 | `>` to `>=` | A zero ratio has log negative infinity, so power cannot also be strictly greater than -1. |
