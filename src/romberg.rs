@@ -1,16 +1,5 @@
 //! Romberg integration: the trapezoid rule with Richardson extrapolation.
 //!
-//! Status: planned. Row `ROMBERG-AND-ADAPTIVE-SIMPSON` writes this module and its test file
-//! `tests/romberg.rs`, and sets `status: implemented` in `spec/romberg.yaml`.
-//! Nothing else is in this file yet.
-//!
-//! Items to write (keep each signature exactly; the spec file holds the method, the citations
-//! and the routes):
-//!
-//! ```text
-//! pub fn romberg<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Integral<T>, Error<T>>
-//! ```
-//!
 //! Method: the trapezoid rule with `2^k` intervals, `k = 0, 1, ...` (each level adds the new
 //! midpoints), and the Richardson table `R(k, j) = R(k, j-1) + (R(k, j-1) - R(k-1, j-1)) / (4^j - 1)`
 //! in a fixed array of at most 20 levels (no allocation). The error estimate is
@@ -19,3 +8,77 @@
 //!
 //! Source: the classical method; no source text was read (`read: none`). Route X of the
 //! fixtures: `scipy.integrate.quad` (a different method).
+
+use crate::outcome::{check_finite_limits, eval};
+use crate::{Error, Float, Integral, Options, Status};
+
+/// Integrates a finite interval using at most 20 Romberg levels.
+///
+/// # Errors
+/// Returns an error for invalid options, non-finite limits or non-finite samples.
+///
+/// ```
+/// use ricemath_quad::{romberg::romberg, Options};
+/// let r = romberg(|x: f64| x * x, 0.0, 1.0, &Options::default()).unwrap();
+/// assert!((r.value - 1.0 / 3.0).abs() < 1e-12);
+/// ```
+pub fn romberg<T: Float, F: FnMut(T) -> T>(
+    mut f: F,
+    a: T,
+    b: T,
+    options: &Options<T>,
+) -> Result<Integral<T>, Error<T>> {
+    options.validate()?;
+    check_finite_limits(a, b)?;
+    let mut result = Integral {
+        value: T::ZERO,
+        abserr: T::ZERO,
+        evaluations: 0,
+        steps: 0,
+        status: Status::Converged,
+    };
+    if a == b {
+        return Ok(result);
+    }
+    result.abserr = T::MAX;
+    result.status = Status::EvaluationLimit;
+    if options.max_evaluations < 2 {
+        return Ok(result);
+    }
+    let mut table = [T::ZERO; 20];
+    let width = b - a;
+    table[0] = width * T::HALF * (eval(&mut f, a)? + eval(&mut f, b)?);
+    result.value = table[0];
+    result.evaluations = 2;
+    result.steps = 1;
+    for k in 1..20 {
+        let new_points = 1_u32 << (k - 1);
+        if new_points > options.max_evaluations - result.evaluations {
+            return Ok(result);
+        }
+        let h = width / T::from_u32(1_u32 << k);
+        let mut sum = T::ZERO;
+        for i in 0..new_points {
+            sum += eval(&mut f, a + T::from_u32(2 * i + 1) * h)?;
+        }
+        let mut previous = table[0];
+        table[0] = T::HALF * table[0] + h * sum;
+        let mut power = T::ONE;
+        for j in 1..=k {
+            power *= T::from_u32(4);
+            let old = table[j];
+            table[j] = table[j - 1] + (table[j - 1] - previous) / (power - T::ONE);
+            previous = old;
+        }
+        result.abserr = (table[k] - result.value).abs();
+        result.value = table[k];
+        result.evaluations += new_points;
+        result.steps += 1;
+        if k >= 5 && result.abserr <= options.tolerance(result.value) {
+            result.status = Status::Converged;
+            return Ok(result);
+        }
+    }
+    result.status = Status::NoConvergence;
+    Ok(result)
+}

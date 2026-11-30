@@ -1,7 +1,7 @@
 # Spec of one public item; checked by tools/check_specs.py.
 name: adaptive_simpson
 module: adaptive_simpson
-status: planned
+status: implemented
 row: ROMBERG-AND-ADAPTIVE-SIMPSON
 signature: "pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Integral<T>, Error<T>>"
 summary: "Adaptive Simpson integration with a fixed stack of at most 50 levels."
