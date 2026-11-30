@@ -108,8 +108,8 @@ fn cases<T: Bits>(kind: &str, text: &str) -> usize {
 fn samples<T: Bits>(kind: &str, text: &str) -> usize {
     let rows = rows(text);
     for row in &rows {
-        let x = list::<T>(row["x"]);
-        let y = list::<T>(row["y"]);
+        let x = list::<T>(row["xs"]);
+        let y = list::<T>(row["ys"]);
         let dx = if row["dx"] == "-" {
             T::ZERO
         } else {
