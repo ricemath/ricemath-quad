@@ -1,4 +1,4 @@
-Previously uncaught: 78; killed: pending final run; equivalent: pending final run.
+Previously uncaught: 78; killed: 60; equivalent: 18.
 
 Counts cover the supplied 78 MISSED mutations; the seven supplied TIMEOUT cases are separate.
 Tests check exact zero and endpoint-power integrals, value/error bits, work and level counts,
@@ -15,6 +15,7 @@ CARGO_NET_OFFLINE=true nice -n 10 cargo mutants -p ricemath-quad -f src/tanh_sin
 ## Timeout analysis
 
 No listed path has an independent iteration cap; a call budget cannot bound zero-call iterations.
+
 | Original location | Mutation | Loop bound |
 |---|---|---|
 | 61:29 | `-` to `/` | No independent cap: a zero lower limit makes half-width infinite and can leave the node-counting loop returning NaN nodes indefinitely. |
@@ -50,4 +51,4 @@ Locations refer to unchanged production source; every final MISSED mutation appe
 | 151:26 | `*` to `/` | The sign is exactly +1 or -1, for which multiplication and division give identical bits. |
 | 156:20 | `*` to `/` | The sign is exactly +1 or -1, for which multiplication and division give identical bits. |
 | 158:30 | `*` to `/` | The sign is exactly +1 or -1, for which multiplication and division give identical bits. |
-| 216:18 | `>` to `>=` | A zero ratio has log negative infinity, so power cannot also be strictly greater than -1. |
+| 216:18 | `>` to `>=` | A zero ratio gives an infinite logarithm, so power cannot lie in the required finite interval (-1, -sqrt(epsilon)). |
