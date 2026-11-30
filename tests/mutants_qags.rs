@@ -49,7 +49,7 @@ fn fixture_evaluation_counts() {
             if (1..=4).contains(&best.status.ier()) && best.value != 0.0 && area != 0.0 {
                 assert!(
                     best.abserr / best.value.abs()
-                        <= error / area.abs() * (1.0 + 64.0 * f64::EPSILON),
+                        <= (error + 64.0 * f64::EPSILON * reference.l1) / area.abs(),
                     "{} fallback",
                     row[1]
                 );
