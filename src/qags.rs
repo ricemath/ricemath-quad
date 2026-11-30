@@ -142,8 +142,8 @@ pub(crate) fn adaptive<
         output.evaluations += 2 * points;
         let area12 = left.result + right.result;
         let erro12 = left.abserr + right.abserr;
-        errsum += erro12 - old.abserr;
-        area += area12 - old.result;
+        errsum = errsum + erro12 - old.abserr;
+        area = area + area12 - old.result;
         if left.resasc != left.abserr && right.resasc != right.abserr {
             if (old.result - area12).abs() <= T::from_f64(1e-5) * area12.abs()
                 && erro12 >= T::from_f64(0.99) * old.abserr
@@ -223,7 +223,7 @@ pub(crate) fn adaptive<
             continue;
         }
         erlarg -= old.abserr;
-        if (old.b - old.a).abs() > small {
+        if (mid - old.a).abs() > small {
             erlarg += erro12;
         }
         if !extrap {

@@ -1,3 +1,4 @@
+#![doc = "Replay and input-contract tests for QAGS."]
 mod common;
 
 use ricemath_quad::{Error, Options, Status, Workspace, qags::qags};
