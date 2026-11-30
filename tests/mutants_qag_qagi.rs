@@ -85,8 +85,8 @@ fn qagi_rational_tails_and_reversals() {
 }
 
 #[test]
-fn probe_roundoff() {
-    for kind in 0..8 {
+fn qag_roundoff_after_refinement() {
+    for kind in 0..3 {
         let mut options = Options::default();
         options.epsabs = 1e-30;
         options.epsrel = 0.0;
@@ -94,13 +94,8 @@ fn probe_roundoff() {
         let r = qag(
             |x: f64| match kind {
                 0 => 1.0 + 0.001 * if x < 0.3 { -1.0 } else { 1.0 },
-                1 => libm::sin(1000.0 * x),
-                2 => libm::sin(1.0 / x),
-                3 => libm::sin(10000.0 * x),
-                4 => libm::sin(1e6 * x),
-                5 => (x - 0.3).abs(),
-                6 => libm::sqrt(x),
-                _ => libm::sin(x * 100.0) + 1.0,
+                1 => (x - 0.3).abs(),
+                _ => libm::sqrt(x),
             },
             0.0,
             1.0,
@@ -109,6 +104,31 @@ fn probe_roundoff() {
             &mut work,
         )
         .unwrap();
-        println!("kind={kind} {r:?}");
+        let exact = [1.0004, 0.29, 2.0 / 3.0][kind];
+        assert_eq!(r.status, Status::Roundoff);
+        assert!((r.value - exact).abs() <= r.abserr);
+        assert!(r.abserr > options.epsabs);
+        assert_eq!(r.evaluations, 21 * (2 * r.steps - 1));
+        assert_eq!(r.steps as usize, work.len());
+        assert!(r.steps > 6 && r.steps < 100);
+        let reverse = qag(
+            |x: f64| match kind {
+                0 => 1.0 + 0.001 * if x < 0.3 { -1.0 } else { 1.0 },
+                1 => (x - 0.3).abs(),
+                _ => libm::sqrt(x),
+            },
+            1.0,
+            0.0,
+            Pair::Gk21,
+            &options,
+            &mut Workspace::<_, 200>::new(),
+        )
+        .unwrap();
+        assert_eq!(reverse.value.to_bits(), (-r.value).to_bits());
+        assert_eq!(reverse.abserr.to_bits(), r.abserr.to_bits());
+        assert_eq!(
+            (reverse.status, reverse.evaluations, reverse.steps),
+            (r.status, r.evaluations, r.steps)
+        );
     }
 }
