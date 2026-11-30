@@ -1,48 +1,39 @@
 //! C ABI for fixed quadrature rules. Outputs change only on success.
 use core::ffi::{c_char, c_void};
 use ricemath_quad::{Error, Float, Options, Pair, Status};
-
 macro_rules! record {
     ($(#[$doc:meta])* $name:ident { $($(#[$field_doc:meta])* $field:ident: $ty:ty),* $(,)? }) => {
         $(#[$doc])* #[repr(C)] #[derive(Clone, Copy, Debug, PartialEq, Default)]
         pub struct $name<T> { $($(#[$field_doc])* pub $field: $ty),* }
     };
 }
-record! {
-    /// Adaptive tolerances and evaluation budget.
-    RmQuadOptions {
-        #[doc = "Absolute tolerance."] epsabs: T,
-        #[doc = "Relative tolerance."] epsrel: T,
-        #[doc = "Evaluation budget."] max_evaluations: u32,
-    }
-}
-record! {
-    /// Adaptive integral and termination status.
-    RmQuadIntegral {
-        #[doc = "Integral approximation."] value: T,
-        #[doc = "Absolute error estimate."] abserr: T,
-        #[doc = "Callback count."] evaluations: u32,
-        #[doc = "Subinterval or level count."] steps: u32,
-        #[doc = "An RM_QUAD_STATUS code."] status: i32,
-    }
-}
-record! {
-    /// One Gauss-Kronrod estimate.
-    RmQuadRule {
-        #[doc = "Integral approximation."] result: T,
-        #[doc = "Absolute error estimate."] abserr: T,
-        #[doc = "Integral of the absolute integrand."] resabs: T,
-        #[doc = "Integral of the absolute deviation from the mean."] resasc: T,
-        #[doc = "Callback count."] evaluations: u32,
-    }
-}
-record! {
-    /// Extrapolated value and error estimate.
-    RmQuadExtrapolation {
-        #[doc = "Extrapolated value."] value: T,
-        #[doc = "Absolute error estimate."] abserr: T,
-    }
-}
+record! { /// Adaptive tolerances and evaluation budget.
+RmQuadOptions {
+    #[doc = "Absolute tolerance."] epsabs: T,
+    #[doc = "Relative tolerance."] epsrel: T,
+    #[doc = "Evaluation budget."] max_evaluations: u32,
+} }
+record! { /// Adaptive integral and termination status.
+RmQuadIntegral {
+    #[doc = "Integral approximation."] value: T,
+    #[doc = "Absolute error estimate."] abserr: T,
+    #[doc = "Callback count."] evaluations: u32,
+    #[doc = "Subinterval or level count."] steps: u32,
+    #[doc = "An RM_QUAD_STATUS code."] status: i32,
+} }
+record! { /// One Gauss-Kronrod estimate.
+RmQuadRule {
+    #[doc = "Integral approximation."] result: T,
+    #[doc = "Absolute error estimate."] abserr: T,
+    #[doc = "Integral of the absolute integrand."] resabs: T,
+    #[doc = "Integral of the absolute deviation from the mean."] resasc: T,
+    #[doc = "Callback count."] evaluations: u32,
+} }
+record! { /// Extrapolated value and error estimate.
+RmQuadExtrapolation {
+    #[doc = "Extrapolated value."] value: T,
+    #[doc = "Absolute error estimate."] abserr: T,
+} }
 /// Detail written once on every return when supplied, including success and null inputs.
 /// Status is the return code; x and value are NaN and reason is zeroed by default.
 /// Code 2 records the offending x and value. Code 3 records at most 95 reason bytes,
@@ -68,34 +59,36 @@ macro_rules! constants {
     )* };
 }
 constants!(i32; RM_QUAD_OK=0, RM_QUAD_NON_FINITE_VALUE=2, RM_QUAD_INVALID_INPUT=3,
-    RM_QUAD_NULL_POINTER=5, RM_QUAD_PANIC=6, RM_QUAD_UNKNOWN_ERROR=7,
-    RM_QUAD_STATUS_CONVERGED=0, RM_QUAD_STATUS_SUBDIVISION_LIMIT=1,
-    RM_QUAD_STATUS_ROUNDOFF=2, RM_QUAD_STATUS_BAD_INTEGRAND=3,
-    RM_QUAD_STATUS_NO_CONVERGENCE=4, RM_QUAD_STATUS_DIVERGENT=5,
-    RM_QUAD_STATUS_EVALUATION_LIMIT=6, RM_QUAD_STATUS_UNKNOWN=7);
+    RM_QUAD_NULL_POINTER=5, RM_QUAD_PANIC=6, RM_QUAD_UNKNOWN_ERROR=7);
 constants!(u32; RM_QUAD_PAIR_GK15=1, RM_QUAD_PAIR_GK21=2, RM_QUAD_PAIR_GK31=3,
     RM_QUAD_PAIR_GK41=4, RM_QUAD_PAIR_GK51=5, RM_QUAD_PAIR_GK61=6);
-impl<T> From<ricemath_quad::Integral<T>> for RmQuadIntegral<T> {
-    fn from(v: ricemath_quad::Integral<T>) -> Self {
-        let status = match v.status {
-            Status::Converged => RM_QUAD_STATUS_CONVERGED,
-            Status::SubdivisionLimit => RM_QUAD_STATUS_SUBDIVISION_LIMIT,
-            Status::Roundoff => RM_QUAD_STATUS_ROUNDOFF,
-            Status::BadIntegrand => RM_QUAD_STATUS_BAD_INTEGRAND,
-            Status::NoConvergence => RM_QUAD_STATUS_NO_CONVERGENCE,
-            Status::Divergent => RM_QUAD_STATUS_DIVERGENT,
-            Status::EvaluationLimit => RM_QUAD_STATUS_EVALUATION_LIMIT,
-            _ => RM_QUAD_STATUS_UNKNOWN,
-        };
-        Self {
-            value: v.value,
-            abserr: v.abserr,
-            evaluations: v.evaluations,
-            steps: v.steps,
-            status,
+macro_rules! statuses {
+    ($($variant:ident, $code:ident = $number:literal, $name:literal);* $(;)?) => {
+        constants!(i32; $($code = $number,)* RM_QUAD_STATUS_UNKNOWN = 7);
+        impl<T> From<ricemath_quad::Integral<T>> for RmQuadIntegral<T> {
+            fn from(v: ricemath_quad::Integral<T>) -> Self {
+                Self {
+                    value: v.value, abserr: v.abserr, evaluations: v.evaluations, steps: v.steps,
+                    status: match v.status { $(Status::$variant => $code,)* _ => RM_QUAD_STATUS_UNKNOWN },
+                }
+            }
         }
-    }
+        /// Returns a static NUL-terminated integral-status name.
+        #[unsafe(no_mangle)]
+        pub extern "C" fn rm_quad_status_name(status: i32) -> *const c_char {
+            match status { $($code => $name,)* _ => c"unknown" }.as_ptr()
+        }
+    };
 }
+statuses!(
+    Converged, RM_QUAD_STATUS_CONVERGED = 0, c"converged";
+    SubdivisionLimit, RM_QUAD_STATUS_SUBDIVISION_LIMIT = 1, c"subdivision_limit";
+    Roundoff, RM_QUAD_STATUS_ROUNDOFF = 2, c"roundoff";
+    BadIntegrand, RM_QUAD_STATUS_BAD_INTEGRAND = 3, c"bad_integrand";
+    NoConvergence, RM_QUAD_STATUS_NO_CONVERGENCE = 4, c"no_convergence";
+    Divergent, RM_QUAD_STATUS_DIVERGENT = 5, c"divergent";
+    EvaluationLimit, RM_QUAD_STATUS_EVALUATION_LIMIT = 6, c"evaluation_limit";
+);
 fn reason_bytes(text: &str) -> [c_char; 96] {
     let mut bytes = [0; 96];
     for (out, &byte) in bytes[..95].iter_mut().zip(text.as_bytes()) {
@@ -222,21 +215,6 @@ pub extern "C" fn rm_quad_code_name(code: i32) -> *const c_char {
     }
     .as_ptr()
 }
-/// Returns a static NUL-terminated integral-status name.
-#[unsafe(no_mangle)]
-pub extern "C" fn rm_quad_status_name(status: i32) -> *const c_char {
-    match status {
-        0 => c"converged",
-        1 => c"subdivision_limit",
-        2 => c"roundoff",
-        3 => c"bad_integrand",
-        4 => c"no_convergence",
-        5 => c"divergent",
-        6 => c"evaluation_limit",
-        _ => c"unknown",
-    }
-    .as_ptr()
-}
 /// Returns the core version as static NUL-terminated text.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_quad_version() -> *const c_char {
@@ -251,7 +229,6 @@ pub extern "C" fn rm_quad_version() -> *const c_char {
     };
     VERSION.as_ptr().cast()
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -268,25 +245,16 @@ mod tests {
                 use super::{$default as defaults, $gk as gk, $gl as gl};
                 unsafe extern "C" fn lorentz(x: $t, ctx: *mut c_void) -> $t {
                     // SAFETY: tests supply an exclusive live counter.
-                    unsafe {
-                        *ctx.cast::<u32>() += 1;
-                    }
+                    unsafe { *ctx.cast::<u32>() += 1; }
                     1.0 / (1.0 + x * x)
                 }
-                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t {
-                    <$t>::NAN
-                }
+                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t { <$t>::NAN }
                 let f: RmQuadFn<$t> = Some(lorentz);
                 let mut count = 0_u32;
                 let ctx = core::ptr::from_mut(&mut count).cast();
                 let mut v = -9.0;
                 let mut r = RmQuadRule::<$t>::default();
-                let mut d = RmQuadError {
-                    status: -1,
-                    x: 0.0,
-                    value: 0.0,
-                    reason: [1; 96],
-                };
+                let mut d = RmQuadError { status: -1, x: 0.0, value: 0.0, reason: [1; 96] };
                 let mut o = RmQuadOptions::<$t>::default();
                 let integrand = |x: $t| 1.0 / (1.0 + x * x);
                 // SAFETY: live exclusive outputs, matching context; callbacks never unwind.
@@ -294,10 +262,9 @@ mod tests {
                     assert_eq!(defaults(&mut o), 0);
                     assert_eq!(defaults(null_mut()), 5);
                     let e = Options::<$t>::default();
-                    assert_eq!(
-                        (o.epsabs, o.epsrel, o.max_evaluations),
-                        (e.epsabs, e.epsrel, e.max_evaluations)
-                    );
+                    assert_eq!(o.epsabs.to_bits(), e.epsabs.to_bits());
+                    assert_eq!(o.epsrel.to_bits(), e.epsrel.to_bits());
+                    assert_eq!(o.max_evaluations, e.max_evaluations);
                     assert_eq!(gl(f, ctx, 0.0, 1.0, 10, &mut v, &mut d), 0);
                     let e = gl_core(integrand, 0.0, 1.0, 10).unwrap();
                     assert_eq!(v.to_bits(), e.to_bits());
@@ -340,39 +307,25 @@ mod tests {
                     assert_eq!(count, 0);
                     assert_eq!(gl(Some(nan), null_mut(), 0.0, 1.0, 10, &mut v, &mut d), 2);
                     let err = gl_core(|_: $t| <$t>::NAN, 0.0, 1.0, 10).unwrap_err();
-                    let Error::NonFiniteValue { x, .. } = err else {
-                        panic!()
-                    };
+                    let Error::NonFiniteValue { x, .. } = err else { panic!() };
                     assert_eq!(d.x.to_bits(), x.to_bits());
                     assert_eq!(d.status, 2);
                     assert!(d.value.is_nan());
-                    assert_eq!(
-                        gl(Some(nan), null_mut(), 0.0, 1.0, 10, &mut v, null_mut()),
-                        2
-                    );
+                    assert_eq!(gl(Some(nan), null_mut(), 0.0, 1.0, 10, &mut v, null_mut()), 2);
                     assert_eq!(v, saved.0);
                     assert_eq!(gl(f, ctx, 0.0, 1.0, 10, &mut v, null_mut()), 0);
                     assert_eq!(v.to_bits(), e.to_bits());
                     assert_eq!(gk(f, ctx, 0.0, 1.0, 1, &mut r, null_mut()), 0);
                 }
-                assert_eq!(
-                    [
-                        size_of::<RmQuadOptions<$t>>(),
-                        offset_of!(RmQuadOptions<$t>, max_evaluations),
-                        size_of::<RmQuadIntegral<$t>>(),
-                        offset_of!(RmQuadIntegral<$t>, evaluations),
-                        offset_of!(RmQuadIntegral<$t>, steps),
-                        offset_of!(RmQuadIntegral<$t>, status),
-                        size_of::<RmQuadRule<$t>>(),
-                        offset_of!(RmQuadRule<$t>, evaluations),
-                        size_of::<RmQuadExtrapolation<$t>>(),
-                        size_of::<RmQuadError<$t>>(),
-                        offset_of!(RmQuadError<$t>, x),
-                        offset_of!(RmQuadError<$t>, value),
-                        offset_of!(RmQuadError<$t>, reason),
-                    ],
-                    $layout
-                );
+                assert_eq!([
+                    size_of::<RmQuadOptions<$t>>(), offset_of!(RmQuadOptions<$t>, max_evaluations),
+                    size_of::<RmQuadIntegral<$t>>(), offset_of!(RmQuadIntegral<$t>, evaluations),
+                    offset_of!(RmQuadIntegral<$t>, steps), offset_of!(RmQuadIntegral<$t>, status),
+                    size_of::<RmQuadRule<$t>>(), offset_of!(RmQuadRule<$t>, evaluations),
+                    size_of::<RmQuadExtrapolation<$t>>(), size_of::<RmQuadError<$t>>(),
+                    offset_of!(RmQuadError<$t>, x), offset_of!(RmQuadError<$t>, value),
+                    offset_of!(RmQuadError<$t>, reason),
+                ], $layout);
             }
         )* };
     }
