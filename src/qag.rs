@@ -1,9 +1,9 @@
 //! Global adaptive integration with a chosen Gauss-Kronrod pair (QUADPACK QAG).
 
 use crate::float::Float;
-use crate::kronrod::{apply, Pair};
+use crate::kronrod::{Pair, apply};
 use crate::options::Options;
-use crate::outcome::{check_finite_limits, Error, Integral, Status};
+use crate::outcome::{Error, Integral, Status, check_finite_limits};
 use crate::workspace::{Segment, Workspace};
 
 /// Integrates over a finite interval by bisecting the segment with the largest error.
