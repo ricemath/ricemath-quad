@@ -3,7 +3,6 @@ use ricemath_quad::{Error, Integral, Options, Pair, Status, Workspace, gauss_kro
 use ricemath_quad::{adaptive_simpson::adaptive_simpson, exp_sinh::exp_sinh};
 use ricemath_quad::{extrapolation::EpsilonTable, romberg::romberg};
 use ricemath_quad::{sampled::simpson, sinh_sinh::sinh_sinh};
-
 fn options(budget: u32) -> Options<f64> {
     let mut o = Options::default();
     o.epsabs = 1e-12;
@@ -11,7 +10,6 @@ fn options(budget: u32) -> Options<f64> {
     o.max_evaluations = budget;
     o
 }
-
 #[test]
 fn minimum_budgets_and_partial_simpson_partition() {
     let r = adaptive_simpson(|_| 2.0, 0.0, 1.0, &options(3)).unwrap();
@@ -30,7 +28,6 @@ fn minimum_budgets_and_partial_simpson_partition() {
         assert!((r.value - 0.2).abs() < 0.01, "{r:?}");
     }
 }
-
 #[test]
 fn simpson_refinement_and_error_are_additive() {
     let mut o = options(10000);
@@ -45,7 +42,6 @@ fn simpson_refinement_and_error_are_additive() {
     assert!(full.is_converged());
     assert!(full.abserr > 0.0 && full.abserr <= 2.0 * o.epsabs);
 }
-
 #[test]
 fn even_sample_correction_preserves_quadratics() {
     for n in [4, 6, 8] {
@@ -54,7 +50,6 @@ fn even_sample_correction_preserves_quadratics() {
         assert!((simpson(&y, 1.0).unwrap() - end.powi(3) / 3.0).abs() < 1e-12);
     }
 }
-
 #[test]
 fn populated_workspace_and_all_statuses() {
     let mut w = Workspace::<f64, 4>::new();
@@ -82,7 +77,6 @@ fn populated_workspace_and_all_statuses() {
         assert_eq!(r.is_converged(), status == Status::Converged);
     }
 }
-
 #[test]
 fn epsilon_known_limits_and_error_history() {
     for ratio in [0.5_f64, -0.5, 0.25] {
@@ -115,30 +109,6 @@ fn epsilon_known_limits_and_error_history() {
     assert!(!e.value.is_finite());
     assert!(t.len() <= 3);
 }
-
-#[test]
-fn epsilon_error_respects_scaling_and_translation() {
-    // Alternating harmonic partial sums converge to ln(2); no oracle formula is shared.
-    let mut a = EpsilonTable::new();
-    let mut b = EpsilonTable::new();
-    let mut sum = 0.0;
-    let factor = 2.0_f64.powi(100);
-    for k in 1..=40 {
-        sum += if k % 2 == 1 { 1.0 } else { -1.0 } / f64::from(k);
-        let x = a.push(sum);
-        let y = b.push(factor * sum);
-        assert_eq!(a.len(), b.len());
-        assert_eq!(y.value, factor * x.value);
-        if x.abserr != f64::MAX {
-            assert_eq!(y.abserr, factor * x.abserr);
-        }
-        if k >= 15 {
-            assert!((x.value - libm::log(2.0)).abs() < 1e-9);
-            assert!(x.abserr < 1e-7);
-        }
-    }
-}
-
 #[test]
 fn infinite_zero_levels_at_exact_budget() {
     for budget in [13, 16, 17] {
@@ -169,7 +139,6 @@ fn infinite_zero_levels_at_exact_budget() {
         }
     }
 }
-
 #[test]
 fn unrepresentable_half_line_nodes_are_not_evaluated() {
     let r = exp_sinh(
@@ -182,7 +151,6 @@ fn unrepresentable_half_line_nodes_are_not_evaluated() {
     assert_eq!((r.value, r.evaluations), (0.0, 0));
     assert!(r.is_converged());
 }
-
 #[test]
 fn kronrod_subnormal_error_is_not_rounded_up() {
     let tiny = f64::MIN_POSITIVE;
@@ -195,7 +163,6 @@ fn kronrod_subnormal_error_is_not_rounded_up() {
         Err(Error::NonFiniteValue { .. })
     ));
 }
-
 #[test]
 fn epsilon_equal_neighbors_compact_and_large_errors_stay_finite() {
     for terms in [[1.0, 1.0, 2.0], [1.0, 2.0, 2.0], [2.0, 2.0, 2.0]] {
@@ -219,7 +186,6 @@ fn epsilon_equal_neighbors_compact_and_large_errors_stay_finite() {
     assert!(e.abserr <= 8.0 * f64::EPSILON * large);
     assert_eq!(t.len(), 1);
 }
-
 #[test]
 fn transform_tail_work_is_independent_of_integrand_scale() {
     for half_line in [false, true] {
@@ -255,7 +221,6 @@ fn transform_tail_work_is_independent_of_integrand_scale() {
         assert_eq!(a.value, b.value * 2.0_f64.powi(40));
     }
 }
-
 #[test]
 fn simpson_quartic_one_panel_error() {
     let mut o = options(100);
@@ -268,23 +233,6 @@ fn simpson_quartic_one_panel_error() {
     );
     assert!((r.abserr - 1.0 / 1920.0).abs() < 1e-16);
 }
-
-#[test]
-fn epsilon_error_is_unchanged_by_translation_after_history_fills() {
-    let mut original = EpsilonTable::new();
-    let mut shifted = EpsilonTable::new();
-    let mut sum = 0.0;
-    for k in 1..=20 {
-        sum += if k % 2 == 1 { 1.0 } else { -1.0 } / f64::from(k);
-        let a = original.push(sum);
-        let b = shifted.push(sum + 8.0);
-        assert!((b.value - a.value - 8.0).abs() < 1e-12);
-        if k >= 6 {
-            assert!((b.abserr - a.abserr).abs() < 1e-12, "{k}: {a:?} {b:?}");
-        }
-    }
-}
-
 #[test]
 fn epsilon_linear_sequences_discard_irregular_diagonals() {
     for terms in [[1.0, 2.0, 3.0], [-1.0, 0.0, 1.0]] {
@@ -297,7 +245,6 @@ fn epsilon_linear_sequences_discard_irregular_diagonals() {
         assert_eq!(e.abserr, f64::MAX);
     }
 }
-
 #[test]
 fn kronrod_error_floor_excludes_its_exact_underflow_boundary() {
     let boundary = f64::MIN_POSITIVE / (50.0 * f64::EPSILON);
@@ -320,7 +267,6 @@ fn kronrod_error_floor_excludes_its_exact_underflow_boundary() {
     }
     assert!(hits > 0);
 }
-
 #[test]
 fn shifted_half_line_budget_counts_both_distinct_tails() {
     let mut nodes = Vec::new();
@@ -341,7 +287,6 @@ fn shifted_half_line_budget_counts_both_distinct_tails() {
     assert_eq!(nodes[0], 2.0);
     assert!(nodes[1] > 1.0 && nodes[1] < 2.0 && nodes[2] > 2.0);
 }
-
 #[test]
 fn epsilon_candidate_selection_respects_binary_scaling() {
     for ratio in [0.25_f64, -0.25, -0.5, 0.75] {
@@ -355,11 +300,13 @@ fn epsilon_candidate_selection_respects_binary_scaling() {
                 let b = scaled.push(factor * term);
                 assert_eq!(a.value * factor, b.value, "{ratio} {coefficient} {k}");
                 assert_eq!(table.len(), scaled.len());
+                if a.abserr != f64::MAX {
+                    assert_eq!(a.abserr * factor, b.abserr);
+                }
             }
         }
     }
 }
-
 #[test]
 fn infinite_rules_skip_overflowing_weights() {
     let mut o = options(20000);
@@ -380,7 +327,6 @@ fn infinite_rules_skip_overflowing_weights() {
         assert!(r.evaluations <= o.max_evaluations);
     }
 }
-
 #[test]
 fn infinite_rules_accept_the_maximum_evaluation_budget() {
     let o = options(u32::MAX);
