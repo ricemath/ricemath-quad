@@ -88,6 +88,7 @@ pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(
         tol: options.tolerance(value),
         depth: 1,
     };
+    let mut root = panel;
     let mut stack = [panel; 50];
     let mut pending = 0;
     result.evaluations = 3;
@@ -117,7 +118,19 @@ pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(
                 result.status = Status::SubdivisionLimit;
             }
             if pending == 0 {
-                return Ok(result);
+                if result.status != Status::Converged
+                    || result.abserr <= options.tolerance(result.value)
+                {
+                    return Ok(result);
+                }
+                // Cancellation can make the initial relative tolerance too large.
+                // Refine again with a smaller budget, retaining the root samples.
+                root.tol = root.tol * T::HALF;
+                panel = root;
+                result.value = T::ZERO;
+                result.abserr = T::ZERO;
+                result.steps = 0;
+                continue;
             }
             pending -= 1;
             panel = stack[pending];
