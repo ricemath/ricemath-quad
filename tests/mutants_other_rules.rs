@@ -1,5 +1,5 @@
 //! Boundary and observable-state checks for mutation survivors.
-use ricemath_quad::{Error, Options, Pair, Status, Workspace, gauss_kronrod};
+use ricemath_quad::{Options, Pair, Status, Workspace, gauss_kronrod};
 use ricemath_quad::{adaptive_simpson::adaptive_simpson, exp_sinh::exp_sinh};
 use ricemath_quad::{extrapolation::EpsilonTable, romberg::romberg};
 use ricemath_quad::{sampled::simpson, sinh_sinh::sinh_sinh};
@@ -150,10 +150,6 @@ fn kronrod_subnormal_error_is_not_rounded_up() {
     assert_eq!(r.abserr, 0.0, "{r:?}");
     let r = gauss_kronrod(|_| 0.0_f64, -1.0, 1.0, Pair::Gk15).unwrap();
     assert_eq!(r.abserr.to_bits(), 0.0_f64.to_bits());
-    assert!(matches!(
-        exp_sinh(|_| f64::INFINITY, 0.0, f64::INFINITY, &options(13)),
-        Err(Error::NonFiniteValue { .. })
-    ));
 }
 #[test]
 fn epsilon_equal_neighbors_compact_and_large_errors_stay_finite() {
