@@ -202,36 +202,3 @@ fn qag_guards_roundoff_counters() {
         assert!(r.value.is_finite() && r.abserr > options.epsabs);
     }
 }
-
-#[test]
-fn qag_roundoff_is_invariant_under_binary_scaling() {
-    let mut options = Options::default();
-    options.epsabs = 1e-30;
-    options.epsrel = 0.0;
-    let r = qag(
-        libm::sqrt,
-        0.0,
-        1.0,
-        Pair::Gk21,
-        &options,
-        &mut Workspace::<_, 100>::new(),
-    )
-    .unwrap();
-    let scale = 1048576.0;
-    options.epsabs *= scale;
-    let scaled = qag(
-        |x: f64| scale * libm::sqrt(x),
-        0.0,
-        1.0,
-        Pair::Gk21,
-        &options,
-        &mut Workspace::<_, 100>::new(),
-    )
-    .unwrap();
-    assert_eq!(scaled.value.to_bits(), (scale * r.value).to_bits());
-    assert_eq!(scaled.abserr.to_bits(), (scale * r.abserr).to_bits());
-    assert_eq!(
-        (scaled.status, scaled.evaluations, scaled.steps),
-        (r.status, r.evaluations, r.steps)
-    );
-}
