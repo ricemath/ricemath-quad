@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- C library `capi/`: static and shared library, header `capi/include/ricemath_quad.h`, 36 functions, every fixture row replayed through C with equal bits, not published.
+
 ## 0.1.0 (not yet published)
 
 - Shared API: the sealed `Float` trait (`f32`, `f64`, `libm`), `Options`, `Integral`, `Status`,
