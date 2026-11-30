@@ -8,7 +8,7 @@ The module is not published.
 | Part | Content | Status |
 |---|---|---|
 | 1 | crate `wasm/` | done |
-| 2 | JavaScript wrapper `wasm/js/` | planned |
+| 2 | JavaScript wrapper `wasm/js/` | done |
 | 3 | gate step under Node | planned |
 | 4 | fixture replay under Node | planned |
 | 5 | document and example | planned |
@@ -62,3 +62,56 @@ Alloc uses alignment 8; bytes = 0 returns null. Free ignores null; other pointer
 | scalar | 72 | 40 |
 | error | 88 | 48 |
 | total size | 208 | 156 |
+
+
+## JavaScript wrapper
+
+`wasm/js/quad.js` is an ES module for Node 22 and browsers. It exports `CODE` and
+`STATUS` (frozen numeric ABI constants), `QuadError`, and `load(source)`.
+`load` accepts an ArrayBuffer, a typed array of module bytes, or a compiled
+WebAssembly.Module. It returns a Promise of `{ version, exports,
+gaussLegendreOrders, f64, f32 }`. `exports` is the raw instance exports;
+`gaussLegendreOrders` is a frozen array. No network request is made, and the
+private package includes no Wasm binary or dependencies. `quad.d.ts` supplies
+hand-written declarations.
+
+Both precision objects have these members; `f` is a function of one number:
+
+| Member | Arguments | Result |
+|---|---|---|
+| `defaults` | none | `{ epsabs, epsrel, maxEvaluations }` |
+| `qag`, `qags`, `qagi` | `f, a, b, options?` | Integral |
+| `tanhSinh`, `expSinh` | `f, a, b, options?` | Integral |
+| `sinhSinh` | `f, options?` | Integral |
+| `romberg`, `adaptiveSimpson` | `f, a, b, options?` | Integral |
+| `gaussLegendre` | `f, a, b, n` | number |
+| `gaussKronrod` | `f, a, b, pair` | `{ result, abserr, resabs, resasc, evaluations }` |
+| `trapezoid`, `simpson` | `y, dx` | number |
+| `trapezoidX` | `x, y` | number |
+| `epsilonLimit` | `terms` | `{ value, abserr }` |
+
+Integral is `{ value, abserr, evaluations, steps, status }`, with status a string
+such as `converged` or `evaluation_limit`. A nonconverged status is returned.
+Options are `{ epsabs, epsrel, maxEvaluations, pair, limit }`; omitted fields use
+`defaults()`, pair 2, and limit 50. Integer arguments must be unsigned 32-bit
+integers. Infinite bounds are accepted where the core permits them.
+Samples are numeric arrays or numeric typed arrays; the wrapper copies them to
+allocated module memory and frees that memory even if a call fails. Empty arrays
+use null pointers. `trapezoidX` requires equal lengths.
+
+A nonzero return code throws `QuadError`, whose fields are `code`, `codeName`,
+`reason`, `x`, and `value`. Its message is `codeName (code N)` followed by `: reason`
+when present. Only code 2 supplies `x` and `value`; otherwise both are NaN.
+Each callback call gets a distinct handle, removed in a finally block. Callbacks
+may call the wrapper again; each result is read after its own export returns.
+If a callback throws, the host keeps its first thrown value and returns NaN to
+Wasm, then rethrows the original value after the export returns. This lets the
+Wasm stack pointer recover before JavaScript sees the exception.
+
+```js
+import { load } from './wasm/js/quad.js';
+// bytes is supplied by the caller, for example from a local file or file input.
+const quad = await load(bytes);
+const result = quad.f64.qags(x => 1 / (1 + x * x), 0, 1);
+console.log(quad.version, result.value, result.status);
+```
