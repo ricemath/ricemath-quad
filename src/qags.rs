@@ -320,10 +320,11 @@ mod tests {
     use super::*;
 
     fn options(tolerance: f64) -> Options<f64> {
-        let mut o = Options::default();
-        o.epsabs = tolerance;
-        o.epsrel = 0.0;
-        o
+        Options {
+            epsabs: tolerance,
+            epsrel: 0.0,
+            ..Options::default()
+        }
     }
 
     fn estimate(result: f64, error: f64, asc: f64) -> RuleEstimate<f64> {
@@ -367,7 +368,7 @@ mod tests {
 
     #[test]
     fn roundoff_counters_require_both_unsaturated_children() {
-        for saturated in [0, 1, 2] {
+        for saturated in [0, 1, 2, 3] {
             let mut calls = 0;
             let mut w = Workspace::<_, 16>::new();
             let r = adaptive(
@@ -392,8 +393,18 @@ mod tests {
                 &mut w,
             )
             .unwrap();
-            assert_eq!(r.status, Status::SubdivisionLimit);
-            assert_eq!((r.steps, r.evaluations), (16, 31));
+            assert_eq!(
+                r.status,
+                if saturated == 3 {
+                    Status::Roundoff
+                } else {
+                    Status::SubdivisionLimit
+                }
+            );
+            assert_eq!(
+                (r.steps, r.evaluations),
+                if saturated == 3 { (11, 21) } else { (16, 31) }
+            );
         }
     }
 
@@ -480,5 +491,21 @@ mod tests {
             assert_eq!(r.evaluations, 2 * r.steps - 1);
             assert!(r.steps > 3);
         }
+    }
+    #[test]
+    fn increasing_errors_trigger_twenty_late_roundoff_events() {
+        let r = adaptive(
+            |_, _| Ok(estimate(1.0, 1.0, 2.0)),
+            0.0,
+            1.0,
+            1,
+            &options(1e-30),
+            &mut Workspace::<_, 40>::new(),
+        )
+        .unwrap();
+        assert_eq!(
+            (r.status, r.steps, r.evaluations, r.value, r.abserr),
+            (Status::Roundoff, 30, 59, 30.0, 30.0)
+        );
     }
 }
