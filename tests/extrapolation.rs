@@ -107,3 +107,28 @@ fn long_sequence_stays_bounded() {
     }
     assert!(stored.push(101.0).value.is_finite());
 }
+
+fn continued_geometric<T: Float>() {
+    let mut table = EpsilonTable::new();
+    let ratio = T::from_f64(-0.75);
+    let limit = T::ONE / (T::ONE - ratio);
+    let mut term = T::ONE;
+    let mut sum = T::ZERO;
+    for k in 1..=20 {
+        sum += term;
+        let estimate = table.push(sum);
+        if k >= 3 {
+            assert!(
+                (estimate.value - limit).abs() <= T::from_u32(32) * T::EPSILON,
+                "term {k}: {estimate:?}"
+            );
+        }
+        term *= ratio;
+    }
+}
+
+#[test]
+fn geometric_sequence_can_continue_after_convergence() {
+    continued_geometric::<f64>();
+    continued_geometric::<f32>();
+}
