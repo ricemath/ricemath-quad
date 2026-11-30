@@ -11,14 +11,18 @@ The module is not published.
 | 2 | JavaScript wrapper `wasm/js/` | done |
 | 3 | gate step under Node | done |
 | 4 | fixture replay under Node | done |
-| 5 | document and example | planned |
+| 5 | document and example | done |
 
 ## Tests
 
 Run `nice -n 10 tools/gate.sh`. The step
 `WebAssembly: module builds; wrapper smoke test and types check under Node`
 builds the release module offline and copies it to `target/wasm/ricemath_quad_wasm.wasm`.
-It prints `SKIPPED` when Node or the `wasm32-unknown-unknown` target is missing.
+The fixture replay step checks equal bits as described below. The step
+`WebAssembly: example of docs/wasm.md, output as in the document` runs
+`wasm/js/example.mjs` against the module without `catalog` and compares its output
+with the expected block in this document. Changing that block makes the step fail.
+These steps print `SKIPPED` when Node or the `wasm32-unknown-unknown` target is missing.
 
 `node tools/wasm-replay/check-types.mjs <wasm path>` compares JavaScript value
 exports and declaration names, checks both precision interfaces against the loaded
@@ -28,6 +32,20 @@ module, and verifies the private package metadata. It uses no TypeScript compile
 rules, samples, errors, callback counts, nested calls and the version. It repeats
 callback failures and sample allocations 20000 times to check stack and memory recovery.
 Both scripts use only the Node standard library and exit with code 1 on failure.
+
+## Build
+
+From the repository root, install the Rust target as an owner step, then build:
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo build --release --target wasm32-unknown-unknown -p ricemath-quad-wasm
+```
+
+The output is `target/wasm32-unknown-unknown/release/ricemath_quad_wasm.wasm`.
+The gate does not install the target. No wasm-bindgen, wasm-pack or npm is needed.
+The gate copies the module without the `catalog` feature to
+`target/wasm/ricemath_quad_wasm.wasm` for the wrapper checks and example.
 
 ## Module ABI
 
@@ -124,12 +142,52 @@ If a callback throws, the host keeps its first thrown value and returns NaN to
 Wasm, then rethrows the original value after the export returns. This lets the
 Wasm stack pointer recover before JavaScript sees the exception.
 
+## Use from Node
+
+Read the built module with Node's standard library and pass its bytes to `load`.
+Run this ES module from the repository root (or adjust the relative paths):
+
 ```js
+import { readFileSync } from 'node:fs';
 import { load } from './wasm/js/quad.js';
-// bytes is supplied by the caller, for example from a local file or file input.
+const bytes = readFileSync('target/wasm32-unknown-unknown/release/ricemath_quad_wasm.wasm');
 const quad = await load(bytes);
 const result = quad.f64.qags(x => 1 / (1 + x * x), 0, 1);
 console.log(quad.version, result.value, result.status);
+```
+
+## Rules
+
+- One instance is for one thread. A nested call from a callback is permitted.
+- An exception thrown by a callback is thrown again after the module call returns.
+- A status other than `converged` is a result with the best value found, not an
+  exception. Check `status` as well as `value` and `abserr`.
+- A Rust panic is a `WebAssembly.RuntimeError` (a trap).
+- The work area for `qag`, `qags` and `qagi` has 50, 200 or 1000 subintervals,
+  selected by `limit`. Its final partition is not given to JavaScript.
+- `epsilonLimit` takes all terms in one call; no table is retained between calls.
+- `@ricemath/quad` in `wasm/js/package.json` is private and not published.
+- A browser example page is not made yet.
+
+## Example
+
+[wasm/js/example.mjs](../wasm/js/example.mjs) prints finite and half-infinite
+integrals, an f32 integral, sampled Simpson data, and the error for an unsupported
+workspace limit. After the gate has built and copied the module, run:
+
+```sh
+node wasm/js/example.mjs target/wasm/ricemath_quad_wasm.wasm
+```
+
+The gate runs this example and compares its output exactly with this block.
+
+<!-- expected output of wasm/js/example.mjs -->
+```text
+qags: 0.785398163397 error 8.72e-15 evaluations 21 converged
+qagi: 1.57079632679 error 2.58e-10 evaluations 45 converged
+tanhSinh_f32: 0.78540 error 0.0000824 evaluations 29 converged
+simpson: 41.3333333333
+error: 3 invalid_input: limit must be 50, 200 or 1000
 ```
 
 ## Proof of equal bits

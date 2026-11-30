@@ -61,6 +61,12 @@ The C library in `capi/` provides static and shared libraries; see [docs/c-api.m
 The Rust library has no unsafe code, and the C library uses `unsafe` only at the C boundary.
 The C library is not published.
 
+## JavaScript and WebAssembly
+
+The WebAssembly module in `wasm/` exposes the routines through a JavaScript wrapper with declarations for both precisions.
+See [docs/wasm.md](docs/wasm.md) for building, calling it from Node and the checked example.
+The JavaScript wrapper is not published.
+
 ## Licence
 
 MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check it.

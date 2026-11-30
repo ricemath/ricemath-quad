@@ -3,6 +3,7 @@
 ## Unreleased
 
 - C library `capi/`: static and shared library, header `capi/include/ricemath_quad.h`, 36 functions, every fixture row replayed through C with equal bits, not published.
+- WebAssembly module `wasm/` and JavaScript wrapper `wasm/js/` (`@ricemath/quad`, private, not published); the case, sample and sequence fixtures replay under Node with the bits of the Rust core.
 
 ## 0.1.0 (not yet published)
 
