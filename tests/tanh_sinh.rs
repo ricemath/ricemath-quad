@@ -101,3 +101,32 @@ fn evaluation_budget_preserves_completed_levels() {
     let exact_budget = tanh_sinh(|x| x * x, 0.0, 1.0, &options).unwrap();
     assert_eq!(exact_budget, limited);
 }
+
+#[test]
+fn shifted_endpoint_singularities() {
+    let mut options = Options::<f64>::default();
+    options.epsabs = 1e-12;
+    options.epsrel = 1e-10;
+    options.max_evaluations = 4096;
+    for (a, b) in [(1.0, 2.0), (-2.0, -1.0)] {
+        for power in [-0.25, -0.5] {
+            for right in [false, true] {
+                let mut calls = 0;
+                let result = tanh_sinh(
+                    |x| {
+                        assert!(x > a && x < b);
+                        calls += 1;
+                        libm::pow(if right { b - x } else { x - a }, power)
+                    },
+                    a,
+                    b,
+                    &options,
+                ).unwrap();
+                assert_eq!(result.status, Status::Converged);
+                assert_eq!(result.evaluations, calls);
+                let exact = 1.0 / (power + 1.0);
+                assert!((result.value - exact).abs() < 4.0 * options.tolerance(exact));
+            }
+        }
+    }
+}
