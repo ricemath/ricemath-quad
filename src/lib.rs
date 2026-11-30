@@ -6,10 +6,9 @@
 //! error estimate, the counts and a [`Status`], or an [`Error`]. The adaptive QUADPACK routines
 //! use a caller-owned [`Workspace`] of fixed capacity.
 //!
-//! This crate is at its start: `PLAN.md` in the repository lists the rows that build it. Today
-//! the fixed rules are written: [`gauss_legendre()`] and the six Gauss-Kronrod pairs of
-//! QUADPACK ([`gauss_kronrod()`]). Each other module holds the description of the functions
-//! that a row writes.
+//! Includes fixed Gauss-Legendre and Gauss-Kronrod rules, adaptive QUADPACK routines,
+//! double exponential rules, Romberg and adaptive Simpson integration, sampled-data rules,
+//! and an epsilon extrapolation table.
 //!
 //! The crate is `no_std` without the default feature `std`. It allocates nothing. All
 //! transcendental math goes through `libm`, so results are the same bits on every platform.
@@ -63,10 +62,19 @@ pub use options::Options;
 pub use outcome::{Error, Integral, Status};
 pub use workspace::{Segment, Workspace};
 
-// Root-level re-exports of the rules. A function row adds nothing here: the report row of
-// release 0.1 adds the re-exports of the functions that the other rows wrote.
+// Root-level re-exports of the integration rules and extrapolation table.
+pub use adaptive_simpson::adaptive_simpson;
+pub use exp_sinh::exp_sinh;
+pub use extrapolation::{EpsilonTable, Extrapolation};
 pub use gauss::{GAUSS_LEGENDRE_ORDERS, gauss_legendre};
 pub use kronrod::{Pair, RuleEstimate, gauss_kronrod};
+pub use qag::qag;
+pub use qagi::qagi;
+pub use qags::qags;
+pub use romberg::romberg;
+pub use sampled::{simpson, trapezoid, trapezoid_x};
+pub use sinh_sinh::sinh_sinh;
+pub use tanh_sinh::tanh_sinh;
 
 /// The crate version, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
