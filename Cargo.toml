@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-quad"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 description = "One-dimensional numerical integration for f32 and f64: Gauss-Legendre and Gauss-Kronrod rules, ports of the QUADPACK routines QAG, QAGS and QAGI, double exponential rules and classic rules; no_std, no allocation, bit-identical on every platform through libm."

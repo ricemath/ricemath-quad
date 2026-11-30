@@ -1,10 +1,8 @@
 # PLAN: ricemath-quad
 
-Status 2026-11-30: repository seeded (shared API, Gauss-Legendre, the six Gauss-Kronrod pairs of
-QUADPACK, generated node tables, the problem catalog, the oracle fixtures of every planned
-routine, stubs and specs, gate). The rows below are drafted for the SkyBuild project of this
-repository; a row key is written here by its tail (the service adds the project prefix). Nothing
-is published. Plan source: the owner's `ricemathplan` directory (row NUM-2).
+Status 2026-11-30: all rows of release 0.1 are done. Release 0.1.0 is ready for the owner
+to publish; nothing is published and `publish = false` remains set. The owner does the first
+publish. Plan source: the owner's `ricemathplan` directory (row NUM-2).
 
 ## Scope of release 0.1
 
