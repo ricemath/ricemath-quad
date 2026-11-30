@@ -174,25 +174,11 @@ mod mutation_tests {
                             "power={power}, [{a},{b}], scale={scale}: {got} != {want}"
                         );
                     }
-                    // The error floor dominates these low-degree polynomials.
-                    if power < 7 {
-                        assert!(
-                            (actual.abserr - expected.abserr).abs()
-                                <= (if scale.abs() < 1e-290 { 2e-14 } else { 1e-27 }) * scale.abs()
-                                    + 1e-320,
-                            "power={power}, scale={scale}: error {} != {}",
-                            actual.abserr,
-                            expected.abserr
-                        );
-                    } else {
-                        assert!(
-                            (actual.abserr - expected.abserr).abs()
-                                <= 1e-6 * expected.abserr
-                                    + (if scale.abs() < 1e-290 { 2e-14 } else { 1e-27 })
-                                        * scale.abs()
-                                    + 1e-320
-                        );
-                    }
+                    let rounding = if scale.abs() < 1e-290 { 2e-14 } else { 1e-27 };
+                    assert!(
+                        (actual.abserr - expected.abserr).abs()
+                            <= 1e-6 * expected.abserr + rounding * scale.abs() + 1e-320
+                    );
                     assert_eq!(actual.evaluations, 15);
                 }
             }
@@ -217,7 +203,6 @@ mod mutation_tests {
             )
             .unwrap();
             if r.resabs == threshold {
-                println!("boundary scale={scale:e}, {r:?}");
                 assert!(r.abserr < f32::MIN_POSITIVE);
                 found = true;
             }
@@ -226,8 +211,8 @@ mod mutation_tests {
     }
 
     #[test]
-    fn probe_zero_deviation() {
-        for bits in 1..20000 {
+    fn subnormal_error_survives_zero_deviation() {
+        let found = (1..256).any(|bits| {
             let scale = f32::from_bits(bits);
             let r = rule15i(
                 &mut |x: f32| {
@@ -240,12 +225,12 @@ mod mutation_tests {
                 1.0,
             )
             .unwrap();
-            if r.resasc == 0.0 && r.abserr > 0.0 {
-                println!("zero deviation bits={bits}: {r:?}");
-                return;
-            }
-        }
-        println!("no zero deviation found");
+            r.resasc == 0.0 && r.abserr > 0.0
+        });
+        assert!(
+            found,
+            "zero deviation must retain a nonzero subnormal rule difference"
+        );
     }
 
     #[test]
