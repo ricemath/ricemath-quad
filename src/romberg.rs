@@ -1,15 +1,5 @@
 //! Romberg integration: the trapezoid rule with Richardson extrapolation.
 //!
-//! Status: implemented. Row `ROMBERG-AND-ADAPTIVE-SIMPSON` writes this module and its test file
-//! `tests/romberg.rs`, and sets `status: implemented` in `spec/romberg.yaml`.
-//!
-//! Items to write (keep each signature exactly; the spec file holds the method, the citations
-//! and the routes):
-//!
-//! ```text
-//! pub fn romberg<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Integral<T>, Error<T>>
-//! ```
-//!
 //! Method: the trapezoid rule with `2^k` intervals, `k = 0, 1, ...` (each level adds the new
 //! midpoints), and the Richardson table `R(k, j) = R(k, j-1) + (R(k, j-1) - R(k-1, j-1)) / (4^j - 1)`
 //! in a fixed array of at most 20 levels (no allocation). The error estimate is
