@@ -1,5 +1,5 @@
 [
-  {"name":"qag","type":"f64","rows":59,"converged_rows":33,"converged_extra":15,"evaluations":40425,"max_o_ratio":9.622e-4},
+  {"name":"qag","type":"f64","rows":58,"converged_rows":33,"converged_extra":15,"evaluations":40425,"max_o_ratio":9.622e-4},
   {"name":"qags","type":"f64","rows":58,"converged_rows":57,"converged_extra":0,"evaluations":16884,"max_o_ratio":9.622e-4},
   {"name":"qagi","type":"f64","rows":24,"converged_rows":23,"converged_extra":0,"evaluations":6135,"max_o_ratio":4.506e-4},
   {"name":"tanh_sinh","type":"f64","rows":58,"converged_rows":34,"converged_extra":8,"evaluations":47814,"max_o_ratio":2.349e-3},
