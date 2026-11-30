@@ -1,7 +1,7 @@
 # Spec of one public item; checked by tools/check_specs.py.
 name: trapezoid
 module: sampled
-status: planned
+status: implemented
 row: SAMPLED-DATA-TRAPEZOID-AND-SIMPSON
 signature: "pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>>"
 summary: "The trapezoid rule for samples with even spacing dx."

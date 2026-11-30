@@ -1,26 +1,103 @@
-//! Rules for sampled data: the trapezoid rule (even and uneven spacing) and Simpson's rule.
+//! Integration of sampled data with even or uneven spacing.
 //!
-//! Status: planned. Row `SAMPLED-DATA-TRAPEZOID-AND-SIMPSON` writes this module and its test file
-//! `tests/sampled.rs`, and sets `status: implemented` in `spec/trapezoid.yaml`, `spec/trapezoid_x.yaml`, `spec/simpson.yaml`.
-//! Nothing else is in this file yet.
-//!
-//! Items to write (keep each signature exactly; the spec file holds the method, the citations
-//! and the routes):
-//!
-//! ```text
-//! pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>>
-//! pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>>
-//! pub fn simpson<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>>
-//! ```
-//!
-//! `trapezoid`: `sum dx * (y[i] + y[i+1]) / 2`. `trapezoid_x`: `sum (x[i+1] - x[i]) * (y[i] + y[i+1]) / 2`
-//! (any order of `x`). `simpson`: the rule of `scipy.integrate.simpson` (scipy 1.16.3) for even
-//! spacing: an odd number of samples gives the composite rule `dx / 3 * sum (y0 + 4 y1 + y2)`; an
-//! even number `n >= 4` gives the composite rule on the first `n - 1` samples plus
-//! `5 dx / 12 * y[n-1] + 2 dx / 3 * y[n-2] - dx / 12 * y[n-3]` (Cartwright's correction); `n = 2`
-//! gives the trapezoid. One sample gives 0. No sample, a length difference of `x` and `y`, or a
-//! value that is not finite gives `InvalidInput`.
-//!
-//! Source: `scipy.integrate.trapezoid` and `scipy.integrate.simpson` (BSD-3-Clause), scipy 1.16.3,
-//! `scipy/integrate/_quadrature.py` (the Simpson code was read directly; the trapezoid code was
-//! not read); Cartwright (2017) was not read (`read: via scipy`).
+//! Simpson's rule uses the even-sample correction specified by
+//! `scipy.integrate.simpson` in scipy 1.16.3.
+
+use crate::{Error, Float};
+
+fn validate<T: Float>(values: &[T]) -> Result<(), Error<T>> {
+    if values.is_empty() {
+        return Err(Error::InvalidInput {
+            reason: "at least one sample is required",
+        });
+    }
+    if values.iter().any(|v| !v.is_finite()) {
+        return Err(Error::InvalidInput {
+            reason: "samples and spacing must be finite",
+        });
+    }
+    Ok(())
+}
+
+/// Integrates equally spaced samples using `sum dx * (y[i] + y[i+1]) / 2`.
+///
+/// Negative and zero spacing are allowed. One sample gives zero. Empty samples,
+/// nonfinite samples, or nonfinite `dx` give [`Error::InvalidInput`].
+///
+/// # Examples
+/// ```
+/// use ricemath_quad::sampled::trapezoid;
+/// assert_eq!(trapezoid(&[0.0_f64, 1.0, 2.0], 1.0).unwrap(), 2.0);
+/// ```
+pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
+    validate(y)?;
+    validate(&[dx])?;
+    let mut value = T::ZERO;
+    for pair in y.windows(2) {
+        value += dx * (pair[0] + pair[1]) * T::HALF;
+    }
+    Ok(value)
+}
+
+/// Integrates samples using `sum (x[i+1] - x[i]) * (y[i] + y[i+1]) / 2`.
+///
+/// Coordinates are used in their supplied order, including repeated or decreasing
+/// coordinates. One sample gives zero. Empty or unequal-length slices and any
+/// nonfinite coordinate or sample give [`Error::InvalidInput`].
+///
+/// # Examples
+/// ```
+/// use ricemath_quad::sampled::trapezoid_x;
+/// assert_eq!(trapezoid_x(&[2.0_f64, 0.0], &[2.0, 0.0]).unwrap(), -2.0);
+/// ```
+pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
+    if x.len() != y.len() {
+        return Err(Error::InvalidInput {
+            reason: "coordinates and samples must have equal lengths",
+        });
+    }
+    validate(x)?;
+    validate(y)?;
+    let mut value = T::ZERO;
+    for (xs, ys) in x.windows(2).zip(y.windows(2)) {
+        value += (xs[1] - xs[0]) * (ys[0] + ys[1]) * T::HALF;
+    }
+    Ok(value)
+}
+
+/// Integrates equally spaced samples with Simpson's rule.
+///
+/// Odd sample counts use `dx / 3 * sum (y[i] + 4*y[i+1] + y[i+2])`
+/// over successive pairs of intervals. Even counts of at least four apply this
+/// to the first `n - 1` samples and add `5*dx/12*y[n-1] + 2*dx/3*y[n-2]
+/// - dx/12*y[n-3]`, the correction used by scipy 1.16.3.
+/// Two samples use the trapezoid rule; one gives zero. Negative and zero spacing
+/// are allowed. Empty samples, nonfinite samples, or nonfinite `dx` give
+/// [`Error::InvalidInput`].
+///
+/// # Examples
+/// ```
+/// use ricemath_quad::sampled::simpson;
+/// assert_eq!(simpson(&[0.0_f64, 1.0, 4.0], 1.0).unwrap(), 8.0 / 3.0);
+/// ```
+pub fn simpson<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
+    validate(y)?;
+    validate(&[dx])?;
+    let n = y.len();
+    if n < 3 {
+        return trapezoid(y, dx);
+    }
+    let three = T::from_u32(3);
+    let four = T::from_u32(4);
+    let twelve = T::from_u32(12);
+    let mut sum = T::ZERO;
+    for i in (0..n - 2).step_by(2) {
+        sum += y[i] + four * y[i + 1] + y[i + 2];
+    }
+    let mut value = sum * (dx / three);
+    if n % 2 == 0 {
+        value += T::from_u32(5) * dx / twelve * y[n - 1] + T::from_u32(2) * dx / three * y[n - 2]
+            - dx / twelve * y[n - 3];
+    }
+    Ok(value)
+}
