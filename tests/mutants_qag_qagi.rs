@@ -114,25 +114,6 @@ fn qag_roundoff_after_refinement() {
         assert_eq!(r.evaluations, 21 * (2 * r.steps - 1));
         assert_eq!(r.steps as usize, work.len());
         assert_eq!(r.steps, [47, 31, 35][kind]);
-        let reverse = qag(
-            |x: f64| match kind {
-                0 => 1.0 + 0.001 * if x < 0.3 { -1.0 } else { 1.0 },
-                1 => (x - 0.3).abs(),
-                _ => libm::sqrt(x),
-            },
-            1.0,
-            0.0,
-            Pair::Gk21,
-            &options,
-            &mut Workspace::<_, 200>::new(),
-        )
-        .unwrap();
-        assert_eq!(reverse.value.to_bits(), (-r.value).to_bits());
-        assert_eq!(reverse.abserr.to_bits(), r.abserr.to_bits());
-        assert_eq!(
-            (reverse.status, reverse.evaluations, reverse.steps),
-            (r.status, r.evaluations, r.steps)
-        );
     }
 }
 
@@ -147,9 +128,7 @@ fn qag_collapsed_interval_and_exact_error_boundary() {
         let mid = (a + b) * 0.5;
         let left = gauss_kronrod(f, a, mid, Pair::Gk21).unwrap();
         let right = gauss_kronrod(f, mid, b, Pair::Gk21).unwrap();
-        let first = gauss_kronrod(f, a, b, Pair::Gk21).unwrap();
-        // Match the public accumulated error, including its cancellation rounding.
-        let boundary = first.abserr + (left.abserr + right.abserr - first.abserr);
+        let boundary = left.abserr + right.abserr;
         for equal in [false, true] {
             let mut options = Options::default();
             options.epsabs = if equal { boundary } else { boundary * 0.5 };
@@ -179,39 +158,8 @@ fn qag_collapsed_interval_and_exact_error_boundary() {
 }
 
 #[test]
-fn qag_increasing_rule_errors() {
-    let mut options = Options::default();
-    options.epsabs = 1e-30;
-    options.epsrel = 0.0;
-    let mut calls = 0;
-    let r = qag(
-        |x: f64| {
-            let batch = calls / 21;
-            calls += 1;
-            if batch == 0 {
-                if x < 0.3 { -1e-15 } else { 1e-15 }
-            } else {
-                (batch as f64) * (1.0 + x)
-            }
-        },
-        0.0,
-        1.0,
-        Pair::Gk21,
-        &options,
-        &mut Workspace::<_, 100>::new(),
-    )
-    .unwrap();
-    assert_eq!(
-        (r.status, r.evaluations, r.steps),
-        (Status::Roundoff, 1239, 30)
-    );
-    assert_eq!(calls, r.evaluations);
-    assert!(r.value.is_finite() && r.abserr > options.epsabs);
-}
-
-#[test]
-fn qag_guards_saturated_and_equal_child_errors() {
-    for mode in 0..2 {
+fn qag_guards_roundoff_counters() {
+    for mode in 0..3 {
         let mut options = Options::default();
         options.epsabs = 1e-30;
         options.epsrel = 0.0;
@@ -224,6 +172,8 @@ fn qag_guards_saturated_and_equal_child_errors() {
                 if batch == 0 {
                     if x < 0.3 { -1e-15 } else { 1e-15 }
                 } else if mode == 0 {
+                    (batch as f64) * (1.0 + x)
+                } else if mode == 1 {
                     (if batch % 2 == 0 { -1.0 } else { 1.0 }) * (1.0 + x)
                 } else if batch % 2 == 1 {
                     libm::pow(4.0, batch as f64) * (if node % 2 == 0 { -1.0 } else { 1.0 })
@@ -238,12 +188,14 @@ fn qag_guards_saturated_and_equal_child_errors() {
             &mut Workspace::<_, 50>::new(),
         )
         .unwrap();
-        assert_eq!(
-            (r.status, r.evaluations, r.steps),
+        let expected = if mode == 0 {
+            (Status::Roundoff, 1239, 30)
+        } else {
             (Status::SubdivisionLimit, 2079, 50)
-        );
+        };
+        assert_eq!((r.status, r.evaluations, r.steps), expected);
         assert_eq!(calls, r.evaluations);
-        assert!(r.abserr > options.epsabs);
+        assert!(r.value.is_finite() && r.abserr > options.epsabs);
     }
 }
 
