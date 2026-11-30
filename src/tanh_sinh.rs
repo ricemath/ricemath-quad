@@ -228,3 +228,70 @@ impl<T: Float> Tail<T> {
         }
     }
 }
+
+#[cfg(test)]
+mod mutation_tests {
+    use super::{Tail, node};
+
+    #[test]
+    fn tail_radius_is_strict() {
+        let tail = Tail {
+            radius: 1.0_f64,
+            value: 1.0,
+            power: -0.5,
+        };
+        assert!(tail.covers(0.5));
+        assert!(!tail.covers(1.0));
+        assert!(!tail.covers(2.0));
+        assert!(!Tail::<f64>::default().covers(0.0));
+    }
+
+    #[test]
+    fn fit_accepts_only_stable_integrable_growth() {
+        // Each triple is a prescribed integrand at distances 1, 2, 4.
+        for (values, accepted) in [
+            ([1.0, libm::sqrt(0.5), 0.5], true),
+            ([-1.0, -libm::sqrt(0.5), -0.5], true),
+            ([1.0, 0.5, 0.25], false),  // Nonintegrable power -1.
+            ([1.0, 1.0, 1.0], false),   // Bounded constant.
+            ([1.0, 2.0, 4.0], false),   // Decaying toward the endpoint.
+            ([1.0, -0.5, 0.25], false), // Sign changes.
+            ([1.0, 0.0, 0.0], false),
+            ([1.0, 0.75, 0.25], false), // Inconsistent adjacent powers.
+            ([1.0, 0.75, 0.75], false),
+        ] {
+            let mut calls = 0;
+            let tail = Tail::fit(
+                &mut |_| {
+                    let v = values[calls];
+                    calls += 1;
+                    v
+                },
+                1.0,
+                2.0,
+                4.0,
+                0.0,
+            )
+            .unwrap();
+            assert_eq!(calls, 3);
+            assert_eq!(tail.radius, if accepted { 1.0 } else { 0.0 }, "{values:?}");
+            if accepted {
+                assert_eq!(tail.value.to_bits(), values[0].to_bits());
+                assert!((tail.power + 0.5).abs() < f64::EPSILON);
+            }
+        }
+    }
+
+    #[test]
+    fn node_stops_for_zero_distance_or_subnormal_weight() {
+        assert!(node(0.0_f64, 2.0, 1.0, core::f64::consts::PI, 1000.0).is_none());
+        // At t=0, pi=1/2 gives weight=half/4 and distance=half exactly.
+        assert!(node(0.0_f64, 2.0, f64::MIN_POSITIVE, 0.5, 0.0).is_none());
+        let half = 4.0 * f64::MIN_POSITIVE;
+        let (left, right, weight, distance) = node(0.0, 2.0, half, 0.5, 0.0).unwrap();
+        assert_eq!(weight, f64::MIN_POSITIVE);
+        assert_eq!(distance, half);
+        assert_eq!(left, half);
+        assert_eq!(right, 2.0);
+    }
+}
