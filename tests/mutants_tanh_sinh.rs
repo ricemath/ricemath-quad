@@ -1,6 +1,18 @@
 //! Observable boundary contracts for finite-range double exponential integration.
 use ricemath_quad::{Error, Options, Status, tanh_sinh::tanh_sinh};
 
+fn bounded(check: impl FnOnce() + Send + 'static) {
+    let (send, receive) = std::sync::mpsc::channel();
+    let worker = std::thread::spawn(move || {
+        check();
+        send.send(()).unwrap();
+    });
+    receive
+        .recv_timeout(std::time::Duration::from_secs(2))
+        .expect("rounding regression panicked or exceeded two seconds");
+    worker.join().unwrap();
+}
+
 fn rounded_interval<T: ricemath_quad::Float>(lo: T, hi: T, zero_bits: impl Fn(T)) {
     let full = tanh_sinh(
         |x| {
@@ -54,16 +66,18 @@ fn rounded_interval<T: ricemath_quad::Float>(lo: T, hi: T, zero_bits: impl Fn(T)
 
 #[test]
 fn rounded_endpoints_are_never_called_or_charged() {
-    for lo in [-1e300_f64, -1.0, 0.0, 1e-300, 1.0, 1e300] {
-        for ulps in [1_u64, 2, 3, 4, 16, 1024, 1 << 26, 1 << 28] {
-            let hi = f64::from_bits(if lo < 0.0 {
-                lo.to_bits() - ulps
-            } else {
-                lo.to_bits() + ulps
-            });
-            rounded_interval(lo, hi, |v| assert_eq!(v.to_bits(), 0.0_f64.to_bits()));
+    bounded(|| {
+        for lo in [-1e300_f64, -1.0, 0.0, 1e-300, 1.0, 1e300] {
+            for ulps in [1_u64, 2, 3, 4, 16, 1024, 1 << 26, 1 << 28] {
+                let hi = f64::from_bits(if lo < 0.0 {
+                    lo.to_bits() - ulps
+                } else {
+                    lo.to_bits() + ulps
+                });
+                rounded_interval(lo, hi, |v| assert_eq!(v.to_bits(), 0.0_f64.to_bits()));
+            }
         }
-    }
+    });
 }
 
 #[test]
@@ -162,16 +176,18 @@ fn nonfinite_anchor_reports_exact_argument_and_value() {
 
 #[test]
 fn single_precision_rounded_anchors_stay_inside() {
-    for lo in [-1.0_f32, 0.0, 1.0] {
-        for ulps in [1_u32, 2, 3, 16, 2047, 2048, 2049, 4095, 4096, 4097, 8192] {
-            let hi = f32::from_bits(if lo < 0.0 {
-                lo.to_bits() - ulps
-            } else {
-                lo.to_bits() + ulps
-            });
-            rounded_interval(lo, hi, |v| assert_eq!(v.to_bits(), 0.0_f32.to_bits()));
+    bounded(|| {
+        for lo in [-1.0_f32, 0.0, 1.0] {
+            for ulps in [1_u32, 2, 3, 16, 2047, 2048, 2049, 4095, 4096, 4097, 8192] {
+                let hi = f32::from_bits(if lo < 0.0 {
+                    lo.to_bits() - ulps
+                } else {
+                    lo.to_bits() + ulps
+                });
+                rounded_interval(lo, hi, |v| assert_eq!(v.to_bits(), 0.0_f32.to_bits()));
+            }
         }
-    }
+    });
 }
 
 #[test]
