@@ -92,10 +92,10 @@ pub fn qag<T: Float, F: FnMut(T) -> T, const N: usize>(
     }
     let mut iroff1 = 0;
     let mut iroff2 = 0;
-    let initial_done = status != Status::Converged
+    let mut done = status != Status::Converged
         || (first.abserr <= errbnd && first.abserr != first.resasc)
         || first.abserr == T::ZERO;
-    while !initial_done {
+    while !done {
         if 2 * points > options.max_evaluations - evaluations {
             status = Status::EvaluationLimit;
             break;
@@ -158,9 +158,7 @@ pub fn qag<T: Float, F: FnMut(T) -> T, const N: usize>(
                 status = Status::BadIntegrand;
             }
         }
-        if status != Status::Converged || errsum <= errbnd {
-            break;
-        }
+        done = status != Status::Converged || errsum <= errbnd;
     }
     let (value, abserr) = work.sums();
     Ok(Integral {
