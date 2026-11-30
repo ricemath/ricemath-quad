@@ -316,3 +316,24 @@ fn kronrod_error_floor_excludes_its_exact_underflow_boundary() {
     }
     assert!(hits > 0);
 }
+
+#[test]
+fn shifted_half_line_budget_counts_both_distinct_tails() {
+    let mut nodes = Vec::new();
+    let r = exp_sinh(
+        |x| {
+            nodes.push(x);
+            0.0
+        },
+        1.0,
+        f64::INFINITY,
+        &options(10),
+    )
+    .unwrap();
+    assert_eq!(
+        (r.steps, r.evaluations, r.status),
+        (1, 3, Status::EvaluationLimit)
+    );
+    assert_eq!(nodes[0], 2.0);
+    assert!(nodes[1] > 1.0 && nodes[1] < 2.0 && nodes[2] > 2.0);
+}
