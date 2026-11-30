@@ -61,6 +61,7 @@ impl<T: Float> EpsilonTable<T> {
     ///
     /// The first two calls return `T::MAX` as the error. Later steps use the last
     /// three results, unless `dqelg` detects convergence directly in the table.
+    /// After convergence the table is compacted so subsequent terms can be pushed.
     ///
     /// ```
     /// use ricemath_quad::extrapolation::EpsilonTable;
@@ -81,6 +82,7 @@ impl<T: Float> EpsilonTable<T> {
 
         let newelm = (self.n - 1) / 2;
         let num = self.n;
+        let mut converged = false;
         // Indices k1, k2 and k3 below are zero-based versions of dqelg's indices.
         let mut k1 = self.n - 1;
         self.epstab[self.n + 1] = self.epstab[self.n - 1];
@@ -102,8 +104,12 @@ impl<T: Float> EpsilonTable<T> {
             if err2 <= tol2 && err3 <= tol3 {
                 result = res;
                 abserr = err2 + err3;
-                // dqelg jumps directly to its final error floor on convergence.
-                return self.estimate(result, abserr);
+                // Finish compacting the table before accepting another term. The
+                // converged diagonal needs no further reciprocal differences.
+                self.epstab[k1] = e1;
+                self.n = i + i - 1;
+                converged = true;
+                break;
             }
             let e3 = self.epstab[k1];
             self.epstab[k1] = e1;
@@ -142,6 +148,9 @@ impl<T: Float> EpsilonTable<T> {
             for i in 0..self.n {
                 self.epstab[i] = self.epstab[offset + i];
             }
+        }
+        if converged {
+            return self.estimate(result, abserr);
         }
         if self.nres < 4 {
             self.res3la[self.nres - 1] = result;
