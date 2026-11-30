@@ -1,8 +1,7 @@
 //! Adaptive Simpson integration.
 //!
-//! Status: planned. Row `ROMBERG-AND-ADAPTIVE-SIMPSON` writes this module and its test file
+//! Status: implemented. Row `ROMBERG-AND-ADAPTIVE-SIMPSON` writes this module and its test file
 //! `tests/adaptive_simpson.rs`, and sets `status: implemented` in `spec/adaptive_simpson.yaml`.
-//! Nothing else is in this file yet.
 //!
 //! Items to write (keep each signature exactly; the spec file holds the method, the citations
 //! and the routes):
@@ -21,3 +20,129 @@
 //!
 //! Source: the classical method; no source text was read (`read: none`). Route X of the
 //! fixtures: `scipy.integrate.quad` (a different method).
+
+use crate::outcome::{check_finite_limits, eval};
+use crate::{Error, Float, Integral, Options, Status};
+
+#[derive(Clone, Copy)]
+struct Panel<T> {
+    a: T,
+    b: T,
+    fa: T,
+    fm: T,
+    fb: T,
+    value: T,
+    tol: T,
+    depth: u32,
+}
+
+fn simpson<T: Float>(a: T, b: T, fa: T, fm: T, fb: T) -> T {
+    (b - a) / T::from_u32(6) * (fa + T::from_u32(4) * fm + fb)
+}
+
+/// Integrates a finite interval by adaptive Simpson rules with reused samples.
+///
+/// # Errors
+/// Returns an error for invalid options, non-finite limits or non-finite samples.
+///
+/// ```
+/// use ricemath_quad::{adaptive_simpson::adaptive_simpson, Options};
+/// let r = adaptive_simpson(|x: f64| x * x * x, 0.0, 2.0, &Options::default()).unwrap();
+/// assert_eq!(r.value, 4.0);
+/// assert_eq!(r.evaluations, 5);
+/// ```
+pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(
+    mut f: F,
+    a: T,
+    b: T,
+    options: &Options<T>,
+) -> Result<Integral<T>, Error<T>> {
+    options.validate()?;
+    check_finite_limits(a, b)?;
+    let mut result = Integral {
+        value: T::ZERO,
+        abserr: T::ZERO,
+        evaluations: 0,
+        steps: 0,
+        status: Status::Converged,
+    };
+    if a == b {
+        return Ok(result);
+    }
+    if options.max_evaluations < 3 {
+        result.abserr = T::MAX;
+        result.status = Status::EvaluationLimit;
+        return Ok(result);
+    }
+    let fa = eval(&mut f, a)?;
+    let fb = eval(&mut f, b)?;
+    let fm = eval(&mut f, T::HALF * a + T::HALF * b)?;
+    let value = simpson(a, b, fa, fm, fb);
+    let mut panel = Panel {
+        a,
+        b,
+        fa,
+        fm,
+        fb,
+        value,
+        tol: options.tolerance(value),
+        depth: 1,
+    };
+    let mut stack = [panel; 50];
+    let mut pending = 0;
+    result.evaluations = 3;
+    loop {
+        if options.max_evaluations - result.evaluations < 2 {
+            result.value += panel.value;
+            for p in &stack[..pending] {
+                result.value += p.value;
+            }
+            result.abserr = T::MAX;
+            result.status = Status::EvaluationLimit;
+            return Ok(result);
+        }
+        let p = panel;
+        let m = T::HALF * p.a + T::HALF * p.b;
+        let fl = eval(&mut f, T::HALF * p.a + T::HALF * m)?;
+        let fr = eval(&mut f, T::HALF * m + T::HALF * p.b)?;
+        result.evaluations += 2;
+        let left = simpson(p.a, m, p.fa, fl, p.fm);
+        let right = simpson(m, p.b, p.fm, fr, p.fb);
+        let delta = left + right - p.value;
+        if delta.abs() <= T::from_u32(15) * p.tol || p.depth == 50 {
+            result.value += left + right + delta / T::from_u32(15);
+            result.abserr += delta.abs() / T::from_u32(15);
+            result.steps += 1;
+            if p.depth == 50 {
+                result.status = Status::SubdivisionLimit;
+            }
+            if pending == 0 {
+                return Ok(result);
+            }
+            pending -= 1;
+            panel = stack[pending];
+        } else {
+            stack[pending] = Panel {
+                a: m,
+                b: p.b,
+                fa: p.fm,
+                fm: fr,
+                fb: p.fb,
+                value: right,
+                tol: p.tol * T::HALF,
+                depth: p.depth + 1,
+            };
+            pending += 1;
+            panel = Panel {
+                a: p.a,
+                b: m,
+                fa: p.fa,
+                fm: fl,
+                fb: p.fm,
+                value: left,
+                tol: p.tol * T::HALF,
+                depth: p.depth + 1,
+            };
+        }
+    }
+}

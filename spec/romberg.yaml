@@ -1,7 +1,7 @@
 # Spec of one public item; checked by tools/check_specs.py.
 name: romberg
 module: romberg
-status: planned
+status: implemented
 row: ROMBERG-AND-ADAPTIVE-SIMPSON
 signature: "pub fn romberg<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Integral<T>, Error<T>>"
 summary: "Romberg integration: the trapezoid rule with 2^k intervals and Richardson extrapolation."
