@@ -1,17 +1,19 @@
-Previously missed: 109; newly killed: pending measurement; proven equivalent: pending review.
+Previously missed: 109; killed by this row: 61; proven equivalent: 1.
 
-The baseline cargo-mutants 27.1.0 scan reproduced 109 missed, 127 caught,
-14 unviable and one timeout among 251 mutations. Both scans use two workers,
-following the repository CPU limit. Production code is unchanged.
+cargo-mutants 27.1.0 baseline: 109 missed, 127 caught, 14 unviable, one timeout; final full scan: 50 missed, 186 caught, 14 unviable, one timeout.
+All scans used two workers; supplemental scans verify equal-error ordering and the fallback property added after the full scan began.
+There are 47 unresolved mutants: this is partial work, and survival alone is not treated as evidence of equivalence. Every final full-scan miss is listed below.
 
-The new integration tests check every f64 QAGS fixture's independent SciPy
-status and evaluation count, integer-polynomial result bits, partition levels,
-exact tolerance and evaluation-budget boundaries, and nonfinite refinement.
-Private tests use controlled estimates to reach roundoff counters and an exact
-geometric limit of zero, including the cancellation/divergence distinction.
+| Location and mutation | Classification and code fact |
+|---|---|
+| `src/qags.rs:125:20: replace < with <=` | Equivalent: reaching capacity sets a nonconverged status and breaks inside the body, so the next loop guard cannot see equality. |
+| `src/qags.rs:195:59: replace > with >=`<br>`src/qags.rs:282:31: replace += with -=` | Caught in supplemental checks: equal-error partition ordering and the strict-budget relative-error property distinguish these mutations. |
+| `src/qags.rs:218:32: replace > with ==`<br>`src/qags.rs:218:32: replace > with >=`<br>`src/qags.rs:219:20: replace += with *=`<br>`src/qags.rs:219:20: replace += with -=`<br>`src/qags.rs:221:12: delete !`<br>`src/qags.rs:222:72: replace > with >=` | Unresolved: erlarg tracks errors on larger intervals and gates extrapolation; these updates and width boundaries still need distinguishing cases. |
+| `src/qags.rs:228:29: replace > with >=`<br>`src/qags.rs:229:37: replace > with <`<br>`src/qags.rs:229:37: replace > with ==`<br>`src/qags.rs:229:37: replace > with >=`<br>`src/qags.rs:229:41: replace + with *`<br>`src/qags.rs:229:45: replace / with %`<br>`src/qags.rs:229:45: replace / with *`<br>`src/qags.rs:230:19: replace + with *`<br>`src/qags.rs:230:23: replace - with +`<br>`src/qags.rs:230:23: replace - with /`<br>`src/qags.rs:235:24: replace < with <=`<br>`src/qags.rs:238:25: replace - with +`<br>`src/qags.rs:238:38: replace > with >=` | Unresolved: these expressions bound and advance the ranked interval search; near-capacity and equal-width cases lack a proof or a failing regression. |
+| `src/qags.rs:249:15: replace += with *=`<br>`src/qags.rs:249:15: replace += with -=`<br>`src/qags.rs:250:18: replace > with ==`<br>`src/qags.rs:250:18: replace > with >=`<br>`src/qags.rs:250:39: replace < with <=`<br>`src/qags.rs:250:39: replace < with ==`<br>`src/qags.rs:250:39: replace < with >`<br>`src/qags.rs:250:60: replace * with +`<br>`src/qags.rs:250:60: replace * with /`<br>`src/qags.rs:253:28: replace < with <=` | Unresolved: these counters and comparisons govern stalled extrapolation and replacement of the best estimate; no equivalence is claimed. |
+| `src/qags.rs:282:31: replace += with *=`<br>`src/qags.rs:287:57: replace && with \|\|`<br>`src/qags.rs:288:52: replace > with >=`<br>`src/qags.rs:290:31: replace > with <`<br>`src/qags.rs:290:31: replace > with ==`<br>`src/qags.rs:290:31: replace > with >=` | Unresolved: these branches correct extrapolation error and choose relative or absolute direct error; zero and equality boundaries still need distinguishing cases. |
+| `src/qags.rs:302:64: replace > with ==`<br>`src/qags.rs:302:64: replace > with >=`<br>`src/qags.rs:302:84: replace * with +`<br>`src/qags.rs:303:30: replace / with *`<br>`src/qags.rs:303:37: replace < with <=`<br>`src/qags.rs:303:37: replace < with ==`<br>`src/qags.rs:304:17: replace \|\| with &&`<br>`src/qags.rs:304:40: replace > with ==`<br>`src/qags.rs:304:40: replace > with >=`<br>`src/qags.rs:305:17: replace \|\| with &&`<br>`src/qags.rs:305:27: replace > with ==`<br>`src/qags.rs:305:27: replace > with >=` | Unresolved: these predicates decide divergence from cancellation and value/error ratios; the remaining boundary mutations are not proven equivalent. |
 
-The mutation at src/qags.rs:242:22 replaces `rank += 1` with `rank *= 1`.
-There is no independent iteration limit on this inner search: rank starts at
-one and multiplying by one never advances it when the inspected interval is
-small. The outer workspace limit does not stop an inner loop that never returns.
-Production code is unchanged, as required by this tests-only row.
+Timeout: src/qags.rs:242:22, `rank += 1` to `rank *= 1`, stalls at rank one when the inspected interval is small; this inner search has no independent iteration limit.
+The outer workspace limit cannot terminate an inner search that never returns; production code is unchanged and this location needs separate owner review.
+Validation: eight new tests pass; the fixture/budget property test takes 0.20 seconds and the private tests complete below the timer resolution; the gate is run after this report.
