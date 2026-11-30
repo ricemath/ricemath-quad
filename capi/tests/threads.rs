@@ -1,3 +1,4 @@
+//! Concurrent C boundary calls reproduce every sequential output field.
 #[path = "../../tests/common/mod.rs"]
 mod common;
 
