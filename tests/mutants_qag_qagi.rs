@@ -110,7 +110,7 @@ fn qag_roundoff_after_refinement() {
         assert!(r.abserr > options.epsabs);
         assert_eq!(r.evaluations, 21 * (2 * r.steps - 1));
         assert_eq!(r.steps as usize, work.len());
-        assert!(r.steps > 6 && r.steps < 100);
+        assert_eq!(r.steps, [47, 31, 35][kind]);
         let reverse = qag(
             |x: f64| match kind {
                 0 => 1.0 + 0.001 * if x < 0.3 { -1.0 } else { 1.0 },
@@ -172,5 +172,24 @@ fn qag_collapsed_interval_and_exact_error_boundary() {
             assert_eq!(r.value.to_bits(), (left.result + right.result).to_bits());
             assert_eq!(r.abserr.to_bits(), (left.abserr + right.abserr).to_bits());
         }
+    }
+}
+
+#[test]
+fn probe_oscillation() {
+    for frequency in [1000.0, 10000.0, 1e6] {
+        let mut options = Options::default();
+        options.epsabs = 1e-30;
+        options.epsrel = 0.0;
+        let r = qag(
+            |x: f64| libm::sin(frequency * x),
+            0.0,
+            1.0,
+            Pair::Gk21,
+            &options,
+            &mut Workspace::<_, 2000>::new(),
+        )
+        .unwrap();
+        println!("freq {frequency}: {r:?}");
     }
 }
