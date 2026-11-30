@@ -1,7 +1,7 @@
 # Spec of one public item; checked by tools/check_specs.py.
 name: qag
 module: qag
-status: planned
+status: implemented
 row: QAG-GLOBAL-ADAPTIVE-GAUSS-KRONROD
 signature: "pub fn qag<T: Float, F: FnMut(T) -> T, const N: usize>(f: F, a: T, b: T, pair: Pair, options: &Options<T>, work: &mut Workspace<T, N>) -> Result<Integral<T>, Error<T>>"
 summary: "Global adaptive integration over a finite interval with a Gauss-Kronrod pair (QUADPACK dqag/dqage)."
