@@ -10,6 +10,16 @@ fn rounded_endpoints_are_never_called_or_charged() {
             } else {
                 lo.to_bits() + ulps
             });
+            let full = tanh_sinh(
+                |x| {
+                    assert!(x > lo && x < hi);
+                    0.0
+                },
+                lo,
+                hi,
+                &Options::default(),
+            )
+            .unwrap();
             for budget in [1, 3, 7, 32, 256] {
                 let mut options = Options::default();
                 options.max_evaluations = budget;
@@ -27,6 +37,9 @@ fn rounded_endpoints_are_never_called_or_charged() {
                 )
                 .unwrap();
                 assert_eq!(result.evaluations, calls);
+                if budget >= full.evaluations {
+                    assert_eq!(result, full);
+                }
                 assert!(calls <= budget);
                 assert_eq!(result.value.to_bits(), 0.0_f64.to_bits());
                 if result.status == Status::Converged {
@@ -139,6 +152,16 @@ fn single_precision_rounded_anchors_stay_inside() {
             } else {
                 lo.to_bits() + ulps
             });
+            let full = tanh_sinh(
+                |x| {
+                    assert!(x > lo && x < hi);
+                    0.0
+                },
+                lo,
+                hi,
+                &Options::default(),
+            )
+            .unwrap();
             for budget in [1, 3, 7, 32, 256] {
                 let mut options = Options::default();
                 options.max_evaluations = budget;
@@ -156,6 +179,9 @@ fn single_precision_rounded_anchors_stay_inside() {
                 )
                 .unwrap();
                 assert_eq!(result.evaluations, calls);
+                if budget >= full.evaluations {
+                    assert_eq!(result, full);
+                }
                 assert_eq!(result.value.to_bits(), 0.0_f32.to_bits());
                 assert!(calls <= budget);
             }
