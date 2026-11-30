@@ -72,6 +72,7 @@ matrix of the owner decision of 2026-11-28 (a row of its own after 0.1).
 | QAGI-INFINITE-RANGE | `qagi` with `dqk15i` | qags row |
 | ROOT-RE-EXPORTS-AND-VALIDATION-REPORT | Root re-exports, `examples/validation_report.rs`, `docs/validation-report.json`, gate step | all rows above |
 | RELEASE-0-1-DRY-RUN | README function table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md`, package list (the owner publishes) | report row |
+| C-LIBRARY-1 to -7 | C library `capi/`: C functions for every routine and rule, error detail, header, C smoke test, thread test, fixture replay through C with equal bits, docs/c-api.md | RELEASE-0-1-DRY-RUN |
 
 Each of the first six rows edits only its own module, test and spec files, so they run in
 parallel without conflicts.

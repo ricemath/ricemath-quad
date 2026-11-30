@@ -55,6 +55,12 @@ are included below for context. See [the specs](spec/) for methods and validatio
 For each type, the report replays 58 rows per Gauss-Legendre order or Gauss-Kronrod pair,
 64 `trapezoid` rows, 40 `trapezoid_x` rows, 64 `simpson` rows and 7 sequences.
 
+## C library
+
+The C library in `capi/` provides static and shared libraries; see [docs/c-api.md](docs/c-api.md) for building, linking and an example.
+The Rust library has no unsafe code, and the C library uses `unsafe` only at the C boundary.
+The C library is not published.
+
 ## Licence
 
 MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check it.
