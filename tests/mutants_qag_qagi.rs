@@ -48,6 +48,9 @@ fn qag_equal_children_preserve_partition_order() {
     );
     let expected = gauss_kronrod(|x: f64| (x - 0.5).abs(), 0.0, 0.5, Pair::Gk21).unwrap();
     assert_eq!(r.abserr.to_bits(), (2.0 * expected.abserr).to_bits());
+    qag(libm::sqrt, 0.0, 1.0, Pair::Gk21, &options, &mut work).unwrap();
+    assert_eq!(work.segments()[0].a, 0.0);
+    assert!(work.segments()[0].abserr > work.segments()[1].abserr);
 }
 
 #[test]
@@ -207,7 +210,7 @@ fn qag_increasing_rule_errors() {
 }
 
 #[test]
-fn probe_guarded_counters() {
+fn qag_guards_saturated_and_equal_child_errors() {
     for mode in 0..2 {
         let mut options = Options::default();
         options.epsabs = 1e-30;
@@ -235,6 +238,44 @@ fn probe_guarded_counters() {
             &mut Workspace::<_, 50>::new(),
         )
         .unwrap();
-        println!("mode {mode} {r:?}");
+        assert_eq!(
+            (r.status, r.evaluations, r.steps),
+            (Status::SubdivisionLimit, 2079, 50)
+        );
+        assert_eq!(calls, r.evaluations);
+        assert!(r.abserr > options.epsabs);
     }
+}
+
+#[test]
+fn qag_roundoff_is_invariant_under_binary_scaling() {
+    let mut options = Options::default();
+    options.epsabs = 1e-30;
+    options.epsrel = 0.0;
+    let r = qag(
+        libm::sqrt,
+        0.0,
+        1.0,
+        Pair::Gk21,
+        &options,
+        &mut Workspace::<_, 100>::new(),
+    )
+    .unwrap();
+    let scale = 1048576.0;
+    options.epsabs *= scale;
+    let scaled = qag(
+        |x: f64| scale * libm::sqrt(x),
+        0.0,
+        1.0,
+        Pair::Gk21,
+        &options,
+        &mut Workspace::<_, 100>::new(),
+    )
+    .unwrap();
+    assert_eq!(scaled.value.to_bits(), (scale * r.value).to_bits());
+    assert_eq!(scaled.abserr.to_bits(), (scale * r.abserr).to_bits());
+    assert_eq!(
+        (scaled.status, scaled.evaluations, scaled.steps),
+        (r.status, r.evaluations, r.steps)
+    );
 }
