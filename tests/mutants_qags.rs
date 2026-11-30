@@ -31,6 +31,30 @@ fn fixture_evaluation_counts() {
                 row[1]
             );
         }
+        for budget in [105, 651, 2079] {
+            let mut strict = o;
+            strict.epsabs = 1e-30;
+            strict.epsrel = 0.0;
+            strict.max_evaluations = budget;
+            let mut partition = Workspace::<_, 50>::new();
+            let best = qags(
+                |x| p.f(x),
+                reference.a,
+                reference.b,
+                &strict,
+                &mut partition,
+            )
+            .unwrap();
+            let (area, error) = partition.sums();
+            if (1..=4).contains(&best.status.ier()) && best.value != 0.0 && area != 0.0 {
+                assert!(
+                    best.abserr / best.value.abs()
+                        <= error / area.abs() * (1.0 + 64.0 * f64::EPSILON),
+                    "{} fallback",
+                    row[1]
+                );
+            }
+        }
         assert_eq!(r.steps as usize, w.len());
         for s in w.segments() {
             assert_eq!(
@@ -58,15 +82,9 @@ fn initial_rule_and_exact_roundoff_boundary() {
     o.epsabs = f64::from_bits(r.abserr.to_bits() - 1);
     let rounded = qags(|_| 1.0, 0.0, 1.0, &o, &mut w).unwrap();
     assert_eq!(rounded.status, Status::Roundoff);
-    assert_eq!(
-        (
-            rounded.value,
-            rounded.abserr,
-            rounded.evaluations,
-            rounded.steps
-        ),
-        (r.value, r.abserr, 21, 1)
-    );
+    let mut expected = r;
+    expected.status = Status::Roundoff;
+    assert_eq!(rounded, expected);
 }
 
 #[test]

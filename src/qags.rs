@@ -337,12 +337,19 @@ mod tests {
         }
     }
 
+    fn run<const N: usize>(
+        rule: impl FnMut(f64, f64) -> Result<RuleEstimate<f64>, Error<f64>>,
+        work: &mut Workspace<f64, N>,
+    ) -> Integral<f64> {
+        adaptive(rule, 0.0, 1.0, 1, &options(1e-30), work).unwrap()
+    }
+
     #[test]
     fn roundoff_counters_require_both_unsaturated_children() {
         for saturated in [0, 1, 2, 3] {
             let mut calls = 0;
             let mut w = Workspace::<_, 16>::new();
-            let r = adaptive(
+            let r = run(
                 |a, b| {
                     calls += 1;
                     let width = b - a;
@@ -358,13 +365,8 @@ mod tests {
                         asc,
                     ))
                 },
-                0.0,
-                1.0,
-                1,
-                &options(1e-30),
                 &mut w,
-            )
-            .unwrap();
+            );
             assert_eq!(
                 r.status,
                 if saturated == 3 {
@@ -436,20 +438,15 @@ mod tests {
     fn extrapolated_zero_distinguishes_cancellation_from_divergence() {
         for resabs in [1.0, 1000.0] {
             let mut w = Workspace::<_, 50>::new();
-            let r = adaptive(
+            let r = run(
                 |a, b| {
                     let value = if a == 0.0 { b * b } else { 0.0 };
                     let mut e = estimate(value, if a == 0.0 { b * 0.125 } else { 0.0 }, 2.0);
                     e.resabs = if b == 1.0 { resabs } else { value };
                     Ok(e)
                 },
-                0.0,
-                1.0,
-                1,
-                &options(1e-12),
                 &mut w,
-            )
-            .unwrap();
+            );
             assert_eq!(r.value.to_bits(), 0.0_f64.to_bits());
             assert_eq!(r.abserr.to_bits(), 0.0_f64.to_bits());
             assert_eq!(
@@ -469,7 +466,7 @@ mod tests {
         for (flat, scale) in [(false, 1.0), (true, 1.0), (true, 1e-8)] {
             let mut calls = 0;
             let mut w = Workspace::<_, 40>::new();
-            let r = adaptive(
+            let r = run(
                 |a, b| {
                     calls += 1;
                     Ok(estimate(
@@ -478,13 +475,8 @@ mod tests {
                         2.0,
                     ))
                 },
-                0.0,
-                1.0,
-                1,
-                &options(1e-30),
                 &mut w,
-            )
-            .unwrap();
+            );
             if scale < 1.0 {
                 assert_eq!(
                     (r.status, r.steps, r.evaluations),
