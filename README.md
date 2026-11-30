@@ -26,7 +26,7 @@ assert!((r.result - 1.0_f64.sin()).abs() <= r.abserr);
 ## Routines
 
 Values below come from [the validation report](docs/validation-report.json), for `f64` and
-`f32` separately. Converged counts are `converged_rows + converged_extra / rows`: required
+`f32` separately. Converged counts are `(converged_rows + converged_extra) / rows`: required
 fixture rows plus other rows that returned `Converged`, over all replayed rows.
 Route O ratios are the largest `|value - oracle| / tolerance` reported by the replay.
 For fixed rules they compare against the rule in exact arithmetic at float nodes, and the
@@ -39,14 +39,14 @@ are included below for context. See [the specs](spec/) for methods and validatio
 |---|---|---|---|---|---|---|
 | `gauss_legendre` | Fixed Gauss-Legendre, 27 orders | Gauss-Legendre; Newton roots and weights ([spec](spec/gauss_legendre.yaml)) | — | — | 4.628e-01 | 4.950e-01 |
 | `gauss_kronrod` | Fixed Gauss-Kronrod, six pairs | `dqk15.f`, `dqk21.f`, `dqk31.f`, `dqk41.f`, `dqk51.f`, `dqk61.f` | — | — | 2.111e-01 | 1.734e-02 |
-| `qag` | Global adaptive Gauss-Kronrod | `dqag.f`, `dqage.f`, `dqpsrt.f` | 33 + 15 / 58 | 28 + 20 / 58 | 9.622e-04 | 4.435e-04 |
-| `qags` | Adaptive Gauss-Kronrod with extrapolation | `dqags.f`, `dqagse.f`, `dqpsrt.f`, `dqelg.f` | 57 + 0 / 58 | 28 + 29 / 58 | 9.622e-04 | 4.435e-04 |
-| `qagi` | Infinite-range mapping with extrapolation | `dqagi.f`, `dqagie.f`, `dqk15i.f`, `dqpsrt.f`, `dqelg.f` | 23 + 0 / 24 | 18 + 4 / 24 | 4.506e-04 | 2.512e-04 |
-| `tanh_sinh` | Double exponential, finite interval | Tanh-sinh ([spec](spec/tanh_sinh.yaml)) | 34 + 8 / 58 | 22 + 28 / 58 | 2.349e-03 | 8.639e-02 |
-| `exp_sinh` | Double exponential, half-infinite interval | Exp-sinh ([spec](spec/exp_sinh.yaml)) | 18 + 0 / 19 | 13 + 5 / 19 | 1.929e-05 | 1.520e-03 |
-| `sinh_sinh` | Double exponential, whole line | Sinh-sinh ([spec](spec/sinh_sinh.yaml)) | 5 + 0 / 5 | 5 + 0 / 5 | 1.550e-06 | 5.788e-04 |
-| `romberg` | Trapezoid levels with Richardson extrapolation | Classical Romberg ([spec](spec/romberg.yaml)) | 22 + 14 / 48 | 22 + 23 / 48 | 6.077e-04 | 4.512e-03 |
-| `adaptive_simpson` | Adaptive Simpson with error correction | Classical adaptive Simpson ([spec](spec/adaptive_simpson.yaml)) | 22 + 14 / 48 | 22 + 25 / 48 | 3.973e-02 | 9.539e-02 |
+| `qag` | Global adaptive Gauss-Kronrod | `dqag.f`, `dqage.f`, `dqpsrt.f` | (33 + 15) / 58 | (28 + 20) / 58 | 9.622e-04 | 4.435e-04 |
+| `qags` | Adaptive Gauss-Kronrod with extrapolation | `dqags.f`, `dqagse.f`, `dqpsrt.f`, `dqelg.f` | (57 + 0) / 58 | (28 + 29) / 58 | 9.622e-04 | 4.435e-04 |
+| `qagi` | Infinite-range mapping with extrapolation | `dqagi.f`, `dqagie.f`, `dqk15i.f`, `dqpsrt.f`, `dqelg.f` | (23 + 0) / 24 | (18 + 4) / 24 | 4.506e-04 | 2.512e-04 |
+| `tanh_sinh` | Double exponential, finite interval | Tanh-sinh ([spec](spec/tanh_sinh.yaml)) | (34 + 8) / 58 | (22 + 28) / 58 | 2.349e-03 | 8.639e-02 |
+| `exp_sinh` | Double exponential, half-infinite interval | Exp-sinh ([spec](spec/exp_sinh.yaml)) | (18 + 0) / 19 | (13 + 5) / 19 | 1.929e-05 | 1.520e-03 |
+| `sinh_sinh` | Double exponential, whole line | Sinh-sinh ([spec](spec/sinh_sinh.yaml)) | (5 + 0) / 5 | (5 + 0) / 5 | 1.550e-06 | 5.788e-04 |
+| `romberg` | Trapezoid levels with Richardson extrapolation | Classical Romberg ([spec](spec/romberg.yaml)) | (22 + 14) / 48 | (22 + 23) / 48 | 6.077e-04 | 4.512e-03 |
+| `adaptive_simpson` | Adaptive Simpson with error correction | Classical adaptive Simpson ([spec](spec/adaptive_simpson.yaml)) | (22 + 14) / 48 | (22 + 25) / 48 | 3.973e-02 | 9.539e-02 |
 | `trapezoid` | Composite trapezoid, uniform spacing | Trapezoid rule ([spec](spec/trapezoid.yaml)) | — | — | — | — |
 | `trapezoid_x` | Composite trapezoid, uneven spacing | Trapezoid rule ([spec](spec/trapezoid_x.yaml)) | — | — | — | — |
 | `simpson` | Composite Simpson with even-sample correction | scipy 1.16.3 `simpson`, Cartwright correction ([spec](spec/simpson.yaml)) | — | — | — | — |
