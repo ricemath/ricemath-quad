@@ -285,7 +285,7 @@ mod mutation_tests {
     #[test]
     fn boundary_power_is_not_extrapolated() {
         // A growth exponent exactly at sqrt(epsilon) is excluded.
-        let ratio = 1.0 - 2.0_f64.powi(-30);
+        let ratio = 1.0 - 2.0_f64.powi(-28);
         let y = libm::exp(-libm::log(ratio) * 2.0_f64.powi(26));
         let mut values = [1.0, ratio, ratio * ratio].into_iter();
         let tail = Tail::fit(&mut |_| values.next().unwrap(), 1.0, y, 2.0 * y, 0.0).unwrap();
