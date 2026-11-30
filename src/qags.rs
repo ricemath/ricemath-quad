@@ -449,4 +449,22 @@ mod tests {
             (Status::BadIntegrand, 3, 2, 2.0, 2.0)
         );
     }
+    #[test]
+    fn extrapolated_zero_distinguishes_cancellation_from_divergence() {
+        for resabs in [1.0, 1000.0] {
+            let mut w = Workspace::<_, 50>::new();
+            let r = adaptive(|a, b| {
+                let value = if a == 0.0 { b } else { 0.0 };
+                let mut e = estimate(value, if a == 0.0 { b * 0.125 } else { 0.0 }, 2.0);
+                e.resabs = if b == 1.0 { resabs } else { value };
+                Ok(e)
+            }, 0.0, 1.0, 1, &options(1e-12), &mut w).unwrap();
+            assert_eq!(r.value.to_bits(), 0.0_f64.to_bits());
+            assert_eq!(r.abserr.to_bits(), 0.0_f64.to_bits());
+            assert_eq!(r.status, if resabs == 1.0 { Status::Divergent } else { Status::Converged });
+            assert_eq!(r.evaluations, 2 * r.steps - 1);
+            assert!(r.steps > 3);
+        }
+    }
+
 }
