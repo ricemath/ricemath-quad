@@ -183,7 +183,7 @@ The gate runs this example and compares its output exactly with this block.
 
 <!-- expected output of wasm/js/example.mjs -->
 ```text
-qags: 9.785398163397 error 8.72e-15 evaluations 21 converged
+qags: 0.785398163397 error 8.72e-15 evaluations 21 converged
 qagi: 1.57079632679 error 2.58e-10 evaluations 45 converged
 tanhSinh_f32: 0.78540 error 0.0000824 evaluations 29 converged
 simpson: 41.3333333333
