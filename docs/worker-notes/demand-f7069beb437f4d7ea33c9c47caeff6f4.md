@@ -4,3 +4,4 @@ Validate callback recovery, nested calls, memory growth, and the required Node e
 Run the declared project gate and record results here; the launcher owns commits.
 Confirmed ABI layouts and callback lifetime rules; the initial Node import fails because quad.js is absent. Node 22 is installed; wasm32 target is not installed, so attempt the required build and validate independently where possible.
 - 2026-11-30T08:57:40Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-f7069beb437f4d7ea33c9c47caeff6f4.md.
+Implemented the three package files and documented all wrapper members. Required build failed with E0463 (wasm32 core missing); proceeding with Node syntax, package, API shape, and simulated ABI behavior checks plus the full gate.
