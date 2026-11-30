@@ -187,10 +187,21 @@ exports!(
 macro_rules! with_workspace {
     ($t:ty, $limit:expr, $work:ident, $call:expr) => {
         match $limit {
-            50 => { let mut $work = ricemath_quad::Workspace::<$t, 50>::new(); $call }
-            200 => { let mut $work = ricemath_quad::Workspace::<$t, 200>::new(); $call }
-            1000 => { let mut $work = ricemath_quad::Workspace::<$t, 1000>::new(); $call }
-            _ => Err(Error::InvalidInput { reason: "limit must be 50, 200 or 1000" }),
+            50 => {
+                let mut $work = ricemath_quad::Workspace::<$t, 50>::new();
+                $call
+            }
+            200 => {
+                let mut $work = ricemath_quad::Workspace::<$t, 200>::new();
+                $call
+            }
+            1000 => {
+                let mut $work = ricemath_quad::Workspace::<$t, 1000>::new();
+                $call
+            }
+            _ => Err(Error::InvalidInput {
+                reason: "limit must be 50, 200 or 1000",
+            }),
         }
     };
 }
@@ -241,10 +252,28 @@ macro_rules! adaptive_exports {
         adaptive_export!($t, $simpson, (a: $t, b: $t), |f, o| ricemath_quad::adaptive_simpson(f, a, b, &o));
     };
 }
-adaptive_exports!(f64, rm_quad_qag, rm_quad_qags, rm_quad_qagi, rm_quad_tanh_sinh,
-    rm_quad_exp_sinh, rm_quad_sinh_sinh, rm_quad_romberg, rm_quad_adaptive_simpson);
-adaptive_exports!(f32, rm_quad_qag_f32, rm_quad_qags_f32, rm_quad_qagi_f32, rm_quad_tanh_sinh_f32,
-    rm_quad_exp_sinh_f32, rm_quad_sinh_sinh_f32, rm_quad_romberg_f32, rm_quad_adaptive_simpson_f32);
+adaptive_exports!(
+    f64,
+    rm_quad_qag,
+    rm_quad_qags,
+    rm_quad_qagi,
+    rm_quad_tanh_sinh,
+    rm_quad_exp_sinh,
+    rm_quad_sinh_sinh,
+    rm_quad_romberg,
+    rm_quad_adaptive_simpson
+);
+adaptive_exports!(
+    f32,
+    rm_quad_qag_f32,
+    rm_quad_qags_f32,
+    rm_quad_qagi_f32,
+    rm_quad_tanh_sinh_f32,
+    rm_quad_exp_sinh_f32,
+    rm_quad_sinh_sinh_f32,
+    rm_quad_romberg_f32,
+    rm_quad_adaptive_simpson_f32
+);
 /// Returns a static NUL-terminated return-code name.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_quad_code_name(code: i32) -> *const c_char {
@@ -396,22 +425,36 @@ mod tests {
          $exp:ident, $sinh:ident, $romberg:ident, $simpson:ident) => {
             #[test]
             fn $name() {
-                use ricemath_quad::{qag, qags, qagi, tanh_sinh, exp_sinh, sinh_sinh,
-                    romberg, adaptive_simpson, Workspace};
+                use ricemath_quad::{
+                    Workspace, adaptive_simpson, exp_sinh, qag, qagi, qags, romberg, sinh_sinh,
+                    tanh_sinh,
+                };
                 unsafe extern "C" fn lorentz(x: $t, ctx: *mut c_void) -> $t {
                     // SAFETY: the test passes a live exclusive counter.
-                    unsafe { *ctx.cast::<u32>() += 1; }
+                    unsafe {
+                        *ctx.cast::<u32>() += 1;
+                    }
                     1.0 / (1.0 + x * x)
                 }
-                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t { <$t>::NAN }
+                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t {
+                    <$t>::NAN
+                }
                 let integrand = |x: $t| 1.0 / (1.0 + x * x);
                 let mut count = 0_u32;
                 let ctx = core::ptr::from_mut(&mut count).cast();
                 let defaults = Options::<$t>::default();
-                let mut o = RmQuadOptions { epsabs: defaults.epsabs, epsrel: defaults.epsrel,
-                    max_evaluations: defaults.max_evaluations };
+                let mut o = RmQuadOptions {
+                    epsabs: defaults.epsabs,
+                    epsrel: defaults.epsrel,
+                    max_evaluations: defaults.max_evaluations,
+                };
                 let mut out = RmQuadIntegral::<$t>::default();
-                let mut d = RmQuadError { status: -1, x: 0.0, value: 0.0, reason: [1; 96] };
+                let mut d = RmQuadError {
+                    status: -1,
+                    x: 0.0,
+                    value: 0.0,
+                    reason: [1; 96],
+                };
                 let core = |i, a, b, o: &Options<$t>| {
                     let mut w = Workspace::<$t, 50>::new();
                     match i {
@@ -429,8 +472,10 @@ mod tests {
                     let e = RmQuadIntegral::from(e);
                     assert_eq!(out.value.to_bits(), e.value.to_bits());
                     assert_eq!(out.abserr.to_bits(), e.abserr.to_bits());
-                    assert_eq!((out.evaluations, out.steps, out.status),
-                        (e.evaluations, e.steps, e.status));
+                    assert_eq!(
+                        (out.evaluations, out.steps, out.status),
+                        (e.evaluations, e.steps, e.status)
+                    );
                 };
                 // SAFETY: all pointers are live, aligned and disjoint, or null for validation;
                 // callbacks accept the counter context and never unwind.
@@ -445,10 +490,17 @@ mod tests {
                         6 => $romberg(f, ctx, a, b, o, out, d),
                         _ => $simpson(f, ctx, a, b, o, out, d),
                     };
-                    for (i, a, b) in [(0, 0.0, 1.0), (1, 0.0, 1.0),
-                        (2, 0.0, <$t>::INFINITY), (2, <$t>::NEG_INFINITY, <$t>::INFINITY),
-                        (3, 0.0, 1.0), (4, 0.0, <$t>::INFINITY), (5, 0.0, 0.0),
-                        (6, 0.0, 1.0), (7, 0.0, 1.0)] {
+                    for (i, a, b) in [
+                        (0, 0.0, 1.0),
+                        (1, 0.0, 1.0),
+                        (2, 0.0, <$t>::INFINITY),
+                        (2, <$t>::NEG_INFINITY, <$t>::INFINITY),
+                        (3, 0.0, 1.0),
+                        (4, 0.0, <$t>::INFINITY),
+                        (5, 0.0, 0.0),
+                        (6, 0.0, 1.0),
+                        (7, 0.0, 1.0),
+                    ] {
                         count = 0;
                         assert_eq!(call(i, Some(lorentz), a, b, &o, &mut out, &mut d), 0);
                         same(out, core(i, a, b, &defaults).unwrap());
@@ -458,9 +510,15 @@ mod tests {
                         assert_eq!(d.reason, [0; 96]);
                         let saved = out;
                         count = 0;
-                        for (f, op, dest) in [(None, &o as *const _, &mut out as *mut _),
-                            (Some(lorentz as unsafe extern "C" fn($t, *mut c_void) -> $t), core::ptr::null(), &mut out),
-                            (Some(lorentz), &o, null_mut())] {
+                        for (f, op, dest) in [
+                            (None, &o as *const _, &mut out as *mut _),
+                            (
+                                Some(lorentz as unsafe extern "C" fn($t, *mut c_void) -> $t),
+                                core::ptr::null(),
+                                &mut out,
+                            ),
+                            (Some(lorentz), &o, null_mut()),
+                        ] {
                             assert_eq!(call(i, f, a, b, op, dest, &mut d), 5);
                             assert_eq!(d.status, 5);
                             assert!(d.x.is_nan() && d.value.is_nan());
@@ -478,22 +536,57 @@ mod tests {
                     }
                     for limit in [200, 1000] {
                         count = 0;
-                        assert_eq!($qags(Some(lorentz), ctx, 0.0, 1.0, limit, &o, &mut out, &mut d), 0);
+                        assert_eq!(
+                            $qags(Some(lorentz), ctx, 0.0, 1.0, limit, &o, &mut out, &mut d),
+                            0
+                        );
                         let e = if limit == 200 {
-                            qags(integrand, 0.0, 1.0, &defaults, &mut Workspace::<$t, 200>::new())
+                            qags(
+                                integrand,
+                                0.0,
+                                1.0,
+                                &defaults,
+                                &mut Workspace::<$t, 200>::new(),
+                            )
                         } else {
-                            qags(integrand, 0.0, 1.0, &defaults, &mut Workspace::<$t, 1000>::new())
-                        }.unwrap();
+                            qags(
+                                integrand,
+                                0.0,
+                                1.0,
+                                &defaults,
+                                &mut Workspace::<$t, 1000>::new(),
+                            )
+                        }
+                        .unwrap();
                         same(out, e);
                         assert_eq!(count, out.evaluations);
                     }
                     count = 0;
                     let saved = out;
-                    assert_eq!($qags(Some(lorentz), ctx, 0.0, 1.0, 51, &o, &mut out, &mut d), 3);
+                    assert_eq!(
+                        $qags(Some(lorentz), ctx, 0.0, 1.0, 51, &o, &mut out, &mut d),
+                        3
+                    );
                     assert_eq!(d.reason, reason_bytes("limit must be 50, 200 or 1000"));
-                    assert_eq!($qag(Some(lorentz), ctx, 0.0, 1.0, 0, 51, &o, &mut out, &mut d), 3);
+                    assert_eq!(
+                        $qag(Some(lorentz), ctx, 0.0, 1.0, 0, 51, &o, &mut out, &mut d),
+                        3
+                    );
                     assert_eq!(d.reason, reason_bytes("pair must be 1 to 6"));
-                    assert_eq!($qag(Some(lorentz), ctx, 0.0, 1.0, 0, 51, core::ptr::null(), &mut out, &mut d), 5);
+                    assert_eq!(
+                        $qag(
+                            Some(lorentz),
+                            ctx,
+                            0.0,
+                            1.0,
+                            0,
+                            51,
+                            core::ptr::null(),
+                            &mut out,
+                            &mut d
+                        ),
+                        5
+                    );
                     for (i, a, b) in [(3, 0.0, <$t>::INFINITY), (2, 0.0, 1.0)] {
                         assert_eq!(call(i, Some(lorentz), a, b, &o, &mut out, &mut d), 3);
                         let err = core(i, a, b, &defaults).unwrap_err();
@@ -501,10 +594,21 @@ mod tests {
                     }
                     assert_eq!(count, 0);
                     assert_eq!(out, saved);
-                    assert_eq!($qags(Some(nan), null_mut(), 0.0, 1.0, 50, &o, &mut out, &mut d), 2);
-                    let err = qags(|_: $t| <$t>::NAN, 0.0, 1.0, &defaults,
-                        &mut Workspace::<$t, 50>::new()).unwrap_err();
-                    let Error::NonFiniteValue { x, .. } = err else { panic!() };
+                    assert_eq!(
+                        $qags(Some(nan), null_mut(), 0.0, 1.0, 50, &o, &mut out, &mut d),
+                        2
+                    );
+                    let err = qags(
+                        |_: $t| <$t>::NAN,
+                        0.0,
+                        1.0,
+                        &defaults,
+                        &mut Workspace::<$t, 50>::new(),
+                    )
+                    .unwrap_err();
+                    let Error::NonFiniteValue { x, .. } = err else {
+                        panic!()
+                    };
                     assert_eq!(d.x.to_bits(), x.to_bits());
                     assert_eq!(d.status, 2);
                     assert!(d.value.is_nan());
@@ -513,22 +617,61 @@ mod tests {
                     o.max_evaluations = 1;
                     let mut limited = defaults;
                     limited.max_evaluations = 1;
-                    let e = qag(integrand, 0.0, 1.0, Pair::Gk15, &limited,
-                        &mut Workspace::<$t, 50>::new()).unwrap();
+                    let e = qag(
+                        integrand,
+                        0.0,
+                        1.0,
+                        Pair::Gk15,
+                        &limited,
+                        &mut Workspace::<$t, 50>::new(),
+                    )
+                    .unwrap();
                     assert_ne!(e.status, Status::Converged);
                     count = 0;
-                    assert_eq!($qag(Some(lorentz), ctx, 0.0, 1.0, 1, 50, &o, &mut out, null_mut()), 0);
+                    assert_eq!(
+                        $qag(
+                            Some(lorentz),
+                            ctx,
+                            0.0,
+                            1.0,
+                            1,
+                            50,
+                            &o,
+                            &mut out,
+                            null_mut()
+                        ),
+                        0
+                    );
                     same(out, e);
                     assert_eq!(count, out.evaluations);
                 }
             }
         };
     }
-    adaptive_tests!(adaptive_f64, f64, rm_quad_qag, rm_quad_qags, rm_quad_qagi,
-        rm_quad_tanh_sinh, rm_quad_exp_sinh, rm_quad_sinh_sinh, rm_quad_romberg, rm_quad_adaptive_simpson);
-    adaptive_tests!(adaptive_f32, f32, rm_quad_qag_f32, rm_quad_qags_f32, rm_quad_qagi_f32,
-        rm_quad_tanh_sinh_f32, rm_quad_exp_sinh_f32, rm_quad_sinh_sinh_f32,
-        rm_quad_romberg_f32, rm_quad_adaptive_simpson_f32);
+    adaptive_tests!(
+        adaptive_f64,
+        f64,
+        rm_quad_qag,
+        rm_quad_qags,
+        rm_quad_qagi,
+        rm_quad_tanh_sinh,
+        rm_quad_exp_sinh,
+        rm_quad_sinh_sinh,
+        rm_quad_romberg,
+        rm_quad_adaptive_simpson
+    );
+    adaptive_tests!(
+        adaptive_f32,
+        f32,
+        rm_quad_qag_f32,
+        rm_quad_qags_f32,
+        rm_quad_qagi_f32,
+        rm_quad_tanh_sinh_f32,
+        rm_quad_exp_sinh_f32,
+        rm_quad_sinh_sinh_f32,
+        rm_quad_romberg_f32,
+        rm_quad_adaptive_simpson_f32
+    );
     #[test]
     fn names_version_and_reason() {
         macro_rules! names {
