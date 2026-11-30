@@ -1,3 +1,5 @@
+//! Replay and input-contract tests for finite-range tanh-sinh.
+
 mod common;
 
 use ricemath_quad::{Error, Options, Status, tanh_sinh::tanh_sinh};
@@ -5,7 +7,11 @@ use ricemath_quad::{Error, Options, Status, tanh_sinh::tanh_sinh};
 #[test]
 fn replay_f64() {
     let report = common::replay::replay_routine::<f64, _>("tanh_sinh", |c, p, o| {
-        tanh_sinh(|x| p.f(x), c.a, c.b, o)
+        let result = tanh_sinh(|x| p.f(x), c.a, c.b, o);
+        if c.row.id.starts_with("chebw") {
+            eprintln!("{}: {:?}, oracle {}", c.row.id, result, c.row.o);
+        }
+        result
     });
     assert_eq!(report.rows, 58);
     assert_eq!(report.converged_rows, 34);
