@@ -90,6 +90,8 @@ fn zero_integrand_has_exact_budget_and_level_contract() {
             assert_eq!(full.abserr.to_bits(), 0.0_f64.to_bits());
             assert_eq!(full.status, Status::Converged);
             assert_eq!(full.steps, 2);
+            options.max_evaluations = u32::MAX;
+            assert_eq!(tanh_sinh(|_| 0.0, a, b, &options).unwrap(), full);
             options.max_evaluations = full.evaluations;
             assert_eq!(tanh_sinh(|_| 0.0, a, b, &options).unwrap(), full);
             options.max_evaluations -= 1;
