@@ -1,3 +1,5 @@
+//! Replay and input-rule checks for sampled-data integration.
+
 mod common;
 
 use common::replay::replay_samples;
