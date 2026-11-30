@@ -10,7 +10,7 @@ The module is not published.
 | 1 | crate `wasm/` | done |
 | 2 | JavaScript wrapper `wasm/js/` | done |
 | 3 | gate step under Node | done |
-| 4 | fixture replay under Node | planned |
+| 4 | fixture replay under Node | done |
 | 5 | document and example | planned |
 
 ## Tests
@@ -131,3 +131,26 @@ const quad = await load(bytes);
 const result = quad.f64.qags(x => 1 / (1 + x * x), 0, 1);
 console.log(quad.version, result.value, result.status);
 ```
+
+## Proof of equal bits
+
+The gate step `WebAssembly: fixture replay under Node, same bits as the Rust core (f64 and f32)`
+compares embedded case, sample and sequence fixtures with direct Rust core calls.
+`wasm/examples/catalog_results.rs` emits 82 problem descriptions and 986 result rows;
+`tools/wasm-replay/replay.mjs` replays them under Node and compares return codes,
+value and error bits, evaluation counts, steps and status.
+
+JavaScript `Math.*` cannot supply the bit identity guaranteed by Rust libm.
+The optional `catalog` feature embeds the shared problem catalog and exports its length
+and evaluator; the default module has neither catalog export. Catalog callbacks evaluate
+inside the module with libm. A second callback kind uses pure JavaScript for the arithmetic-only
+families `runge`, `lorentz`, `alg2` and `alg4`, preserving the catalog's operation order.
+Both callback kinds pass through the JavaScript wrapper and its precision conversion.
+The replay prints:
+
+```text
+wasm replay: 636 catalog calls, 108 JavaScript calls and 350 array calls with equal bits (f64 and f32)
+```
+
+The rule fixtures (`rules.tsv`) are replayed through the C library (`capi/tests/replay.rs`)
+and not through the module.
