@@ -1,0 +1,167 @@
+//! Boundary and observable-state checks for mutation survivors.
+use ricemath_quad::{Error, Integral, Options, Pair, Status, Workspace, gauss_kronrod};
+use ricemath_quad::{adaptive_simpson::adaptive_simpson, exp_sinh::exp_sinh};
+use ricemath_quad::{extrapolation::EpsilonTable, romberg::romberg};
+use ricemath_quad::{sampled::simpson, sinh_sinh::sinh_sinh};
+
+fn options(budget: u32) -> Options<f64> {
+    let mut o = Options::default();
+    o.epsabs = 1e-12;
+    o.epsrel = 0.0;
+    o.max_evaluations = budget;
+    o
+}
+
+#[test]
+fn minimum_budgets_and_partial_simpson_partition() {
+    let r = adaptive_simpson(|_| 2.0, 0.0, 1.0, &options(3)).unwrap();
+    assert_eq!((r.value, r.evaluations, r.steps), (2.0, 3, 0));
+    assert!(!r.is_converged());
+    let r = adaptive_simpson(|_| 2.0, 0.0, 1.0, &options(5)).unwrap();
+    assert_eq!((r.value, r.evaluations, r.steps), (2.0, 5, 1));
+    assert!(r.is_converged());
+    let r = romberg(|_| 2.0, 0.0, 1.0, &options(2)).unwrap();
+    assert_eq!((r.value, r.evaluations, r.steps), (2.0, 2, 1));
+    // A quartic needs subdivision: the budget stops with a pending right panel.
+    for budget in [5, 7, 9, 11] {
+        let r = adaptive_simpson(|x: f64| x.powi(4), 0.0, 1.0, &options(budget)).unwrap();
+        assert_eq!(r.status, Status::EvaluationLimit);
+        assert_eq!(r.evaluations, budget);
+        assert!((r.value - 0.2).abs() < 0.01, "{r:?}");
+    }
+}
+
+#[test]
+fn simpson_refinement_and_error_are_additive() {
+    let mut o = options(10000);
+    o.epsabs = 1.0 / 1048576.0;
+    let full = adaptive_simpson(|x: f64| x.powi(4), 0.0, 1.0, &o).unwrap();
+    o.epsabs *= 0.5;
+    let left = adaptive_simpson(|x: f64| x.powi(4), 0.0, 0.5, &o).unwrap();
+    let right = adaptive_simpson(|x: f64| x.powi(4), 0.5, 1.0, &o).unwrap();
+    assert_eq!(full.steps, left.steps + right.steps);
+    assert_eq!(full.abserr, left.abserr + right.abserr);
+    assert!((full.value - 0.2).abs() < 1e-15);
+    assert!(full.is_converged());
+    assert!(full.abserr > 0.0 && full.abserr <= 2.0 * o.epsabs);
+}
+
+#[test]
+fn even_sample_correction_preserves_quadratics() {
+    for n in [4, 6, 8] {
+        let y: Vec<f64> = (0..n).map(|i| f64::from(i).powi(2)).collect();
+        let end = f64::from(n - 1);
+        assert!((simpson(&y, 1.0).unwrap() - end.powi(3) / 3.0).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn populated_workspace_and_all_statuses() {
+    let mut w = Workspace::<f64, 4>::new();
+    assert!(w.is_empty());
+    ricemath_quad::qag::qag(|x| x, 0.0, 1.0, Pair::Gk15, &options(100), &mut w).unwrap();
+    assert!(!w.is_empty());
+    w.clear();
+    assert!(w.is_empty());
+    for status in [Status::Converged, Status::EvaluationLimit, Status::SubdivisionLimit,
+        Status::Roundoff, Status::BadIntegrand, Status::NoConvergence, Status::Divergent] {
+        let r = Integral { value: 0.0, abserr: 0.0, evaluations: 0, steps: 0, status };
+        assert_eq!(r.is_converged(), status == Status::Converged);
+    }
+}
+
+#[test]
+fn epsilon_known_limits_and_error_history() {
+    for ratio in [0.5_f64, -0.5, 0.25] {
+        let mut t = EpsilonTable::new();
+        assert!(t.is_empty());
+        let mut term = 1.0;
+        for k in 0..12 {
+            let e = t.push(2.0 + term);
+            assert!(!t.is_empty());
+            if k >= 2 {
+                assert!((e.value - 2.0).abs() < 1e-13, "{ratio} {k}: {e:?}");
+            }
+            if k >= 6 {
+                assert!(e.abserr < 1e-12, "{ratio} {k}: {e:?}");
+            }
+            term *= ratio;
+        }
+    }
+    let mut t = EpsilonTable::new();
+    for _ in 0..8 {
+        let e = t.push(8.0_f64);
+        if t.len() == 1 && e.abserr != f64::MAX {
+            assert_eq!(e.abserr, 40.0 * f64::EPSILON);
+        }
+    }
+    let mut t = EpsilonTable::new();
+    t.push(1.0);
+    t.push(2.0);
+    let e = t.push(f64::INFINITY);
+    assert!(!e.value.is_finite());
+    assert!(t.len() <= 3);
+}
+
+#[test]
+fn epsilon_error_respects_scaling_and_translation() {
+    // Alternating harmonic partial sums converge to ln(2); no oracle formula is shared.
+    let mut a = EpsilonTable::new();
+    let mut b = EpsilonTable::new();
+    let mut sum = 0.0;
+    for k in 1..=40 {
+        sum += if k % 2 == 1 { 1.0 } else { -1.0 } / f64::from(k);
+        let x = a.push(sum);
+        let y = b.push(8.0 * sum);
+        assert_eq!(a.len(), b.len());
+        assert_eq!(y.value, 8.0 * x.value);
+        if x.abserr != f64::MAX {
+            assert_eq!(y.abserr, 8.0 * x.abserr);
+        }
+        if k >= 15 {
+            assert!((x.value - libm::log(2.0)).abs() < 1e-9);
+            assert!(x.abserr < 1e-7);
+        }
+    }
+}
+
+#[test]
+fn infinite_zero_levels_at_exact_budget() {
+    for budget in [13, 17] {
+        for half_line in [false, true] {
+            let mut nodes = Vec::new();
+            let mut f = |x: f64| { assert!(x.is_finite()); nodes.push(x); 0.0 };
+            let r = if half_line {
+                exp_sinh(&mut f, 0.0, f64::INFINITY, &options(budget)).unwrap()
+            } else { sinh_sinh(&mut f, &options(budget)).unwrap() };
+            let (steps, calls, status) = if budget == 13 { (1, 3, Status::EvaluationLimit) }
+                else { (2, 5, Status::Converged) };
+            assert_eq!((r.steps, r.evaluations, r.status), (steps, calls, status));
+            assert_eq!(nodes.len(), calls as usize);
+            assert_eq!(r.value.to_bits(), 0.0_f64.to_bits());
+            assert_eq!(r.abserr, if steps == 1 { f64::MAX } else { 0.0 });
+            assert!(nodes[1] < nodes[0] && nodes[2] > nodes[0]);
+            nodes.sort_by(f64::total_cmp);
+            assert!(nodes.windows(2).all(|w| w[0] != w[1]));
+        }
+    }
+}
+
+#[test]
+fn unrepresentable_half_line_nodes_are_not_evaluated() {
+    let r = exp_sinh(|_| panic!("rounded or overflowing node"), 1e308,
+        f64::INFINITY, &options(100)).unwrap();
+    assert_eq!((r.value, r.evaluations), (0.0, 0));
+    assert!(r.is_converged());
+}
+
+#[test]
+fn kronrod_subnormal_error_is_not_rounded_up() {
+    let tiny = f64::MIN_POSITIVE;
+    let r = gauss_kronrod(|_| tiny, 0.0, 1.0, Pair::Gk15).unwrap();
+    assert!(r.abserr < tiny, "{r:?}");
+    let r = gauss_kronrod(|_| 0.0_f64, -1.0, 1.0, Pair::Gk15).unwrap();
+    assert_eq!(r.abserr.to_bits(), 0.0_f64.to_bits());
+    assert!(matches!(exp_sinh(|_| f64::INFINITY, 0.0, f64::INFINITY,
+        &options(13)), Err(Error::NonFiniteValue { .. })));
+}
