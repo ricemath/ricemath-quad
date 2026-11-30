@@ -186,11 +186,63 @@ fn unrepresentable_half_line_nodes_are_not_evaluated() {
 fn kronrod_subnormal_error_is_not_rounded_up() {
     let tiny = f64::MIN_POSITIVE;
     let r = gauss_kronrod(|_| tiny, 0.0, 1.0, Pair::Gk15).unwrap();
-    assert!(r.abserr < tiny, "{r:?}");
+    assert_eq!(r.abserr, 0.0, "{r:?}");
     let r = gauss_kronrod(|_| 0.0_f64, -1.0, 1.0, Pair::Gk15).unwrap();
     assert_eq!(r.abserr.to_bits(), 0.0_f64.to_bits());
     assert!(matches!(
         exp_sinh(|_| f64::INFINITY, 0.0, f64::INFINITY, &options(13)),
         Err(Error::NonFiniteValue { .. })
     ));
+}
+
+#[test]
+fn epsilon_equal_neighbors_compact_and_large_errors_stay_finite() {
+    for terms in [[1.0, 1.0, 2.0], [1.0, 2.0, 2.0], [2.0, 2.0, 2.0]] {
+        let mut t = EpsilonTable::new();
+        for v in terms {
+            t.push(v);
+        }
+        assert_eq!(t.len(), 1);
+        assert!(!t.is_empty());
+    }
+    let mut t = EpsilonTable::new();
+    let large = 2.0_f64.powi(600);
+    t.push(large);
+    t.push(f64::from_bits(large.to_bits() + 1));
+    let e = t.push(f64::from_bits(large.to_bits() + 2));
+    assert!(e.abserr.is_finite());
+    assert!(e.abserr <= 8.0 * f64::EPSILON * large);
+    assert_eq!(t.len(), 1);
+}
+
+#[test]
+fn transform_tail_work_is_independent_of_integrand_scale() {
+    for half_line in [false, true] {
+        let run = |scale: f64| {
+            let mut nodes = Vec::new();
+            let mut o = options(4096);
+            o.epsabs = scale * 1e-10;
+            let mut f = |x: f64| {
+                nodes.push(x.to_bits());
+                scale
+                    * if half_line {
+                        libm::exp(-x)
+                    } else {
+                        libm::exp(-x * x)
+                    }
+            };
+            let r = if half_line {
+                exp_sinh(&mut f, 0.0, f64::INFINITY, &o).unwrap()
+            } else {
+                sinh_sinh(&mut f, &o).unwrap()
+            };
+            assert!(r.is_converged());
+            (r, nodes)
+        };
+        let (a, na) = run(1.0);
+        let (b, nb) = run(2.0_f64.powi(-40));
+        assert_eq!(na, nb);
+        assert_eq!(a.steps, b.steps);
+        assert_eq!(a.value, b.value * 2.0_f64.powi(40));
+    }
 }
