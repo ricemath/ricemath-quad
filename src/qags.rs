@@ -314,3 +314,171 @@ pub(crate) fn adaptive<
     output.steps = work.len as u32;
     Ok(output)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use Status::{BadIntegrand, Converged, Divergent, Roundoff, SubdivisionLimit};
+
+    fn options(tolerance: f64) -> Options<f64> {
+        Options {
+            epsabs: tolerance,
+            epsrel: 0.0,
+            ..Options::default()
+        }
+    }
+
+    fn estimate(result: f64, error: f64, asc: f64) -> RuleEstimate<f64> {
+        RuleEstimate {
+            result,
+            abserr: error,
+            resabs: result.abs(),
+            resasc: asc,
+            evaluations: 1,
+        }
+    }
+
+    fn run<const N: usize>(
+        rule: impl FnMut(f64, f64) -> Result<RuleEstimate<f64>, Error<f64>>,
+        work: &mut Workspace<f64, N>,
+    ) -> Integral<f64> {
+        adaptive(rule, 0.0, 1.0, 1, &options(1e-30), work).unwrap()
+    }
+
+    #[test]
+    fn roundoff_counters_require_both_unsaturated_children() {
+        for saturated in [0, 1, 2, 3] {
+            let mut calls = 0;
+            let mut w = Workspace::<_, 16>::new();
+            let r = run(
+                |a, b| {
+                    calls += 1;
+                    let width = b - a;
+                    let error = if a == 0.0 { libm::pow(b, 0.001) } else { 0.0 };
+                    let asc = if calls > 1 && (calls % 2 == saturated || saturated == 2) {
+                        error
+                    } else {
+                        2.0 * width
+                    };
+                    Ok(estimate(
+                        width * (1.0 + ((calls * 17) % 23) as f64 * 1e-8),
+                        error,
+                        asc,
+                    ))
+                },
+                &mut w,
+            );
+            let (status, steps) = if saturated == 3 {
+                (Roundoff, 11)
+            } else {
+                (SubdivisionLimit, 16)
+            };
+            assert_eq!(
+                (r.status, r.steps, r.evaluations),
+                (status, steps, 2 * steps - 1)
+            );
+        }
+    }
+
+    #[test]
+    fn partition_records_both_child_levels_and_error_order() {
+        for (start, end, right_error, status) in [
+            (0.0, 1.0, 0.125, SubdivisionLimit),
+            (0.0, 1.0, 0.25, SubdivisionLimit),
+            (0.0, 1.0, 0.5, SubdivisionLimit),
+            (0.0, f64::MIN_POSITIVE, 0.25, BadIntegrand),
+            (1.0, 1.0 + 1.0 / (1_u64 << 45) as f64, 0.25, BadIntegrand),
+        ] {
+            let mut w = Workspace::<_, 2>::new();
+            let r = adaptive(
+                |a, b| {
+                    Ok(estimate(
+                        b - a,
+                        if b - a == end - start {
+                            1.0
+                        } else if a == start {
+                            0.25
+                        } else {
+                            right_error
+                        },
+                        2.0,
+                    ))
+                },
+                start,
+                end,
+                1,
+                &options(0.375),
+                &mut w,
+            )
+            .unwrap();
+            assert_eq!(
+                (r.value, r.abserr, r.evaluations, r.steps, r.status),
+                (end - start, 0.25 + right_error, 3, 2, status)
+            );
+            assert_eq!(
+                w.segments[0].a,
+                if right_error > 0.25 {
+                    (start + end) * 0.5
+                } else {
+                    start
+                }
+            );
+            assert_eq!(w.segments[0].abserr, 0.25_f64.max(right_error));
+            assert_eq!((w.segments[0].level, w.segments[1].level), (1, 1));
+        }
+        let mut w = Workspace::<_, 4>::new();
+        run(|a, b| Ok(estimate(b - a, 1.0, 1.0)), &mut w);
+        assert_eq!((w.segments[2].a, w.segments[3].a), (0.25, 0.75));
+    }
+    #[test]
+    fn extrapolated_zero_distinguishes_cancellation_from_divergence() {
+        for resabs in [1.0, 1000.0] {
+            let mut w = Workspace::<_, 50>::new();
+            let r = run(
+                |a, b| {
+                    let value = if a == 0.0 { b * b } else { 0.0 };
+                    let mut e = estimate(value, if a == 0.0 { b * 0.125 } else { 0.0 }, 2.0);
+                    e.resabs = if b == 1.0 { resabs } else { value };
+                    Ok(e)
+                },
+                &mut w,
+            );
+            assert_eq!(r.value.to_bits(), 0.0_f64.to_bits());
+            assert_eq!(r.abserr.to_bits(), 0.0_f64.to_bits());
+            assert_eq!(r.status, if resabs == 1.0 { Divergent } else { Converged });
+            assert_eq!(r.evaluations, 2 * r.steps - 1);
+            assert!(r.steps > 3);
+        }
+    }
+    #[test]
+    fn increasing_errors_trigger_twenty_late_roundoff_events() {
+        for (flat, scale) in [(false, 1.0), (true, 1.0), (true, 1e-8)] {
+            let mut calls = 0;
+            let mut w = Workspace::<_, 40>::new();
+            let r = run(
+                |a, b| {
+                    calls += 1;
+                    Ok(estimate(
+                        scale * (1.0 + ((calls * 17) % 23) as f64 / 256.0),
+                        if flat { b - a } else { 1.0 },
+                        2.0,
+                    ))
+                },
+                &mut w,
+            );
+            if scale < 1.0 {
+                assert_eq!((r.status, r.steps, r.evaluations), (Divergent, 40, 79));
+                continue;
+            }
+            assert_eq!(
+                (r.status, r.steps, r.evaluations, r.abserr),
+                if flat {
+                    (SubdivisionLimit, 40, 79, 1.0)
+                } else {
+                    (Roundoff, 30, 59, 30.0)
+                }
+            );
+            assert_eq!(r.value, w.sums().0);
+        }
+    }
+}
