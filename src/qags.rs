@@ -381,7 +381,7 @@ mod tests {
 
     #[test]
     fn partition_records_both_child_levels_and_error_order() {
-        for larger_right in [false, true] {
+        for right_error in [0.125, 0.25, 0.5] {
             let mut w = Workspace::<_, 2>::new();
             let r = adaptive(
                 |a, b| {
@@ -389,10 +389,10 @@ mod tests {
                         b - a,
                         if b - a == 1.0 {
                             1.0
-                        } else if (a == 0.0) == larger_right {
-                            0.125
-                        } else {
+                        } else if a == 0.0 {
                             0.25
+                        } else {
+                            right_error
                         },
                         2.0,
                     ))
@@ -406,10 +406,10 @@ mod tests {
             .unwrap();
             assert_eq!(
                 (r.value, r.abserr, r.evaluations, r.steps, r.status),
-                (1.0, 0.375, 3, 2, Status::SubdivisionLimit)
+                (1.0, 0.25 + right_error, 3, 2, Status::SubdivisionLimit)
             );
-            assert_eq!(w.segments[0].a, if larger_right { 0.5 } else { 0.0 });
-            assert_eq!(w.segments[0].abserr, 0.25);
+            assert_eq!(w.segments[0].a, if right_error > 0.25 { 0.5 } else { 0.0 });
+            assert_eq!(w.segments[0].abserr, 0.25_f64.max(right_error));
             assert_eq!((w.segments[0].level, w.segments[1].level), (1, 1));
         }
     }
