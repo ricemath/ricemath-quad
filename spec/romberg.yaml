@@ -1,0 +1,26 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: romberg
+module: romberg
+status: planned
+row: ROMBERG-AND-ADAPTIVE-SIMPSON
+signature: "pub fn romberg<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Integral<T>, Error<T>>"
+summary: "Romberg integration: the trapezoid rule with 2^k intervals and Richardson extrapolation."
+method: "trapezoid levels k = 0, 1, ..., at most 20 (fixed array), Richardson table, error |R(k,k) - R(k-1,k-1)|"
+quadpack: "none"
+fixture: cases/romberg
+citations:
+  - source: "the classical Romberg method"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "the exact integral (closed form in mpmath at 60 digits, cross-checked with mpmath.quad), tests/fixtures/cases.tsv and cases_f32.tsv, rows romberg; converged rows: |value - o| <= tol"
+    test: tests/romberg.rs
+  - route: X
+    what: "scipy.integrate.quad (scipy 1.16.3 (BSD-3-Clause); QUADPACK qagse or qagie, limit 50) at the same tolerances; |value - x| <= tol + |x - o| (a different method; reference value only)"
+    test: tests/romberg.rs
+  - route: P
+    what: "the replay rules of tests/common/replay.rs: evaluations equal the probe count and stay within max_evals; converged rows: status Converged, abserr <= 2 * tolerance(value), the true error is not above abserr (class smooth), reversed limits give -o, the two halves add to o (class smooth)"
+    test: tests/romberg.rs
+evaluations: "at most 2^19 + 1; fixture rows 65537"
+types: [f32, f64]

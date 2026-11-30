@@ -1,0 +1,96 @@
+# AGENTS.md: rules for every agent and person working in this repository
+
+`CLAUDE.md` points here. Read `PLAN.md` first (scope, design points Q1 to Q12, rows).
+
+## 1. Sources (provenance)
+
+1. Read only the code sources in `PROVENANCE.md` (today: the QUADPACK files of netlib, public
+   domain, for the algorithms; scipy 1.16.3, BSD-3-Clause, for route X and the even-n Simpson
+   rule; mpmath and numpy for the oracle). To add a source: check its licence, then add a row to
+   `PROVENANCE.md` first.
+2. **Source denylist. Do not read, run or copy:** Numerical Recipes (any edition, book code or
+   text), GSL (it holds a QUADPACK translation) and any other GPL or LGPL code, the source of
+   Boost (it holds tanh-sinh and Gauss-Kronrod code). The papers may be read.
+3. Write the Rust code new from the algorithm in the spec and the QUADPACK file it names. Keep the
+   QUADPACK order of operations where the spec says so (the fixtures of the rules depend on it).
+4. Dependencies of the library: `libm` only (owner decision 2026-11-28). No other dependency, no
+   dev-dependency and no other ricemath crate without the owner's approval. Tests may call `libm`.
+5. Code and comments name no build box, no person other than the copyright holder and the authors
+   of cited sources, and no development branch.
+
+## 2. Fixture rule
+
+1. Fixtures (`tests/fixtures/`) and the node tables (`src/generated/tables.rs`) are made by
+   `tools/oracle/gen_fixtures.py` from `tools/oracle/rules.py` and `tools/oracle/problems.py`.
+   Never type a fixture value or a table value.
+2. Rows may not change `tests/fixtures/`, `tests/common/`, `tools/` or `src/generated/`. If a
+   fixture looks wrong, report it in the answer of the row. Do not "fix" the fixture to make a
+   test pass.
+3. `tests/fixtures/MANIFEST` holds the sha256 of each fixture file, of `src/generated/tables.rs`
+   and of the generator sources. `tools/check_fixtures.py` (standard library, in the gate) finds a
+   hand edit.
+4. A validation route must not call the code under test. Route O (mpmath at 60 digits) and route X
+   (scipy in float64) share no code with the crate. Route P checks properties (counts, reversed
+   limits, additivity, the honesty of the error estimate).
+5. The fixture header names the generator, its version, the Python, mpmath, numpy and scipy
+   versions, the date and the precision. The tolerances of the routes are defined in that header
+   and in `tests/common/replay.rs`, not in a test of a row.
+6. The generator needs mpmath, numpy, scipy and the QUADPACK files. The gate does not run it and
+   needs none of them.
+7. The test problems are in `tools/oracle/problems.py` and in its Rust mirror
+   `tests/common/catalog.rs`; `tests/catalog.rs` checks that the two agree.
+
+## 3. One file set per row
+
+1. A row edits only its own module files (`src/<module>.rs`, named in the stub doc), creates its
+   own test files (`tests/<module>.rs`, named in the spec) and edits its own spec files
+   (`spec/<name>.yaml`). It adds nothing to `src/lib.rs`, `src/float.rs`, `src/options.rs`,
+   `src/outcome.rs`, `src/workspace.rs`, `src/gauss.rs`, `src/kronrod.rs`, `tests/common/`,
+   `tools/`, `README.md`, `PLAN.md` or `Cargo.toml`.
+2. The stub module doc gives the signatures to write. Keep them exactly.
+3. When a function exists, set `status: implemented` in its spec. `tools/check_specs.py` checks
+   this.
+4. A row adds at most 400 lines outside `tests/fixtures/` and `src/generated/`, and at most 3 new
+   files. No `unsafe`, no new `allow` of a lint, no `todo!()`, no `unimplemented!()`.
+5. A row puts each new file in a folder (`src/`, `tests/`, `spec/`, `docs/`, `examples/`). A new
+   file in the repository root is not saved by the factory. Every root file of release 0.1 is in
+   the seed.
+6. A file that `tools/gate.sh` compares (for example `docs/validation-report.json`) is committed
+   by the row that makes it.
+7. Start with the failing test. A new test must fail without the code of its row.
+
+## 4. Citation rule
+
+1. A citation has a source, a locator and a `read` value: `direct` (the author of the spec read
+   it), `via` (taken from another source, named in `via`) or `none` (no source text was read).
+2. Never write an equation number, page, section, DOI or locator that you did not read. A missing
+   locator is written `missing`. The QUADPACK book and the papers were not read for the seed.
+
+## 5. Quality rules
+
+1. Rust API Guidelines, `rustfmt`, `clippy` with warnings as errors, standard names and layout.
+2. The crate is `no_std` without the default feature `std`. It allocates nothing. All
+   transcendental math goes through `libm` (through the `Float` trait), so results are
+   bit-identical on every platform.
+3. Every public function has a spec in `spec/` with the routes O, X and P, all three tested
+   through `tests/common/replay.rs`.
+4. `tools/gate.sh` must end with the line `GATE GREEN` before you hand work in. It runs cargo
+   `--offline --locked -j 2` and needs only cargo and python3 (standard library).
+5. Keep builds small and CPU-limited: `nice -n 10`, `-j 2` (the gate does this). Run no other
+   project's tests.
+6. Do not publish, push, or create remote repositories. The owner does the first publish.
+
+## 6. Where things are
+
+| Path | Content |
+|---|---|
+| `PLAN.md` | Scope, design points, rows, later work |
+| `src/float.rs`, `src/options.rs`, `src/outcome.rs`, `src/workspace.rs` | The shared API (seed; rows do not edit) |
+| `src/gauss.rs`, `src/kronrod.rs` | Gauss-Legendre and the six Gauss-Kronrod pairs (seed) |
+| `src/generated/tables.rs` | Node and weight tables (generated) |
+| `src/<module>.rs` | One module per row; the stub doc names its row and signatures |
+| `tests/common/` | Test catalog and replay helpers (seed; rows do not edit) |
+| `tests/fixtures/` | Generated reference values and their MANIFEST |
+| `tools/oracle/` | The rules, the problems and the generator (mpmath, numpy, scipy) |
+| `spec/` | One spec per public function |
+| `docs/` | Generated reports (made by rows) |

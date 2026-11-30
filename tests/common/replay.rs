@@ -1,0 +1,792 @@
+//! The fixture readers and the replay helpers.
+//!
+//! A test calls a replay helper once per float type with a closure that runs the code under
+//! test on one case. The helper replays every row of the fixture file of the type (`<name>.tsv`
+//! for f64, `<name>_f32.tsv` for f32) and checks each result by the routes O, X and P. The
+//! exact rules are in the header of each fixture file and are repeated at each helper. Every
+//! helper panics at the end with the list of every failed row ("failed rows").
+//!
+//! - [`replay_gauss_legendre`], [`replay_kronrod`]: the fixed rules (`rules.tsv`).
+//! - [`replay_routine`]: an adaptive routine (`cases.tsv`).
+//! - [`replay_samples`]: a sampled-data rule (`samples.tsv`).
+//! - [`replay_sequences`]: the epsilon algorithm (`sequences.tsv`).
+
+use std::cell::Cell;
+use std::fs;
+use std::path::PathBuf;
+
+use ricemath_quad::{Error, Float, Integral, Options, RuleEstimate, Status};
+
+use super::catalog::{Problem, problem};
+
+fn num(field: &str, at: &str) -> f64 {
+    field
+        .parse()
+        .unwrap_or_else(|e| panic!("{at}: bad number {field:?}: {e}"))
+}
+
+fn opt(field: &str, at: &str) -> Option<f64> {
+    (field != "-").then(|| num(field, at))
+}
+
+fn list(field: &str, at: &str) -> Vec<f64> {
+    if field == "-" {
+        return Vec::new();
+    }
+    field.split(',').map(|v| num(v, at)).collect()
+}
+
+/// The name of the fixture file of `base` for the type `T` (`base.tsv` or `base_f32.tsv`).
+pub fn file_of<T: Float>(base: &str) -> String {
+    if T::MANTISSA_DIGITS == 53 {
+        format!("{base}.tsv")
+    } else {
+        format!("{base}_f32.tsv")
+    }
+}
+
+/// The data rows of a fixture file as fields, after a check of its column line.
+pub fn read_table(name: &str, columns: &str) -> Vec<Vec<String>> {
+    let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name]
+        .iter()
+        .collect();
+    let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let mut lines = text.lines().filter(|l| !l.starts_with('#'));
+    assert_eq!(lines.next(), Some(columns), "{name}: column line");
+    let n = columns.split('\t').count();
+    lines
+        .map(|line| {
+            let f: Vec<String> = line.split('\t').map(str::to_string).collect();
+            assert_eq!(f.len(), n, "{name}: bad row {line:?}");
+            f
+        })
+        .collect()
+}
+
+fn eps<T: Float>() -> f64 {
+    T::EPSILON.to_f64()
+}
+
+fn finish(file: &str, failures: &[String]) {
+    assert!(
+        failures.is_empty(),
+        "{file}: {} failed rows:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}
+
+// ---- problems ---------------------------------------------------------------------------------
+
+/// One row of `problems.tsv`: a problem with its exact value.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ProblemRow {
+    pub id: String,
+    pub family: String,
+    pub params: Vec<f64>,
+    pub a: f64,
+    pub b: f64,
+    pub class: String,
+    pub hard: bool,
+    /// Route O: the exact integral (nearest f64).
+    pub o: f64,
+    /// The integral of `|f|`.
+    pub l1: f64,
+    /// The float noise of the integrand (see the file header).
+    pub nf: f64,
+    pub ends_finite: bool,
+    /// `(x, y, t)`: the catalog function must give `|f(x) - y| <= t`.
+    pub probes: Vec<(f64, f64, f64)>,
+}
+
+/// Reads the problem file of `T`.
+pub fn read_problems<T: Float>() -> Vec<ProblemRow> {
+    let cols = "id\tfamily\tparams\ta\tb\tclass\thard\to\to_dec\tl1\tnf\tends_finite\tprobes";
+    read_table(&file_of::<T>("problems"), cols)
+        .into_iter()
+        .map(|f| {
+            let at = f[0].as_str();
+            let probes = f[12]
+                .split(',')
+                .map(|p| {
+                    let v: Vec<f64> = p.split(':').map(|s| num(s, at)).collect();
+                    assert_eq!(v.len(), 3, "{at}: bad probe {p:?}");
+                    (v[0], v[1], v[2])
+                })
+                .collect();
+            ProblemRow {
+                id: f[0].clone(),
+                family: f[1].clone(),
+                params: list(&f[2], at),
+                a: num(&f[3], at),
+                b: num(&f[4], at),
+                class: f[5].clone(),
+                hard: f[6] == "1",
+                o: num(&f[7], at),
+                l1: num(&f[9], at),
+                nf: num(&f[10], at),
+                ends_finite: f[11] == "1",
+                probes,
+            }
+        })
+        .collect()
+}
+
+/// One problem of one row, with its limits in the float type `T`.
+pub struct Case<'a, T> {
+    pub problem: &'a Problem,
+    pub row: &'a ProblemRow,
+    pub a: T,
+    pub b: T,
+}
+
+/// Evaluates a problem in the float type `T` and counts the calls.
+///
+/// For f32 the function is computed in f64 and rounded to f32 (the fixture headers define the
+/// f32 rows for this).
+pub struct Probe<'a, T> {
+    problem: &'a Problem,
+    calls: Cell<u32>,
+    _t: core::marker::PhantomData<T>,
+}
+
+impl<'a, T: Float> Probe<'a, T> {
+    pub fn new(problem: &'a Problem) -> Self {
+        Self {
+            problem,
+            calls: Cell::new(0),
+            _t: core::marker::PhantomData,
+        }
+    }
+
+    /// `f(x)`, counted.
+    pub fn f(&self, x: T) -> T {
+        self.calls.set(self.calls.get() + 1);
+        T::from_f64(self.problem.f(x.to_f64()))
+    }
+
+    /// The number of calls so far.
+    pub fn calls(&self) -> u32 {
+        self.calls.get()
+    }
+}
+
+fn problem_rows<T: Float>() -> Vec<ProblemRow> {
+    let rows = read_problems::<T>();
+    for r in &rows {
+        let p = problem(&r.id);
+        assert!(
+            p.family.name() == r.family
+                && p.params == r.params.as_slice()
+                && T::from_f64(p.a).to_f64() == r.a
+                && T::from_f64(p.b).to_f64() == r.b
+                && p.class.name() == r.class
+                && p.hard == r.hard,
+            "{}: catalog and fixture differ",
+            r.id
+        );
+    }
+    rows
+}
+
+fn case<'a, T: Float>(row: &'a ProblemRow) -> Case<'a, T> {
+    Case {
+        problem: problem(&row.id),
+        row,
+        a: T::from_f64(row.a),
+        b: T::from_f64(row.b),
+    }
+}
+
+// ---- fixed rules ------------------------------------------------------------------------------
+
+/// One row of `rules.tsv`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RuleRow {
+    pub rule: String,
+    pub id: String,
+    pub o_rule: f64,
+    pub resabs: f64,
+    pub resasc: Option<f64>,
+    pub abserr_lo: Option<f64>,
+    pub abserr_hi: Option<f64>,
+    pub tol: f64,
+    pub est_ok: bool,
+}
+
+/// Reads the rule file of `T`.
+pub fn read_rules<T: Float>() -> Vec<RuleRow> {
+    let cols = "rule\tid\to_rule\to_rule_dec\tresabs\tresasc\tabserr_lo\tabserr_hi\ttol\test_ok";
+    read_table(&file_of::<T>("rules"), cols)
+        .into_iter()
+        .map(|f| {
+            let at = format!("{} {}", f[0], f[1]);
+            RuleRow {
+                rule: f[0].clone(),
+                id: f[1].clone(),
+                o_rule: num(&f[2], &at),
+                resabs: num(&f[4], &at),
+                resasc: opt(&f[5], &at),
+                abserr_lo: opt(&f[6], &at),
+                abserr_hi: opt(&f[7], &at),
+                tol: num(&f[8], &at),
+                est_ok: f[9] == "1",
+            }
+        })
+        .collect()
+}
+
+/// The result of a rule replay.
+#[derive(Debug, Default)]
+pub struct RuleReport {
+    /// Rows replayed.
+    pub rows: usize,
+    /// The largest `|result - o_rule| / tol`.
+    pub max_o_ratio: f64,
+    /// Rows with the error estimate check (gk rows with `est_ok = 1`).
+    pub est_rows: usize,
+}
+
+fn rule_rows<T: Float>(rule: &str) -> (Vec<RuleRow>, Vec<ProblemRow>) {
+    let rows: Vec<RuleRow> = read_rules::<T>()
+        .into_iter()
+        .filter(|r| r.rule == rule)
+        .collect();
+    assert!(
+        !rows.is_empty(),
+        "{}: no rows for {rule}",
+        file_of::<T>("rules")
+    );
+    (rows, problem_rows::<T>())
+}
+
+/// Replays the rows of the Gauss-Legendre rule of `n` points through `rule`.
+///
+/// Checks of each row: O, `|y - o_rule| <= tol`; P, exactly `n` calls of the probe, and the
+/// reversed limits give `-y` (the same bits).
+pub fn replay_gauss_legendre<T, R>(n: u32, mut rule: R) -> RuleReport
+where
+    T: Float,
+    R: FnMut(&Case<'_, T>, &Probe<'_, T>) -> Result<T, Error<T>>,
+{
+    let name = format!("gl{n}");
+    let (rows, problems) = rule_rows::<T>(&name);
+    let mut report = RuleReport::default();
+    let mut failures = Vec::new();
+    for row in &rows {
+        let prow = problems
+            .iter()
+            .find(|p| p.id == row.id)
+            .expect("problem row");
+        let c = case::<T>(prow);
+        let probe = Probe::new(c.problem);
+        let at = format!("{name} {}", row.id);
+        let y = match rule(&c, &probe) {
+            Ok(y) => y,
+            Err(e) => {
+                failures.push(format!("{at}: error {e}"));
+                continue;
+            }
+        };
+        report.rows += 1;
+        let err = (y.to_f64() - row.o_rule).abs();
+        report.max_o_ratio = report.max_o_ratio.max(err / row.tol);
+        if err > row.tol {
+            failures.push(format!(
+                "{at}: O: {:e} vs {:e} (tol {:e})",
+                y.to_f64(),
+                row.o_rule,
+                row.tol
+            ));
+        }
+        if probe.calls() != n {
+            failures.push(format!("{at}: P: {} calls, not {n}", probe.calls()));
+        }
+        let rev = Case {
+            a: c.b,
+            b: c.a,
+            ..c
+        };
+        match rule(&rev, &Probe::new(c.problem)) {
+            Ok(r) if r.to_f64().to_bits() == (-y).to_f64().to_bits() => {}
+            other => failures.push(format!(
+                "{at}: P: reversed limits give {other:?}, not {:e}",
+                -y.to_f64()
+            )),
+        }
+    }
+    finish(&file_of::<T>("rules"), &failures);
+    report
+}
+
+/// Replays the rows of one Gauss-Kronrod pair (`"gk15"` .. `"gk61"`) through `rule`.
+///
+/// Checks of each row: O, `|result - o_rule| <= tol`, `|resabs - resabs_o| <= tol`,
+/// `|resasc - resasc_o| <= 3 tol + 256 eps resasc_o`, `abserr_lo <= abserr <= abserr_hi`;
+/// P, `evaluations` equals the probe count and the number of Kronrod points, the reversed
+/// limits give `-result` (the same bits) and the same `abserr`, `resabs` and `resasc`, and for
+/// `est_ok` rows `|result - o| <= abserr + tol` (`o` the exact integral).
+pub fn replay_kronrod<T, R>(pair: &str, mut rule: R) -> RuleReport
+where
+    T: Float,
+    R: FnMut(&Case<'_, T>, &Probe<'_, T>) -> Result<RuleEstimate<T>, Error<T>>,
+{
+    let points: u32 = pair[2..].parse().expect("pair name gkNN");
+    let (rows, problems) = rule_rows::<T>(pair);
+    let e = eps::<T>();
+    let mut report = RuleReport::default();
+    let mut failures = Vec::new();
+    for row in &rows {
+        let prow = problems
+            .iter()
+            .find(|p| p.id == row.id)
+            .expect("problem row");
+        let c = case::<T>(prow);
+        let probe = Probe::new(c.problem);
+        let at = format!("{pair} {}", row.id);
+        let r = match rule(&c, &probe) {
+            Ok(r) => r,
+            Err(err) => {
+                failures.push(format!("{at}: error {err}"));
+                continue;
+            }
+        };
+        report.rows += 1;
+        let (res, abserr) = (r.result.to_f64(), r.abserr.to_f64());
+        let err = (res - row.o_rule).abs();
+        report.max_o_ratio = report.max_o_ratio.max(err / row.tol);
+        if err > row.tol {
+            failures.push(format!(
+                "{at}: O: result {res:e} vs {:e} (tol {:e})",
+                row.o_rule, row.tol
+            ));
+        }
+        if (r.resabs.to_f64() - row.resabs).abs() > row.tol {
+            failures.push(format!("{at}: O: resabs {} vs {:e}", r.resabs, row.resabs));
+        }
+        let resasc_o = row.resasc.expect("gk row has resasc");
+        if (r.resasc.to_f64() - resasc_o).abs() > 3.0 * row.tol + 256.0 * e * resasc_o {
+            failures.push(format!("{at}: O: resasc {} vs {resasc_o:e}", r.resasc));
+        }
+        let (lo, hi) = (row.abserr_lo.expect("lo"), row.abserr_hi.expect("hi"));
+        if !(lo <= abserr && abserr <= hi) {
+            failures.push(format!(
+                "{at}: O: abserr {abserr:e} not in [{lo:e}, {hi:e}]"
+            ));
+        }
+        if probe.calls() != points || r.evaluations != points {
+            failures.push(format!(
+                "{at}: P: {} calls, evaluations {}, not {points}",
+                probe.calls(),
+                r.evaluations
+            ));
+        }
+        if row.est_ok {
+            report.est_rows += 1;
+            if (res - prow.o).abs() > abserr + row.tol {
+                failures.push(format!(
+                    "{at}: P: true error {:e} > abserr {abserr:e}",
+                    (res - prow.o).abs()
+                ));
+            }
+        }
+        let rev = Case {
+            a: c.b,
+            b: c.a,
+            ..c
+        };
+        match rule(&rev, &Probe::new(c.problem)) {
+            Ok(s)
+                if s.result.to_f64().to_bits() == (-r.result).to_f64().to_bits()
+                    && (s.abserr, s.resabs, s.resasc) == (r.abserr, r.resabs, r.resasc) => {}
+            other => failures.push(format!("{at}: P: reversed limits give {other:?}")),
+        }
+    }
+    finish(&file_of::<T>("rules"), &failures);
+    report
+}
+
+// ---- adaptive routines ------------------------------------------------------------------------
+
+/// One row of `cases.tsv`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CaseRow {
+    pub routine: String,
+    pub id: String,
+    pub epsabs: f64,
+    pub epsrel: f64,
+    pub tol: f64,
+    pub max_evals: u32,
+    /// True for `expect = converged`.
+    pub converged: bool,
+    /// Route X (scipy), where it converged.
+    pub x: Option<f64>,
+}
+
+/// Reads the case file of `T`.
+pub fn read_cases<T: Float>() -> Vec<CaseRow> {
+    let cols = "routine\tid\tepsabs\tepsrel\ttol\tmax_evals\texpect\tx\tx_neval\tx_ier";
+    read_table(&file_of::<T>("cases"), cols)
+        .into_iter()
+        .map(|f| {
+            let at = format!("{} {}", f[0], f[1]);
+            assert!(f[6] == "converged" || f[6] == "any", "{at}: bad expect");
+            CaseRow {
+                routine: f[0].clone(),
+                id: f[1].clone(),
+                epsabs: num(&f[2], &at),
+                epsrel: num(&f[3], &at),
+                tol: num(&f[4], &at),
+                max_evals: f[5].parse().expect("max_evals"),
+                converged: f[6] == "converged",
+                x: opt(&f[7], &at),
+            }
+        })
+        .collect()
+}
+
+/// The result of a routine replay.
+#[derive(Debug, Default)]
+pub struct Report {
+    /// Rows replayed.
+    pub rows: usize,
+    /// Rows with `expect = converged`.
+    pub converged_rows: usize,
+    /// Rows of the other kind that the routine still reported as converged.
+    pub converged_extra: usize,
+    /// The sum of the evaluations over the rows (the first run of each row).
+    pub evaluations: u64,
+    /// The largest `|value - o| / tol` over the converged rows.
+    pub max_o_ratio: f64,
+}
+
+type Run<T> = Result<Integral<T>, Error<T>>;
+
+fn check_run<T: Float>(
+    result: Run<T>,
+    calls: u32,
+    o: &Options<T>,
+    at: &str,
+    fails: &mut Vec<String>,
+) -> Option<Integral<T>> {
+    match result {
+        Ok(r) => {
+            if calls != r.evaluations {
+                fails.push(format!(
+                    "{at}: P: evaluations {} but {calls} calls",
+                    r.evaluations
+                ));
+            }
+            if r.evaluations > o.max_evaluations {
+                fails.push(format!(
+                    "{at}: P: evaluations {} > max {}",
+                    r.evaluations, o.max_evaluations
+                ));
+            }
+            if !(r.value.is_finite() && r.abserr.is_finite() && r.abserr >= T::ZERO) {
+                fails.push(format!(
+                    "{at}: P: value {} or abserr {} not finite",
+                    r.value, r.abserr
+                ));
+            }
+            Some(r)
+        }
+        Err(e) => {
+            fails.push(format!("{at}: error {e}"));
+            None
+        }
+    }
+}
+
+fn run_case<T, S>(
+    solver: &mut S,
+    c: &Case<'_, T>,
+    o: &Options<T>,
+    at: &str,
+    fails: &mut Vec<String>,
+) -> Option<Integral<T>>
+where
+    T: Float,
+    S: FnMut(&Case<'_, T>, &Probe<'_, T>, &Options<T>) -> Run<T>,
+{
+    let probe = Probe::new(c.problem);
+    let result = solver(c, &probe, o);
+    check_run(result, probe.calls(), o, at, fails)
+}
+
+/// Replays every row of `routine` in the case file of `T` through `solver`.
+///
+/// `solver` gets the case (problem and limits in `T`), a counting probe of the integrand and
+/// the options of the row (`epsabs`, `epsrel`, `max_evaluations = max_evals`). Checks:
+///
+/// - Every row: `Ok`, or `Err(NonFiniteValue)` for an `any` row; `evaluations` equals the probe
+///   count and is at most `max_evals`; value and `abserr` finite, `abserr >= 0`.
+/// - `converged` rows: status `Converged`; O, `|value - o| <= tol`; the routine's own claim
+///   `abserr <= 2 * options.tolerance(value)`; X, `|value - x| <= tol + |x - o|` where the row
+///   has `x`; P for class smooth, `|value - o| <= abserr + 64 eps max(l1, nf)`; P for finite
+///   limits, the reversed limits give `Converged` and `|value + o| <= tol`; P for class smooth
+///   with finite limits, the runs on `[a, m]` and `[m, b]` (`m = (a + b) / 2`) give `Converged`
+///   and their sum is within `2 tol` of `o`.
+pub fn replay_routine<T, S>(routine: &str, mut solver: S) -> Report
+where
+    T: Float,
+    S: FnMut(&Case<'_, T>, &Probe<'_, T>, &Options<T>) -> Run<T>,
+{
+    let file = file_of::<T>("cases");
+    let rows: Vec<CaseRow> = read_cases::<T>()
+        .into_iter()
+        .filter(|r| r.routine == routine)
+        .collect();
+    assert!(!rows.is_empty(), "{file}: no rows for {routine}");
+    let problems = problem_rows::<T>();
+    let e = eps::<T>();
+    let mut report = Report::default();
+    let mut failures = Vec::new();
+    for row in &rows {
+        let prow = problems
+            .iter()
+            .find(|p| p.id == row.id)
+            .expect("problem row");
+        let c = case::<T>(prow);
+        let mut o = Options::<T>::default();
+        o.epsabs = T::from_f64(row.epsabs);
+        o.epsrel = T::from_f64(row.epsrel);
+        o.max_evaluations = row.max_evals;
+        let at = format!("{routine} {}", row.id);
+        report.rows += 1;
+        let probe = Probe::new(c.problem);
+        let first = solver(&c, &probe, &o);
+        if let (Err(Error::NonFiniteValue { .. }), false) = (&first, row.converged) {
+            continue;
+        }
+        let Some(r) = check_run(first, probe.calls(), &o, &at, &mut failures) else {
+            continue;
+        };
+        report.evaluations += u64::from(r.evaluations);
+        if !row.converged {
+            if r.status == Status::Converged {
+                report.converged_extra += 1;
+            }
+            continue;
+        }
+        report.converged_rows += 1;
+        let v = r.value.to_f64();
+        let err = (v - prow.o).abs();
+        report.max_o_ratio = report.max_o_ratio.max(err / row.tol);
+        if r.status != Status::Converged {
+            failures.push(format!("{at}: status {:?}, not Converged", r.status));
+            continue;
+        }
+        if err > row.tol {
+            failures.push(format!(
+                "{at}: O: {v:e} vs {:e} (tol {:e})",
+                prow.o, row.tol
+            ));
+        }
+        if r.abserr.to_f64() > 2.0 * o.tolerance(r.value).to_f64() {
+            failures.push(format!(
+                "{at}: P: Converged with abserr {} > tolerance",
+                r.abserr
+            ));
+        }
+        if let Some(x) = row.x {
+            if (v - x).abs() > row.tol + (x - prow.o).abs() {
+                failures.push(format!("{at}: X: {v:e} vs scipy {x:e}"));
+            }
+        }
+        if prow.class == "smooth" && err > r.abserr.to_f64() + 64.0 * e * prow.l1.max(prow.nf) {
+            failures.push(format!("{at}: P: true error {err:e} > abserr {}", r.abserr));
+        }
+        let finite = prow.a.is_finite() && prow.b.is_finite();
+        if finite {
+            let rev = Case {
+                a: c.b,
+                b: c.a,
+                ..c
+            };
+            match run_case(&mut solver, &rev, &o, &at, &mut failures) {
+                Some(s)
+                    if s.status == Status::Converged
+                        && (s.value.to_f64() + prow.o).abs() <= row.tol => {}
+                other => failures.push(format!("{at}: P: reversed limits give {other:?}")),
+            }
+        }
+        if finite && prow.class == "smooth" {
+            let m = T::HALF * (c.a + c.b);
+            let left = run_case(&mut solver, &Case { b: m, ..c }, &o, &at, &mut failures);
+            let right = run_case(&mut solver, &Case { a: m, ..c }, &o, &at, &mut failures);
+            match (left, right) {
+                (Some(l), Some(r2))
+                    if l.status == Status::Converged && r2.status == Status::Converged =>
+                {
+                    let s = l.value.to_f64() + r2.value.to_f64();
+                    if (s - prow.o).abs() > 2.0 * row.tol {
+                        failures.push(format!("{at}: P: halves sum to {s:e}, not {:e}", prow.o));
+                    }
+                }
+                other => failures.push(format!("{at}: P: halves give {other:?}")),
+            }
+        }
+    }
+    finish(&file, &failures);
+    report
+}
+
+// ---- sampled data -----------------------------------------------------------------------------
+
+/// One row of `samples.tsv`, with its data in the float type `T`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SampleCase<T> {
+    pub rule: String,
+    pub id: String,
+    /// The spacing (rules `trapezoid` and `simpson`).
+    pub dx: Option<T>,
+    /// The sample points (rule `trapezoid_x`; empty for the others).
+    pub x: Vec<T>,
+    /// The sample values.
+    pub y: Vec<T>,
+    pub o: f64,
+    pub x_scipy: f64,
+    pub tol: f64,
+    pub exact_poly: bool,
+}
+
+/// Reads the sample file of `T`.
+pub fn read_samples<T: Float>() -> Vec<SampleCase<T>> {
+    let cols = "rule\tid\tn\tdx\txs\tys\to\to_dec\tx\ttol\texact_poly";
+    read_table(&file_of::<T>("samples"), cols)
+        .into_iter()
+        .map(|f| {
+            let at = format!("{} {} {}", f[0], f[1], f[2]);
+            let n: usize = f[2].parse().expect("n");
+            let y: Vec<T> = list(&f[5], &at).into_iter().map(T::from_f64).collect();
+            assert_eq!(y.len(), n, "{at}: ys");
+            SampleCase {
+                rule: f[0].clone(),
+                id: f[1].clone(),
+                dx: opt(&f[3], &at).map(T::from_f64),
+                x: list(&f[4], &at).into_iter().map(T::from_f64).collect(),
+                y,
+                o: num(&f[6], &at),
+                x_scipy: num(&f[8], &at),
+                tol: num(&f[9], &at),
+                exact_poly: f[10] == "1",
+            }
+        })
+        .collect()
+}
+
+/// Replays every row of `rule` (`trapezoid`, `trapezoid_x` or `simpson`) through `f`.
+///
+/// Checks: O, `|y - o| <= tol`; X, `|y - x| <= tol + |x - o|`; P, for `exact_poly` rows
+/// `|y - o_problem| <= tol`, and the reversed data (`x` and `y` reversed; for `trapezoid` and
+/// for `simpson` with an odd number of samples: `y` reversed and `-dx`) give `|y_rev + o| <= tol`.
+/// Returns the number of rows.
+pub fn replay_samples<T, R>(rule: &str, mut f: R) -> usize
+where
+    T: Float,
+    R: FnMut(&SampleCase<T>) -> Result<T, Error<T>>,
+{
+    let file = file_of::<T>("samples");
+    let rows: Vec<SampleCase<T>> = read_samples::<T>()
+        .into_iter()
+        .filter(|r| r.rule == rule)
+        .collect();
+    assert!(!rows.is_empty(), "{file}: no rows for {rule}");
+    let problems = problem_rows::<T>();
+    let mut failures = Vec::new();
+    for row in &rows {
+        let at = format!("{rule} {} n={}", row.id, row.y.len());
+        let y = match f(row) {
+            Ok(y) => y.to_f64(),
+            Err(e) => {
+                failures.push(format!("{at}: error {e}"));
+                continue;
+            }
+        };
+        if (y - row.o).abs() > row.tol {
+            failures.push(format!("{at}: O: {y:e} vs {:e} (tol {:e})", row.o, row.tol));
+        }
+        if (y - row.x_scipy).abs() > row.tol + (row.x_scipy - row.o).abs() {
+            failures.push(format!("{at}: X: {y:e} vs scipy {:e}", row.x_scipy));
+        }
+        if row.exact_poly {
+            let o = problems.iter().find(|p| p.id == row.id).expect("problem").o;
+            if (y - o).abs() > row.tol {
+                failures.push(format!("{at}: P: {y:e} is not the exact {o:e}"));
+            }
+        }
+        let odd = row.y.len() % 2 == 1;
+        if rule != "simpson" || odd {
+            let mut rev = row.clone();
+            rev.y.reverse();
+            rev.x.reverse();
+            rev.dx = row.dx.map(|d| -d);
+            match f(&rev) {
+                Ok(r) if (r.to_f64() + row.o).abs() <= row.tol => {}
+                other => failures.push(format!("{at}: P: reversed data give {other:?}")),
+            }
+        }
+    }
+    finish(&file, &failures);
+    rows.len()
+}
+
+// ---- sequences --------------------------------------------------------------------------------
+
+/// One row of `sequences.tsv`, with its terms in the float type `T`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SequenceRow<T> {
+    pub id: String,
+    pub terms: Vec<T>,
+    pub o: f64,
+    pub x: f64,
+    pub tol: f64,
+}
+
+/// Reads the sequence file of `T`.
+pub fn read_sequences<T: Float>() -> Vec<SequenceRow<T>> {
+    read_table(&file_of::<T>("sequences"), "id\tterms\to\to_dec\tx\ttol")
+        .into_iter()
+        .map(|f| SequenceRow {
+            id: f[0].clone(),
+            terms: list(&f[1], &f[0]).into_iter().map(T::from_f64).collect(),
+            o: num(&f[2], &f[0]),
+            x: num(&f[4], &f[0]),
+            tol: num(&f[5], &f[0]),
+        })
+        .collect()
+}
+
+/// Replays every sequence through `f`, which gets the terms and returns the extrapolated value
+/// and its error estimate after the last term.
+///
+/// Checks: O, `|value - o| <= tol`; X, `|value - x| <= tol + |x - o|` (`x` from
+/// `mpmath.shanks`); P, `abserr >= 0` and not NaN. Returns the number of rows.
+pub fn replay_sequences<T, R>(mut f: R) -> usize
+where
+    T: Float,
+    R: FnMut(&[T]) -> (T, T),
+{
+    let file = file_of::<T>("sequences");
+    let rows = read_sequences::<T>();
+    let mut failures = Vec::new();
+    for row in &rows {
+        let (v, abserr) = f(&row.terms);
+        let v = v.to_f64();
+        if (v - row.o).abs() > row.tol {
+            failures.push(format!(
+                "{}: O: {v:e} vs {:e} (tol {:e})",
+                row.id, row.o, row.tol
+            ));
+        }
+        if (v - row.x).abs() > row.tol + (row.x - row.o).abs() {
+            failures.push(format!("{}: X: {v:e} vs mpmath.shanks {:e}", row.id, row.x));
+        }
+        if abserr.is_nan() || abserr < T::ZERO {
+            failures.push(format!("{}: P: abserr {abserr}", row.id));
+        }
+    }
+    finish(&file, &failures);
+    rows.len()
+}

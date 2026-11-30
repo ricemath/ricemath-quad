@@ -1,0 +1,26 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: trapezoid
+module: sampled
+status: planned
+row: SAMPLED-DATA-TRAPEZOID-AND-SIMPSON
+signature: "pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>>"
+summary: "The trapezoid rule for samples with even spacing dx."
+method: "sum dx (y[i] + y[i+1]) / 2"
+quadpack: "none"
+fixture: samples/trapezoid
+citations:
+  - source: "scipy.integrate.trapezoid, scipy 1.16.3 (BSD-3-Clause), scipy/integrate/_quadrature.py"
+    locator: "function trapezoid (numpy)"
+    read: none
+validation:
+  - route: O
+    what: "the rule in exact arithmetic at the float samples, tests/fixtures/samples.tsv and samples_f32.tsv, rows trapezoid; |y - o| <= tol"
+    test: tests/sampled.rs
+  - route: X
+    what: "scipy.integrate.trapezoid (scipy 1.16.3 (BSD-3-Clause)) in float64 on the same samples; |y - x| <= tol + |x - o|"
+    test: tests/sampled.rs
+  - route: P
+    what: "exact for linear data on dyadic points; y reversed with -dx gives -value"
+    test: tests/sampled.rs
+evaluations: "none (sampled data)"
+types: [f32, f64]

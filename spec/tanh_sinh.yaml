@@ -1,0 +1,29 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: tanh_sinh
+module: tanh_sinh
+status: planned
+row: TANH-SINH-FINITE-RANGE
+signature: "pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Integral<T>, Error<T>>"
+summary: "Tanh-sinh (double exponential) integration over a finite interval; end-point singularities are permitted."
+method: "x = c + h tanh(pi/2 sinh t), the trapezoid rule in t with step 2^-k, each level adds the new points; nodes computed as the distance from the nearer limit"
+quadpack: "none"
+fixture: cases/tanh_sinh
+citations:
+  - source: "Takahasi, H., Mori, M. (1974), Double exponential formulas for numerical integration, Publ. RIMS Kyoto Univ. 9"
+    locator: "missing"
+    read: none
+  - source: "scipy.integrate.tanhsinh, scipy 1.16.3 (BSD-3-Clause)"
+    locator: "behaviour only (route X); the source was not read"
+    read: none
+validation:
+  - route: O
+    what: "the exact integral (closed form in mpmath at 60 digits, cross-checked with mpmath.quad), tests/fixtures/cases.tsv and cases_f32.tsv, rows tanh_sinh; converged rows: |value - o| <= tol"
+    test: tests/tanh_sinh.rs
+  - route: X
+    what: "scipy.integrate.tanhsinh (scipy 1.16.3 (BSD-3-Clause)) at the same tolerances; |value - x| <= tol + |x - o|"
+    test: tests/tanh_sinh.rs
+  - route: P
+    what: "the replay rules of tests/common/replay.rs: evaluations equal the probe count and stay within max_evals; converged rows: status Converged, abserr <= 2 * tolerance(value), the true error is not above abserr (class smooth), reversed limits give -o, the two halves add to o (class smooth)"
+    test: tests/tanh_sinh.rs
+evaluations: "at most 4096 in the fixture rows (options.max_evaluations)"
+types: [f32, f64]
