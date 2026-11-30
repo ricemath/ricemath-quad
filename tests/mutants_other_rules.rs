@@ -364,11 +364,11 @@ fn epsilon_candidate_selection_respects_binary_scaling() {
 fn infinite_rules_skip_overflowing_weights() {
     let mut o = options(20000);
     o.epsabs = f64::MIN_POSITIVE;
-    let half = exp_sinh(|_: f64| 1e-308, 0.0, f64::INFINITY, &o).unwrap();
+    let half = exp_sinh(|x: f64| 1.0 / (1.0 + x), 0.0, f64::INFINITY, &o).unwrap();
     let whole = sinh_sinh(
         |x: f64| {
             assert!(x.is_finite());
-            1e-308
+            1.0 / libm::hypot(1.0, x)
         },
         &o,
     )
