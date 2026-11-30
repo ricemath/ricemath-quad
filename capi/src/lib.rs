@@ -2,54 +2,35 @@
 use core::ffi::{c_char, c_void};
 use ricemath_quad::{Error, Float, Options, Pair, Status};
 macro_rules! record {
-    ($(#[$doc:meta])* $name:ident { $($(#[$field_doc:meta])* $field:ident: $ty:ty),* $(,)? }) => {
-        $(#[$doc])* #[repr(C)] #[derive(Clone, Copy, Debug, PartialEq, Default)]
-        pub struct $name<T> { $($(#[$field_doc])* pub $field: $ty),* }
+    ($name:ident [$($extra:ident),*] $doc:literal { $($field:ident: $ty:ty => $text:literal),* $(,)? }) => {
+        #[doc = $doc] #[repr(C)] #[derive(Clone, Copy, Debug, PartialEq $(, $extra)*)]
+        pub struct $name<T> { $(#[doc = $text] pub $field: $ty),* }
     };
 }
-record! { /// Adaptive tolerances and evaluation budget.
-RmQuadOptions {
-    #[doc = "Absolute tolerance."] epsabs: T,
-    #[doc = "Relative tolerance."] epsrel: T,
-    #[doc = "Evaluation budget."] max_evaluations: u32,
+record! { RmQuadOptions [Default] "Adaptive tolerances and evaluation budget." {
+epsabs: T => "Absolute tolerance.", epsrel: T => "Relative tolerance.",
+max_evaluations: u32 => "Evaluation budget.", } }
+record! { RmQuadIntegral [Default] "Adaptive integral and termination status." {
+    value: T => "Integral approximation.", abserr: T => "Absolute error estimate.",
+    evaluations: u32 => "Callback count.", steps: u32 => "Subinterval or level count.",
+    status: i32 => "An RM_QUAD_STATUS code.",
 } }
-record! { /// Adaptive integral and termination status.
-RmQuadIntegral {
-    #[doc = "Integral approximation."] value: T,
-    #[doc = "Absolute error estimate."] abserr: T,
-    #[doc = "Callback count."] evaluations: u32,
-    #[doc = "Subinterval or level count."] steps: u32,
-    #[doc = "An RM_QUAD_STATUS code."] status: i32,
+record! { RmQuadRule [Default] "One Gauss-Kronrod estimate." {
+    result: T => "Integral approximation.", abserr: T => "Absolute error estimate.",
+    resabs: T => "Integral of the absolute integrand.",
+    resasc: T => "Integral of the absolute deviation from the mean.",
+    evaluations: u32 => "Callback count.",
 } }
-record! { /// One Gauss-Kronrod estimate.
-RmQuadRule {
-    #[doc = "Integral approximation."] result: T,
-    #[doc = "Absolute error estimate."] abserr: T,
-    #[doc = "Integral of the absolute integrand."] resabs: T,
-    #[doc = "Integral of the absolute deviation from the mean."] resasc: T,
-    #[doc = "Callback count."] evaluations: u32,
+record! { RmQuadExtrapolation [Default] "Extrapolated value and error estimate." {
+value: T => "Extrapolated value.", abserr: T => "Absolute error estimate.", } }
+record! { RmQuadError [] "Detail written once on every return when supplied, including success and null inputs.
+Status is the return code; x and value are NaN and reason is zeroed by default.
+Code 2 records the offending x and value. Code 3 records at most 95 reason bytes,
+followed by a NUL byte. Other codes retain the defaults." {
+    status: i32 => "Function return code.", x: T => "Offending callback argument, or NaN.",
+    value: T => "Offending callback result, or NaN.",
+    reason: [c_char; 96] => "NUL-terminated reason, zero padded to 96 bytes.",
 } }
-record! { /// Extrapolated value and error estimate.
-RmQuadExtrapolation {
-    #[doc = "Extrapolated value."] value: T,
-    #[doc = "Absolute error estimate."] abserr: T,
-} }
-/// Detail written once on every return when supplied, including success and null inputs.
-/// Status is the return code; x and value are NaN and reason is zeroed by default.
-/// Code 2 records the offending x and value. Code 3 records at most 95 reason bytes,
-/// followed by a NUL byte. Other codes retain the defaults.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RmQuadError<T> {
-    /// Function return code.
-    pub status: i32,
-    /// Offending callback argument, or NaN.
-    pub x: T,
-    /// Offending callback result, or NaN.
-    pub value: T,
-    /// NUL-terminated reason, zero padded to 96 bytes.
-    pub reason: [c_char; 96],
-}
 /// Nullable C callback with caller-owned context; it must not unwind.
 pub type RmQuadFn<T> = Option<unsafe extern "C" fn(x: T, ctx: *mut c_void) -> T>;
 macro_rules! constants {
@@ -73,6 +54,13 @@ macro_rules! statuses {
                 }
             }
         }
+        #[cfg(test)]
+        #[test]
+        fn status_mapping() { $(
+            let v = ricemath_quad::Integral { value: 1.0, abserr: 0.0, evaluations: 2,
+                steps: 1, status: Status::$variant };
+            assert_eq!(RmQuadIntegral::from(v).status, $number);
+        )* }
         /// Returns a static NUL-terminated integral-status name.
         #[unsafe(no_mangle)]
         pub extern "C" fn rm_quad_status_name(status: i32) -> *const c_char {
@@ -153,9 +141,7 @@ macro_rules! exports {
             // SAFETY: output contract is forwarded to the shared guard.
             unsafe { guarded::<$t, _>(true, out, core::ptr::null_mut(), || {
                 let o = Options::<$t>::default();
-                Ok(RmQuadOptions {
-                    epsabs: o.epsabs, epsrel: o.epsrel, max_evaluations: o.max_evaluations,
-                })
+                Ok(RmQuadOptions { epsabs: o.epsabs, epsrel: o.epsrel, max_evaluations: o.max_evaluations })
             }) }
         }
         /// Applies Gauss-Legendre; writes output only on code 0, detail on every return.
@@ -185,14 +171,10 @@ macro_rules! exports {
         ) -> i32 {
             // SAFETY: caller guarantees output and callback contracts; guard checks nulls.
             unsafe { guarded(f.is_some(), out, detail, || {
-                let pair = pair_of(pair).ok_or(Error::InvalidInput {
-                    reason: "pair must be 1 to 6",
-                })?;
+                let pair = pair_of(pair).ok_or(Error::InvalidInput { reason: "pair must be 1 to 6" })?;
                 let r = ricemath_quad::gauss_kronrod(|x| f.unwrap()(x, ctx), a, b, pair)?;
-                Ok(RmQuadRule {
-                    result: r.result, abserr: r.abserr, resabs: r.resabs,
-                    resasc: r.resasc, evaluations: r.evaluations,
-                })
+                Ok(RmQuadRule { result: r.result, abserr: r.abserr, resabs: r.resabs,
+                    resasc: r.resasc, evaluations: r.evaluations })
             }) }
         }
     )* };
@@ -294,7 +276,7 @@ mod tests {
                     assert_eq!(gk(None, ctx, 0.0, 1.0, 1, &mut r, &mut d), 5);
                     assert_eq!(gl(f, ctx, 0.0, 1.0, 21, &mut v, &mut d), 3);
                     let err = gl_core(integrand, 0.0, 1.0, 21).unwrap_err();
-                    assert_reason(d, err);
+                    assert_reason!(d, err);
                     for p in [0, 7] {
                         assert_eq!(gk(f, ctx, 0.0, 1.0, p, &mut r, &mut d), 3);
                         assert_eq!(d.status, 3);
@@ -302,7 +284,7 @@ mod tests {
                     }
                     assert_eq!(gk(f, ctx, <$t>::NAN, 1.0, 1, &mut r, &mut d), 3);
                     let err = gk_core(integrand, <$t>::NAN, 1.0, Pair::Gk15).unwrap_err();
-                    assert_reason(d, err);
+                    assert_reason!(d, err);
                     assert_eq!((v, r), saved);
                     assert_eq!(count, 0);
                     assert_eq!(gl(Some(nan), null_mut(), 0.0, 1.0, 10, &mut v, &mut d), 2);
@@ -313,6 +295,10 @@ mod tests {
                     assert!(d.value.is_nan());
                     assert_eq!(gl(Some(nan), null_mut(), 0.0, 1.0, 10, &mut v, null_mut()), 2);
                     assert_eq!(v, saved.0);
+                    assert_eq!(guarded::<$t, _>(true, &mut v, &mut d, || panic!("guard probe")), 6);
+                    assert_eq!((v, d.status), (saved.0, 6));
+                    assert!(d.x.is_nan() && d.value.is_nan());
+                    assert_eq!(d.reason, [0; 96]);
                     assert_eq!(gl(f, ctx, 0.0, 1.0, 10, &mut v, null_mut()), 0);
                     assert_eq!(v.to_bits(), e.to_bits());
                     assert_eq!(gk(f, ctx, 0.0, 1.0, 1, &mut r, null_mut()), 0);
@@ -329,12 +315,13 @@ mod tests {
             }
         )* };
     }
-    fn assert_reason<T: Float>(d: RmQuadError<T>, err: Error<T>) {
-        let Error::InvalidInput { reason } = err else {
-            panic!()
+    macro_rules! assert_reason {
+        ($d:ident, $err:ident) => {
+            let Error::InvalidInput { reason } = $err else {
+                panic!()
+            };
+            assert_eq!(($d.status, $d.reason), (3, reason_bytes(reason)));
         };
-        assert_eq!(d.status, 3);
-        assert_eq!(d.reason, reason_bytes(reason));
     }
     precision_tests!(
         f64_contract, f64, rm_quad_gauss_legendre, rm_quad_gauss_kronrod,
@@ -357,17 +344,11 @@ mod tests {
             3 => "bad_integrand", 4 => "no_convergence", 5 => "divergent",
             6 => "evaluation_limit", 7 => "unknown", -1 => "unknown");
         // SAFETY: version is static and NUL-terminated.
-        assert_eq!(
-            unsafe { CStr::from_ptr(rm_quad_version()) }
-                .to_str()
-                .unwrap(),
-            ricemath_quad::VERSION
-        );
-        assert_eq!(reason_bytes(&"a".repeat(200)), {
-            let mut b = [b'a' as c_char; 96];
-            b[95] = 0;
-            b
-        });
+        let version = unsafe { CStr::from_ptr(rm_quad_version()) };
+        assert_eq!(version.to_str().unwrap(), ricemath_quad::VERSION);
+        let bytes = reason_bytes(&"a".repeat(200));
+        assert_eq!(&bytes[..95], &[b'a' as c_char; 95]);
+        assert_eq!(bytes[95], 0);
         for (i, p) in Pair::ALL.into_iter().enumerate() {
             assert_eq!(pair_of(i as u32 + 1), Some(p));
         }
