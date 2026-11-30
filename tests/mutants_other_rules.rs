@@ -141,7 +141,7 @@ fn epsilon_error_respects_scaling_and_translation() {
 
 #[test]
 fn infinite_zero_levels_at_exact_budget() {
-    for budget in [13, 17] {
+    for budget in [13, 16, 17] {
         for half_line in [false, true] {
             let mut nodes = Vec::new();
             let mut f = |x: f64| {
@@ -154,7 +154,7 @@ fn infinite_zero_levels_at_exact_budget() {
             } else {
                 sinh_sinh(&mut f, &options(budget)).unwrap()
             };
-            let (steps, calls, status) = if budget == 13 {
+            let (steps, calls, status) = if budget < 17 {
                 (1, 3, Status::EvaluationLimit)
             } else {
                 (2, 5, Status::Converged)
@@ -200,11 +200,15 @@ fn kronrod_subnormal_error_is_not_rounded_up() {
 fn epsilon_equal_neighbors_compact_and_large_errors_stay_finite() {
     for terms in [[1.0, 1.0, 2.0], [1.0, 2.0, 2.0], [2.0, 2.0, 2.0]] {
         let mut t = EpsilonTable::new();
+        let mut last = None;
         for v in terms {
-            t.push(v);
+            last = Some(t.push(v));
         }
         assert_eq!(t.len(), 1);
         assert!(!t.is_empty());
+        if terms[0] != terms[2] {
+            assert_eq!(last.unwrap().abserr, f64::MAX);
+        }
     }
     let mut t = EpsilonTable::new();
     let large = 2.0_f64.powi(600);
@@ -336,4 +340,22 @@ fn shifted_half_line_budget_counts_both_distinct_tails() {
     );
     assert_eq!(nodes[0], 2.0);
     assert!(nodes[1] > 1.0 && nodes[1] < 2.0 && nodes[2] > 2.0);
+}
+
+#[test]
+fn epsilon_two_geometric_remainders_have_exact_limit() {
+    for ratio in [0.25_f64, -0.25, -0.5, 0.75] {
+        for coefficient in [-8.0, -1.0, 1.0, 8.0] {
+            let mut table = EpsilonTable::new();
+            for k in 0..12 {
+                let e = table.push(2.0 + 0.5_f64.powi(k) + coefficient * ratio.powi(k));
+                if k >= 4 {
+                    assert!(
+                        (e.value - 2.0).abs() < 1e-9,
+                        "{ratio} {coefficient} {k}: {e:?}"
+                    );
+                }
+            }
+        }
+    }
 }
