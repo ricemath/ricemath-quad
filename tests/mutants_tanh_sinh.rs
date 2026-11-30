@@ -20,7 +20,7 @@ fn rounded_endpoints_are_never_called_or_charged() {
                 &Options::default(),
             )
             .unwrap();
-            for budget in [1, 3, 7, 32, 256] {
+            for budget in [1, 3, 7, 32, 256, full.evaluations.max(1)] {
                 let mut options = Options::default();
                 options.max_evaluations = budget;
                 let mut calls = 0;
@@ -68,6 +68,8 @@ fn zero_integrand_has_exact_budget_and_level_contract() {
         assert_eq!(partial.steps, 1);
         assert_eq!(partial.abserr, f64::MAX);
         assert_eq!(partial.value.to_bits(), 0.0_f64.to_bits());
+        options.max_evaluations = partial.evaluations;
+        assert_eq!(tanh_sinh(|_| 0.0, a, b, &options).unwrap(), partial);
     }
 }
 
@@ -162,7 +164,7 @@ fn single_precision_rounded_anchors_stay_inside() {
                 &Options::default(),
             )
             .unwrap();
-            for budget in [1, 3, 7, 32, 256] {
+            for budget in [1, 3, 7, 32, 256, full.evaluations.max(1)] {
                 let mut options = Options::default();
                 options.max_evaluations = budget;
                 let mut calls = 0;
