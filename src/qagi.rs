@@ -140,3 +140,83 @@ fn rule15i<T: Float, F: FnMut(T) -> T>(
         evaluations: if inf == 2 { 30 } else { 15 },
     })
 }
+
+#[cfg(test)]
+mod mutation_tests {
+    use super::rule15i;
+    use crate::{Pair, gauss_kronrod};
+
+    #[test]
+    fn mapped_polynomials_match_finite_rule() {
+        // x/(1+x)^3 maps to 1-t; x^2/(1+x)^4 maps to (1-t)^2.
+        for power in [0, 1, 2, 7, 14] {
+            for (a, b) in [(0.0, 1.0), (0.25, 0.5), (0.5, 1.0)] {
+                for scale in [1.0, -1.0, 1e-280, 1e-310] {
+                    let mut f = |x: f64| {
+                        let t = 1.0 / (1.0 + x);
+                        scale * libm::pow(1.0 - t, f64::from(power)) * t * t
+                    };
+                    let actual = rule15i(&mut f, 0.0, 1, a, b).unwrap();
+                    let expected = gauss_kronrod(
+                        |t: f64| scale * libm::pow(1.0 - t, f64::from(power)),
+                        a,
+                        b,
+                        Pair::Gk15,
+                    )
+                    .unwrap();
+                    for (got, want) in [
+                        (actual.result, expected.result),
+                        (actual.resabs, expected.resabs),
+                        (actual.resasc, expected.resasc),
+                    ] {
+                        assert!(
+                            (got - want).abs() <= 2e-14 * scale.abs() + 1e-323,
+                            "power={power}, [{a},{b}], scale={scale}: {got} != {want}"
+                        );
+                    }
+                    // The error floor dominates these low-degree polynomials.
+                    if power < 7 {
+                        assert!(
+                            (actual.abserr - expected.abserr).abs() <= 1e-27 * scale.abs() + 1e-323
+                        );
+                    } else {
+                        assert!(
+                            (actual.abserr - expected.abserr).abs()
+                                <= 1e-10 * expected.abserr + 1e-27 * scale.abs() + 1e-323
+                        );
+                    }
+                    assert_eq!(actual.evaluations, 15);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn whole_line_visits_opposite_nodes_in_pairs() {
+        let mut pending = None;
+        let mut pairs = 0;
+        let r = rule15i(
+            &mut |x: f64| {
+                if let Some(positive) = pending.take() {
+                    assert_eq!(x.to_bits(), (-positive).to_bits());
+                    pairs += 1;
+                } else {
+                    assert!(x > 0.0);
+                    pending = Some(x);
+                }
+                0.0
+            },
+            0.0,
+            2,
+            0.0,
+            1.0,
+        )
+        .unwrap();
+        assert_eq!(pairs, 15);
+        assert!(pending.is_none());
+        assert_eq!(r.evaluations, 30);
+        for v in [r.result, r.abserr, r.resabs, r.resasc] {
+            assert_eq!(v.to_bits(), 0.0_f64.to_bits());
+        }
+    }
+}
