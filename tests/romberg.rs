@@ -23,14 +23,26 @@ fn input_rules() {
     let mut o = Options::<f64>::default();
     for limit in [f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
         for (a, b) in [(limit, 1.0), (0.0, limit)] {
-            assert!(matches!(romberg(|_| panic!(), a, b, &o), Err(Error::InvalidInput { .. })));
+            assert!(matches!(
+                romberg(|_| panic!(), a, b, &o),
+                Err(Error::InvalidInput { .. })
+            ));
         }
     }
     let r = romberg(|_| panic!(), 2.0, 2.0, &o).unwrap();
-    assert_eq!((r.value, r.evaluations, r.status), (0.0, 0, Status::Converged));
-    assert!(matches!(romberg(|x| if x == 0.5 { f64::NAN } else { x }, 0.0, 1.0, &o), Err(Error::NonFiniteValue { x: 0.5, .. })));
+    assert_eq!(
+        (r.value, r.evaluations, r.status),
+        (0.0, 0, Status::Converged)
+    );
+    assert!(matches!(
+        romberg(|x| if x == 0.5 { f64::NAN } else { x }, 0.0, 1.0, &o),
+        Err(Error::NonFiniteValue { x: 0.5, .. })
+    ));
     o.epsabs = -1.0;
-    assert_eq!(romberg(|_| panic!(), 0.0, 1.0, &o), o.validate().map(|()| unreachable!()));
+    assert_eq!(
+        romberg(|_| panic!(), 0.0, 1.0, &o),
+        o.validate().map(|()| unreachable!())
+    );
 }
 
 #[test]
@@ -39,9 +51,25 @@ fn evaluation_budget_and_levels() {
     for budget in [1, 2, 3, 32, 33] {
         o.max_evaluations = budget;
         let mut calls = 0;
-        let r = romberg(|x| { calls += 1; x * x }, 0.0, 1.0, &o).unwrap();
+        let r = romberg(
+            |x| {
+                calls += 1;
+                x * x
+            },
+            0.0,
+            1.0,
+            &o,
+        )
+        .unwrap();
         assert_eq!(r.evaluations, calls);
         assert!(calls <= budget);
-        assert_eq!(r.status, if budget == 33 { Status::Converged } else { Status::EvaluationLimit });
+        assert_eq!(
+            r.status,
+            if budget == 33 {
+                Status::Converged
+            } else {
+                Status::EvaluationLimit
+            }
+        );
     }
 }
