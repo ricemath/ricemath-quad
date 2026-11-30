@@ -280,3 +280,39 @@ fn epsilon_error_is_unchanged_by_translation_after_history_fills() {
         }
     }
 }
+
+#[test]
+fn epsilon_linear_sequences_discard_irregular_diagonals() {
+    for terms in [[1.0, 2.0, 3.0], [-1.0, 0.0, 1.0]] {
+        let mut table = EpsilonTable::new();
+        table.push(terms[0]);
+        table.push(terms[1]);
+        let e = table.push(terms[2]);
+        assert_eq!(table.len(), 1);
+        assert_eq!(e.value, terms[2]);
+        assert_eq!(e.abserr, f64::MAX);
+    }
+}
+
+#[test]
+fn kronrod_error_floor_excludes_its_exact_underflow_boundary() {
+    let boundary = f64::MIN_POSITIVE / (50.0 * f64::EPSILON);
+    let mut hits = 0;
+    for pair in [
+        Pair::Gk15,
+        Pair::Gk21,
+        Pair::Gk31,
+        Pair::Gk41,
+        Pair::Gk51,
+        Pair::Gk61,
+    ] {
+        for bits in boundary.to_bits() - 16..=boundary.to_bits() + 16 {
+            let r = gauss_kronrod(|_| f64::from_bits(bits), 0.0, 1.0, pair).unwrap();
+            if r.resabs == boundary {
+                hits += 1;
+                assert!(r.abserr < f64::MIN_POSITIVE, "{pair:?}: {r:?}");
+            }
+        }
+    }
+    assert!(hits > 0);
+}
