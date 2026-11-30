@@ -1,3 +1,4 @@
+//! Replay and input-contract tests.
 mod common;
 
 use ricemath_quad::{Error, Options, Status, romberg::romberg};
