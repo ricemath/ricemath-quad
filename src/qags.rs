@@ -346,14 +346,15 @@ mod tests {
                 |a, b| {
                     calls += 1;
                     let width = b - a;
+                    let error = if a == 0.0 { libm::pow(b, 0.001) } else { 0.0 };
                     let asc = if calls > 1 && (calls % 2 == saturated || saturated == 2) {
-                        width
+                        error
                     } else {
                         2.0 * width
                     };
                     Ok(estimate(
                         width * (1.0 + ((calls * 17) % 23) as f64 * 1e-8),
-                        width,
+                        error,
                         asc,
                     ))
                 },
@@ -381,15 +382,26 @@ mod tests {
 
     #[test]
     fn partition_records_both_child_levels_and_error_order() {
-        for right_error in [0.125, 0.25, 0.5] {
+        for (start, end, right_error, status) in [
+            (0.0, 1.0, 0.125, Status::SubdivisionLimit),
+            (0.0, 1.0, 0.25, Status::SubdivisionLimit),
+            (0.0, 1.0, 0.5, Status::SubdivisionLimit),
+            (0.0, f64::MIN_POSITIVE, 0.25, Status::BadIntegrand),
+            (
+                1.0,
+                1.0 + 1.0 / (1_u64 << 45) as f64,
+                0.25,
+                Status::BadIntegrand,
+            ),
+        ] {
             let mut w = Workspace::<_, 2>::new();
             let r = adaptive(
                 |a, b| {
                     Ok(estimate(
                         b - a,
-                        if b - a == 1.0 {
+                        if b - a == end - start {
                             1.0
-                        } else if a == 0.0 {
+                        } else if a == start {
                             0.25
                         } else {
                             right_error
@@ -397,8 +409,8 @@ mod tests {
                         2.0,
                     ))
                 },
-                0.0,
-                1.0,
+                start,
+                end,
                 1,
                 &options(0.375),
                 &mut w,
@@ -406,30 +418,19 @@ mod tests {
             .unwrap();
             assert_eq!(
                 (r.value, r.abserr, r.evaluations, r.steps, r.status),
-                (1.0, 0.25 + right_error, 3, 2, Status::SubdivisionLimit)
+                (end - start, 0.25 + right_error, 3, 2, status)
             );
-            assert_eq!(w.segments[0].a, if right_error > 0.25 { 0.5 } else { 0.0 });
+            assert_eq!(
+                w.segments[0].a,
+                if right_error > 0.25 {
+                    (start + end) * 0.5
+                } else {
+                    start
+                }
+            );
             assert_eq!(w.segments[0].abserr, 0.25_f64.max(right_error));
             assert_eq!((w.segments[0].level, w.segments[1].level), (1, 1));
         }
-    }
-
-    #[test]
-    fn tiny_interval_reports_bad_integrand_after_one_split() {
-        let mut w = Workspace::<_, 4>::new();
-        let r = adaptive(
-            |_, _| Ok(estimate(1.0, 1.0, 1.0)),
-            0.0,
-            f64::MIN_POSITIVE,
-            1,
-            &options(0.125),
-            &mut w,
-        )
-        .unwrap();
-        assert_eq!(
-            (r.status, r.evaluations, r.steps, r.value, r.abserr),
-            (Status::BadIntegrand, 3, 2, 2.0, 2.0)
-        );
     }
     #[test]
     fn extrapolated_zero_distinguishes_cancellation_from_divergence() {
@@ -437,7 +438,7 @@ mod tests {
             let mut w = Workspace::<_, 50>::new();
             let r = adaptive(
                 |a, b| {
-                    let value = if a == 0.0 { b } else { 0.0 };
+                    let value = if a == 0.0 { b * b } else { 0.0 };
                     let mut e = estimate(value, if a == 0.0 { b * 0.125 } else { 0.0 }, 2.0);
                     e.resabs = if b == 1.0 { resabs } else { value };
                     Ok(e)
