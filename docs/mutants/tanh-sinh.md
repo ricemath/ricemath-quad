@@ -54,5 +54,3 @@ monotone anchor ordering remain in place on each equivalent comparison.
 | 76:19 | `==` to `!=` | Swapping which endpoint is checked preserves the probe count: with one zero endpoint both anchor triples are valid together or both collapse under underflow. |
 | 97:81 | `<` to `<=` | A left node cannot reach the far endpoint except on an adjacent interval at a rounded midpoint; such intervals finish after two zero-call levels before that rounding occurs. |
 | 98:69 | `>` to `>=` | A right node cannot reach the far endpoint except on an adjacent interval at a rounded midpoint; such intervals finish after two zero-call levels before that rounding occurs. |
-| 99:49 | `-` to `+` | The unchanged check after counting still rejects exactly the same incomplete level before any integrand calls. |
-| 104:45 | `-` to `+` | The unchanged inner check already rejects every excessive count; without nodes only the first midpoint can cost one call, which every valid initial budget permits. |
