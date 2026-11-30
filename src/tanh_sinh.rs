@@ -283,6 +283,16 @@ mod mutation_tests {
     }
 
     #[test]
+    fn boundary_power_is_not_extrapolated() {
+        // A growth exponent exactly at sqrt(epsilon) is excluded.
+        let ratio = 1.0 - 2.0_f64.powi(-30);
+        let y = libm::exp(-libm::log(ratio) * 2.0_f64.powi(26));
+        let mut values = [1.0, ratio, ratio * ratio].into_iter();
+        let tail = Tail::fit(&mut |_| values.next().unwrap(), 1.0, y, 2.0 * y, 0.0).unwrap();
+        assert_eq!(tail.radius, 0.0);
+    }
+
+    #[test]
     fn node_stops_for_zero_distance_or_subnormal_weight() {
         assert!(node(0.0_f64, 2.0, 1.0, core::f64::consts::PI, 1000.0).is_none());
         // At t=0, pi=1/2 gives weight=half/4 and distance=half exactly.
