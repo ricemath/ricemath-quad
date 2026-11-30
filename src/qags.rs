@@ -314,6 +314,10 @@ pub(crate) fn adaptive<
             output.status = Status::Divergent;
         }
     }
+    // Cancellation in the running error sum can lose its positive remainder.
+    if output.abserr < T::ZERO {
+        output.abserr = work.sums().1;
+    }
     output.steps = work.len as u32;
     Ok(output)
 }
