@@ -9,9 +9,25 @@ The module is not published.
 |---|---|---|
 | 1 | crate `wasm/` | done |
 | 2 | JavaScript wrapper `wasm/js/` | done |
-| 3 | gate step under Node | planned |
+| 3 | gate step under Node | done |
 | 4 | fixture replay under Node | planned |
 | 5 | document and example | planned |
+
+## Tests
+
+Run `nice -n 10 tools/gate.sh`. The step
+`WebAssembly: module builds; wrapper smoke test and types check under Node`
+builds the release module offline and copies it to `target/wasm/ricemath_quad_wasm.wasm`.
+It prints `SKIPPED` when Node or the `wasm32-unknown-unknown` target is missing.
+
+`node tools/wasm-replay/check-types.mjs <wasm path>` compares JavaScript value
+exports and declaration names, checks both precision interfaces against the loaded
+module, and verifies the private package metadata. It uses no TypeScript compiler.
+
+`node tools/wasm-replay/smoke.mjs <wasm path>` checks imports, both precisions,
+rules, samples, errors, callback counts, nested calls and the version. It repeats
+callback failures and sample allocations 20000 times to check stack and memory recovery.
+Both scripts use only the Node standard library and exit with code 1 on failure.
 
 ## Module ABI
 

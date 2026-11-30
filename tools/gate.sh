@@ -86,4 +86,17 @@ else
   echo "SKIPPED: cc is not installed; C library example"
 fi
 
+step "WebAssembly: module builds; wrapper smoke test and types check under Node"
+if ! command -v node >/dev/null 2>&1; then
+  echo "SKIPPED: node is not installed; WebAssembly checks"
+elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; WebAssembly checks"
+else
+  cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-quad-wasm
+  mkdir -p target/wasm
+  cp target/wasm32-unknown-unknown/release/ricemath_quad_wasm.wasm target/wasm/ricemath_quad_wasm.wasm
+  node tools/wasm-replay/check-types.mjs target/wasm/ricemath_quad_wasm.wasm
+  node tools/wasm-replay/smoke.mjs target/wasm/ricemath_quad_wasm.wasm
+fi
+
 printf '\nGATE GREEN\n'
