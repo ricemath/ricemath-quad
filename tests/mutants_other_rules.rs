@@ -73,7 +73,7 @@ fn populated_workspace_and_all_statuses() {
 #[test]
 fn epsilon_known_limits_and_error_history() {
     for ratio in [0.5_f64, -0.5, 0.25] {
-        let mut t = EpsilonTable::new();
+        let mut t = EpsilonTable::<f64>::new();
         assert!(t.is_empty());
         let mut term = 1.0;
         for k in 0..12 {
@@ -88,14 +88,14 @@ fn epsilon_known_limits_and_error_history() {
             term *= ratio;
         }
     }
-    let mut t = EpsilonTable::new();
+    let mut t = EpsilonTable::<f64>::new();
     for _ in 0..8 {
         let e = t.push(8.0_f64);
         if t.len() == 1 && e.abserr != f64::MAX {
             assert_eq!(e.abserr, 40.0 * f64::EPSILON);
         }
     }
-    let mut t = EpsilonTable::new();
+    let mut t = EpsilonTable::<f64>::new();
     t.push(1.0);
     t.push(2.0);
     let e = t.push(f64::INFINITY);
