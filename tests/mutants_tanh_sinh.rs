@@ -127,3 +127,36 @@ fn nonfinite_anchor_reports_exact_argument_and_value() {
         }
     }
 }
+
+#[test]
+fn single_precision_rounded_anchors_stay_inside() {
+    for lo in [-1.0_f32, 0.0, 1.0] {
+        for ulps in [1_u32, 2, 3, 16, 2047, 2048, 2049, 4095, 4096, 4097, 8192] {
+            let hi = f32::from_bits(if lo < 0.0 {
+                lo.to_bits() - ulps
+            } else {
+                lo.to_bits() + ulps
+            });
+            for budget in [1, 3, 7, 32, 256] {
+                let mut options = Options::default();
+                options.max_evaluations = budget;
+                let mut calls = 0;
+                let result = tanh_sinh(
+                    |x| {
+                        assert!(x > lo && x < hi);
+                        calls += 1;
+                        assert!(calls <= budget);
+                        0.0
+                    },
+                    lo,
+                    hi,
+                    &options,
+                )
+                .unwrap();
+                assert_eq!(result.evaluations, calls);
+                assert_eq!(result.value.to_bits(), 0.0_f32.to_bits());
+                assert!(calls <= budget);
+            }
+        }
+    }
+}
