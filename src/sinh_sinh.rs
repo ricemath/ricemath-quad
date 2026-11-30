@@ -24,6 +24,15 @@ pub fn sinh_sinh<T: Float, F: FnMut(T) -> T>(
 ) -> Result<Integral<T>, Error<T>> {
     options.validate()?;
     let half_pi = T::from_f64(core::f64::consts::FRAC_PI_2);
+    let node = |t: T| {
+        let u = half_pi * t.sinh();
+        let x = u.sinh();
+        let weight = half_pi * t.cosh() * u.cosh();
+        if !x.is_finite() || !weight.is_finite() {
+            return None;
+        }
+        Some((x, weight))
+    };
     let mut result = Integral {
         value: T::ZERO,
         abserr: T::MAX,
@@ -33,35 +42,50 @@ pub fn sinh_sinh<T: Float, F: FnMut(T) -> T>(
     };
     let mut h = T::ONE;
     loop {
+        // Count every representable new node before starting a level. Tail stopping
+        // can reduce this bound, but cannot make the level exceed the budget.
+        let stride = if result.steps == 0 { 1 } else { 2 };
+        let mut needed = u32::from(result.steps == 0 && node(T::ZERO).is_some());
+        for side in [-T::ONE, T::ONE] {
+            let mut i = 1_u32;
+            while node(side * T::from_u32(i) * h).is_some() {
+                if needed >= options.max_evaluations - result.evaluations {
+                    return Ok(result);
+                }
+                needed += 1;
+                i += stride;
+            }
+        }
+        if needed > options.max_evaluations - result.evaluations {
+            return Ok(result);
+        }
         let mut sum = if result.steps == 0 {
             T::ZERO
         } else {
             result.value * T::HALF
         };
         if result.steps == 0 {
-            sum = half_pi * eval(&mut f, T::ZERO)?;
-            result.evaluations += 1;
+            if let Some((x, weight)) = node(T::ZERO) {
+                sum = weight * eval(&mut f, x)?;
+                result.evaluations += 1;
+            }
         }
         for side in [-T::ONE, T::ONE] {
             let mut i = 1_u32;
             loop {
                 let t = side * T::from_u32(i) * h;
-                let u = half_pi * t.sinh();
-                let x = u.sinh();
-                let weight = half_pi * t.cosh() * u.cosh();
-                if !x.is_finite() || !weight.is_finite() {
-                    break;
-                }
-                if result.evaluations == options.max_evaluations {
-                    return Ok(result);
-                }
+                let Some((x, weight)) = node(t) else { break };
                 let term = weight * eval(&mut f, x)?;
                 result.evaluations += 1;
                 sum += h * term;
+                if !sum.is_finite() {
+                    result.status = Status::BadIntegrand;
+                    return Ok(result);
+                }
                 if term.abs() <= T::EPSILON * (sum / h).abs() {
                     break;
                 }
-                i += if result.steps == 0 { 1 } else { 2 };
+                i += stride;
             }
         }
         let value = sum;

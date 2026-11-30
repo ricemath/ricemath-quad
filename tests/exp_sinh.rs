@@ -1,3 +1,5 @@
+//! Replay and API checks for the infinite-range rule.
+
 mod common;
 
 use ricemath_quad::{Error, Options, exp_sinh::exp_sinh};
