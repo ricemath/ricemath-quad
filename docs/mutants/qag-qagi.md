@@ -17,3 +17,7 @@ by cargo-mutants 27.1.0 after adding the slow-drift case of
 intervals (315 evaluations). The full rerun started before that final case;
 its arithmetic survivor is superseded by this targeted cargo-mutants rerun.
 Mutation runs use two workers to obey the repository CPU limit.
+
+Exhaustive results (263 mutations): baseline 175 caught, 63 missed, 25 unviable;
+rerun 236 caught, 2 missed, 25 unviable, no timeouts. The final isolated replay
+of the original 63 gives 62 killed and only the equivalent comparison surviving.
