@@ -1,7 +1,7 @@
 # Spec of one public item; checked by tools/check_specs.py.
 name: qagi
 module: qagi
-status: planned
+status: implemented
 row: QAGI-INFINITE-RANGE
 signature: "pub fn qagi<T: Float, F: FnMut(T) -> T, const N: usize>(f: F, a: T, b: T, options: &Options<T>, work: &mut Workspace<T, N>) -> Result<Integral<T>, Error<T>>"
 summary: "Integration over an infinite or half-infinite range (QUADPACK dqagi/dqagie with dqk15i)."
