@@ -114,12 +114,12 @@ export async function load(source) {
     function arrays(inputs, call, read) {
       // Snapshot before any allocation can detach a view of module memory.
       const copies = inputs.map(input => {
-          if (!Array.isArray(input) && (!ArrayBuffer.isView(input) || input instanceof DataView)) {
-            throw new TypeError('expected an array of numbers or a typed array');
-          }
-          const copy = Array.from(input);
-          if (copy.some(value => typeof value !== 'number')) throw new TypeError('expected numbers');
-          return copy;
+        if (!Array.isArray(input) && (!ArrayBuffer.isView(input) || input instanceof DataView)) {
+          throw new TypeError('expected an array of numbers or a typed array');
+        }
+        const copy = Array.from(input);
+        if (copy.some(value => typeof value !== 'number')) throw new TypeError('expected numbers');
+        return copy;
       });
       const allocations = [];
       try {
@@ -132,7 +132,7 @@ export async function load(source) {
           new Floats(exports.memory.buffer, ptr, input.length).set(input);
           return ptr;
         });
-        check(call(...pointers));
+        check(call(...pointers, copies[0].length));
         return read();
       } finally {
         for (const [ptr, bytes] of allocations) exports.rm_quad_wasm_free(ptr, bytes);
@@ -160,13 +160,13 @@ export async function load(source) {
           return { result, abserr, resabs, resasc, evaluations: counts(ruleOffset + 4 * width, 1)[0] };
         });
       },
-      trapezoid: (y, dx) => arrays([y], p => fn('sampled')(0, 0, p, y.length, dx), scalar),
+      trapezoid: (y, dx) => arrays([y], (p, n) => fn('sampled')(0, 0, p, n, dx), scalar),
       trapezoidX(x, y) {
         if (x.length !== y.length) throw invalid('coordinates and samples must have equal lengths');
-        return arrays([x, y], (px, py) => fn('sampled')(1, px, py, y.length, 0), scalar);
+        return arrays([x, y], (px, py, n) => fn('sampled')(1, px, py, n, 0), scalar);
       },
-      simpson: (y, dx) => arrays([y], p => fn('sampled')(2, 0, p, y.length, dx), scalar),
-      epsilonLimit: terms => arrays([terms], p => fn('epsilon_limit')(p, terms.length), () => {
+      simpson: (y, dx) => arrays([y], (p, n) => fn('sampled')(2, 0, p, n, dx), scalar),
+      epsilonLimit: terms => arrays([terms], (p, n) => fn('epsilon_limit')(p, n), () => {
         const [value, abserr] = floats(scalarOffset, 2);
         return { value, abserr };
       }),
