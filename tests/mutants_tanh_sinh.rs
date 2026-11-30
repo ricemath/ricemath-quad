@@ -67,6 +67,8 @@ fn singular_tails_reverse_without_changing_error_or_work() {
         let f = |x: f64| 1.0 / libm::sqrt(if right { 2.0 - x } else { x - 1.0 });
         let forward = tanh_sinh(f, 1.0, 2.0, &options).unwrap();
         let reverse = tanh_sinh(f, 2.0, 1.0, &options).unwrap();
+        assert_eq!(forward.evaluations, 51);
+        assert_eq!(forward.steps, 4);
         assert!((forward.value - 2.0).abs() < 1e-10);
         assert!(forward.abserr <= options.tolerance(forward.value));
         assert_eq!(reverse.value.to_bits(), (-forward.value).to_bits());
