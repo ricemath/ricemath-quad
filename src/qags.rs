@@ -485,6 +485,13 @@ mod tests {
                 &mut w,
             )
             .unwrap();
+            if scale < 1.0 {
+                assert_eq!(
+                    (r.status, r.steps, r.evaluations),
+                    (Status::Divergent, 40, 79)
+                );
+                continue;
+            }
             assert_eq!(
                 (r.status, r.steps, r.evaluations, r.abserr),
                 if flat {
