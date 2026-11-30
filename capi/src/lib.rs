@@ -11,51 +11,36 @@ macro_rules! record {
 record! {
     /// Adaptive tolerances and evaluation budget.
     RmQuadOptions {
-        /// Absolute tolerance.
-        epsabs: T,
-        /// Relative tolerance.
-        epsrel: T,
-        /// Evaluation budget.
-        max_evaluations: u32,
+        #[doc = "Absolute tolerance."] epsabs: T,
+        #[doc = "Relative tolerance."] epsrel: T,
+        #[doc = "Evaluation budget."] max_evaluations: u32,
     }
 }
 record! {
     /// Adaptive integral and termination status.
     RmQuadIntegral {
-        /// Integral approximation.
-        value: T,
-        /// Absolute error estimate.
-        abserr: T,
-        /// Callback count.
-        evaluations: u32,
-        /// Subinterval or level count.
-        steps: u32,
-        /// An RM_QUAD_STATUS code.
-        status: i32,
+        #[doc = "Integral approximation."] value: T,
+        #[doc = "Absolute error estimate."] abserr: T,
+        #[doc = "Callback count."] evaluations: u32,
+        #[doc = "Subinterval or level count."] steps: u32,
+        #[doc = "An RM_QUAD_STATUS code."] status: i32,
     }
 }
 record! {
     /// One Gauss-Kronrod estimate.
     RmQuadRule {
-        /// Integral approximation.
-        result: T,
-        /// Absolute error estimate.
-        abserr: T,
-        /// Integral of the absolute integrand.
-        resabs: T,
-        /// Integral of the absolute deviation from the mean.
-        resasc: T,
-        /// Callback count.
-        evaluations: u32,
+        #[doc = "Integral approximation."] result: T,
+        #[doc = "Absolute error estimate."] abserr: T,
+        #[doc = "Integral of the absolute integrand."] resabs: T,
+        #[doc = "Integral of the absolute deviation from the mean."] resasc: T,
+        #[doc = "Callback count."] evaluations: u32,
     }
 }
 record! {
     /// Extrapolated value and error estimate.
     RmQuadExtrapolation {
-        /// Extrapolated value.
-        value: T,
-        /// Absolute error estimate.
-        abserr: T,
+        #[doc = "Extrapolated value."] value: T,
+        #[doc = "Absolute error estimate."] abserr: T,
     }
 }
 /// Detail written once on every return when supplied, including success and null inputs.
@@ -302,14 +287,16 @@ mod tests {
     use core::{
         ffi::CStr,
         mem::{offset_of, size_of},
-        ptr,
+        ptr::null_mut,
     };
+    use ricemath_quad::{gauss_kronrod as gk_core, gauss_legendre as gl_core};
     macro_rules! precision_tests {
-        ($name:ident, $t:ty, $gl:ident, $gk:ident, $defaults:ident, $os:expr, $om:expr, $is:expr, $ie:expr, $it:expr, $ist:expr, $rs:expr, $re:expr, $es:expr, $ex:expr, $ev:expr, $er:expr) => {
+        ($name:ident, $t:ty, $gl:ident, $gk:ident, $default:ident, $layout:expr) => {
             #[test]
             fn $name() {
+                use super::{$default as defaults, $gk as gk, $gl as gl};
                 unsafe extern "C" fn lorentz(x: $t, ctx: *mut c_void) -> $t {
-                    // SAFETY: tests pass an exclusive live u32 counter.
+                    // SAFETY: tests supply an exclusive live counter.
                     unsafe {
                         *ctx.cast::<u32>() += 1;
                     }
@@ -318,209 +305,112 @@ mod tests {
                 unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t {
                     <$t>::NAN
                 }
-                let mut calls = 0_u32;
-                let ctx = ptr::from_mut(&mut calls).cast();
-                let mut out: $t = -9.0;
-                let mut rule = RmQuadRule::<$t>::default();
-                let mut detail = RmQuadError {
+                let f: RmQuadFn<$t> = Some(lorentz);
+                let mut count = 0_u32;
+                let ctx = core::ptr::from_mut(&mut count).cast();
+                let mut v = -9.0;
+                let mut r = RmQuadRule::<$t>::default();
+                let mut d = RmQuadError {
                     status: -1,
                     x: 0.0,
                     value: 0.0,
                     reason: [1; 96],
                 };
-                let mut options = RmQuadOptions::<$t>::default();
-                // SAFETY: all outputs are exclusive live objects; callbacks and context match.
+                let mut o = RmQuadOptions::<$t>::default();
+                let integrand = |x: $t| 1.0 / (1.0 + x * x);
+                // SAFETY: live exclusive outputs, matching context; callbacks never unwind.
                 unsafe {
-                    assert_eq!($defaults(&mut options), 0);
-                    assert_eq!($defaults(ptr::null_mut()), 5);
-                    let expected = Options::<$t>::default();
-                    assert_eq!(options.epsabs.to_bits(), expected.epsabs.to_bits());
-                    assert_eq!(options.epsrel.to_bits(), expected.epsrel.to_bits());
-                    assert_eq!(options.max_evaluations, expected.max_evaluations);
+                    assert_eq!(defaults(&mut o), 0);
+                    assert_eq!(defaults(null_mut()), 5);
+                    let e = Options::<$t>::default();
                     assert_eq!(
-                        $gl(Some(lorentz), ctx, 0.0, 1.0, 10, &mut out, &mut detail),
-                        0
+                        (o.epsabs, o.epsrel, o.max_evaluations),
+                        (e.epsabs, e.epsrel, e.max_evaluations)
                     );
-                    let expected =
-                        ricemath_quad::gauss_legendre(|x: $t| 1.0 / (1.0 + x * x), 0.0, 1.0, 10)
-                            .unwrap();
-                    assert_eq!(out.to_bits(), expected.to_bits());
-                    assert_eq!(calls, 10);
-                    assert_eq!(detail.status, 0);
-                    assert!(detail.x.is_nan() && detail.value.is_nan());
-                    assert_eq!(detail.reason, [0; 96]);
-                    for pair in Pair::ALL {
-                        calls = 0;
-                        assert_eq!(
-                            $gk(
-                                Some(lorentz),
-                                ctx,
-                                0.0,
-                                1.0,
-                                pair.key(),
-                                &mut rule,
-                                &mut detail
-                            ),
-                            0
-                        );
-                        let e = ricemath_quad::gauss_kronrod(
-                            |x: $t| 1.0 / (1.0 + x * x),
-                            0.0,
-                            1.0,
-                            pair,
-                        )
-                        .unwrap();
-                        assert_eq!(
-                            [
-                                rule.result.to_bits(),
-                                rule.abserr.to_bits(),
-                                rule.resabs.to_bits(),
-                                rule.resasc.to_bits()
-                            ],
-                            [
-                                e.result.to_bits(),
-                                e.abserr.to_bits(),
-                                e.resabs.to_bits(),
-                                e.resasc.to_bits()
-                            ]
-                        );
-                        assert_eq!(rule.evaluations, e.evaluations);
-                        assert_eq!(calls, e.evaluations);
+                    assert_eq!(gl(f, ctx, 0.0, 1.0, 10, &mut v, &mut d), 0);
+                    let e = gl_core(integrand, 0.0, 1.0, 10).unwrap();
+                    assert_eq!(v.to_bits(), e.to_bits());
+                    assert_eq!(count, 10);
+                    assert_eq!(d.status, 0);
+                    assert!(d.x.is_nan() && d.value.is_nan());
+                    assert_eq!(d.reason, [0; 96]);
+                    for p in Pair::ALL {
+                        count = 0;
+                        assert_eq!(gk(f, ctx, 0.0, 1.0, p.key(), &mut r, &mut d), 0);
+                        let e = gk_core(integrand, 0.0, 1.0, p).unwrap();
+                        assert_eq!(r.result.to_bits(), e.result.to_bits());
+                        assert_eq!(r.abserr.to_bits(), e.abserr.to_bits());
+                        assert_eq!(r.resabs.to_bits(), e.resabs.to_bits());
+                        assert_eq!(r.resasc.to_bits(), e.resasc.to_bits());
+                        assert_eq!((r.evaluations, count), (e.evaluations, e.evaluations));
                     }
-                    calls = 0;
-                    for f in [
-                        None,
-                        Some(lorentz as unsafe extern "C" fn($t, *mut c_void) -> $t),
-                    ] {
-                        assert_eq!($gl(f, ctx, 0.0, 1.0, 10, ptr::null_mut(), &mut detail), 5);
-                        assert_eq!(detail.status, 5);
-                        assert_eq!($gk(f, ctx, 0.0, 1.0, 1, ptr::null_mut(), &mut detail), 5);
-                        assert_eq!(detail.status, 5);
+                    count = 0;
+                    let saved = (v, r);
+                    for cb in [None, f] {
+                        assert_eq!(gl(cb, ctx, 0.0, 1.0, 10, null_mut(), &mut d), 5);
+                        assert_eq!(d.status, 5);
+                        assert_eq!(gk(cb, ctx, 0.0, 1.0, 1, null_mut(), &mut d), 5);
+                        assert_eq!(d.status, 5);
                     }
-                    let saved = out;
-                    assert_eq!($gl(None, ctx, 0.0, 1.0, 10, &mut out, &mut detail), 5);
-                    assert_eq!(out, saved);
-                    assert_eq!($gk(None, ctx, 0.0, 1.0, 1, &mut rule, &mut detail), 5);
-                    assert_eq!(
-                        $gl(Some(lorentz), ctx, 0.0, 1.0, 21, &mut out, &mut detail),
-                        3
-                    );
-                    let Error::InvalidInput { reason } =
-                        ricemath_quad::gauss_legendre(|x: $t| x, 0.0, 1.0, 21).unwrap_err()
-                    else {
+                    assert_eq!(gl(None, ctx, 0.0, 1.0, 10, &mut v, &mut d), 5);
+                    assert_eq!(gk(None, ctx, 0.0, 1.0, 1, &mut r, &mut d), 5);
+                    assert_eq!(gl(f, ctx, 0.0, 1.0, 21, &mut v, &mut d), 3);
+                    let err = gl_core(integrand, 0.0, 1.0, 21).unwrap_err();
+                    assert_reason(d, err);
+                    for p in [0, 7] {
+                        assert_eq!(gk(f, ctx, 0.0, 1.0, p, &mut r, &mut d), 3);
+                        assert_eq!(d.status, 3);
+                        assert_eq!(d.reason, reason_bytes("pair must be 1 to 6"));
+                    }
+                    assert_eq!(gk(f, ctx, <$t>::NAN, 1.0, 1, &mut r, &mut d), 3);
+                    let err = gk_core(integrand, <$t>::NAN, 1.0, Pair::Gk15).unwrap_err();
+                    assert_reason(d, err);
+                    assert_eq!((v, r), saved);
+                    assert_eq!(count, 0);
+                    assert_eq!(gl(Some(nan), null_mut(), 0.0, 1.0, 10, &mut v, &mut d), 2);
+                    let err = gl_core(|_: $t| <$t>::NAN, 0.0, 1.0, 10).unwrap_err();
+                    let Error::NonFiniteValue { x, .. } = err else {
                         panic!()
                     };
-                    assert_eq!(detail.reason, reason_bytes(reason));
-                    assert_eq!(out, saved);
-                    let saved_rule = rule;
-                    for pair in [0, 7] {
-                        assert_eq!(
-                            $gk(Some(lorentz), ctx, 0.0, 1.0, pair, &mut rule, &mut detail),
-                            3
-                        );
-                        assert_eq!(detail.status, 3);
-                        assert_eq!(detail.reason, reason_bytes("pair must be 1 to 6"));
-                        assert_eq!(rule, saved_rule);
-                    }
+                    assert_eq!(d.x.to_bits(), x.to_bits());
+                    assert_eq!(d.status, 2);
+                    assert!(d.value.is_nan());
                     assert_eq!(
-                        $gk(
-                            Some(lorentz),
-                            ctx,
-                            <$t>::NAN,
-                            1.0,
-                            1,
-                            &mut rule,
-                            &mut detail
-                        ),
-                        3
-                    );
-                    let Error::InvalidInput { reason } =
-                        ricemath_quad::gauss_kronrod(|x: $t| x, <$t>::NAN, 1.0, Pair::Gk15)
-                            .unwrap_err()
-                    else {
-                        panic!()
-                    };
-                    assert_eq!(detail.reason, reason_bytes(reason));
-                    assert_eq!(rule, saved_rule);
-                    assert_eq!(calls, 0);
-                    assert_eq!(
-                        $gl(
-                            Some(nan),
-                            ptr::null_mut(),
-                            0.0,
-                            1.0,
-                            10,
-                            &mut out,
-                            &mut detail
-                        ),
+                        gl(Some(nan), null_mut(), 0.0, 1.0, 10, &mut v, null_mut()),
                         2
                     );
-                    let Error::NonFiniteValue { x, .. } =
-                        ricemath_quad::gauss_legendre(|_: $t| <$t>::NAN, 0.0, 1.0, 10).unwrap_err()
-                    else {
-                        panic!()
-                    };
-                    assert_eq!(detail.x.to_bits(), x.to_bits());
-                    assert!(detail.value.is_nan());
-                    assert_eq!(out, saved);
-                    assert_eq!(
-                        $gl(
-                            Some(nan),
-                            ptr::null_mut(),
-                            0.0,
-                            1.0,
-                            10,
-                            &mut out,
-                            ptr::null_mut()
-                        ),
-                        2
-                    );
-                    assert_eq!(out, saved);
-                    assert_eq!(
-                        $gl(Some(lorentz), ctx, 0.0, 1.0, 10, &mut out, ptr::null_mut()),
-                        0
-                    );
-                    assert_eq!(out.to_bits(), expected.to_bits());
-                    assert_eq!(
-                        $gk(Some(lorentz), ctx, 0.0, 1.0, 1, &mut rule, ptr::null_mut()),
-                        0
-                    );
+                    assert_eq!(v, saved.0);
+                    assert_eq!(gl(f, ctx, 0.0, 1.0, 10, &mut v, null_mut()), 0);
+                    assert_eq!(v.to_bits(), e.to_bits());
+                    assert_eq!(gk(f, ctx, 0.0, 1.0, 1, &mut r, null_mut()), 0);
                 }
                 assert_eq!(
-                    (
+                    [
                         size_of::<RmQuadOptions<$t>>(),
-                        offset_of!(RmQuadOptions<$t>, max_evaluations)
-                    ),
-                    ($os, $om)
-                );
-                assert_eq!(
-                    (
+                        offset_of!(RmQuadOptions<$t>, max_evaluations),
                         size_of::<RmQuadIntegral<$t>>(),
                         offset_of!(RmQuadIntegral<$t>, evaluations),
                         offset_of!(RmQuadIntegral<$t>, steps),
-                        offset_of!(RmQuadIntegral<$t>, status)
-                    ),
-                    ($is, $ie, $it, $ist)
-                );
-                assert_eq!(
-                    (
+                        offset_of!(RmQuadIntegral<$t>, status),
                         size_of::<RmQuadRule<$t>>(),
-                        offset_of!(RmQuadRule<$t>, evaluations)
-                    ),
-                    ($rs, $re)
-                );
-                assert_eq!(size_of::<RmQuadExtrapolation<$t>>(), 2 * size_of::<$t>());
-                assert_eq!(
-                    (
+                        offset_of!(RmQuadRule<$t>, evaluations),
+                        size_of::<RmQuadExtrapolation<$t>>(),
                         size_of::<RmQuadError<$t>>(),
                         offset_of!(RmQuadError<$t>, x),
                         offset_of!(RmQuadError<$t>, value),
-                        offset_of!(RmQuadError<$t>, reason)
-                    ),
-                    ($es, $ex, $ev, $er)
+                        offset_of!(RmQuadError<$t>, reason),
+                    ],
+                    $layout
                 );
             }
         };
+    }
+    fn assert_reason<T: Float>(d: RmQuadError<T>, err: Error<T>) {
+        let Error::InvalidInput { reason } = err else {
+            panic!()
+        };
+        assert_eq!(d.status, 3);
+        assert_eq!(d.reason, reason_bytes(reason));
     }
     precision_tests!(
         f64_contract,
@@ -528,18 +418,7 @@ mod tests {
         rm_quad_gauss_legendre,
         rm_quad_gauss_kronrod,
         rm_quad_options_default,
-        24,
-        16,
-        32,
-        16,
-        20,
-        24,
-        40,
-        32,
-        120,
-        8,
-        16,
-        24
+        [24, 16, 32, 16, 20, 24, 40, 32, 16, 120, 8, 16, 24]
     );
     precision_tests!(
         f32_contract,
@@ -547,22 +426,11 @@ mod tests {
         rm_quad_gauss_legendre_f32,
         rm_quad_gauss_kronrod_f32,
         rm_quad_options_default_f32,
-        12,
-        8,
-        20,
-        8,
-        12,
-        16,
-        20,
-        16,
-        108,
-        4,
-        8,
-        12
+        [12, 8, 20, 8, 12, 16, 20, 16, 8, 108, 4, 8, 12]
     );
     #[test]
     fn names_version_and_reason() {
-        for (code, name) in [
+        let codes = [
             (0, "ok"),
             (2, "non_finite_value"),
             (3, "invalid_input"),
@@ -572,16 +440,8 @@ mod tests {
             (1, "unknown"),
             (4, "unknown"),
             (99, "unknown"),
-        ] {
-            // SAFETY: name exports return static NUL-terminated strings.
-            assert_eq!(
-                unsafe { CStr::from_ptr(rm_quad_code_name(code)) }
-                    .to_str()
-                    .unwrap(),
-                name
-            );
-        }
-        for (status, name) in [
+        ];
+        let statuses = [
             (0, "converged"),
             (1, "subdivision_limit"),
             (2, "roundoff"),
@@ -591,14 +451,21 @@ mod tests {
             (6, "evaluation_limit"),
             (7, "unknown"),
             (-1, "unknown"),
+        ];
+        for (entries, name_fn) in [
+            (
+                &codes,
+                rm_quad_code_name as extern "C" fn(i32) -> *const c_char,
+            ),
+            (&statuses, rm_quad_status_name),
         ] {
-            // SAFETY: name exports return static NUL-terminated strings.
-            assert_eq!(
-                unsafe { CStr::from_ptr(rm_quad_status_name(status)) }
-                    .to_str()
-                    .unwrap(),
-                name
-            );
+            for &(code, text) in entries {
+                // SAFETY: exports return static NUL-terminated text.
+                assert_eq!(
+                    unsafe { CStr::from_ptr(name_fn(code)) }.to_str().unwrap(),
+                    text
+                );
+            }
         }
         // SAFETY: version is static and NUL-terminated.
         assert_eq!(
@@ -607,8 +474,13 @@ mod tests {
                 .unwrap(),
             ricemath_quad::VERSION
         );
-        let bytes = reason_bytes(&"a".repeat(200));
-        assert_eq!(&bytes[..95], &[b'a' as c_char; 95]);
-        assert_eq!(bytes[95], 0);
+        assert_eq!(reason_bytes(&"a".repeat(200)), {
+            let mut b = [b'a' as c_char; 96];
+            b[95] = 0;
+            b
+        });
+        for (i, p) in Pair::ALL.into_iter().enumerate() {
+            assert_eq!(pair_of(i as u32 + 1), Some(p));
+        }
     }
 }
