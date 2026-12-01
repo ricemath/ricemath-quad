@@ -75,7 +75,6 @@ def test_rust_bits(name: str) -> None:
         for v in fields
     ]
     expect(bits == [int(v, 16) for v in EXPECTED[name].split()])
-
     samples = []
 
     def nonfinite(x: float) -> float:
