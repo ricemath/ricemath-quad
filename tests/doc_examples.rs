@@ -225,3 +225,22 @@ fn integrate_sampled_data_block_1() {
     assert_eq!(simpson(&power, dx).unwrap(), energy);
     println!("energy = {energy} J");
 }
+
+#[test]
+fn guide_edge_inputs() {
+    // Given documented edge inputs, when integrated, then orientation and zero cases hold.
+    use ricemath_quad::{Options, Workspace, qags, simpson, trapezoid_x};
+    let zero = qags(
+        |_| f64::NAN,
+        1.0,
+        1.0,
+        &Options::default(),
+        &mut Workspace::<f64, 50>::new(),
+    )
+    .unwrap();
+    assert_eq!(zero.value, 0.0);
+    assert_eq!(zero.evaluations, 0);
+    assert_eq!(simpson(&[2.0_f64], 1.0).unwrap(), 0.0);
+    assert_eq!(simpson(&[0.0_f64, 2.0], -1.0).unwrap(), -1.0);
+    assert_eq!(trapezoid_x(&[1.0_f64, 1.0], &[2.0, 3.0]).unwrap(), 0.0);
+}
