@@ -36,6 +36,25 @@ pub enum Status {
 impl Status {
     /// The QUADPACK error code `ier` of the status (`EvaluationLimit`: 1, as QUADPACK has no
     /// evaluation limit and its nearest code is the subdivision limit).
+    ///
+    /// # Usage
+    ///
+    /// Use this dimensionless code when comparing results with QUADPACK.
+    /// Every status is accepted; codes range from 0 to 5.
+    /// Inspect the status itself to distinguish evaluation and subdivision limits:
+    /// both map to 1, so a code alone loses that distinction.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_quad::Status;
+    /// assert_eq!(Status::Converged.ier(), 0);
+    /// assert_eq!(Status::EvaluationLimit.ier(), 1);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Integral::is_converged`] tests success without converting to a numeric code.
     pub fn ier(self) -> u32 {
         match self {
             Self::Converged => 0,
@@ -66,6 +85,27 @@ pub struct Integral<T> {
 
 impl<T> Integral<T> {
     /// True when the status is [`Status::Converged`].
+    ///
+    /// # Usage
+    ///
+    /// Check this before relying on an adaptive result's requested accuracy.
+    /// It accepts any integral and reads only its status; it does not recompute error.
+    /// An `Ok` result can still have a nonconverged status and a best available value.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_quad::{Integral, Status};
+    /// let result = Integral {
+    ///     value: 0.0_f64, abserr: 0.0, evaluations: 0, steps: 0,
+    ///     status: Status::Converged,
+    /// };
+    /// assert!(result.is_converged());
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Status::ier`] converts the stopping status to a QUADPACK code.
     pub fn is_converged(&self) -> bool {
         self.status == Status::Converged
     }

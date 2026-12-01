@@ -105,8 +105,14 @@ def config_faults(root: Path) -> list[str]:
             for r in WORKSPACE_TOMLS if data.get(r, {}).get("lints") != {"workspace": True}]
     out += [FAULT.format(r, "differs from the standard text") for r in TEXTS
             if NORM.sub("", text[r] + "\n") != NORM.sub("", TEXTS[r] + "\n")]
-    out += [FAULT.format("src/lib.rs", "#![forbid(unsafe_code)] missing")
-            for _ in range(1) if "#![forbid(unsafe_code)]" not in text["src/lib.rs"]]
+    unsafe_expects = [(p, m) for p in files(root / "src", (".rs",))
+                      for m in EXPECT_RE.finditer(p.read_text(encoding="utf-8"))
+                      if re.search(r"\bunsafe_code\b", m.group(1).split("reason")[0])]
+    simd_only = (len(unsafe_expects) == 1 and unsafe_expects[0][0] == root / "src/lib.rs"
+                 and re.match(r"\s*mod simd;", text["src/lib.rs"][unsafe_expects[0][1].end():]))
+    out += [FAULT.format("src/lib.rs", "unsafe policy must forbid, or deny with one SIMD expect")
+            for _ in range(1) if "#![forbid(unsafe_code)]" not in text["src/lib.rs"]
+            and not ("#![deny(unsafe_code)]" in text["src/lib.rs"] and simd_only)]
     out += [FAULT.format(tsc, "compilerOptions differ") for _ in range(1) if opts != TSCONFIG]
     return out
 
@@ -181,7 +187,7 @@ def check(root: Path) -> tuple[list[str], int]:
 
 
 def self_test(root: Path) -> int:
-    """Check a temporary copy, then break it three ways."""
+    """Check a temporary copy, then break it four ways."""
     ignore = shutil.ignore_patterns("target", ".git", "node_modules")
     cases = [
         ("allow", "src/lib.rs", lambda t: t + "\n#[allow(dead_code)]\nfn x() {}\n"),
@@ -189,6 +195,8 @@ def self_test(root: Path) -> int:
          lambda t: t.replace("pedantic = { level", 'pedantic = "warn" # { level')),
         ("expect", "src/lib.rs",
          lambda t: t + '\n#[expect(clippy::unwrap_used, reason = "x")]\nfn y() {}\n'),
+        ("unsafe", "src/batch.rs",
+         lambda t: t + '\n#[expect(unsafe_code, reason = "x")]\nfn z() {}\n'),
     ]
     with tempfile.TemporaryDirectory() as tmp:
         good = Path(tmp) / "good"
@@ -201,7 +209,7 @@ def self_test(root: Path) -> int:
             shutil.copytree(good, bad)
             target = bad / rel
             target.write_text(edit(target.read_text(encoding="utf-8")), encoding="utf-8")
-            if not check(bad)[0]:
+            if not check(bad)[0] or (name == "unsafe" and not config_faults(bad)):
                 print(f"check_lints: self-test: {name} case passes")
                 return 1
     print("lint standard v1 self-test: ok")
