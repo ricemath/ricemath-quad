@@ -53,18 +53,19 @@ fn polynomial<T: Float>(p: &[T], x: T) -> T {
     p.iter().rev().fold(T::ZERO, |v, &c| v * z + c)
 }
 fn exact<T: Float>(p: &[T], a: T, b: T) -> T {
-    // Independent analytic antiderivative, accumulated in f64 for the f32 oracle.
-    let primitive = |x: f64| {
-        let z = x / 4.0;
-        let mut power = x;
-        let mut sum = 0.0;
-        for (i, c) in p.iter().enumerate() {
-            sum += c.to_f64() * power / (i + 1) as f64;
-            power *= z;
-        }
-        sum
-    };
-    T::from_f64(primitive(b.to_f64()) - primitive(a.to_f64()))
+    // Analytic antiderivative differences in f64, without subtracting nearby powers.
+    let za = a.to_f64() / 4.0;
+    let zb = b.to_f64() / 4.0;
+    let dz = (b.to_f64() - a.to_f64()) / 4.0;
+    let mut difference = dz;
+    let mut power_a = za;
+    let mut sum = 0.0;
+    for (i, c) in p.iter().enumerate() {
+        sum += 4.0 * c.to_f64() * difference / (i + 1) as f64;
+        difference = zb * difference + dz * power_a;
+        power_a *= za;
+    }
+    T::from_f64(sum)
 }
 fn bound<T: Float>(p: &[T], a: T, b: T) -> T {
     p.iter().fold(T::ZERO, |v, c| v + c.abs()) * (b - a).abs()
@@ -248,8 +249,10 @@ property!(affine_change_of_variable, 0x6701_9a23, |rng, T| {
 // Sampled exactness: trapezoids integrate lines, Simpson panels integrate cubics.
 property!(sampled_rules_exact, 0x7812_ab34, |rng, T| {
     for case in 0..CASES {
-        let a = rng.scalar::<T>(-1.0, 1.0);
-        let dx = rng.scalar::<T>(0.02, 0.1) * if case % 2 == 0 { T::ONE } else { -T::ONE };
+        // A dyadic grid makes the represented coordinates exactly equally spaced.
+        let a = T::from_f64((rng.next_u64() % 513) as f64 / 256.0 - 1.0);
+        let dx = T::from_f64((6 + rng.next_u64() % 20) as f64 / 256.0)
+            * if case % 2 == 0 { T::ONE } else { -T::ONE };
         let n = 3 + 2 * (case % 8);
         let x: Vec<T> = (0..n).map(|i| a + T::from_u32(i as u32) * dx).collect();
         for degree in [1, 3] {
