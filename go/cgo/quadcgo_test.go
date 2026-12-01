@@ -81,19 +81,47 @@ func closeTo(t *testing.T, a, b, tol float64) {
 	require(t, math.Abs(a-b) <= tol, a, b, tol)
 }
 
-func invoke[T q.Float](name string, c bool, args []any) (T, q.Status, bool) {
-	index := 0
-	if _, ok := any(T(0)).(float32); ok {
-		index = 2
+func invoke[T q.Float](t *testing.T, fn any, kind string, row []string, p catalog.Problem) (T, q.Status, bool) {
+	num := func(i int) T { return T(number(t, row[i])) }
+	slices, scalars := [][]T(nil), []T{T(p.A), T(p.B)}
+	key, o := uint32(50), q.Options[T]{}
+	switch kind {
+	case "cases":
+		o = q.Options[T]{Epsabs: num(2), Epsrel: num(3), MaxEvaluations: uint32(num(5))}
+	case "rules":
+		key = uint32(number(t, row[0][2:]))
+	case "samples":
+		slices, scalars = [][]T{values[T](t, row[5])}, []T{num(3)}
+		if row[0] == "trapezoid_x" {
+			slices = [][]T{values[T](t, row[4]), slices[0]}
+		}
+	case "sequences":
+		slices = [][]T{values[T](t, row[1])}
 	}
-	if c {
-		index++
+	pair := q.PairGk21
+	if kind == "rules" {
+		pair = q.Pair(key / 10)
 	}
-	vs := make([]reflect.Value, len(args))
-	for i, v := range args {
-		vs[i] = reflect.ValueOf(v)
+	f := func(x T) T { return T(catalog.F(p.Family, p.Params, float64(x))) }
+	byType := map[reflect.Type][]any{
+		reflect.TypeFor[func(T) T](): {f}, reflect.TypeFor[q.Options[T]](): {o},
+		reflect.TypeFor[q.Pair](): {pair}, reflect.TypeFor[uint32](): {key},
+		reflect.TypeFor[*q.Workspace[T]](): {q.NewWorkspace[T](50)},
 	}
-	out := reflect.ValueOf(routines[name][index]).Call(vs)
+	for _, v := range slices {
+		byType[reflect.TypeFor[[]T]()] = append(byType[reflect.TypeFor[[]T]()], v)
+	}
+	for _, v := range scalars {
+		byType[reflect.TypeFor[T]()] = append(byType[reflect.TypeFor[T]()], v)
+	}
+	fnValue := reflect.ValueOf(fn)
+	args := make([]reflect.Value, fnValue.Type().NumIn())
+	for i := range args {
+		key := fnValue.Type().In(i)
+		args[i] = reflect.ValueOf(byType[key][0])
+		byType[key] = byType[key][1:]
+	}
+	out := fnValue.Call(args)
 	ok := out[1].IsNil()
 	switch r := out[0].Interface().(type) {
 	case q.Integral[T]:
@@ -140,15 +168,24 @@ func agreement[T q.Float](t *testing.T) {
 func replay[T q.Float](t *testing.T, kind string, row []string, ps map[string]catalog.Problem) (T, T) {
 	t.Helper()
 	name := row[0]
-	args, cg, o, tol := arguments[T](t, kind, row, ps)
-	switch kind {
-	case "rules":
-		name = name[:2]
-	case "sequences":
-		name = "epsilon"
+	p := ps[row[1]]
+	o, tol := p.O, 0.0
+	index := 0
+	if _, ok := any(T(0)).(float32); ok {
+		index = 2
 	}
-	a, sx, okx := invoke[T](name, false, args)
-	b, sy, oky := invoke[T](name, true, cg)
+	switch kind {
+	case "cases":
+		tol = number(t, row[4])
+	case "rules":
+		name, o, tol = name[:2], number(t, row[2]), number(t, row[8])
+	case "sequences":
+		name, o, tol = "epsilon", number(t, row[2]), number(t, row[5])
+	case "samples":
+		o, tol = number(t, row[6]), number(t, row[9])
+	}
+	a, sx, okx := invoke[T](t, routines[name][index], kind, row, p)
+	b, sy, oky := invoke[T](t, routines[name][index+1], kind, row, p)
 	require(t, okx == oky, kind, row, "success mismatch")
 	if !okx {
 		require(t, kind == "cases" && row[6] != "converged", row)
@@ -166,48 +203,6 @@ func replay[T q.Float](t *testing.T, kind string, row []string, ps map[string]ca
 	closeTo(t, float64(a), o, tol)
 	closeTo(t, float64(b), o, tol)
 	return a, b
-}
-
-func arguments[T q.Float](t *testing.T, kind string, row []string, ps map[string]catalog.Problem) ([]any, []any, float64, float64) {
-	t.Helper()
-	p, name := ps[row[1]], row[0]
-	f := func(x T) T { return T(catalog.F(p.Family, p.Params, float64(x))) }
-	args := []any{f, T(p.A), T(p.B)}
-	o := p.O
-	switch kind {
-	case "sequences":
-		args = []any{values[T](t, row[1])}
-		return args, args, number(t, row[2]), number(t, row[5])
-	case "samples":
-		args = append(make([]any, 0, 3), values[T](t, row[5]), T(0))
-		if name == "trapezoid_x" {
-			args[0], args[1] = values[T](t, row[4]), values[T](t, row[5])
-		} else {
-			args[1] = T(number(t, row[3]))
-		}
-		return args, args, number(t, row[6]), number(t, row[9])
-	case "rules":
-		n := uint32(number(t, name[2:]))
-		var key any = n
-		if strings.HasPrefix(name, "gk") {
-			key = q.Pair(n / 10)
-		}
-		args = append(args, key)
-		return args, args, number(t, row[2]), number(t, row[8])
-	}
-	if name == "sinh_sinh" {
-		args = args[:1]
-	}
-	if name == "qag" {
-		args = append(args, q.PairGk21)
-	}
-	args = append(args, q.Options[T]{Epsabs: T(number(t, row[2])), Epsrel: T(number(t, row[3])), MaxEvaluations: uint32(number(t, row[5]))})
-	cg := append([]any(nil), args...)
-	if name == "qag" || name == "qags" || name == "qagi" {
-		args = append(args, q.NewWorkspace[T](50))
-		cg = append(cg, uint32(50))
-	}
-	return args, cg, o, number(t, row[4])
 }
 
 func BenchmarkQAGSGo(b *testing.B)           { benchmark(b, 0) }
