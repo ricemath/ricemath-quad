@@ -42,7 +42,8 @@ func wholeLineCounts[T Float](t *testing.T) {
 	o := Options[T]{Epsabs: 1e-30}
 	inf := T(math.Inf(1))
 	for _, rules := range []uint32{1, 3, 5} {
-		o.MaxEvaluations, calls := rules*30, uint32(0)
+		calls := uint32(0)
+		o.MaxEvaluations = rules * 30
 		r, err := QAGI(func(x T) T { calls++; return exp(-x * x) }, -inf, inf, o, NewWorkspace[T](50))
 		ruleCheck(t, err == nil && r.Evaluations == rules*30 && calls == r.Evaluations && r.Status == StatusEvaluationLimit, "rules %d: %+v calls %d %v", rules, r, calls, err)
 	}
