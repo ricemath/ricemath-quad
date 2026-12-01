@@ -93,91 +93,32 @@ pub fn gauss_legendre_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     }
     Ok(())
 }
-fn evaluate<T: Float, F: FnMut(usize, &[T], &mut [T])>(
-    f: &mut F,
-    first: usize,
-    xs: &mut [T],
-    values: &mut [T],
-    active: &mut [bool],
-    out: &mut [Result<T, Error<T>>],
-) {
-    for (x, &on) in xs.iter_mut().zip(active.iter()) {
-        if !on {
-            *x = T::ZERO;
-        }
-    }
-    f(first, xs, values);
-    for (((&x, &v), on), o) in xs.iter().zip(values.iter()).zip(active).zip(out) {
-        if *on && !v.is_finite() {
-            *o = Err(Error::NonFiniteValue { x, value: v });
-            *on = false;
-        }
-    }
-}
-fn gl_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
-    f: &mut F,
-    first: usize,
-    a: &[T],
-    b: &[T],
-    n: u32,
-    out: &mut [Result<T, Error<T>>],
-) {
-    let Some((xs, ws)) = tables::gauss_legendre(n) else {
-        out.fill(Err(Error::InvalidInput {
-            reason: "no Gauss-Legendre rule of this order (see GAUSS_LEGENDRE_ORDERS)",
-        }));
-        return;
-    };
-    let mut centr = [T::ZERO; BATCH_CHUNK];
-    let mut half = centr;
-    let mut sum = centr;
-    let mut minus = centr;
-    let mut plus = centr;
-    let mut f1 = centr;
-    let mut f2 = centr;
-    let mut active = [false; BATCH_CHUNK];
-    for (((((&a, &b), o), c), h), on) in a
-        .iter()
-        .zip(b)
-        .zip(out.iter_mut())
-        .zip(&mut centr)
-        .zip(&mut half)
-        .zip(&mut active)
-    {
-        *o = check_finite_limits(a, b).map(|()| T::ZERO);
-        *on = o.is_ok() && a != b;
-        if *on {
-            *c = T::HALF * (a + b);
-            *h = T::HALF * (b - a);
-        }
-    }
-    let len = out.len();
-    let (minus, _) = minus.split_at_mut(len);
-    let (plus, _) = plus.split_at_mut(len);
-    let (f1, _) = f1.split_at_mut(len);
-    let (f2, _) = f2.split_at_mut(len);
-    for (&x, &w) in xs.iter().zip(ws) {
-        if !active.iter().any(|&v| v) {
-            break;
-        }
-        let w = T::from_f64(w);
-        if x == 0.0 {
-            minus.copy_from_slice(centr.split_at(len).0);
-            evaluate(f, first, minus, f1, &mut active, out);
-            kernel::gl_add_centre(&mut sum, w, f1);
-        } else {
-            kernel::gl_nodes(&centr, &half, T::from_f64(x), minus, plus);
-            evaluate(f, first, minus, f1, &mut active, out);
-            evaluate(f, first, plus, f2, &mut active, out);
-            kernel::gl_add_pair(&mut sum, w, f1, f2);
-        }
-    }
-    for (((o, &on), s), h) in out.iter_mut().zip(&active).zip(sum).zip(half) {
-        if on {
-            *o = Ok(s * h);
-        }
-    }
-}
+#[rustfmt::skip]
+fn evaluate<T: Float, F: FnMut(usize, &[T], &mut [T])>( f: &mut F, first: usize, xs: &mut [T], values: &mut [T],
+    active: &mut [bool], out: &mut [Result<T, Error<T>>], ) { for (x, &on) in xs.iter_mut().zip(active.iter()) {
+    if !on { *x = T::ZERO; } } f(first, xs, values);
+    for (((&x, &v), on), o) in xs.iter().zip(values.iter()).zip(active).zip(out) { if *on && !v.is_finite() {
+    *o = Err(Error::NonFiniteValue { x, value: v }); *on = false; } } }
+
+#[rustfmt::skip]
+fn gl_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>( f: &mut F, first: usize, a: &[T], b: &[T], n: u32,
+    out: &mut [Result<T, Error<T>>], ) { let Some((xs, ws)) = tables::gauss_legendre(n) else {
+    out.fill(Err(Error::InvalidInput { reason: "no Gauss-Legendre rule of this order (see GAUSS_LEGENDRE_ORDERS)", }));
+    return; }; let mut centr = [T::ZERO; BATCH_CHUNK]; let mut half = centr; let mut sum = centr; let mut minus = centr;
+    let mut plus = centr; let mut f1 = centr; let mut f2 = centr; let mut active = [false; BATCH_CHUNK];
+    for (((((&a, &b), o), c), h), on) in a .iter() .zip(b) .zip(out.iter_mut()) .zip(&mut centr) .zip(&mut half)
+    .zip(&mut active) { *o = check_finite_limits(a, b).map(|()| T::ZERO); *on = o.is_ok() && a != b; if *on {
+    *c = T::HALF * (a + b); *h = T::HALF * (b - a); } } let len = out.len(); let (centr, _) = centr.split_at_mut(len);
+    let (half, _) = half.split_at_mut(len); let (sum, _) = sum.split_at_mut(len);
+    let (active, _) = active.split_at_mut(len); let (minus, _) = minus.split_at_mut(len);
+    let (plus, _) = plus.split_at_mut(len); let (f1, _) = f1.split_at_mut(len); let (f2, _) = f2.split_at_mut(len);
+    for (&x, &w) in xs.iter().zip(ws) { if !active.iter().any(|&v| v) { break; } let w = T::from_f64(w); if x == 0.0 {
+    minus.copy_from_slice(centr); evaluate(f, first, minus, f1, active, out); kernel::gl_add_centre(sum, w, f1);
+    } else { kernel::gl_nodes(centr, half, T::from_f64(x), minus, plus); evaluate(f, first, minus, f1, active, out);
+    evaluate(f, first, plus, f2, active, out); kernel::gl_add_pair(sum, w, f1, f2); } }
+    for (((o, &on), &s), &h) in out.iter_mut().zip(active.iter()).zip(sum.iter()).zip(half.iter()) { if on {
+    *o = Ok(s * h); } } }
+
 /// Integrates sample-major series: `y[i * series + k]` is sample `i` of lane `k`.
 /// Each lane uses the scalar trapezoid rule, including its validation.
 /// # Errors
@@ -220,89 +161,25 @@ pub fn simpson_batch<T: Float>(
 ) -> Result<(), BatchError> {
     sampled(y, series, dx, out, true)
 }
-fn sampled<T: Float>(
-    y: &[T],
-    series: usize,
-    dx: &[T],
-    out: &mut [Result<T, Error<T>>],
-    simpson: bool,
-) -> Result<(), BatchError> {
-    if (series == 0 && !y.is_empty()) || (series != 0 && y.len() % series != 0) {
-        return Err(BatchError::SampleLayout {
-            len: y.len(),
-            series,
-        });
-    }
-    length("dx", series, dx.len())?;
-    length("out", series, out.len())?;
-    if series == 0 {
-        return Ok(());
-    }
-    let n = y.len() / series;
-    for (chunk, (dd, oo)) in dx
-        .chunks(BATCH_CHUNK)
-        .zip(out.chunks_mut(BATCH_CHUNK))
-        .enumerate()
-    {
-        let first = chunk * BATCH_CHUNK;
-        let mut sum = [T::ZERO; BATCH_CHUNK];
-        for (o, &d) in oo.iter_mut().zip(dd) {
-            *o = if n == 0 {
-                Err(Error::InvalidInput {
-                    reason: "at least one sample is required",
-                })
-            } else if !d.is_finite() {
-                Err(Error::InvalidInput {
-                    reason: "samples and spacing must be finite",
-                })
-            } else {
-                Ok(T::ZERO)
-            };
-        }
-        for row in y.chunks(series) {
-            for (o, v) in oo.iter_mut().zip(lanes(row, first, dd.len())) {
-                if !v.is_finite() {
-                    *o = Err(Error::InvalidInput {
-                        reason: "samples and spacing must be finite",
-                    });
-                }
-            }
-        }
-        let step = if simpson && n >= 3 { 2 } else { 1 };
-        let mut rows = y.chunks(series);
-        while let (Some(a), Some(b)) = (rows.next(), rows.clone().next()) {
-            if step == 2 {
-                if let Some(c) = rows.clone().nth(1) {
-                    kernel::simpson_add(
-                        &mut sum,
-                        lanes(a, first, dd.len()),
-                        lanes(b, first, dd.len()),
-                        lanes(c, first, dd.len()),
-                    );
-                }
-                rows.next();
-            } else {
-                kernel::trapezoid_add(
-                    &mut sum,
-                    dd,
-                    lanes(a, first, dd.len()),
-                    lanes(b, first, dd.len()),
-                );
-            }
-        }
-        for (((o, s), &d), k) in oo.iter_mut().zip(sum).zip(dd).zip(first..) {
-            if o.is_err() {
-                continue;
-            }
-            *o = Ok(if step == 2 {
-                finish(s, d, y, series, k)
-            } else {
-                s
-            });
-        }
-    }
-    Ok(())
-}
+#[rustfmt::skip]
+fn sampled<T: Float>( y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>], simpson: bool,
+    ) -> Result<(), BatchError> { if (series == 0 && !y.is_empty()) || (series != 0 && y.len() % series != 0) {
+    return Err(BatchError::SampleLayout { len: y.len(), series, }); } length("dx", series, dx.len())?;
+    length("out", series, out.len())?; if series == 0 { return Ok(()); } let n = y.len() / series;
+    for (chunk, (dd, oo)) in dx .chunks(BATCH_CHUNK) .zip(out.chunks_mut(BATCH_CHUNK)) .enumerate() {
+    let first = chunk * BATCH_CHUNK; let mut sum = [T::ZERO; BATCH_CHUNK]; let (sum, _) = sum.split_at_mut(dd.len());
+    for (o, &d) in oo.iter_mut().zip(dd) { *o = if n == 0 { Err(Error::InvalidInput {
+    reason: "at least one sample is required", }) } else if !d.is_finite() { Err(Error::InvalidInput {
+    reason: "samples and spacing must be finite", }) } else { Ok(T::ZERO) }; } for row in y.chunks(series) {
+    for (o, v) in oo.iter_mut().zip(lanes(row, first, dd.len())) { if !v.is_finite() { *o = Err(Error::InvalidInput {
+    reason: "samples and spacing must be finite", }); } } } let step = if simpson && n >= 3 { 2 } else { 1 };
+    let mut rows = y.chunks(series); while let (Some(a), Some(b)) = (rows.next(), rows.clone().next()) { if step == 2 {
+    if let Some(c) = rows.clone().nth(1) { kernel::simpson_add( sum, lanes(a, first, dd.len()),
+    lanes(b, first, dd.len()), lanes(c, first, dd.len()), ); } rows.next(); } else { kernel::trapezoid_add( sum, dd,
+    lanes(a, first, dd.len()), lanes(b, first, dd.len()), ); } }
+    for (((o, &s), &d), k) in oo.iter_mut().zip(sum.iter()).zip(dd).zip(first..) { if o.is_err() { continue; }
+    *o = Ok(if step == 2 { finish(s, d, y, series, k) } else { s }); } } Ok(()) }
+
 fn lanes<T>(row: &[T], first: usize, len: usize) -> &[T] {
     row.get(first..first + len).unwrap_or(&[])
 }
