@@ -309,6 +309,18 @@ mod tests {
 
 #[cfg(feature = "catalog")]
 #[path = "../../tests/common/mod.rs"]
+#[expect(
+    clippy::elidable_lifetime_names,
+    clippy::enum_glob_use,
+    clippy::float_cmp,
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::too_many_lines,
+    clippy::unreadable_literal,
+    dead_code,
+    unreachable_pub,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod common;
 /// Number of embedded fixture problems (available only with `catalog`).
 #[cfg(feature = "catalog")]
