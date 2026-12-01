@@ -47,14 +47,12 @@ func TestQAGSInputRules(t *testing.T) {
 		return x
 	}, 0, 1, o, w)
 	ruleCheck(t, errors.Is(err, ErrNonFiniteValue), "non-finite: %v", err)
-	for _, bad := range []Options[float64]{{-1, o.Epsrel, 100}, {0, TNaN[float64](), 100}, {0, 1e-8, 0}, {0, 0, 100}} {
+	for _, bad := range []Options[float64]{{-1, o.Epsrel, 100}, {0, math.NaN(), 100}, {0, 1e-8, 0}, {0, 0, 100}} {
 		_, err = QAGS(func(float64) float64 { t.Fatal("evaluated"); return 0 }, 0, 1, bad, w)
 		want := bad.Validate()
 		ruleCheck(t, err != nil && want != nil && err.Error() == want.Error(), "options %+v: %v want %v", bad, err, want)
 	}
 }
-
-func TNaN[T Float]() T { return T(math.NaN()) }
 
 func TestQAGSSquareRoot(t *testing.T) {
 	o := DefaultOptions[float64]()
