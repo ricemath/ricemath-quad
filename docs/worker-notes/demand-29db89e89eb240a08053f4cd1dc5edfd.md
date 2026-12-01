@@ -8,3 +8,4 @@ Focused clang-tidy now passes for all three C files; Python ruff passes. The ful
 Focused Python fixture replay passed: 4 tests in 1.58 seconds, including native f64/f32 bit comparisons, Python arithmetic callbacks, and invalid contexts. The complete gate remains in its Rust test build.
 C smoke passed all 159 checks and the C example ran successfully. Full workspace Rust tests, C equal-bit replay, thread checks, and validation-report comparison passed; the gate is now checking no_std mode.
 The gate passed no_std host tests, documentation, the microcontroller build, C header/link checks, and static/shared example output comparisons. It is now building WebAssembly; no additional failure has appeared.
+WebAssembly smoke and equal-bit replay passed. Go could not write its default cache outside the writable checkout; rerunning the unchanged gate with GOCACHE under target/. This is an environment adjustment, not a repository configuration change.
