@@ -5,3 +5,4 @@ Run focused checks, then the declared project gate, and report the result.
 Gate started: fixture checks, specs, formatting, clippy, and lint self-tests pass; awaiting runtime checks. CodeGraph has no usable source entries, so source reads use the checkout directly.
 Reproduced clang-tidy failure in C example and smoke test; added braces, parenthesized macro bounds, and split declarations without changing behavior. Focused SIMD tests started.
 Focused Rust checks pass: 28 unit tests and 12 batch tests, plus 12 batch tests with forced scalar dispatch. clang-tidy now passes; cppcheck requested const sample arrays, now corrected.
+C lint now passes including clang-tidy and cppcheck. Full gate has passed Rust integration suites so far; diff review confirms only C syntax and const qualifiers changed. Awaiting no_std, platform, and wrapper checks.
