@@ -334,14 +334,7 @@ fn edges<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7], case: u8) {
                             r.value == v
                         });
                         // The roundoff floor overflows for infinite sequence values.
-                        assert_eq!(
-                            r.abserr,
-                            if v.is_finite() || v.is_nan() {
-                                T::MAX
-                            } else {
-                                inf
-                            }
-                        );
+                        assert_eq!(r.abserr, if v.abs() == inf { inf } else { max });
                     }
                     // Nonfinite sequence terms have no finite-error guarantee.
                     assert!(r.abserr.is_nan() || r.abserr >= T::ZERO);
