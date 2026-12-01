@@ -93,8 +93,9 @@ def test_rust_bits(name: str) -> None:
     with pytest.raises(KeyboardInterrupt) as caught:
         invoke(name, fail)
     expect(caught.value is error)
-    with pytest.raises(TypeError):
-        invoke(name, lambda _: "1")
+    for invalid in ("1", None, 1j):
+        with pytest.raises(TypeError):
+            invoke(name, lambda _, invalid=invalid: invalid)
 
 
 def test_example() -> None:
