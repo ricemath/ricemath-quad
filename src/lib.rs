@@ -34,12 +34,20 @@
 //! let estimate: Extrapolation<f64> = table.push(1.0);
 //! assert_eq!(estimate.value, 1.0);
 //! ```
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 #![cfg_attr(not(feature = "std"), no_std)]
 
 mod float;
 mod options;
 mod outcome;
+#[cfg_attr(
+    target_arch = "x86_64",
+    expect(
+        unsafe_code,
+        reason = "SIMD kernels: std::arch intrinsics, scalar kernels are the reference"
+    )
+)]
+mod simd;
 #[rustfmt::skip]
 #[path = "generated/tables.rs"]
 #[expect(

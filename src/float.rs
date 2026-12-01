@@ -19,9 +19,43 @@ use core::fmt::{Debug, Display};
 use core::ops::{Add, AddAssign, Div, Mul, MulAssign, Neg, Sub, SubAssign};
 
 mod private {
-    pub trait Sealed {}
-    impl Sealed for f32 {}
-    impl Sealed for f64 {}
+    #[rustfmt::skip]
+    pub trait Sealed: Sized {
+        fn gl_nodes(centr: &[Self], hlgth: &[Self], x: Self, minus: &mut [Self], plus: &mut [Self]);
+        fn gl_add_pair(sum: &mut [Self], w: Self, f1: &[Self], f2: &[Self]);
+        fn gl_add_centre(sum: &mut [Self], w: Self, fc: &[Self]);
+        fn trapezoid_add(value: &mut [Self], dx: &[Self], y0: &[Self], y1: &[Self]);
+        fn simpson_add(sum: &mut [Self], y0: &[Self], y1: &[Self], y2: &[Self]);
+    }
+    macro_rules! seal {
+        ($t:ty, $module:ident) => {
+            impl Sealed for $t {
+                fn gl_nodes(
+                    centr: &[Self],
+                    hlgth: &[Self],
+                    x: Self,
+                    minus: &mut [Self],
+                    plus: &mut [Self],
+                ) {
+                    crate::simd::$module::gl_nodes(centr, hlgth, x, minus, plus);
+                }
+                fn gl_add_pair(sum: &mut [Self], w: Self, f1: &[Self], f2: &[Self]) {
+                    crate::simd::$module::gl_add_pair(sum, w, f1, f2);
+                }
+                fn gl_add_centre(sum: &mut [Self], w: Self, fc: &[Self]) {
+                    crate::simd::$module::gl_add_centre(sum, w, fc);
+                }
+                fn trapezoid_add(value: &mut [Self], dx: &[Self], y0: &[Self], y1: &[Self]) {
+                    crate::simd::$module::trapezoid_add(value, dx, y0, y1);
+                }
+                fn simpson_add(sum: &mut [Self], y0: &[Self], y1: &[Self], y2: &[Self]) {
+                    crate::simd::$module::simpson_add(sum, y0, y1, y2);
+                }
+            }
+        };
+    }
+    seal!(f32, f32);
+    seal!(f64, f64);
 }
 
 /// A binary floating-point type that the rules accept: `f32` or `f64`.
