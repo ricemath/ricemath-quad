@@ -254,8 +254,13 @@ fn guide_index_covers_readme_tasks() {
     assert!(index.contains("## Which function do I need?"));
     let readme = include_str!("../README.md");
     assert!(readme.contains("(docs/guide/index.md)"));
-    let tasks = readme.split("## What you can compute").nth(1).unwrap()
-        .split("## Install").next().unwrap();
+    let tasks = readme
+        .split("## What you can compute")
+        .nth(1)
+        .unwrap()
+        .split("## Install")
+        .next()
+        .unwrap();
     for link in tasks.split("](docs/guide/").skip(1) {
         let page = link.split(')').next().unwrap();
         if page != "index.md" {
@@ -270,9 +275,12 @@ fn readme_and_guide_links_resolve() {
     // Given README and guide links, when resolved relative to each page, then local targets exist.
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut pages = vec![root.join("README.md")];
-    pages.extend(std::fs::read_dir(root.join("docs/guide")).unwrap()
-        .map(|entry| entry.unwrap().path())
-        .filter(|path| path.extension().is_some_and(|ext| ext == "md")));
+    pages.extend(
+        std::fs::read_dir(root.join("docs/guide"))
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "md")),
+    );
     for page in pages {
         let text = std::fs::read_to_string(&page).unwrap();
         for link in text.split("](").skip(1) {
@@ -284,12 +292,32 @@ fn readme_and_guide_links_resolve() {
             }
             let path = target.split('#').next().unwrap();
             assert!(!path.contains("://"), "{target}");
-            let resolved = if path.is_empty() { page.clone() }
-                else { page.parent().unwrap().join(path) };
-            let resolved = resolved.canonicalize().unwrap_or_else(|error|
-                panic!("{}: {target}: {error}", page.display()));
+            let resolved = if path.is_empty() {
+                page.clone()
+            } else {
+                page.parent().unwrap().join(path)
+            };
+            assert!(resolved.exists(), "{}: {target}", page.display());
+            let resolved = resolved.canonicalize().unwrap();
             assert!(resolved.starts_with(root));
             assert!(resolved.is_file() || resolved.is_dir());
         }
     }
+}
+
+#[test]
+fn extrapolate_sequence_limit_block_1() {
+    use ricemath_quad::EpsilonTable;
+    let mut table = EpsilonTable::<f64>::new();
+    let first = table.push(1.5);
+    let second = table.push(1.25);
+    assert_eq!(first.abserr, f64::MAX);
+    assert_eq!(second.abserr, f64::MAX);
+    let estimate = table.push(1.125);
+    assert!((estimate.value - 1.0).abs() <= f64::EPSILON);
+    assert_eq!(estimate.abserr, f64::MAX);
+    println!(
+        "limit estimate = {}; absolute error still unknown",
+        estimate.value
+    );
 }
