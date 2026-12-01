@@ -52,6 +52,37 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
             else [pointer, ct.c_size_t] + ([] if name == "epsilon_limit" else [scalar])
         ) + [output, error_pointer]
         function.restype = ct.c_int32
+    options_pointer = ct.POINTER(globals()[f"rm_quad_options{suffix}"])
+    default = getattr(lib, f"rm_quad_options_default{suffix}")
+    default.argtypes, default.restype = [options_pointer], ct.c_int32
+    callback = rm_quad_fn_f32 if suffix else rm_quad_fn
+    for name in (
+        "gauss_legendre",
+        "gauss_kronrod",
+        "qag",
+        "qags",
+        "qagi",
+        "tanh_sinh",
+        "exp_sinh",
+        "sinh_sinh",
+        "romberg",
+        "adaptive_simpson",
+    ):
+        arguments = [callback, ct.c_void_p] + ([] if name == "sinh_sinh" else [scalar, scalar])
+        if name in ("gauss_legendre", "gauss_kronrod", "qag"):
+            arguments += [ct.c_uint32]
+        if name in ("qag", "qags", "qagi"):
+            arguments += [ct.c_uint32]
+        kind = "rule" if name == "gauss_kronrod" else "integral"
+        output = (
+            pointer
+            if name == "gauss_legendre"
+            else ct.POINTER(globals()[f"rm_quad_{kind}{suffix}"])
+        )
+        if not name.startswith("gauss_"):
+            arguments += [options_pointer]
+        function = getattr(lib, f"rm_quad_{name}{suffix}")
+        function.argtypes, function.restype = arguments + [output, error_pointer], ct.c_int32
 for name, arguments, result in (
     ("gauss_legendre_order_count", [], ct.c_uint32),
     ("gauss_legendre_order", [ct.c_uint32], ct.c_uint32),
