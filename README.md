@@ -109,7 +109,7 @@ The Rust crate allocates nothing and forbids unsafe code. Transcendental math us
 - [C library](docs/c-api.md): static and shared libraries in `capi/`.
 - [JavaScript and WebAssembly](docs/wasm.md): module, wrapper, and TypeScript declarations in `wasm/`.
 - [Go](docs/go.md): standard-library port for `float32` and `float64` in `go/`.
-- [Python](python/): package in `python/` using the C library.
+- [Python](docs/python.md): package `ricemath_quad` in `python/` binds the C library with ctypes (standard library only), every routine in f64 and f32, replayed bit for bit against the fixtures; not published.
 
 ## Citations and licence
 
