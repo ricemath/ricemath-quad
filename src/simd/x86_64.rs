@@ -1,5 +1,9 @@
 //! AVX2 arithmetic preserves the scalar operation order, including scalar tails.
-use core::arch::x86_64::*;
+use core::arch::x86_64::{
+    _mm256_add_pd, _mm256_add_ps, _mm256_loadu_pd, _mm256_loadu_ps, _mm256_mul_pd, _mm256_mul_ps,
+    _mm256_set1_pd, _mm256_set1_ps, _mm256_storeu_pd, _mm256_storeu_ps, _mm256_sub_pd,
+    _mm256_sub_ps,
+};
 macro_rules! kernel {
                 ($t:ident, $lanes:literal, $load:ident, $store:ident, $set:ident, $add:ident, $sub:ident, $mul:ident, $name:ident, ($($arg:ident: $argty:ty),*), ($($constant:ident),*),
                  ($($v:ident: $input:ident),*), ($($s:ident: $output:ident = $expr:expr),+), ($($tail:ident),*)) => {
