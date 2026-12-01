@@ -36,11 +36,6 @@ impl fmt::Display for BatchError {
     }
 }
 impl core::error::Error for BatchError {}
-#[rustfmt::skip]
-fn length(argument: &'static str, expected: usize, found: usize) -> Result<(), BatchError> {
-    if expected == found { Ok(()) }
-    else { Err(BatchError::LengthMismatch { argument, expected, found }) }
-}
 /// The lane kernel used by this build.
 /// ```
 /// assert_eq!(ricemath_quad::batch::batch_kernel(), "scalar");
@@ -73,8 +68,11 @@ pub fn gauss_legendre_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     n: u32,
     out: &mut [Result<T, Error<T>>],
 ) -> Result<(), BatchError> {
-    length("b", a.len(), b.len())?;
-    length("out", a.len(), out.len())?;
+    for (argument, found) in [("b", b.len()), ("out", out.len())] {
+        if found != a.len() {
+            return Err(BatchError::LengthMismatch { argument, expected: a.len(), found });
+        }
+    }
     for (chunk, ((a, b), out)) in a
         .chunks(BATCH_CHUNK)
         .zip(b.chunks(BATCH_CHUNK))
@@ -175,8 +173,11 @@ fn sampled<T: Float>(
     if (series == 0 && !y.is_empty()) || (series != 0 && y.len() % series != 0) {
         return Err(BatchError::SampleLayout { len: y.len(), series });
     }
-    length("dx", series, dx.len())?;
-    length("out", series, out.len())?;
+    for (argument, found) in [("dx", dx.len()), ("out", out.len())] {
+        if found != series {
+            return Err(BatchError::LengthMismatch { argument, expected: series, found });
+        }
+    }
     if series == 0 { return Ok(()); }
     let n = y.len() / series;
     for (chunk, (dd, oo)) in dx.chunks(BATCH_CHUNK).zip(out.chunks_mut(BATCH_CHUNK)).enumerate() {
