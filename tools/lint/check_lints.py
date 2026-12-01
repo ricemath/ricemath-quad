@@ -160,11 +160,10 @@ def ruff_faults(root: Path) -> list[str]:
     ignores = cfg.get("lint", {}).get("extend-per-file-ignores", {})
     if cfg != {"extend": "ruff.toml", "lint": {"extend-per-file-ignores": ignores}}:
         return [FAULT.format(rel, "only extend and per-file ignores allowed")]
-    exe = shutil.which("ruff")
-    if exe is None:
+    if shutil.which("ruff") is None:
         return []
     run = subprocess.run(
-        [exe, "check", "--no-cache", "--config", "tools/lint/ruff.toml",
+        ["/usr/bin/env", "ruff", "check", "--no-cache", "--config", "tools/lint/ruff.toml",
          "--output-format", "json", "tools", "tests"],
         cwd=root, capture_output=True, text=True, check=False)
     items = json.loads(run.stdout or "[]")
