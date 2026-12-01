@@ -99,7 +99,7 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 	var tol float64
 	switch kind {
 	case "cases":
-		return replayCase(t, row, f, a, b)
+		return replayCase(t, row, p, f, a, b)
 	case "rules":
 		n := uint32(values[float64](t, name[2:])[0])
 		if name[:2] == "gl" {
@@ -112,19 +112,16 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 		}
 		tol = float64(num(8))
 	case "samples":
-		v, op := values[T](t, row[5]), 10
-		dx, coordinates := T(0), []T(nil)
-		if name == "trapezoid_x" {
-			op, coordinates = 11, values[T](t, row[4])
-			x, ex = q.TrapezoidX(coordinates, v)
-		} else {
+		v, coordinates := values[T](t, row[5]), values[T](t, row[4])
+		dx, op := T(0), map[string]int{"trapezoid": 10, "trapezoid_x": 11, "simpson": 12}[name]
+		if op != 11 {
 			dx = num(3)
-			x, ex = q.Trapezoid(v, dx)
-			if name == "simpson" {
-				op = 12
-				x, ex = q.Simpson(v, dx)
-			}
 		}
+		x, ex = []func() (T, error){
+			func() (T, error) { return q.Trapezoid(v, dx) },
+			func() (T, error) { return q.TrapezoidX(coordinates, v) },
+			func() (T, error) { return q.Simpson(v, dx) },
+		}[op-10]()
 		y, ey = scalar(op, nil, dx, T(0), 0, coordinates, v)
 		tol = float64(num(9))
 	case "sequences":
@@ -140,7 +137,7 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 	return x, y, tol
 }
 
-func replayCase[T q.Float](t *testing.T, row []string, f func(T) T, a, b T) (T, T, float64) {
+func replayCase[T q.Float](t *testing.T, row []string, p catalog.Problem, f func(T) T, a, b T) (T, T, float64) {
 	name := row[0]
 	num := func(i int) T { return T(values[float64](t, row[i])[0]) }
 	o, w := q.Options[T]{Epsabs: num(2), Epsrel: num(3), MaxEvaluations: uint32(num(5))}, q.NewWorkspace[T](50)
