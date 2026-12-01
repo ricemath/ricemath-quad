@@ -36,7 +36,7 @@ int main(void) {
     if (rm_quad_tanh_sinh_f32(integrand_f32, NULL, 0, 1, &options_f32,
                               &result_f32, NULL) != RM_QUAD_OK) return 1;
     printf("tanh_sinh_f32: %.5g error %.3g evaluations %" PRIu32 " %s\n",
-           result_f32.value, result_f32.abserr, result_f32.evaluations,
+           (double)result_f32.value, (double)result_f32.abserr, result_f32.evaluations,
            rm_quad_status_name(result_f32.status));
     if (rm_quad_simpson(y, 5, 1, &value, NULL) != RM_QUAD_OK) return 1;
     printf("simpson: %.12g\n", value);

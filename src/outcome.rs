@@ -1,3 +1,7 @@
+#![expect(
+    clippy::must_use_candidate,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! The result, status and error types of every routine, and the shared input checks.
 
 use core::fmt;
@@ -165,6 +169,10 @@ mod tests {
 
     #[cfg(feature = "std")]
     #[test]
+    #[expect(
+        unused_extern_crates,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )]
     fn errors_display() {
         extern crate std;
         use std::string::ToString;

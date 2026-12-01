@@ -1,3 +1,11 @@
+#![expect(
+    clippy::doc_markdown,
+    clippy::cast_possible_wrap,
+    clippy::std_instead_of_core,
+    clippy::cast_possible_truncation,
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! C ABI for quadrature routines. Outputs change only on success.
 use core::ffi::{c_char, c_void};
 use ricemath_quad::{Error, Float, Options, Pair, Status};
@@ -388,6 +396,15 @@ pub extern "C" fn rm_quad_version() -> *const c_char {
     VERSION.as_ptr().cast()
 }
 #[cfg(test)]
+#[expect(
+    clippy::borrow_as_ptr,
+    clippy::cast_precision_loss,
+    clippy::cognitive_complexity,
+    clippy::too_many_lines,
+    trivial_casts,
+    trivial_numeric_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod tests {
     use super::*;
     use core::{

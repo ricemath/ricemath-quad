@@ -41,17 +41,17 @@ static void precision##S(void) { \
     FINITE(S, rm_quad_romberg##S(callback##S, &count, 0, 1, &options, &out, &detail), bound); \
     FINITE(S, rm_quad_adaptive_simpson##S(callback##S, &count, 0, 1, &options, &out, &detail), bound); \
     CHECK(rm_quad_qagi##S(callback##S, &count, 0, INFINITY, 50, &options, &out, &detail) == 0); \
-    check(fabs(out.value - 1.5707963267948966) <= bound, "qagi half-line" #S); \
+    check(fabs((double)out.value - 1.5707963267948966) <= bound, "qagi half-line" #S); \
     CHECK(rm_quad_exp_sinh##S(callback##S, &count, 0, INFINITY, &options, &out, &detail) == 0); \
-    check(fabs(out.value - 1.5707963267948966) <= bound, "exp_sinh" #S); \
+    check(fabs((double)out.value - 1.5707963267948966) <= bound, "exp_sinh" #S); \
     CHECK(rm_quad_qagi##S(callback##S, &count, -INFINITY, INFINITY, 50, &options, &out, &detail) == 0); \
-    check(fabs(out.value - 3.141592653589793) <= bound, "qagi whole-line" #S); \
+    check(fabs((double)out.value - 3.141592653589793) <= bound, "qagi whole-line" #S); \
     CHECK(rm_quad_sinh_sinh##S(callback##S, &count, &options, &out, &detail) == 0); \
-    check(fabs(out.value - 3.141592653589793) <= bound, "sinh_sinh" #S); \
+    check(fabs((double)out.value - 3.141592653589793) <= bound, "sinh_sinh" #S); \
     CHECK(rm_quad_gauss_legendre##S(callback##S, &count, 0, 1, 20, &value, &detail) == 0); \
-    check(fabs(value - 0.7853981633974483) <= bound, "gauss_legendre" #S); \
+    check(fabs((double)value - 0.7853981633974483) <= bound, "gauss_legendre" #S); \
     CHECK(rm_quad_gauss_kronrod##S(callback##S, &count, 0, 1, 2, &rule, &detail) == 0); \
-    check(fabs(rule.result - 0.7853981633974483) <= bound, "gauss_kronrod" #S); \
+    check(fabs((double)rule.result - 0.7853981633974483) <= bound, "gauss_kronrod" #S); \
     CHECK(rule.evaluations == 21); \
     CHECK(rm_quad_pair_points(2) == 21); \
     CHECK(rm_quad_trapezoid##S(y, 5, 1, &value, &detail) == 0); \
@@ -59,13 +59,13 @@ static void precision##S(void) { \
     CHECK(rm_quad_trapezoid_x##S(x, y, 5, &value, &detail) == 0); \
     CHECK(value == 42); \
     CHECK(rm_quad_simpson##S(y, 5, 1, &value, &detail) == 0); \
-    CHECK(fabs(value - 124.0 / 3) <= 1e-5); \
+    CHECK(fabs((double)value - 124.0 / 3) <= 1e-5); \
     for (i = 0; i < 10; ++i) { \
         sum += (i % 2 ? (T)-1 : (T)1) / (T)(i + 1); \
         terms[i] = sum; \
     } \
     CHECK(rm_quad_epsilon_limit##S(terms, 10, &extrapolation, &detail) == 0); \
-    CHECK(fabs(extrapolation.value - 0.6931471805599453) <= 1e-3); \
+    CHECK(fabs((double)extrapolation.value - 0.6931471805599453) <= 1e-3); \
     out = marker; \
     code = rm_quad_qags##S(callback##S, &count, 0, 1, 51, &options, &out, &detail); \
     CHECK(code == 3); \
@@ -89,7 +89,7 @@ static void precision##S(void) { \
 #define FINITE(S, call, bound) do { \
     count = 0; \
     check((call) == 0, #call); \
-    check(fabs(out.value - 0.7853981633974483) <= bound, #call " value"); \
+    check(fabs((double)out.value - 0.7853981633974483) <= bound, #call " value"); \
     check(out.status >= 0 && out.status <= 6, #call " status"); \
     check(count == out.evaluations, #call " evaluations"); \
 } while (0)

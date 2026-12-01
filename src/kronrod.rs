@@ -1,3 +1,9 @@
+#![expect(
+    clippy::similar_names,
+    clippy::must_use_candidate,
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! The six Gauss-Kronrod pairs of QUADPACK with the QUADPACK error estimate.
 //!
 //! Method: the rules `dqk15`, `dqk21`, `dqk31`, `dqk41`, `dqk51` and `dqk61` of QUADPACK
@@ -226,6 +232,11 @@ pub(crate) fn apply<T: Float, F: FnMut(T) -> T>(
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::float_cmp,
+    clippy::cast_possible_truncation,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod tests {
     use super::{Pair, gauss_kronrod};
     use crate::outcome::Error;
