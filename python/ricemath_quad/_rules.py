@@ -3,7 +3,6 @@
 
 import ctypes as ct
 import math
-import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import IntEnum
@@ -77,8 +76,8 @@ def _call(name: str, suffix: str, f: Callable[[float], float], *args: object) ->
         try:
             value = f(x)
             return _real(value)
-        except _CALLBACK_ERROR:  # Callback exceptions must never cross the C ABI.
-            errors.append(sys.exc_info()[1])
+        except _CALLBACK_ERROR as error:  # Callback exceptions must never cross the C ABI.
+            errors.append(error)
             return math.nan
 
     arguments = list(args)
@@ -158,7 +157,7 @@ exports = ["Integral", "Options", "Pair", "RuleEstimate", "Status"]
 for _suffix in ("", "_f32"):
     globals()["default_options" + _suffix] = partial(_defaults, _suffix)
     exports += ["default_options" + _suffix]
-    for _name in (
+    for _name in [
         "gauss_legendre",
         "gauss_kronrod",
         "qag",
@@ -169,6 +168,6 @@ for _suffix in ("", "_f32"):
         "sinh_sinh",
         "romberg",
         "adaptive_simpson",
-    ):
+    ]:
         globals()[_name + _suffix] = _bind(_name, _suffix)
         exports += [_name + _suffix]
