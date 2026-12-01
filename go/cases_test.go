@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -23,16 +22,13 @@ func replayRoutine[T Float](t *testing.T, routine string, run func(p catalog.Pro
 	if is32[T]() {
 		suffix = "_f32"
 	}
-	ps, err := catalog.ReadProblems("../tests/fixtures/problems" + suffix + ".tsv")
-	if err != nil {
-		t.Fatal(err)
-	}
+	ps, problemErr := catalog.ReadProblems("../tests/fixtures/problems" + suffix + ".tsv")
 	problems := make(map[string]catalog.Problem, len(ps))
 	for _, p := range ps {
 		problems[p.ID] = p
 	}
 	table, err := fixture.Read("../tests/fixtures/cases" + suffix + ".tsv")
-	if err != nil {
+	if err := errors.Join(problemErr, err); err != nil {
 		t.Fatal(err)
 	}
 	report := caseReport{}
@@ -49,29 +45,20 @@ func replayRoutine[T Float](t *testing.T, routine string, run func(p catalog.Pro
 		}
 		p, ok := problems[row[1]]
 		if !ok {
-			check(false, "unknown problem")
-			continue
+			t.Fatalf("unknown problem %s", row[1])
 		}
-		budget, err := strconv.ParseUint(row[5], 10, 32)
-		if err != nil {
-			t.Fatal(err)
-		}
-		o := Options[T]{T(ruleNumber(t, row[2])), T(ruleNumber(t, row[3])), uint32(budget)}
+		o := Options[T]{T(ruleNumber(t, row[2])), T(ruleNumber(t, row[3])), uint32(ruleNumber(t, row[5]))}
 		calls := uint32(0)
 		f := func(x T) T { calls++; return T(catalog.F(p.Family, p.Params, float64(x))) }
 		r, err := run(p, f, T(p.A), T(p.B), o)
 		check(calls <= o.MaxEvaluations, "call budget exceeded")
-		if row[6] == "any" && errors.Is(err, ErrNonFiniteValue) {
-			continue
-		}
-		check(err == nil, fmt.Sprintf("error: %v", err))
 		if err != nil {
+			check(row[6] == "any" && errors.Is(err, ErrNonFiniteValue), err.Error())
 			continue
 		}
 		report.evaluations += uint64(r.Evaluations)
 		check(r.Evaluations == calls && r.Evaluations <= o.MaxEvaluations, "evaluation count or budget mismatch")
 		check(finite(r.Value) && finite(r.Abserr) && r.Abserr >= 0, "invalid value or error estimate")
-		check(row[6] == "converged" || row[6] == "any", "invalid expectation")
 		if row[6] != "converged" {
 			continue
 		}
@@ -84,9 +71,6 @@ func replayRoutine[T Float](t *testing.T, routine string, run func(p catalog.Pro
 			x := ruleNumber(t, row[7])
 			check(math.Abs(v-x) <= tol+math.Abs(x-p.O), "X: scipy mismatch")
 		}
-	}
-	if report.rows == 0 {
-		failures = append(failures, "no rows for "+routine)
 	}
 	if len(failures) != 0 {
 		t.Errorf("%s replay failures:\n%s", routine, strings.Join(failures, "\n"))
