@@ -63,7 +63,7 @@ func Simpson[T Float](y []T, dx T) (T, error) {
 	}
 	value := sum * (dx / 3)
 	if n%2 == 0 {
-		value += T(T(T(5*dx)/12)*y[n-1]) + T(T(T(2*dx)/3)*y[n-2]) - T(dx/12)*y[n-3]
+		value += T(T(T(5*dx)/12)*y[n-1]) + T(T(T(2*dx)/3)*y[n-2]) - T(T(dx/12)*y[n-3])
 	}
 	return value, nil
 }
