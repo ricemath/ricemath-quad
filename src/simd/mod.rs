@@ -1,8 +1,8 @@
-//! Safe typed dispatch to scalar or AVX2 lane operations.
-#[cfg(target_arch = "x86_64")]
-mod x86_64;
+//! Safe typed dispatch to scalar, AVX2 or NEON lane operations.
 #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
 mod aarch64;
+#[cfg(target_arch = "x86_64")]
+mod x86_64;
 fn enabled() -> bool {
     #[cfg(all(target_arch = "x86_64", feature = "std"))]
     {
@@ -13,14 +13,30 @@ fn enabled() -> bool {
                 && std::is_x86_feature_detected!("fma")
         })
     }
-    #[cfg(not(all(target_arch = "x86_64", feature = "std")))]
+    #[cfg(all(target_arch = "aarch64", target_feature = "neon", feature = "std"))]
     {
-        cfg!(all(target_arch = "x86_64", target_feature = "avx2"))
+        static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *ENABLED
+            .get_or_init(|| std::env::var("RICEMATH_QUAD_BATCH_KERNEL").as_deref() != Ok("scalar"))
+    }
+    #[cfg(not(any(
+        all(target_arch = "x86_64", feature = "std"),
+        all(target_arch = "aarch64", target_feature = "neon", feature = "std")
+    )))]
+    {
+        cfg!(any(
+            all(target_arch = "x86_64", target_feature = "avx2"),
+            all(target_arch = "aarch64", target_feature = "neon")
+        ))
     }
 }
 pub(crate) fn kernel_name() -> &'static str {
     if enabled() {
-        "x86-64-v3 avx2"
+        if cfg!(target_arch = "aarch64") {
+            "aarch64 neon"
+        } else {
+            "x86-64-v3 avx2"
+        }
     } else {
         "scalar"
     }
@@ -32,6 +48,12 @@ macro_rules! wrapper {
             if super::enabled() {
                 // SAFETY: dispatch verifies AVX2 support; the kernel checks slice lengths.
                 unsafe { super::x86_64::$t::$name($($arg),*); }
+                return;
+            }
+            #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+            if super::enabled() {
+                // SAFETY: NEON is enabled at compile time; the kernel checks slice lengths.
+                unsafe { super::aarch64::$t::$name($($arg),*); }
                 return;
             }
             crate::batch::kernel::$name($($arg),*);
