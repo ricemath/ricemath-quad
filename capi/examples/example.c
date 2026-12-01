@@ -26,19 +26,29 @@ int main(void) {
     double value;
     int32_t code;
     if (rm_quad_options_default(&options) != RM_QUAD_OK ||
-        rm_quad_options_default_f32(&options_f32) != RM_QUAD_OK) return 1;
+        rm_quad_options_default_f32(&options_f32) != RM_QUAD_OK) {
+        return 1;
+    }
     if (rm_quad_qags(integrand, NULL, 0, 1, 50, &options,
-                     &result, NULL) != RM_QUAD_OK) return 1;
+                     &result, NULL) != RM_QUAD_OK) {
+        return 1;
+    }
     print_integral("qags", &result);
     if (rm_quad_qagi(integrand, NULL, 0, INFINITY, 50, &options,
-                     &result, NULL) != RM_QUAD_OK) return 1;
+                     &result, NULL) != RM_QUAD_OK) {
+        return 1;
+    }
     print_integral("qagi", &result);
     if (rm_quad_tanh_sinh_f32(integrand_f32, NULL, 0, 1, &options_f32,
-                              &result_f32, NULL) != RM_QUAD_OK) return 1;
+                              &result_f32, NULL) != RM_QUAD_OK) {
+        return 1;
+    }
     printf("tanh_sinh_f32: %.5g error %.3g evaluations %" PRIu32 " %s\n",
            (double)result_f32.value, (double)result_f32.abserr, result_f32.evaluations,
            rm_quad_status_name(result_f32.status));
-    if (rm_quad_simpson(y, 5, 1, &value, NULL) != RM_QUAD_OK) return 1;
+    if (rm_quad_simpson(y, 5, 1, &value, NULL) != RM_QUAD_OK) {
+        return 1;
+    }
     printf("simpson: %.12g\n", value);
     code = rm_quad_qags(integrand, NULL, 0, 1, 51, &options, &result, &detail);
     printf("error: %" PRId32 " %s: %s\n", code, rm_quad_code_name(code),
