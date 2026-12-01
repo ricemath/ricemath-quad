@@ -37,16 +37,31 @@ fn simpson<T: Float>(a: T, b: T, fa: T, fm: T, fb: T) -> T {
 
 /// Integrates a finite interval by adaptive Simpson rules with reused samples.
 ///
-/// # Errors
-/// Returns an error for invalid options, non-finite limits or non-finite samples.
-/// These are [`Error::InvalidInput`] and [`Error::NonFiniteValue`], respectively.
+/// # Usage
+/// For a finite interval and a closure; prefer [`qag`](fn@crate::qag) for a QUADPACK error
+/// estimate and [`tanh_sinh`](fn@crate::tanh_sinh) for endpoint singularities.
+/// `a`, `b` are finite, in the units of `x`; the result has the units of `f` times `x`.
+/// For `f32` keep the `f32` default tolerances of [`Options`]; `f64` ones are out of reach.
+/// `f` is called at both limits, so it must be finite there. Check `status`: `Ok` can
+/// carry `EvaluationLimit` or `SubdivisionLimit`. `a == b` gives 0 without calling `f`.
 ///
+/// # Errors
+/// - [`Error::InvalidInput`]: invalid `options` (see [`Options::validate`]) or a limit that
+///   is NaN or infinite.
+/// - [`Error::NonFiniteValue`]: `f` returned NaN or an infinite value.
+///
+/// # Examples
 /// ```
-/// use ricemath_quad::{adaptive_simpson::adaptive_simpson, Options};
+/// use ricemath_quad::{adaptive_simpson, Options};
 /// let r = adaptive_simpson(|x: f64| x * x * x, 0.0, 2.0, &Options::default()).unwrap();
 /// assert_eq!(r.value, 4.0);
 /// assert_eq!(r.evaluations, 5);
 /// ```
+///
+/// # See also
+/// - [`romberg`](fn@crate::romberg): finite interval by extrapolated trapezoid levels.
+/// - [`qag`](fn@crate::qag): adaptive Gauss-Kronrod on a finite interval.
+/// - [`simpson`](fn@crate::simpson): Simpson's rule for samples, not a closure.
 pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
