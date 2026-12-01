@@ -41,14 +41,7 @@ func Romberg[T Float](f func(T) T, a, b T, opts Options[T]) (Integral[T], error)
 			}
 			sum += y
 		}
-		previous, power := table[0], T(1)
-		table[0] = T(T(.5)*table[0]) + T(h*sum)
-		for j := uint32(1); j <= k; j++ {
-			power *= 4
-			old := table[j]
-			table[j] = table[j-1] + (table[j-1]-previous)/(power-1)
-			previous = old
-		}
+		rombergExtrapolate(&table, k, h, sum)
 		r.Abserr, r.Value = fabs(table[k]-r.Value), table[k]
 		r.Evaluations += n
 		r.Steps++
@@ -59,4 +52,15 @@ func Romberg[T Float](f func(T) T, a, b T, opts Options[T]) (Integral[T], error)
 	}
 	r.Status = StatusNoConvergence
 	return r, nil
+}
+
+func rombergExtrapolate[T Float](table *[20]T, k uint32, h, sum T) {
+	previous, power := table[0], T(1)
+	table[0] = T(T(.5)*table[0]) + T(h*sum)
+	for j := uint32(1); j <= k; j++ {
+		power *= 4
+		old := table[j]
+		table[j] = table[j-1] + (table[j-1]-previous)/(power-1)
+		previous = old
+	}
 }
