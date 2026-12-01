@@ -1,0 +1,4 @@
+I will document the pure Go API and add executable examples with document consistency tests.
+I will first inspect the plan, provenance rules, existing documentation and Go signatures.
+I will demonstrate the new document tests fail before writing the document, then verify examples and drift detection.
+I will run the declared project gate and leave all changes on disk for the launcher.
