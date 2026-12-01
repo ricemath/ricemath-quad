@@ -7,3 +7,4 @@ The default Go cache is read-only; reran tests with a temporary writable GOCACHE
 Observed missing-document failures and all example outputs; separated docs markers from Output comment groups so Go runs all seven examples. Completed both checked document snippets and README insertion.
 The project gate is building and testing; focused race tests are compiling with the temporary cache. Checking a deliberate QAGS output change to prove document drift detection and its line diagnostic.
 Root-level goimports removed the unaliased local-module import; added the explicit quad alias and reran formatting and focused tests. The deliberate drift check will be repeated after compilation succeeds.
+All seven examples and both document tests passed under the race detector. Repeated the output mutation check after the import fix; required sections and absence of TODO checked.
