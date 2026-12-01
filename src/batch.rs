@@ -36,14 +36,10 @@ impl fmt::Display for BatchError {
     }
 }
 impl core::error::Error for BatchError {}
+#[rustfmt::skip]
 fn length(argument: &'static str, expected: usize, found: usize) -> Result<(), BatchError> {
-    (expected == found)
-        .then_some(())
-        .ok_or(BatchError::LengthMismatch {
-            argument,
-            expected,
-            found,
-        })
+    if expected == found { Ok(()) }
+    else { Err(BatchError::LengthMismatch { argument, expected, found }) }
 }
 /// The lane kernel used by this build.
 /// ```
@@ -62,7 +58,6 @@ pub fn batch_kernel() -> &'static str {
 /// their values are ignored.
 /// # Errors
 /// Unequal `b` or `out` lengths return [`BatchError::LengthMismatch`] before any call.
-/// Each output contains the scalar rule's value or error for that lane.
 /// # Examples
 /// ```
 /// use ricemath_quad::batch::gauss_legendre_batch;
@@ -152,15 +147,13 @@ fn gl_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     }
 }
 /// Integrates sample-major series: `y[i * series + k]` is sample `i` of lane `k`.
-/// Each lane uses the scalar trapezoid rule, including its validation.
 /// # Errors
 /// Returns [`BatchError`] for an invalid layout or unequal `dx` or `out` lengths.
 /// Empty series and non-finite samples or spacing give per-lane scalar errors.
 /// # Examples
 /// ```
-/// use ricemath_quad::batch::trapezoid_batch;
 /// let mut out = [Ok(0.0_f64)];
-/// trapezoid_batch(&[0.0, 2.0], 1, &[1.0], &mut out)?;
+/// ricemath_quad::batch::trapezoid_batch(&[0.0, 2.0], 1, &[1.0], &mut out)?;
 /// assert_eq!(out[0], Ok(1.0));
 /// # Ok::<(), ricemath_quad::batch::BatchError>(())
 /// ```
@@ -175,9 +168,8 @@ pub fn trapezoid_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Re
 /// Empty series and non-finite samples or spacing give per-lane scalar errors.
 /// # Examples
 /// ```
-/// use ricemath_quad::batch::simpson_batch;
 /// let mut out = [Ok(0.0_f64)];
-/// simpson_batch(&[1.0, 1.0, 1.0], 1, &[1.0], &mut out)?;
+/// ricemath_quad::batch::simpson_batch(&[1.0, 1.0, 1.0], 1, &[1.0], &mut out)?;
 /// assert_eq!(out[0], Ok(2.0));
 /// # Ok::<(), ricemath_quad::batch::BatchError>(())
 /// ```
@@ -200,13 +192,13 @@ fn sampled<T: Float>(
         let first = chunk * BATCH_CHUNK;
         let mut sum = [T::ZERO; BATCH_CHUNK];
         let (sum, _) = sum.split_at_mut(dd.len());
-        for (o, &d) in oo.iter_mut().zip(dd) {
-            *o = if n == 0 { Err(Error::InvalidInput { reason: "at least one sample is required" }) }
-            else if !d.is_finite() { Err(Error::InvalidInput { reason: "samples and spacing must be finite" }) }
-            else { Ok(T::ZERO) };
+        if n == 0 {
+            oo.fill(Err(Error::InvalidInput { reason: "at least one sample is required" }));
+            continue;
         }
-        for row in y.chunks(series) {
-            for (o, v) in oo.iter_mut().zip(lanes(row, first, dd.len())) {
+        oo.fill(Ok(T::ZERO));
+        for row in core::iter::once(dd).chain(y.chunks(series).map(|r| lanes(r, first, dd.len()))) {
+            for (o, v) in oo.iter_mut().zip(row) {
                 if !v.is_finite() { *o = Err(Error::InvalidInput { reason: "samples and spacing must be finite" }); }
             }
         }
