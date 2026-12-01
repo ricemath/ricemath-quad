@@ -128,7 +128,7 @@ func agreement[T quad.Float](t *testing.T) {
 		for _, row := range table.Rows {
 			a, b := replay[T](t, kind, row, problems)
 			totals[row[0]]++
-			if math.Float64bits(float64(a)) == math.Float64bits(float64(b)) {
+			if !math.IsNaN(float64(a)) && math.Float64bits(float64(a)) == math.Float64bits(float64(b)) {
 				counts[row[0]]++
 			}
 		}
@@ -149,7 +149,15 @@ func replay[T quad.Float](t *testing.T, kind string, row []string, ps map[string
 		for _, v := range terms {
 			x = tab.Push(v)
 		}
-		y, err := epsilon(terms)
+		var y quad.Extrapolation[T]
+		var err error
+		if terms32, ok := any(terms).([]float32); ok {
+			r, e := EpsilonLimitF32(terms32)
+			y, err = quad.Extrapolation[T]{Value: T(r.Value), Abserr: T(r.Abserr)}, e
+		} else {
+			r, e := EpsilonLimit(any(terms).([]float64))
+			y, err = quad.Extrapolation[T]{Value: T(r.Value), Abserr: T(r.Abserr)}, e
+		}
 		require(t, err == nil, err)
 		a, b, o, tol = x.Value, y.Value, number(t, row[2]), number(t, row[5])
 	} else {
