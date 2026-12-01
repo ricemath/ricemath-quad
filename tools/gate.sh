@@ -27,7 +27,8 @@ cargo clippy --offline --locked $J --workspace --all-targets -- -D warnings
 
 have() { command -v "$1" >/dev/null 2>&1 || { echo "SKIPPED: $1 is not installed"; return 1; }; }
 step "lint standard v1"
-python3 -I tools/lint/check_lints.py && python3 -I tools/lint/check_lints.py --self-test
+python3 -I tools/lint/check_lints.py
+python3 -I tools/lint/check_lints.py --self-test
 step "C lint v1"
 C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort)
 if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
@@ -162,7 +163,8 @@ step "Go: build, vet, standard library only (go/)"
 if have_go "build and vet"; then
   test ! -e go/go.sum
   ! grep -q '^require' go/go.mod
-  (cd go && go build ./... && go vet ./...)
+  (cd go && go build ./...)
+  (cd go && go vet ./...)
 fi
 step "Go: gofumpt -l and goimports -l print nothing"
 if have_go "format checks"; then
@@ -184,10 +186,12 @@ fi
 step "Go: tests with the race detector, benchmarks once"
 if have_go "race tests and benchmarks"; then
   if command -v cc >/dev/null 2>&1; then
-    (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
+    (cd go && CGO_ENABLED=1 go test -race -count=1 ./...)
+    (cd go && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
   else
     echo "SKIPPED: cc is not installed; Go race detector and cgo package"
-    (cd go && CGO_ENABLED=0 go test -count=1 ./... && CGO_ENABLED=0 go test -run '^$' -bench . -benchtime 1x ./...)
+    (cd go && CGO_ENABLED=0 go test -count=1 ./...)
+    (cd go && CGO_ENABLED=0 go test -run '^$' -bench . -benchtime 1x ./...)
   fi
 fi
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
@@ -199,7 +203,7 @@ if have_go "cross builds"; then
 fi
 
 step "Python: ruff check and ruff format --check (python/)"
-if have ruff; then ruff check --config tools/lint/ruff.toml --select ALL python && ruff format --config tools/lint/ruff.toml --check python; fi
+if have ruff; then ruff check --config tools/lint/ruff.toml --select ALL python; ruff format --config tools/lint/ruff.toml --check python; fi
 step "Python: package tests under pytest (ctypes over the C library)"
 if python3 -c 'import pytest' >/dev/null 2>&1; then
   cargo clippy --offline --locked $J -p ricemath-quad-capi --features catalog --all-targets -- -D warnings
