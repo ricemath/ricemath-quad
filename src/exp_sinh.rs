@@ -12,17 +12,32 @@ use crate::{Error, Float, Integral, Options, Status};
 /// Successive trapezoid levels halve the step and evaluate only new nodes.
 /// The error estimate is the difference of successive levels.
 ///
-/// # Errors
-/// Returns an error for invalid options or limits, or a non-finite integrand value.
-/// These are [`Error::InvalidInput`] and [`Error::NonFiniteValue`], respectively.
+/// # Usage
+/// For `[a, +inf)` or `(-inf, b]`; use [`sinh_sinh`](fn@crate::sinh_sinh) when both limits are
+/// infinite and [`tanh_sinh`](fn@crate::tanh_sinh) when both are finite.
+/// Exactly one limit is infinite; the other is finite, in the units of `x`. `b < a` negates.
+/// For `f32` keep the `f32` default tolerances of [`Options`]; `f64` ones are out of reach.
+/// `f` must stay finite far out (watch for `inf / inf` forms). Check `status`: `Ok` can
+/// carry `EvaluationLimit` or `BadIntegrand`.
 ///
-/// # Example
+/// # Errors
+/// - [`Error::InvalidInput`]: invalid `options` (see [`Options::validate`]), a NaN limit,
+///   or not exactly one infinite limit.
+/// - [`Error::NonFiniteValue`]: `f` returned NaN or an infinite value.
+///
+/// # Examples
 /// ```
-/// use ricemath_quad::{exp_sinh::exp_sinh, Options};
-/// let result = exp_sinh(|x: f64| libm::exp(-x), 0.0, f64::INFINITY, &Options::default())?;
+/// use ricemath_quad::{exp_sinh, Options};
+/// let result = exp_sinh(|x: f64| (-x).exp(), 0.0, f64::INFINITY, &Options::default())?;
 /// assert!(result.is_converged());
+/// assert!((result.value - 1.0).abs() < 1e-7);
 /// # Ok::<(), ricemath_quad::Error<f64>>(())
 /// ```
+///
+/// # See also
+/// - [`qagi`](fn@crate::qagi): adaptive Gauss-Kronrod on infinite ranges.
+/// - [`sinh_sinh`](fn@crate::sinh_sinh): the whole real line.
+/// - [`tanh_sinh`](fn@crate::tanh_sinh): the finite-interval double exponential rule.
 pub fn exp_sinh<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

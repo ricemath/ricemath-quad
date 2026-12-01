@@ -1,79 +1,130 @@
 # ricemath-quad
 
-One-dimensional numerical integration in Rust for `f32` and `f64`: Gauss-Legendre rules, the six
-Gauss-Kronrod pairs of QUADPACK, ports of the QUADPACK routines QAG, QAGS and QAGI (with the
-epsilon algorithm), the double exponential rules tanh-sinh, exp-sinh and sinh-sinh, Romberg,
-adaptive Simpson and rules for sampled data. `no_std`, no allocation, no unsafe code, results
-bit-identical on every platform (all transcendental math through `libm`).
+One-dimensional numerical integration (quadrature) in Rust for engineers and scientists, using Gauss-Legendre, Gauss-Kronrod, QUADPACK QAG/QAGS/QAGI, double exponential, Romberg, Simpson, and trapezoid rules.
 
-## Status: release 0.1 ready for the owner
+## What you can compute
 
-Release 0.1 is ready for the owner to publish. All release routines and the validation
-report are implemented. Nothing is on crates.io yet; the crate keeps `publish = false`.
-See the [release checklist](docs/release-checklist-0.1.md) for the owner steps.
+These guide links reserve the page names for the next documentation rows; the pages are planned.
+Use the function index and linked specs below until they are available.
 
-Every routine is checked against the exact integral of a catalog of 82 test problems (mpmath at
-60 digits), against scipy 1.16.3 (`quad`, `tanhsinh`, `trapezoid`, `simpson`), and by properties
-(evaluation counts, reversed limits, additivity, an error estimate that is not below the true
-error).
+- [Integrate a function over a finite interval](docs/guide/integrate-function-finite-interval.md): adaptive QUADPACK QAG/QAGS, tanh-sinh, Romberg, and adaptive Simpson.
+- [Integrate over infinite intervals](docs/guide/integrate-function-infinite-interval.md): QUADPACK QAGI, exp-sinh, and sinh-sinh.
+- [Apply fixed Gauss quadrature rules](docs/guide/gauss-legendre-gauss-kronrod-quadrature.md): Gauss-Legendre and Gauss-Kronrod.
+- [Integrate sampled data](docs/guide/integrate-sampled-data.md): uniform or uneven trapezoid rules and uniform Simpson's rule.
+- [Extrapolate a sequence limit](docs/guide/extrapolate-sequence-limit.md): Wynn's epsilon algorithm.
 
-```rust
-use ricemath_quad::{Pair, gauss_kronrod};
-let r = gauss_kronrod(|x: f64| x.cos(), 0.0, 1.0, Pair::Gk21).unwrap();
-assert!((r.result - 1.0_f64.sin()).abs() <= r.abserr);
+## Install and integrate a function
+
+Release 0.1.0 is prepared for the owner to publish; it is not on crates.io.
+Use a local checkout as a dependency, replacing the path with its location:
+
+```toml
+[dependencies]
+ricemath-quad = { path = "/path/to/ricemath-quad", version = "0.1.0" }
 ```
 
-## Routines
+Compute the integral of x² from 0 to 1 with QUADPACK QAGS.
+Check convergence before using the value. The absolute error is an estimate.
 
-Values below come from [the validation report](docs/validation-report.json), for `f64` and
-`f32` separately. Converged counts are `(converged_rows + converged_extra) / rows`: required
-fixture rows plus other rows that returned `Converged`, over all replayed rows.
-Route O ratios are the largest `|value - oracle| / tolerance` reported by the replay.
-For fixed rules they compare against the rule in exact arithmetic at float nodes, and the
-table takes the maximum over all 27 orders or six pairs. Adaptive ratios cover required
-converged rows only. A dash means the report does not provide that measurement; fixed rules,
-sampled rules and sequences do not report convergence counts. Sample and sequence row counts
-are included below for context. See [the specs](spec/) for methods and validation routes.
+```rust
+use ricemath_quad::{Options, Workspace, qags};
+let options = Options::<f64>::default();
+let mut workspace = Workspace::<f64, 50>::new();
+let integral = qags(|x| x * x, 0.0, 1.0, &options, &mut workspace).unwrap();
+assert!(integral.is_converged());
+assert!((integral.value - 1.0 / 3.0).abs() <= integral.abserr);
+assert!(integral.abserr <= options.tolerance(integral.value));
+assert!(integral.evaluations <= options.max_evaluations);
+assert!(integral.steps > 0);
+assert_eq!(integral.status.ier(), 0);
+```
 
-| Function | Method | Source | Converged f64 | Converged f32 | Max O ratio f64 | Max O ratio f32 |
-|---|---|---|---|---|---|---|
-| `gauss_legendre` | Fixed Gauss-Legendre, 27 orders | Gauss-Legendre; Newton roots and weights ([spec](spec/gauss_legendre.yaml)) | — | — | 4.628e-01 | 4.950e-01 |
-| `gauss_kronrod` | Fixed Gauss-Kronrod, six pairs | `dqk15.f`, `dqk21.f`, `dqk31.f`, `dqk41.f`, `dqk51.f`, `dqk61.f` | — | — | 2.111e-01 | 1.734e-02 |
-| `qag` | Global adaptive Gauss-Kronrod | `dqag.f`, `dqage.f`, `dqpsrt.f` | (33 + 15) / 58 | (28 + 20) / 58 | 9.622e-04 | 4.435e-04 |
-| `qags` | Adaptive Gauss-Kronrod with extrapolation | `dqags.f`, `dqagse.f`, `dqpsrt.f`, `dqelg.f` | (57 + 0) / 58 | (28 + 29) / 58 | 9.622e-04 | 4.435e-04 |
-| `qagi` | Infinite-range mapping with extrapolation | `dqagi.f`, `dqagie.f`, `dqk15i.f`, `dqpsrt.f`, `dqelg.f` | (23 + 0) / 24 | (18 + 4) / 24 | 4.506e-04 | 2.512e-04 |
-| `tanh_sinh` | Double exponential, finite interval | Tanh-sinh ([spec](spec/tanh_sinh.yaml)) | (34 + 8) / 58 | (22 + 28) / 58 | 2.349e-03 | 8.639e-02 |
-| `exp_sinh` | Double exponential, half-infinite interval | Exp-sinh ([spec](spec/exp_sinh.yaml)) | (18 + 0) / 19 | (13 + 5) / 19 | 1.929e-05 | 1.520e-03 |
-| `sinh_sinh` | Double exponential, whole line | Sinh-sinh ([spec](spec/sinh_sinh.yaml)) | (5 + 0) / 5 | (5 + 0) / 5 | 1.550e-06 | 5.788e-04 |
-| `romberg` | Trapezoid levels with Richardson extrapolation | Classical Romberg ([spec](spec/romberg.yaml)) | (22 + 14) / 48 | (22 + 23) / 48 | 6.077e-04 | 4.512e-03 |
-| `adaptive_simpson` | Adaptive Simpson with error correction | Classical adaptive Simpson ([spec](spec/adaptive_simpson.yaml)) | (22 + 14) / 48 | (22 + 25) / 48 | 3.973e-02 | 9.539e-02 |
-| `trapezoid` | Composite trapezoid, uniform spacing | Trapezoid rule ([spec](spec/trapezoid.yaml)) | — | — | — | — |
-| `trapezoid_x` | Composite trapezoid, uneven spacing | Trapezoid rule ([spec](spec/trapezoid_x.yaml)) | — | — | — | — |
-| `simpson` | Composite Simpson with even-sample correction | scipy 1.16.3 `simpson`, Cartwright correction ([spec](spec/simpson.yaml)) | — | — | — | — |
-| `EpsilonTable::push` | Wynn epsilon extrapolation | `dqelg.f` ([spec](spec/epsilon_table.yaml)) | — | — | — | — |
+## Find an integration function
 
-For each type, the report replays 58 rows per Gauss-Legendre order or Gauss-Kronrod pair,
-64 `trapezoid` rows, 40 `trapezoid_x` rows, 64 `simpson` rows and 7 sequences.
+This index follows the re-exports in [src/lib.rs](src/lib.rs).
+The crate assigns no physical units: let X mean coordinate units, Y mean integrand units,
+and I = Y × X mean integral units (for example, seconds, watts, and joules).
+Limits, spacing, and coordinates use X; samples and closure outputs use Y.
+`abserr` and `epsabs` use I; `epsrel`, counts, and rule orders are dimensionless.
 
-## C library
+| Function | Returns (units) | Main inputs (units) | Method and input note |
+| --- | --- | --- | --- |
+| `gauss_legendre` | `Result<T, Error<T>>`: value (I) | `f`: X → Y; `a`, `b` (X); `n` (count) | [Gauss-Legendre](spec/gauss_legendre.yaml); orders in `GAUSS_LEGENDRE_ORDERS`; no error estimate. |
+| `gauss_kronrod` | `Result<RuleEstimate<T>, Error<T>>`: `result`, `abserr`, `resabs`, `resasc` (I) | `f`: X → Y; `a`, `b` (X); `Pair` | [Gauss-Kronrod](spec/gauss_kronrod.yaml); six QUADPACK pairs, a single interval. |
+| `qag` | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); pair, options, workspace | [QUADPACK QAG](spec/qag.yaml); adaptive subdivision with a chosen pair. |
+| `qags` | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options, workspace | [QUADPACK QAGS](spec/qags.yaml); finite range with epsilon extrapolation. |
+| `qagi` | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options, workspace | [QUADPACK QAGI](spec/qagi.yaml); at least one infinite limit. |
+| `tanh_sinh` | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options | [Tanh-sinh](spec/tanh_sinh.yaml); finite range, endpoint singularities permitted. |
+| `exp_sinh` | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options | [Exp-sinh](spec/exp_sinh.yaml); exactly one infinite limit. |
+| `sinh_sinh` | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; options | [Sinh-sinh](spec/sinh_sinh.yaml); whole real line, no limit arguments. |
+| `romberg` | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options | [Romberg](spec/romberg.yaml); trapezoid refinement and Richardson extrapolation. |
+| `adaptive_simpson` | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options | [Adaptive Simpson](spec/adaptive_simpson.yaml); finite range with error correction. |
+| `trapezoid` | `Result<T, Error<T>>`: value (I) | `y` (Y); `dx` (X) | [Composite trapezoid](spec/trapezoid.yaml); equally spaced samples. |
+| `trapezoid_x` | `Result<T, Error<T>>`: value (I) | `x` (X); `y` (Y) | [Composite trapezoid](spec/trapezoid_x.yaml); coordinates used in supplied order. |
+| `simpson` | `Result<T, Error<T>>`: value (I) | `y` (Y); `dx` (X) | [Composite Simpson](spec/simpson.yaml); scipy's Cartwright correction for even sample counts. |
+| `EpsilonTable::push` | `Extrapolation<T>`: `value`, `abserr` (sequence units) | next sequence value (sequence units) | [Wynn epsilon](spec/epsilon_table.yaml), QUADPACK `dqelg`; a method on the exported table type. |
 
-The C library in `capi/` provides static and shared libraries; see [docs/c-api.md](docs/c-api.md) for building, linking and an example.
-The Rust library has no unsafe code, and the C library uses `unsafe` only at the C boundary.
-The C library is not published.
+`Integral` also records `evaluations`, `steps`, and `status`.
+`Options::tolerance(value)` computes the stopping tolerance; `Options::validate()` checks options.
+`Workspace::<T, N>::new()` provides caller-owned subdivision storage.
+`Pair` describes the Gauss-Kronrod pair; `VERSION` is the crate version.
+The [batch module](src/batch.rs) provides additional functions under `ricemath_quad::batch`.
 
-## JavaScript and WebAssembly
+## Handle errors and choose inputs
 
-The WebAssembly module in `wasm/` exposes the routines through a JavaScript wrapper with declarations for both precisions.
-See [docs/wasm.md](docs/wasm.md) for building, calling it from Node and the checked example.
-The JavaScript wrapper is not published.
+Integration functions return `Result<_, Error<T>>`. `EpsilonTable::push` returns an estimate directly.
 
-## Go
+- `Error::InvalidInput { reason }`: invalid limits or options, unsupported Gauss-Legendre order, empty samples, nonfinite samples or spacing, or unequal `x`/`y` lengths.
+- `Error::NonFiniteValue { x, value }`: a closure returned NaN or infinity at a sampled point.
+- `Ok(Integral)` can have a nonconverged status: `SubdivisionLimit`, `Roundoff`, `BadIntegrand`, `NoConvergence`, `Divergent`, or `EvaluationLimit`. It contains the best available value; its error estimate is less reliable. Check `is_converged()` or `status`.
 
-A pure Go port of every routine is in `go/` (package `quad`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
-The Go module is not published.
+Finite-range routines require finite limits. QAGI requires at least one infinite limit;
+exp-sinh requires exactly one. NaN limits and equal infinities are invalid.
+Reversing valid limits negates the value. Equal finite limits return zero without calling the closure.
+Sample rules accept negative or zero spacing; `trapezoid_x` accepts repeated or decreasing coordinates.
+One sample returns zero; Simpson with two samples uses the trapezoid rule.
 
-## Licence
+Tolerances must be finite and nonnegative, and `max_evaluations` must be positive.
+When `epsabs` is zero, `epsrel` must be at least `max(50 * T::EPSILON, 0.5e-28)`.
+The stop rule is `abserr <= max(epsabs, epsrel * abs(value))`.
+Defaults are `epsabs = epsrel = 1.49e-8` for `f64`, `3.45e-4` for `f32`,
+and `max_evaluations = 100_000`; see [Options](src/options.rs).
+A full workspace returns `SubdivisionLimit`; choose its capacity with `Workspace::<T, N>`.
 
-MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check it.
+All scalar routines support `f32` and `f64` through the sealed `Float` trait.
+Choose the type on the closure, samples, or options. Disable the default `std` feature with
+`default-features = false` in the dependency entry for `no_std` use.
+The Rust crate allocates nothing and forbids unsafe code. Transcendental math uses `libm`.
 
-Development cycle 2 (dev-002) starts from the dev-001 close-out (12676855ef98).
+## Check accuracy and validation
+
+- Route O uses mpmath at 60 digits: exact integrals for adaptive routines, exact rules at float nodes or samples for fixed and sampled rules. This does not guarantee a fixed rule's error against the integral.
+- Route X uses independent references: scipy for adaptive and sampled routines, Gauss checks for fixed rules, and mpmath Shanks for sequences; [specs](spec/) define each route.
+- Route P checks counts, limits, reversed intervals, additivity, and error estimates where specified; these are tested properties, not universal guarantees.
+- The [validation report](docs/validation-report.json) records each type separately: 58 rows per fixed rule and per QAG/QAGS/tanh-sinh, 24 QAGI, 19 exp-sinh, 5 sinh-sinh, 48 Romberg/adaptive Simpson, 64 trapezoid/Simpson, 40 uneven trapezoid, and 7 sequences.
+- For example, QAGS converges on 57/58 rows for each type: f64 has 57 required and 0 extra; f32 has 28 required and 29 extra. `max_o_ratio` is error divided by the route tolerance on the rows that route checks, not relative error or a promised accuracy.
+
+## Use other languages
+
+- [C library](docs/c-api.md): static and shared libraries in `capi/`.
+- [JavaScript and WebAssembly](docs/wasm.md): module, wrapper, and TypeScript declarations in `wasm/`.
+- [Go](docs/go.md): standard-library port for `float32` and `float64` in `go/`.
+- [Python](python/): package in `python/` using the C library.
+
+## Citations and licence
+
+Read states below are the recorded states in [spec/](spec/) and [PROVENANCE.md](PROVENANCE.md),
+not claims that the papers were consulted for this documentation. Full notices are in [NOTICE](NOTICE).
+
+- QUADPACK, Robert Piessens, Elise de Doncker-Kapenga, Christoph W. Ueberhuber, and David K. Kahaner: [netlib Fortran routines](https://netlib.org/quadpack/), public domain; `read: direct`. Locators: the named subroutines' prologues and code, plus the rule data statements, as listed per spec.
+- Piessens et al. (1983), *QUADPACK: A Subroutine Package for Automatic Integration*: `read: none`; locator: missing.
+- Gauss (1814 and later texts), Gauss-Legendre rule: `read: none`; locator: missing. Repository table generator: `read: direct`; locators: `gauss_legendre`, `check_degree`, and `kronrod` in `tools/oracle/rules.py`.
+- H. Takahasi and M. Mori (1974), *Double exponential formulas for numerical integration*: `read: none`; locator: missing. The exp-sinh and sinh-sinh specs also cite later double exponential papers with locator missing.
+- P. Wynn (1956), *On a device for computing the e_m(S_n) transformation*: `read: none`; locator: missing.
+- Classical Romberg, Simpson, and trapezoid methods: paper locators missing; `read: none` where the specs record a classical-method citation.
+- scipy 1.16.3, BSD-3-Clause: Simpson source `read: direct`, locator: `simpson` and `_basic_simpson` in `scipy/integrate/_quadrature.py`. The reference-only `quad`, `tanhsinh`, and `trapezoid` citations record `read: none` (behaviour only, or numpy's trapezoid).
+- K. V. Cartwright (2017), *Simpson's Rule Cumulative Integration with MS Excel and Irregularly-spaced Data*: `read: via` scipy's `simpson` references; paper not read; locator: missing.
+- mpmath 1.3.0 and numpy 2.3.5, BSD-3-Clause: documentation permitted for oracle generation; provenance records their use, without a separate `read` field. `libm`, MIT OR Apache-2.0, is the Rust dependency.
+
+Licence: **MIT OR Apache-2.0**, as declared in [Cargo.toml](Cargo.toml).
+See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
