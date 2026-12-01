@@ -49,10 +49,11 @@ func call[T quad.Float](op int, f func(T) T, a, b T, n, limit uint32, o quad.Opt
 	h := cgo.NewHandle(&state)
 	defer h.Delete()
 	var r C.bridge_result
+	count := C.size_t(len(y))
 	if _, ok := any(a).(float32); ok {
-		r = C.dispatch_f32(C.int(op), unsafe.Pointer(&h), C.float(a), C.float(b), C.uint32_t(n), C.uint32_t(limit), C.float(o.Epsabs), C.float(o.Epsrel), C.uint32_t(o.MaxEvaluations), (*C.float)(unsafe.Pointer(unsafe.SliceData(x))), (*C.float)(unsafe.Pointer(unsafe.SliceData(y))), C.size_t(len(y)))
+		r = C.dispatch_f32(C.int(op), unsafe.Pointer(&h), C.float(a), C.float(b), C.uint32_t(n), C.uint32_t(limit), C.float(o.Epsabs), C.float(o.Epsrel), C.uint32_t(o.MaxEvaluations), (*C.float)(unsafe.Pointer(unsafe.SliceData(x))), (*C.float)(unsafe.Pointer(unsafe.SliceData(y))), count)
 	} else {
-		r = C.dispatch(C.int(op), unsafe.Pointer(&h), C.double(a), C.double(b), C.uint32_t(n), C.uint32_t(limit), C.double(o.Epsabs), C.double(o.Epsrel), C.uint32_t(o.MaxEvaluations), (*C.double)(unsafe.Pointer(unsafe.SliceData(x))), (*C.double)(unsafe.Pointer(unsafe.SliceData(y))), C.size_t(len(y)))
+		r = C.dispatch(C.int(op), unsafe.Pointer(&h), C.double(a), C.double(b), C.uint32_t(n), C.uint32_t(limit), C.double(o.Epsabs), C.double(o.Epsrel), C.uint32_t(o.MaxEvaluations), (*C.double)(unsafe.Pointer(unsafe.SliceData(x))), (*C.double)(unsafe.Pointer(unsafe.SliceData(y))), count)
 	}
 	if state.panicked {
 		panic(state.panicValue)
