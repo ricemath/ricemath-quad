@@ -6,7 +6,6 @@ import "github.com/ricemath/ricemath-quad-rust/go/internal/generated"
 func GaussLegendreOrders() []uint32 { return append([]uint32(nil), generated.GLOrders...) }
 
 // GaussLegendre integrates f on [a,b] with n points, exactly through degree 2n-1.
-// Reversed limits negate the result; equal finite limits make no calls to f.
 func GaussLegendre[T Float](f func(T) T, a, b T, n uint32) (T, error) {
 	xs, ws, ok := generated.GaussLegendre(n)
 	if !ok {

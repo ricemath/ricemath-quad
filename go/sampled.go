@@ -12,8 +12,7 @@ func validateSamples[T Float](values []T) error {
 	return nil
 }
 
-// Trapezoid integrates equally spaced samples. Negative and zero dx are allowed.
-// One sample gives zero; empty or nonfinite inputs are invalid.
+// Trapezoid integrates finite, nonempty samples with any finite spacing.
 func Trapezoid[T Float](y []T, dx T) (T, error) {
 	if err := validateSamples(y); err != nil {
 		return 0, err
@@ -28,8 +27,7 @@ func Trapezoid[T Float](y []T, dx T) (T, error) {
 	return value, nil
 }
 
-// TrapezoidX integrates samples in coordinate order, including repeated or
-// decreasing coordinates. Inputs must be finite, nonempty and equally long.
+// TrapezoidX integrates finite, nonempty samples in their supplied coordinate order.
 func TrapezoidX[T Float](x, y []T) (T, error) {
 	if len(x) != len(y) {
 		return 0, &InvalidInputError{"coordinates and samples must have equal lengths"}
@@ -47,8 +45,7 @@ func TrapezoidX[T Float](x, y []T) (T, error) {
 	return value, nil
 }
 
-// Simpson integrates equally spaced samples, using Cartwright's correction for
-// even counts of at least four. Two samples use Trapezoid; one gives zero.
+// Simpson uses Cartwright's even-count correction; two samples use Trapezoid.
 func Simpson[T Float](y []T, dx T) (T, error) {
 	if err := validateSamples(y); err != nil {
 		return 0, err
