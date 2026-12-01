@@ -14,3 +14,4 @@ The restarted gate reached Go build/vet with the writable cache and has reported
 Go build/vet and formatting passed; staticcheck also needs a writable cache. Rerunning the gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/ as well as GOCACHE; no tracked configuration changes.
 Final gate run continues with all tool caches inside target/. No new failure has appeared; waiting through documentation and the remaining language checks.
 Go staticcheck and golangci-lint passed with zero issues after cache redirection. The gate is running race tests and benchmarks before cross builds and the final Python package suite.
+Go race tests passed for the public API, cgo binding, and generated package; benchmarks passed. The gate is building the cross-platform targets before the final Python checks.
