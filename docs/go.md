@@ -187,33 +187,13 @@ error: the integrand returned NaN at x = 0.5
 
 ## cgo package
 
-The optional package `github.com/ricemath/ricemath-quad-rust/go/cgo` (package name `quadcgo`)
-calls the Rust implementation through the C API. Build its static library first from the
-repository root:
+Import `github.com/ricemath/ricemath-quad-rust/go/cgo` as `quadcgo`. Build the static library first with `cargo build --release -p ricemath-quad-capi` from the repository root; cgo and a C compiler are required.
 
-```sh
-cargo build --release -p ricemath-quad-capi
-```
+Functions use `quad` types; float32 names end in `F32`. QAG, QAGS and QAGI take a final `limit uint32` of 50, 200 or 1000 instead of a workspace. `EpsilonLimit` returns the extrapolation after the last term. Callback panics reach the caller after C returns; errors retain the Rust detail.
 
-Then import it in Go:
+The integration arithmetic gives the bits of Rust, including libm. Every integrand evaluation crosses from C to Go; the callback's own math can differ from Rust. With `CGO_ENABLED=0`, only the package documentation builds.
 
-```go
-import quadcgo "github.com/ricemath/ricemath-quad-rust/go/cgo"
-```
-
-It requires cgo and a C compiler. Functions use the types of `quad`; the `float32`
-versions end in `F32`. QAG, QAGS and QAGI take a final `limit uint32` of 50, 200 or
-1000 in place of a workspace. `EpsilonLimit` returns the extrapolation after the
-last term. A callback panic is recovered at the boundary and raised again after
-the C call returns. Errors retain the Rust reason or non-finite sample detail.
-
-The integration arithmetic gives the bits of the Rust code, including libm.
-The callback itself still runs in Go: every evaluation of the integrand crosses
-from C to Go. Its own math functions can therefore differ from Rust integrands.
-With `CGO_ENABLED=0`, only the package documentation builds; use `quad` for computation.
-
-One run of `cd go && go test -run '^$' -bench . -benchtime 1x ./cgo/`
-on CPU model Intel(R) Xeon(R) CPU @ 2.80GHz gave:
+One run of `cd go && go test -run '^$' -bench . -benchtime 1x ./cgo/` on CPU model Intel(R) Xeon(R) CPU @ 2.80GHz gave:
 
 | Benchmark | Integrand on [0, 1] | ns/op |
 |---|---|---:|
@@ -222,7 +202,4 @@ on CPU model Intel(R) Xeon(R) CPU @ 2.80GHz gave:
 | BenchmarkGaussLegendreGo | exp(x), order 20 | 2830 |
 | BenchmarkGaussLegendreCgo | exp(x), order 20 | 13348 |
 
-These single-iteration measurements include startup effects and are illustrative.
-Choose `quad` by default for portability and to avoid callback overhead. Choose
-`quadcgo` when Rust arithmetic and error estimates must match bit for bit with
-the same callback samples.
+These single-iteration timings include startup effects. Choose `quad` by default for portability and lower callback overhead. Choose `quadcgo` when Rust arithmetic and error estimates must match bit for bit with the same callback samples.
