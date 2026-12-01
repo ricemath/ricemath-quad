@@ -4,8 +4,8 @@ One-dimensional numerical integration (quadrature) in Rust for engineers and sci
 
 ## What you can compute
 
-These guide links reserve the page names for the next documentation rows; the pages are planned.
-Use the function index and linked specs below until they are available.
+Use the [guide index and “Which function do I need?” map](docs/guide/index.md)
+to choose a function by task or method name.
 
 - [Integrate a function over a finite interval](docs/guide/integrate-function-finite-interval.md): adaptive QUADPACK QAG/QAGS, tanh-sinh, Romberg, and adaptive Simpson.
 - [Integrate over infinite intervals](docs/guide/integrate-function-infinite-interval.md): QUADPACK QAGI, exp-sinh, and sinh-sinh.
@@ -109,7 +109,7 @@ The Rust crate allocates nothing and forbids unsafe code. Transcendental math us
 - [C library](docs/c-api.md): static and shared libraries in `capi/`.
 - [JavaScript and WebAssembly](docs/wasm.md): module, wrapper, and TypeScript declarations in `wasm/`.
 - [Go](docs/go.md): standard-library port for `float32` and `float64` in `go/`.
-- [Python](python/): package in `python/` using the C library.
+- [Python](docs/python.md): package `ricemath_quad` in `python/` binds the C library with ctypes (standard library only), every routine in f64 and f32, replayed bit for bit against the fixtures; not published.
 
 ## Citations and licence
 
