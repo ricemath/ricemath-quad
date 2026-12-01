@@ -43,11 +43,8 @@ def test_sampled_fixtures(suffix: str) -> None:
 
 def test_example_and_epsilon() -> None:
     """Given documented samples and sequence rows, when evaluated, then references agree."""
-    expected = next(
-        line
-        for line in (ROOT / "docs/c-api.md").read_text().splitlines()
-        if line.startswith("simpson: ")
-    )
+    document = (ROOT / "docs/c-api.md").read_text().splitlines()
+    expected = next(line for line in document if line.startswith("simpson: "))
     expect(
         f"simpson: {quad.simpson([float(i * i) for i in range(1, 6)], 1):.12g}" == expected,
     )
@@ -72,9 +69,8 @@ def test_errors(suffix: str) -> None:
         for samples, reason in cases:
             with pytest.raises(quad.InvalidInputError, match=reason) as caught:
                 function(samples, samples if name == "trapezoid_x" else 1)
-            expect(caught.value.reason == reason)
-            expect(caught.value.code == quad.InvalidInputError("").code)
-            expect(caught.value.code_name == "invalid_input")
+            expected = (reason, quad.InvalidInputError("").code, "invalid_input")
+            expect((caught.value.reason, caught.value.code, caught.value.code_name) == expected)
         with pytest.raises(quad.InvalidInputError, match="samples and spacing must be finite"):
             function([1], [math.inf] if name == "trapezoid_x" else math.inf)
     with pytest.raises(
