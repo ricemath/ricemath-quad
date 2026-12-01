@@ -67,7 +67,10 @@ def gauss_legendre(f: Callable[[float], float], a: float, b: float, n: int) -> f
 def gauss_legendre_f32(f: Callable[[float], float], a: float, b: float, n: int) -> float: ...
 def gauss_kronrod(f: Callable[[float], float], a: float, b: float, pair: Pair) -> RuleEstimate: ...
 def gauss_kronrod_f32(
-    f: Callable[[float], float], a: float, b: float, pair: Pair
+    f: Callable[[float], float],
+    a: float,
+    b: float,
+    pair: Pair,
 ) -> RuleEstimate: ...
 def qag(
     f: Callable[[float], float],
@@ -114,28 +117,52 @@ def qagi_f32(
     options: Options | None = None,
 ) -> Integral: ...
 def tanh_sinh(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: Callable[[float], float],
+    a: float,
+    b: float,
+    options: Options | None = None,
 ) -> Integral: ...
 def tanh_sinh_f32(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: Callable[[float], float],
+    a: float,
+    b: float,
+    options: Options | None = None,
 ) -> Integral: ...
 def exp_sinh(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: Callable[[float], float],
+    a: float,
+    b: float,
+    options: Options | None = None,
 ) -> Integral: ...
 def exp_sinh_f32(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: Callable[[float], float],
+    a: float,
+    b: float,
+    options: Options | None = None,
 ) -> Integral: ...
 def sinh_sinh(f: Callable[[float], float], options: Options | None = None) -> Integral: ...
 def sinh_sinh_f32(f: Callable[[float], float], options: Options | None = None) -> Integral: ...
 def romberg(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: Callable[[float], float],
+    a: float,
+    b: float,
+    options: Options | None = None,
 ) -> Integral: ...
 def romberg_f32(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: Callable[[float], float],
+    a: float,
+    b: float,
+    options: Options | None = None,
 ) -> Integral: ...
 def adaptive_simpson(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: Callable[[float], float],
+    a: float,
+    b: float,
+    options: Options | None = None,
 ) -> Integral: ...
 def adaptive_simpson_f32(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: Callable[[float], float],
+    a: float,
+    b: float,
+    options: Options | None = None,
 ) -> Integral: ...

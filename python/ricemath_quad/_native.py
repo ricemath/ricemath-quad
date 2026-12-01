@@ -82,7 +82,7 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
         if not name.startswith("gauss_"):
             arguments += [options_pointer]
         function = getattr(lib, f"rm_quad_{name}{suffix}")
-        function.argtypes, function.restype = arguments + [output, error_pointer], ct.c_int32
+        function.argtypes, function.restype = [*arguments, output, error_pointer], ct.c_int32
 for name, arguments, result in (
     ("gauss_legendre_order_count", [], ct.c_uint32),
     ("gauss_legendre_order", [ct.c_uint32], ct.c_uint32),
