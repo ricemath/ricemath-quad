@@ -144,28 +144,7 @@ func replayRow[T quad.Float](t *testing.T, kind string, row []string, problems m
 	args := []any{f, T(p.A), T(p.B)}
 	name := row[0]
 	if kind == "rules" {
-		n := uint32(number(t, name[2:]))
-		if strings.HasPrefix(name, "gl") {
-			name = "gl"
-			args = append(args, n)
-		} else {
-			name = "gk"
-			args = append(args, quad.Pair(n/10))
-		}
-		a, ea := invoke[T](name, false, args...)
-		b, eb := invoke[T](name, true, args...)
-		if ea != nil || eb != nil {
-			t.Fatalf("%s %s: %v %v", row[0], row[1], ea, eb)
-		}
-		if name == "gk" {
-			x, y := a.(quad.RuleEstimate[T]), b.(quad.RuleEstimate[T])
-			closeTo(t, float64(x.Resabs), float64(y.Resabs), number(t, row[8]))
-			closeTo(t, float64(x.Resasc), float64(y.Resasc), number(t, row[8]))
-			a, b = x.Result, y.Result
-		}
-		x, y := a.(T), b.(T)
-		closeTo(t, float64(x), float64(y), number(t, row[8]))
-		return x, y
+		return replayRule[T](t, row, args)
 	}
 	o := quad.Options[T]{Epsabs: T(number(t, row[2])), Epsrel: T(number(t, row[3])), MaxEvaluations: uint32(number(t, row[5]))}
 	if name == "sinh_sinh" {
@@ -217,7 +196,10 @@ func replayData[T quad.Float](t *testing.T, kind string, row []string) (T, T) {
 		a, b, eb = x.Value, y.Value, e
 		o, tol = number(t, row[2]), number(t, row[5])
 	} else {
-		args := []any{values[T](t, row[5]), T(number(t, row[3]))}
+		args := []any{values[T](t, row[5]), T(0)}
+		if row[0] != "trapezoid_x" {
+			args[1] = T(number(t, row[3]))
+		}
 		if row[0] == "trapezoid_x" {
 			args = []any{values[T](t, row[4]), values[T](t, row[5])}
 		}
@@ -262,4 +244,31 @@ func benchmark(b *testing.B, c, adaptive bool) {
 			b.Fatal(err)
 		}
 	}
+}
+
+func replayRule[T quad.Float](t *testing.T, row []string, args []any) (T, T) {
+	t.Helper()
+	name := row[0]
+	n := uint32(number(t, name[2:]))
+	if strings.HasPrefix(name, "gl") {
+		name = "gl"
+		args = append(args, n)
+	} else {
+		name = "gk"
+		args = append(args, quad.Pair(n/10))
+	}
+	a, ea := invoke[T](name, false, args...)
+	b, eb := invoke[T](name, true, args...)
+	if ea != nil || eb != nil {
+		t.Fatalf("%s %s: %v %v", row[0], row[1], ea, eb)
+	}
+	if name == "gk" {
+		x, y := a.(quad.RuleEstimate[T]), b.(quad.RuleEstimate[T])
+		closeTo(t, float64(x.Resabs), float64(y.Resabs), number(t, row[8]))
+		closeTo(t, float64(x.Resasc), float64(y.Resasc), number(t, row[8]))
+		a, b = x.Result, y.Result
+	}
+	x, y := a.(T), b.(T)
+	closeTo(t, float64(x), float64(y), number(t, row[8]))
+	return x, y
 }

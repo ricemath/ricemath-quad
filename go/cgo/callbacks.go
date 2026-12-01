@@ -22,7 +22,7 @@ type callback[T quad.Float] struct {
 }
 
 func evaluate[T quad.Float](x T, ctx unsafe.Pointer) (value T) {
-	state := (*(*cgo.Handle)(ctx)).Value().(*callback[T])
+	state := (*cgo.Handle)(ctx).Value().(*callback[T])
 	if state.panicked {
 		return T(math.NaN())
 	}
