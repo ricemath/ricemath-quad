@@ -21,57 +21,47 @@ func QAGI[T Float](f func(T) T, a, b T, opts Options[T], work *Workspace[T]) (In
 	if reversed {
 		lo, hi = b, a
 	}
-	bound, inf := T(0), 2
+	bound, inf, points := T(0), 2, uint32(30)
 	if finite(lo) {
-		bound, inf = lo, 1
+		bound, inf, points = lo, 1, 15
 	} else if finite(hi) {
-		bound, inf = hi, -1
+		bound, inf, points = hi, -1, 15
 	}
-	points := uint32(15)
-	if inf == 2 {
-		points = 30
-	}
-	r, err := adaptive(func(lo, hi T) (RuleEstimate[T], error) { return rule15i(f, bound, inf, lo, hi) }, 0, 1, points, opts, work)
+	r, err := adaptive(func(lo, hi T) (RuleEstimate[T], error) { return rule15i(f, bound, inf, lo, hi, points) }, points, opts, work)
 	if reversed {
 		r.Value = -r.Value
 	}
 	return r, err
 }
 
-func rule15i[T Float](f func(T) T, bound T, inf int, a, b T) (RuleEstimate[T], error) {
+// rule15i applies the transformed 15-point rule to (a, b) inside (0, 1].
+func rule15i[T Float](f func(T) T, bound T, inf int, a, b T, calls uint32) (RuleEstimate[T], error) {
 	table := generated.GK15
 	centr, hlgth, dinf := T(0.5)*(a+b), T(0.5)*(b-a), T(min(inf, 1))
-	mapped := func(ts ...T) ([2]T, error) {
-		var out [2]T
-		for sign := T(1); sign >= -1 && (sign == 1 || inf == 2); sign -= 2 {
-			for i, t := range ts {
-				v, err := eval(f, sign*(bound+dinf*(1-t)/t))
-				if err != nil {
-					return out, err
-				}
-				out[i] += v
+	mapped := func(t T) (T, error) {
+		v, err := eval(f, bound+dinf*(1-t)/t)
+		if err == nil && inf == 2 {
+			var w T
+			if w, err = eval(f, -(bound + dinf*(1-t)/t)); err == nil {
+				v += w
 			}
 		}
-		for i, t := range ts {
-			out[i] = out[i] / t / t
-		}
-		return out, nil
+		return v / t / t, err
 	}
-	fcs, err := mapped(centr)
+	fc, err := mapped(centr)
 	if err != nil {
 		return RuleEstimate[T]{}, err
 	}
-	fc := fcs[0]
 	resg, resk := T(table.WG[3])*fc, T(table.WGK[7])*fc
 	resabs := fabs(resk)
 	var fv1, fv2 [7]T
 	for j := range 7 {
 		absc := hlgth * T(table.XGK[j])
-		fs, e := mapped(centr-absc, centr+absc)
-		if e != nil {
-			return RuleEstimate[T]{}, e
+		f1, e1 := mapped(centr - absc)
+		f2, e2 := mapped(centr + absc)
+		if e1 != nil || e2 != nil {
+			return RuleEstimate[T]{}, min2(e1, e2)
 		}
-		f1, f2 := fs[0], fs[1]
 		fv1[j], fv2[j] = f1, f2
 		wg := T(0)
 		if j%2 == 1 {
@@ -81,23 +71,20 @@ func rule15i[T Float](f func(T) T, bound T, inf int, a, b T) (RuleEstimate[T], e
 		resk = T(T(table.WGK[j])*(f1+f2)) + resk
 		resabs = T(T(table.WGK[j])*(fabs(f1)+fabs(f2))) + resabs
 	}
-	resasc := deviation(fc, resk*T(0.5), fv1, fv2) * hlgth
-	resabs *= hlgth
-	calls := uint32(15)
-	if inf == 2 {
-		calls = 30
-	}
-	return RuleEstimate[T]{resk * hlgth, ruleError(fabs((resk-resg)*hlgth), resabs, resasc), resabs, resasc, calls}, nil
-}
-
-// deviation returns the weighted deviation of the rule values from their mean, before scaling.
-func deviation[T Float](fc, reskh T, fv1, fv2 [7]T) T {
-	table := generated.GK15
+	reskh := resk * T(0.5)
 	resasc := T(table.WGK[7]) * fabs(fc-reskh)
 	for j := range 7 {
 		resasc = T(T(table.WGK[j])*(fabs(fv1[j]-reskh)+fabs(fv2[j]-reskh))) + resasc
 	}
-	return resasc
+	resasc, resabs = resasc*hlgth, resabs*hlgth
+	return RuleEstimate[T]{resk * hlgth, ruleError(fabs((resk-resg)*hlgth), resabs, resasc), resabs, resasc, calls}, nil
+}
+
+func min2(a, b error) error {
+	if a != nil {
+		return a
+	}
+	return b
 }
 
 // run holds the state of the dqagse loop (adaptive bisection with epsilon extrapolation).
@@ -116,7 +103,7 @@ type run[T Float] struct {
 	points                       uint32
 }
 
-func adaptive[T Float](rl rule[T], a, b T, points uint32, opts Options[T], work *Workspace[T]) (Integral[T], error) {
+func adaptive[T Float](rl rule[T], points uint32, opts Options[T], work *Workspace[T]) (Integral[T], error) {
 	work.Clear()
 	out := Integral[T]{Abserr: T(math.Inf(1))}
 	if work.Capacity() == 0 || points > opts.MaxEvaluations {
@@ -126,12 +113,12 @@ func adaptive[T Float](rl rule[T], a, b T, points uint32, opts Options[T], work 
 		}
 		return out, nil
 	}
-	first, err := rl(a, b)
+	first, err := rl(0, 1)
 	if err != nil {
 		return out, err
 	}
 	out.Value, out.Abserr, out.Evaluations, out.Steps = first.Result, first.Abserr, points, 1
-	work.segments = append(work.segments, Segment[T]{a, b, first.Result, first.Abserr, 0})
+	work.segments = append(work.segments, Segment[T]{0, 1, first.Result, first.Abserr, 0})
 	s := &run[T]{work: work, opts: opts, rule: rl, out: out, points: points, area: first.Result, errsum: first.Abserr, errbnd: opts.Tolerance(first.Result)}
 	if first.Abserr <= T(T(100)*epsilon[T]())*first.Resabs && first.Abserr > s.errbnd {
 		s.out.Status = StatusRoundoff
@@ -145,12 +132,11 @@ func adaptive[T Float](rl rule[T], a, b T, points uint32, opts Options[T], work 
 	s.table.Append(s.area)
 	s.out.Abserr = maxValue[T]()
 	s.order = make([]int, work.Capacity())
-	s.small, s.erlarg, s.ertest = fabs(b-a)*T(0.375), s.errsum, s.errbnd
-	positive := fabs(first.Result) >= T(1-T(50)*epsilon[T]())*first.Resabs
+	s.small, s.erlarg, s.ertest = T(0.375), s.errsum, s.errbnd
 	if err := s.loop(); err != nil {
 		return s.out, err
 	}
-	s.finish(positive, first.Resabs)
+	s.finish(fabs(first.Result) >= T(1-T(50)*epsilon[T]())*first.Resabs, first.Resabs)
 	return s.out, nil
 }
 
@@ -175,7 +161,7 @@ func (s *run[T]) loop() error {
 	return nil
 }
 
-// bisect splits the interval at s.index and updates the partition, counters and ranking.
+// bisect splits the interval at s.index and updates the partition, counters, status and ranking.
 func (s *run[T]) bisect() (old Segment[T], mid, erro12 T, err error) {
 	w := s.work
 	old = w.segments[s.index]
@@ -189,10 +175,9 @@ func (s *run[T]) bisect() (old Segment[T], mid, erro12 T, err error) {
 		return old, mid, 0, err
 	}
 	s.out.Evaluations += 2 * s.points
-	area12 := left.Result + right.Result
-	erro12 = left.Abserr + right.Abserr
-	s.errsum = s.errsum + erro12 - old.Abserr
-	s.area = s.area + area12 - old.Result
+	area12, erro12 := left.Result+right.Result, left.Abserr+right.Abserr
+	s.errsum += erro12 - old.Abserr
+	s.area += area12 - old.Result
 	if left.Resasc != left.Abserr && right.Resasc != right.Abserr {
 		if fabs(old.Result-area12) <= T(1e-5)*fabs(area12) && erro12 >= T(0.99)*old.Abserr {
 			if s.extrap {
@@ -213,7 +198,16 @@ func (s *run[T]) bisect() (old Segment[T], mid, erro12 T, err error) {
 	w.segments = append(w.segments, s2)
 	s.order[w.Len()-1] = w.Len() - 1
 	s.errbnd = s.opts.Tolerance(s.area)
-	s.setStatus(old, mid)
+	if s.iroff1+s.iroff2 >= 10 || s.iroff3 >= 20 {
+		s.out.Status = StatusRoundoff
+	}
+	s.ierro = s.ierro || s.iroff2 >= 5
+	if w.Len() == w.Capacity() {
+		s.out.Status = StatusSubdivisionLimit
+	}
+	if fmax(fabs(old.A), fabs(old.B)) <= T(T(100)*epsilon[T]()+1)*(fabs(mid)+T(T(1000)*minPositive[T]())) {
+		s.out.Status = StatusBadIntegrand
+	}
 	for i := 1; i < w.Len(); i++ {
 		for j := i; j > 0 && w.segments[s.order[j]].Abserr > w.segments[s.order[j-1]].Abserr; j-- {
 			s.order[j], s.order[j-1] = s.order[j-1], s.order[j]
@@ -221,21 +215,6 @@ func (s *run[T]) bisect() (old Segment[T], mid, erro12 T, err error) {
 	}
 	s.index = s.order[s.rank]
 	return old, mid, erro12, nil
-}
-
-func (s *run[T]) setStatus(old Segment[T], mid T) {
-	if s.iroff1+s.iroff2 >= 10 || s.iroff3 >= 20 {
-		s.out.Status = StatusRoundoff
-	}
-	if s.iroff2 >= 5 {
-		s.ierro = true
-	}
-	if s.work.Len() == s.work.Capacity() {
-		s.out.Status = StatusSubdivisionLimit
-	}
-	if fmax(fabs(old.A), fabs(old.B)) <= T(T(100)*epsilon[T]()+1)*(fabs(mid)+T(T(1000)*minPositive[T]())) {
-		s.out.Status = StatusBadIntegrand
-	}
 }
 
 // extrapolate runs the dqagse extrapolation branch; it returns true when the loop must stop.
@@ -274,9 +253,7 @@ func (s *run[T]) extrapolate(old Segment[T], mid, erro12 T) bool {
 			return true
 		}
 	}
-	if s.table.Len() == 1 {
-		s.noext = true
-	}
+	s.noext = s.table.Len() == 1
 	if s.out.Status == StatusNoConvergence {
 		return true
 	}
@@ -330,9 +307,6 @@ func (s *run[T]) finish(positive bool, resabs T) {
 			(ratio < T(0.01) || ratio > 100 || s.errsum > fabs(s.area)) {
 			o.Status = StatusDivergent
 		}
-	}
-	if o.Abserr < 0 {
-		_, o.Abserr = w.Sums()
 	}
 	o.Steps = uint32(w.Len()) //nolint:gosec // The partition length is at most the workspace capacity.
 }
