@@ -1,0 +1,4 @@
+Implement Python fixture replay through native catalog callbacks and public arithmetic callbacks.
+Keep changes within the assigned binding, replay test, gate step, and lint baseline paths.
+Start with a failing replay test, then validate equal bits, missing input, and default symbols.
+Run focused lint/tests and the full project gate; launcher handles commits.
