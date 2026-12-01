@@ -17,9 +17,9 @@ fn catalog<T: Float>() {
     for &n in GAUSS_LEGENDRE_ORDERS {
         let mut out = vec![Ok(T::ZERO); a.len()];
         gauss_legendre_batch(|first, xs, values| {
-            for (i, (&x, v)) in xs.iter().zip(values).enumerate() { *v = T::from_f64(problems[first+i].value(x.to_f64())); }
+            for (i, (&x, v)) in xs.iter().zip(values).enumerate() { *v = T::from_f64(problems[first+i].f(x.to_f64())); }
         }, &a, &b, n, &mut out).unwrap();
-        for (i, &v) in out.iter().enumerate() { equal(v, gauss_legendre(|x: T| T::from_f64(problems[i].value(x.to_f64())), a[i], b[i], n)); }
+        for (i, &v) in out.iter().enumerate() { equal(v, gauss_legendre(|x: T| T::from_f64(problems[i].f(x.to_f64())), a[i], b[i], n)); }
     }
 }
 #[test] fn gauss_legendre_lanes_equal_scalar_f64() { catalog::<f64>(); }
