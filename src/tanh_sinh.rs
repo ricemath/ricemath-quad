@@ -51,6 +51,7 @@ use crate::{Error, Float, Integral, Options, Status};
 /// assert!(result.is_converged());
 /// assert!((result.value - 1.0 / 3.0).abs() <= Options::<f64>::default().tolerance(result.value));
 /// ```
+///
 /// # See also
 ///
 /// [`crate::exp_sinh()`] handles a half-line; [`crate::sinh_sinh()`] handles the whole line.

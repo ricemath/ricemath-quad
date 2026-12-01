@@ -25,14 +25,18 @@ use crate::{Error, Float, Integral, Options, Status};
 /// [`Error::NonFiniteValue`] if `f` returns NaN or infinity at an evaluated point.
 ///
 /// # Examples
+///
 /// ```
 /// use ricemath_quad::{sinh_sinh, Options};
 /// let result = sinh_sinh(|x: f64| libm::exp(-x * x), &Options::default())?;
 /// assert!(result.is_converged());
 /// let expected = libm::sqrt(core::f64::consts::PI);
 /// assert!((result.value - expected).abs() <= Options::<f64>::default().tolerance(expected));
+///
 /// # Ok::<(), ricemath_quad::Error<f64>>(())
+///
 /// ```
+///
 /// # See also
 ///
 /// [`crate::exp_sinh()`] handles a half-line; [`crate::qagi()`] also accepts reversed infinite limits.

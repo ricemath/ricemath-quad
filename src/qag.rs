@@ -55,6 +55,7 @@ use crate::workspace::{Segment, Workspace};
 /// assert!(r.is_converged());
 /// assert!((r.value - 1.0 / 3.0).abs() <= Options::<f64>::default().tolerance(r.value));
 /// ```
+///
 /// # See also
 ///
 /// [`crate::qags()`] adds extrapolation; [`crate::qagi()`] accepts infinite limits.

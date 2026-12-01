@@ -38,6 +38,7 @@ use crate::{Error, Float, Integral, Options, Workspace};
 /// [`Error::NonFiniteValue`] if `f` returns NaN or infinity at an evaluated point.
 ///
 /// # Examples
+///
 /// ```
 /// use ricemath_quad::{Options, Workspace, qagi};
 /// let r = qagi(|x: f64| libm::exp(-x), 0.0, f64::INFINITY,
@@ -45,6 +46,7 @@ use crate::{Error, Float, Integral, Options, Workspace};
 /// assert!(r.is_converged());
 /// assert!((r.value - 1.0).abs() <= Options::<f64>::default().tolerance(r.value));
 /// ```
+///
 /// # See also
 ///
 /// [`crate::qags()`] handles finite limits; [`crate::sinh_sinh()`] uses whole-line double exponential nodes.

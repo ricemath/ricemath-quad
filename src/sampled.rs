@@ -29,11 +29,29 @@ fn validate<T: Float>(values: &[T]) -> Result<(), Error<T>> {
 /// Negative and zero spacing are allowed. One sample gives zero. Empty samples,
 /// nonfinite samples, or nonfinite `dx` give [`Error::InvalidInput`].
 ///
+/// # Usage
+///
+/// Use this for measured values `y` on a uniform grid; use [`crate::trapezoid_x()`]
+/// when coordinates are uneven, or [`crate::simpson()`] for a higher-order rule.
+/// `y` must contain at least one finite sample; `dx` must be finite, in coordinate
+/// units. The result has sample units times coordinate units.
+/// Pass the spacing between adjacent samples, rather than the full interval width.
+/// Negative or zero spacing is allowed; a single sample gives zero.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for empty samples, non-finite samples or non-finite `dx`.
+///
 /// # Examples
+///
 /// ```
-/// use ricemath_quad::sampled::trapezoid;
+/// use ricemath_quad::trapezoid;
 /// assert_eq!(trapezoid(&[0.0_f64, 1.0, 2.0], 1.0).unwrap(), 2.0);
 /// ```
+///
+/// # See also
+///
+/// [`crate::trapezoid_x()`] takes explicit coordinates; [`crate::simpson()`] uses a higher-order rule.
 pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
     validate(y)?;
     validate(&[dx])?;
@@ -50,11 +68,30 @@ pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
 /// coordinates. One sample gives zero. Empty or unequal-length slices and any
 /// nonfinite coordinate or sample give [`Error::InvalidInput`].
 ///
+/// # Usage
+///
+/// Use this for samples `y` at uneven coordinates `x`; use [`crate::trapezoid()`]
+/// for a uniform grid without storing coordinates.
+/// Both slices must be nonempty, equally long, and contain only finite values.
+/// `x` uses coordinate units; the result has sample units times coordinate units.
+/// Coordinates are not sorted: repeated values give zero-width segments and
+/// decreasing values give signed contributions. One coordinate/sample pair gives zero.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for empty or unequal-length slices, or any non-finite
+/// coordinate or sample.
+///
 /// # Examples
+///
 /// ```
-/// use ricemath_quad::sampled::trapezoid_x;
+/// use ricemath_quad::trapezoid_x;
 /// assert_eq!(trapezoid_x(&[2.0_f64, 0.0], &[2.0, 0.0]).unwrap(), -2.0);
 /// ```
+///
+/// # See also
+///
+/// [`crate::trapezoid()`] takes uniform spacing; [`crate::simpson()`] uses uniform-grid quadratic panels.
 pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
     if x.len() != y.len() {
         return Err(Error::InvalidInput {
@@ -81,11 +118,30 @@ pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
 /// are allowed. Empty samples, nonfinite samples, or nonfinite `dx` give
 /// [`Error::InvalidInput`].
 ///
+/// # Usage
+///
+/// Use this for smooth sampled data on a uniform grid; use [`crate::trapezoid_x()`]
+/// for uneven coordinates or [`crate::trapezoid()`] for linear interpolation.
+/// `y` must contain at least one finite sample and `dx` must be finite, in coordinate
+/// units. The result has sample units times coordinate units.
+/// Pass adjacent spacing, rather than the full interval width; zero and negative
+/// spacing are allowed. One sample gives zero and two use the trapezoid rule.
+/// An even sample count uses the correction above, so no sample needs to be dropped.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for empty samples, non-finite samples or non-finite `dx`.
+///
 /// # Examples
+///
 /// ```
-/// use ricemath_quad::sampled::simpson;
+/// use ricemath_quad::simpson;
 /// assert_eq!(simpson(&[0.0_f64, 1.0, 4.0], 1.0).unwrap(), 8.0 / 3.0);
 /// ```
+///
+/// # See also
+///
+/// [`crate::trapezoid()`] uses linear panels; [`crate::trapezoid_x()`] takes explicit coordinates.
 pub fn simpson<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
     validate(y)?;
     validate(&[dx])?;
