@@ -34,6 +34,7 @@
 //! let estimate: Extrapolation<f64> = table.push(1.0);
 //! assert_eq!(estimate.value, 1.0);
 //! ```
+#![forbid(unsafe_code)]
 #![cfg_attr(not(feature = "std"), no_std)]
 
 mod float;

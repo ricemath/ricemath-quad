@@ -17,8 +17,5 @@ required-features = ["catalog"]
 libm = { version = "0.2", optional = true }
 ricemath-quad = { path = ".." }
 ricemath-quad-capi = { path = "../capi" }
-[lints.rust]
-missing_docs = "warn"
-unsafe_op_in_unsafe_fn = "deny"
-[lints.clippy]
-all = { level = "warn", priority = -1 }
+[lints]
+workspace = true
