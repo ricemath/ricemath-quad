@@ -4,11 +4,12 @@
 import ctypes as ct
 import math
 from collections.abc import Callable
-from dataclasses import make_dataclass
+from dataclasses import dataclass
 from enum import IntEnum
 from functools import partial
 from inspect import Parameter, Signature
 from numbers import Real
+from typing import cast
 
 from . import _native as native
 from ._errors import check
@@ -23,23 +24,44 @@ Status = IntEnum(
     start=0,
 )
 Pair = IntEnum("Pair", "GK15 GK21 GK31 GK41 GK51 GK61", start=1)
-for _name, _abi in (("Options", "options"), ("Integral", "integral"), ("RuleEstimate", "rule")):
-    globals()[_name] = make_dataclass(
-        _name,
-        [
-            (key, Status if key == "status" else float if kind == ct.c_double else int)
-            for key, kind in getattr(native, "rm_quad_" + _abi)._fields_
-        ],
-        frozen=True,
-        namespace={"__module__": __name__, "__doc__": "Immutable native quadrature data."},
-    )
-Options, Integral, RuleEstimate = map(globals().get, ("Options", "Integral", "RuleEstimate"))
+
+
+@dataclass(frozen=True)
+class Options:
+    """Immutable native quadrature tolerances and evaluation budget."""
+
+    epsabs: float
+    epsrel: float
+    max_evaluations: int
+
+
+@dataclass(frozen=True)
+class Integral:
+    """Immutable native integral result and convergence status."""
+
+    value: float
+    abserr: float
+    evaluations: int
+    steps: int
+    status: Status
+
+
+@dataclass(frozen=True)
+class RuleEstimate:
+    """Immutable native Gauss-Kronrod estimate and error measures."""
+
+    result: float
+    abserr: float
+    resabs: float
+    resasc: float
+    evaluations: int
 
 
 def _defaults(suffix: str) -> Options:
     """Read the native default tolerances and budget."""
     output = getattr(native, "rm_quad_options" + suffix)()
-    check(getattr(native.lib, "rm_quad_options_default" + suffix)(ct.byref(output)), None)
+    detail = getattr(native, "rm_quad_error" + suffix)()
+    check(getattr(native.lib, "rm_quad_options_default" + suffix)(ct.byref(output)), detail)
     return Options(output.epsabs, output.epsrel, output.max_evaluations)
 
 
@@ -74,7 +96,7 @@ def _call_native(name: str, suffix: str, callback: object, ctx: object, *args: o
     scalar = ct.c_float if suffix else ct.c_double
     output = scalar() if name == "gauss_legendre" else getattr(native, "rm_quad_" + kind + suffix)()
     if not name.startswith("gauss_"):
-        options = arguments.pop() or _defaults(suffix)
+        options = cast("Options", arguments.pop() or _defaults(suffix))
         options_type = getattr(native, "rm_quad_options" + suffix)
         options = options_type(options.epsabs, options.epsrel, options.max_evaluations)
         arguments.append(ct.byref(options))
@@ -84,7 +106,7 @@ def _call_native(name: str, suffix: str, callback: object, ctx: object, *args: o
     check(code, detail)
     if name == "gauss_legendre":
         return output.value
-    values = [getattr(output, key) for key, _ in output._fields_]
+    values = [getattr(output, key) for key, _ in cast("ct.Structure", output)._fields_]
     if kind == "integral":
         values[-1] = Status(values[-1])
     return (RuleEstimate if kind == "rule" else Integral)(*values)
@@ -109,7 +131,7 @@ def _bind(name: str, suffix: str) -> Callable:
         ],
     )
 
-    def integrate(*args: object, **kwargs: object) -> float | RuleEstimate | Integral:
+    def integrate(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs)
         bound.apply_defaults()
         return _call(name, suffix, *bound.arguments.values())

@@ -117,8 +117,7 @@ def case_call(fields: list[str], problem: tuple, callback: object, ctx: object =
 def test_fixture_calls_native_callbacks(catalog: tuple[dict, list]) -> None:
     """Given every f64/f32 fixture call, when replayed, then codes and bits agree."""
     problems, calls = catalog
-    length = native.lib.rm_quad_catalog_len
-    length.argtypes, length.restype = [], ct.c_uint32
+    length = ct.CFUNCTYPE(ct.c_uint32)(("rm_quad_catalog_len", native.lib))
     expect(length() == len(problems))
     failures, routines = [], set()
     for kind, fields in calls:
