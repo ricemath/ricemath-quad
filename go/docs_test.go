@@ -6,13 +6,17 @@ import (
 	"testing"
 )
 
-func readGoDocFile(t *testing.T, path string) string {
+func readGoDocFiles(t *testing.T) (string, string) {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	doc, err := os.ReadFile("../docs/go.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	return string(data)
+	source, err := os.ReadFile("example_test.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(doc), string(source)
 }
 
 func docSection(t *testing.T, text, start, end string) string {
@@ -30,8 +34,7 @@ func docSection(t *testing.T, text, start, end string) string {
 
 // Given the marked examples, when documentation is checked, then code and output agree.
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc := readGoDocFile(t, "../docs/go.md")
-	source := readGoDocFile(t, "example_test.go")
+	doc, source := readGoDocFiles(t)
 	for _, name := range []string{"ExampleQAGS", "Example_errors"} {
 		t.Run(name, func(t *testing.T) {
 			body := docSection(t, source, "func "+name+"() {\n", "\n}")
@@ -73,7 +76,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 
 // Given the public API, when documentation is checked, then every routine is named.
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	doc := readGoDocFile(t, "../docs/go.md")
+	doc, _ := readGoDocFiles(t)
 	for _, name := range []string{
 		"GaussLegendre", "GaussKronrod", "QAG", "QAGS", "QAGI", "TanhSinh",
 		"ExpSinh", "SinhSinh", "Romberg", "AdaptiveSimpson", "Trapezoid", "TrapezoidX", "Simpson",
