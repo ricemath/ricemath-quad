@@ -5,3 +5,4 @@ I will run the declared project gate and leave all changes on disk for the launc
 Read the API and gate; added document consistency tests first, with missing-document failure expected before implementation.
 The default Go cache is read-only; reran tests with a temporary writable GOCACHE. Added all seven examples and the API, errors, numerical guarantees and gate documentation.
 Observed missing-document failures and all example outputs; separated docs markers from Output comment groups so Go runs all seven examples. Completed both checked document snippets and README insertion.
+The project gate is building and testing; focused race tests are compiling with the temporary cache. Checking a deliberate QAGS output change to prove document drift detection and its line diagnostic.
