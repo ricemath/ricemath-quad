@@ -1,0 +1,92 @@
+"""Sampled quadrature and sequence extrapolation for both native precisions."""
+
+import ctypes as ct
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from . import _native as native
+from ._errors import InvalidInputError, check
+
+
+@dataclass(frozen=True)
+class Extrapolation:
+    """An extrapolated value and its absolute error estimate."""
+
+    value: float
+    abserr: float
+
+
+def _call(
+    name: str, suffix: str, y: Sequence[float], other: float | Sequence[float] = 0
+) -> float | Extrapolation:
+    scalar = ct.c_float if suffix else ct.c_double
+    array = (scalar * len(y))(*y)
+    detail = getattr(native, "rm_quad_error" + suffix)()
+    output = (
+        getattr(native, "rm_quad_extrapolation" + suffix)() if name == "epsilon_limit" else scalar()
+    )
+    arguments = [array, len(y)]
+    if name == "trapezoid_x":
+        if len(other) != len(y):
+            raise InvalidInputError("coordinates and samples must have equal lengths")
+        arguments = [(scalar * len(other))(*other), array, len(y)]
+    elif name != "epsilon_limit":
+        arguments.append(other)
+    code = getattr(native.lib, "rm_quad_" + name + suffix)(
+        *arguments, ct.byref(output), ct.byref(detail)
+    )
+    check(code, detail)
+    return Extrapolation(output.value, output.abserr) if name == "epsilon_limit" else output.value
+
+
+def trapezoid(y: Sequence[float], dx: float) -> float:
+    """Integrate equally spaced samples in double precision."""
+    return _call("trapezoid", "", y, dx)
+
+
+def trapezoid_f32(y: Sequence[float], dx: float) -> float:
+    """Integrate equally spaced samples in single precision."""
+    return _call("trapezoid", "_f32", y, dx)
+
+
+def trapezoid_x(x: Sequence[float], y: Sequence[float]) -> float:
+    """Integrate samples at supplied coordinates in double precision."""
+    return _call("trapezoid_x", "", y, x)
+
+
+def trapezoid_x_f32(x: Sequence[float], y: Sequence[float]) -> float:
+    """Integrate samples at supplied coordinates in single precision."""
+    return _call("trapezoid_x", "_f32", y, x)
+
+
+def simpson(y: Sequence[float], dx: float) -> float:
+    """Integrate samples with Simpson's rule in double precision."""
+    return _call("simpson", "", y, dx)
+
+
+def simpson_f32(y: Sequence[float], dx: float) -> float:
+    """Integrate samples with Simpson's rule in single precision."""
+    return _call("simpson", "_f32", y, dx)
+
+
+def epsilon_limit(terms: Sequence[float]) -> Extrapolation:
+    """Extrapolate sequence terms in double precision."""
+    return _call("epsilon_limit", "", terms)
+
+
+def epsilon_limit_f32(terms: Sequence[float]) -> Extrapolation:
+    """Extrapolate sequence terms in single precision."""
+    return _call("epsilon_limit", "_f32", terms)
+
+
+def gauss_legendre_orders() -> tuple[int, ...]:
+    """Return supported Gauss-Legendre orders."""
+    return tuple(
+        native.lib.rm_quad_gauss_legendre_order(i)
+        for i in range(native.lib.rm_quad_gauss_legendre_order_count())
+    )
+
+
+def pair_points(pair: int) -> int:
+    """Return the Kronrod point count, or zero for an invalid pair."""
+    return native.lib.rm_quad_pair_points(pair) if 0 <= pair <= 0xFFFFFFFF else 0
