@@ -17,9 +17,21 @@ from ._sampled import (
     trapezoid_x_f32,
 )
 
-__all__ = sorted(
-    "Extrapolation InvalidInputError LibraryNotFoundError NonFiniteValueError QuadError "
-    "epsilon_limit epsilon_limit_f32 gauss_legendre_orders pair_points simpson simpson_f32 "
-    "trapezoid trapezoid_f32 trapezoid_x trapezoid_x_f32".split()
-)
+__all__ = [
+    "Extrapolation",
+    "InvalidInputError",
+    "LibraryNotFoundError",
+    "NonFiniteValueError",
+    "QuadError",
+    "epsilon_limit",
+    "epsilon_limit_f32",
+    "gauss_legendre_orders",
+    "pair_points",
+    "simpson",
+    "simpson_f32",
+    "trapezoid",
+    "trapezoid_f32",
+    "trapezoid_x",
+    "trapezoid_x_f32",
+]
 __version__: str = lib.rm_quad_version().decode()

@@ -6,17 +6,13 @@ import csv
 import math
 import struct
 from pathlib import Path
+from unittest import TestCase
 
 import pytest
 import ricemath_quad as quad
 
+expect = TestCase().assertTrue
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def expect(condition: object) -> None:
-    """Fail when the observed contract does not hold."""
-    if not condition:
-        pytest.fail("Observed result violates the asserted contract")
 
 
 def rows(name: str) -> list[dict[str, str]]:
