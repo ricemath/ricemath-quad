@@ -85,6 +85,7 @@ func QAG[T Float](f func(T) T, a, b T, pair Pair, opts Options[T], work *Workspa
 	r.Steps = uint32(work.Len())
 	return r, nil
 }
+
 func qagStop[T Float](old Segment[T], mid T, iroff1, iroff2 int, full bool) Status {
 	status := StatusConverged
 	if iroff1 >= 6 || iroff2 >= 20 {
