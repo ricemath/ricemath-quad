@@ -14,22 +14,13 @@ import (
 
 func TestModuleAndVersion(t *testing.T) {
 	data, err := os.ReadFile("../Cargo.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(data), "version = \""+Version+"\"") {
-		t.Fatal("version differs from Rust")
-	}
+	check(t, !(err != nil), err)
+	check(t, !(!strings.Contains(string(data), "version = \""+Version+"\"")), "version differs from Rust")
 	data, err = os.ReadFile("go.mod")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(data) != "module github.com/ricemath/ricemath-quad-rust/go\n\ngo 1.24\n" {
-		t.Fatal("module declaration")
-	}
-	if _, err = os.Stat("go.sum"); !errors.Is(err, os.ErrNotExist) {
-		t.Fatal("unexpected go.sum", err)
-	}
+	check(t, !(err != nil), err)
+	check(t, !(string(data) != "module github.com/ricemath/ricemath-quad-rust/go\n\ngo 1.24\n"), "module declaration")
+	_, err = os.Stat("go.sum")
+	check(t, !(!errors.Is(err, os.ErrNotExist)), "unexpected go.sum", err)
 }
 
 func TestOptions(t *testing.T) {
@@ -42,13 +33,9 @@ func TestOptions(t *testing.T) {
 func checkOptions[T Float](t *testing.T, tolerance, epsilon float64) {
 	t.Helper()
 	o := DefaultOptions[T]()
-	if o.Epsabs != T(tolerance) || o.Epsrel != T(tolerance) || o.MaxEvaluations != 100000 || o.Validate() != nil {
-		t.Fatal(o)
-	}
+	check(t, !(o.Epsabs != T(tolerance) || o.Epsrel != T(tolerance) || o.MaxEvaluations != 100000 || o.Validate() != nil), o)
 	o.Epsabs, o.Epsrel = T(float64(1e-10)), T(float64(1e-6))
-	if o.Tolerance(-2) != T(2)*o.Epsrel || o.Tolerance(T(float64(1e-6))) != o.Epsabs {
-		t.Fatal("tolerance")
-	}
+	check(t, !(o.Tolerance(-2) != T(2)*o.Epsrel || o.Tolerance(T(float64(1e-6))) != o.Epsabs), "tolerance")
 	for _, v := range []float64{math.NaN(), math.Inf(1), math.Inf(-1), -1} {
 		for _, absolute := range []bool{true, false} {
 			o = DefaultOptions[T]()
@@ -61,24 +48,20 @@ func checkOptions[T Float](t *testing.T, tolerance, epsilon float64) {
 			}
 			err := o.Validate()
 			var invalid *InvalidInputError
-			if !errors.As(err, &invalid) || invalid.Reason != field+" must be finite and at least 0" {
-				t.Fatal(err)
-			}
+			check(t, !(!errors.As(err, &invalid) || invalid.Reason != field+" must be finite and at least 0"), err)
 		}
 	}
 	o = DefaultOptions[T]()
 	o.Epsabs, o.Epsrel = 0, T(10*epsilon)
-	if err := o.Validate(); err == nil || err.Error() != "invalid input: epsabs <= 0 needs epsrel >= max(50 * EPSILON, 0.5e-28)" {
-		t.Fatal(err)
-	}
+	var err error
+	err = o.Validate()
+	check(t, !(err == nil || err.Error() != "invalid input: epsabs <= 0 needs epsrel >= max(50 * EPSILON, 0.5e-28)"), err)
 	o.Epsrel = T(50 * epsilon)
-	if err := o.Validate(); err != nil {
-		t.Fatal(err)
-	}
+	err = o.Validate()
+	check(t, !(err != nil), err)
 	o.MaxEvaluations = 0
-	if err := o.Validate(); err == nil || err.Error() != "invalid input: max_evaluations must be at least 1" {
-		t.Fatal(err)
-	}
+	err = o.Validate()
+	check(t, !(err == nil || err.Error() != "invalid input: max_evaluations must be at least 1"), err)
 }
 
 func TestStatusAndErrors(t *testing.T) {
@@ -91,14 +74,12 @@ func TestStatusAndErrors(t *testing.T) {
 	}
 	invalid := &InvalidInputError{Reason: "x"}
 	var target *InvalidInputError
-	if err := fmt.Errorf("wrapped: %w", invalid); !errors.Is(err, ErrInvalidInput) || errors.Is(err, ErrNonFiniteValue) || !errors.As(err, &target) || target.Reason != "x" || invalid.Error() != "invalid input: x" {
-		t.Fatal(err)
-	}
+	err := fmt.Errorf("wrapped: %w", invalid)
+	check(t, !(!errors.Is(err, ErrInvalidInput) || errors.Is(err, ErrNonFiniteValue) || !errors.As(err, &target) || target.Reason != "x" || invalid.Error() != "invalid input: x"), err)
 	nonfinite := &NonFiniteValueError[float64]{X: 0.5, Value: math.Inf(1)}
 	var got *NonFiniteValueError[float64]
-	if err := fmt.Errorf("wrapped: %w", nonfinite); !errors.Is(err, ErrNonFiniteValue) || errors.Is(err, ErrInvalidInput) || !errors.As(err, &got) || got.X != 0.5 || !math.IsInf(got.Value, 1) || nonfinite.Error() != "the integrand returned inf at x = 0.5" {
-		t.Fatal(err)
-	}
+	err = fmt.Errorf("wrapped: %w", nonfinite)
+	check(t, !(!errors.Is(err, ErrNonFiniteValue) || errors.Is(err, ErrInvalidInput) || !errors.As(err, &got) || got.X != 0.5 || !math.IsInf(got.Value, 1) || nonfinite.Error() != "the integrand returned inf at x = 0.5"), err)
 	for _, tc := range []struct {
 		value float64
 		want  string
@@ -116,48 +97,43 @@ func TestFixtures(t *testing.T) {
 	for name, count := range map[string]int{"problems": 82, "rules": 1914, "cases": 318, "samples": 168, "sequences": 7} {
 		for _, suffix := range []string{"", "_f32"} {
 			table, err := fixture.Read("../tests/fixtures/" + name + suffix + ".tsv")
-			if err != nil {
-				t.Fatal(err)
-			}
-			if len(table.Rows) != count || table.Col("absent") != -1 {
-				t.Fatal(name, suffix, len(table.Rows))
-			}
-			if name == "problems" && table.Col("o") != 7 {
-				t.Fatal("oracle column")
-			}
+			check(t, !(err != nil), err)
+			check(t, !(len(table.Rows) != count || table.Col("absent") != -1), name, suffix, len(table.Rows))
+			check(t, !(name == "problems" && table.Col("o") != 7), "oracle column")
 		}
 	}
+}
+
+func TestFixtureParsing(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "table.tsv")
 	for _, tc := range []struct {
 		text string
 		bad  bool
 	}{{"# header\na\tb\n1\t2\n", false}, {"a\tb\n1\n", true}, {"a\n1\t2\n", true}} {
-		if err := os.WriteFile(path, []byte(tc.text), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := fixture.Read(path); (err != nil) != tc.bad {
-			t.Fatal(tc, err)
-		}
+		err := os.WriteFile(path, []byte(tc.text), 0o600)
+		check(t, !(err != nil), err)
+		_, err := fixture.Read(path)
+		check(t, !((err != nil) != tc.bad), tc, err)
 	}
-	if _, err := fixture.Read(filepath.Join(t.TempDir(), "missing")); err == nil {
-		t.Fatal("missing file accepted")
-	}
-	if v, ok, err := fixture.Float("-"); v != 0 || ok || err != nil {
-		t.Fatal(v, ok, err)
-	}
-	if v, ok, err := fixture.Float("1.25"); v != 1.25 || !ok || err != nil {
-		t.Fatal(v, ok, err)
-	}
-	if _, _, err := fixture.Float("bad"); err == nil {
-		t.Fatal("invalid number accepted")
-	}
-	if v, err := fixture.Floats("-"); len(v) != 0 || err != nil {
-		t.Fatal(v, err)
-	}
-	if v, err := fixture.Floats("1,2"); err != nil || len(v) != 2 || v[1] != 2 {
-		t.Fatal(v, err)
-	}
-	if _, err := fixture.Floats("1,bad"); err == nil {
-		t.Fatal("invalid list accepted")
+	_, err := fixture.Read(filepath.Join(t.TempDir(), "missing"))
+	check(t, !(err == nil), "missing file accepted")
+	v, ok, err := fixture.Float("-")
+	check(t, !(v != 0 || ok || err != nil), v, ok, err)
+	v, ok, err := fixture.Float("1.25")
+	check(t, !(v != 1.25 || !ok || err != nil), v, ok, err)
+	_, _, err := fixture.Float("bad")
+	check(t, !(err == nil), "invalid number accepted")
+	v, err := fixture.Floats("-")
+	check(t, !(len(v) != 0 || err != nil), v, err)
+	v, err := fixture.Floats("1,2")
+	check(t, !(err != nil || len(v) != 2 || v[1] != 2), v, err)
+	_, err := fixture.Floats("1,bad")
+	check(t, !(err == nil), "invalid list accepted")
+}
+
+func check(t *testing.T, ok bool, details ...any) {
+	t.Helper()
+	if !ok {
+		t.Fatal(details...)
 	}
 }
