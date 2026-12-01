@@ -4,3 +4,4 @@ Start with a failing replay test, then validate equal bits, missing input, and d
 Run focused lint/tests and the full project gate; launcher handles commits.
 Read binding and Rust replay formats: producer emits 986 case/sample/sequence calls, no fixed-rule lines. Added replay tests before implementation.
 Default-library replay tests fail on missing catalog symbols as intended. Implemented feature-gated callbacks, shared native invocation, and isolated Python gate build.
+Feature clippy found one unused shared-helper lint expectation; removed it. Ruff requires executable test convention and trailing commas; corrected both. Focused Python step running.
