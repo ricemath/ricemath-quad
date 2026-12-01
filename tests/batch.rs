@@ -57,7 +57,8 @@ fn samples<T: Float>() {
     for n in 0..=4 {
         let mut y = vec![1.0; n*3]; if n > 0 { y[1] = f64::NAN; }
         let dx = [1.0, 1.0, f64::INFINITY];
-        for (batch, scalar) in [(trapezoid_batch, trapezoid), (simpson_batch, simpson)] {
+        for (which, batch) in [trapezoid_batch, simpson_batch].into_iter().enumerate() {
+            let scalar = if which == 0 { trapezoid } else { simpson };
             let mut out = [Ok(0.0); 3]; batch(&y, 3, &dx, &mut out).unwrap();
             for k in 0..3 { let lane: Vec<_> = y.iter().skip(k).step_by(3).copied().collect(); equal(out[k], scalar(&lane, dx[k])); }
         }
