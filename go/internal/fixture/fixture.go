@@ -4,6 +4,7 @@ package fixture
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -29,24 +30,18 @@ func Read(path string) (*Table, error) {
 		fields := strings.Split(line, "\t")
 		if table.Columns == nil {
 			table.Columns = fields
-			continue
-		}
-		if len(fields) != len(table.Columns) {
+		} else if len(fields) != len(table.Columns) {
 			return nil, fmt.Errorf("fixture row has %d fields, want %d", len(fields), len(table.Columns))
+		} else {
+			table.Rows = append(table.Rows, fields)
 		}
-		table.Rows = append(table.Rows, fields)
 	}
 	return table, nil
 }
 
 // Col returns the column index, or -1 if the column is absent.
 func (t *Table) Col(name string) int {
-	for i, column := range t.Columns {
-		if column == name {
-			return i
-		}
-	}
-	return -1
+	return slices.Index(t.Columns, name)
 }
 
 // Float parses a number; a dash denotes a missing value.
