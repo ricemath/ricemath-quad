@@ -109,7 +109,7 @@ fn edges<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7], case: u8) {
                 })
                 .unwrap();
                 assert_eq!((r.value, r.evaluations), (T::ZERO, 0));
-                assert_eq!(r.value.copysign(T::ONE), r.value); // Positive zero.
+                assert_eq!(T::ONE.copysign(r.value), T::ONE); // Positive zero.
                 let r = no_panic(&format!("{name} subnormal width"), || {
                     run(id, |_| T::ONE, T::ZERO, subnormal, &o)
                 })
@@ -333,7 +333,15 @@ fn edges<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7], case: u8) {
                         } else {
                             r.value == v
                         });
-                        assert_eq!(r.abserr, T::MAX);
+                        // The roundoff floor overflows for infinite sequence values.
+                        assert_eq!(
+                            r.abserr,
+                            if v.is_finite() || v.is_nan() {
+                                T::MAX
+                            } else {
+                                inf
+                            }
+                        );
                     }
                     // Nonfinite sequence terms have no finite-error guarantee.
                     assert!(r.abserr.is_nan() || r.abserr >= T::ZERO);

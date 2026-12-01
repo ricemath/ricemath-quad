@@ -16,6 +16,7 @@ use crate::{Error, Float, Integral, Options, Status};
 ///
 /// # Errors
 /// Returns an error for invalid options, non-finite limits or non-finite samples.
+/// These are [`Error::InvalidInput`] and [`Error::NonFiniteValue`], respectively.
 ///
 /// ```
 /// use ricemath_quad::{romberg::romberg, Options};
