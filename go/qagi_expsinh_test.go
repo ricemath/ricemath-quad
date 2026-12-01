@@ -22,12 +22,12 @@ func infiniteReplay[T Float](t *testing.T) {
 		return QAGI(f, a, b, o, NewWorkspace[T](DefaultCapacity))
 	})
 	t.Logf("qagi: rows %d, converged %d (header note %d)", r.rows, r.convergedRows, qagiConv)
-	ruleCheck(t, r.rows == qagiRows && r.convergedRows >= qagiConv, "QAGI: %+v", r)
+	ruleCheck(t, r.rows == qagiRows && r.convergedRows == qagiConv, "QAGI: %+v", r)
 	r = replayRoutine(t, "exp_sinh", func(_ catalog.Problem, f func(T) T, a, b T, o Options[T]) (Integral[T], error) {
 		return ExpSinh(f, a, b, o)
 	})
 	t.Logf("exp_sinh: rows %d, converged %d (header note %d)", r.rows, r.convergedRows, expConv)
-	ruleCheck(t, r.rows == expRows && r.convergedRows >= expConv, "ExpSinh: %+v", r)
+	ruleCheck(t, r.rows == expRows && r.convergedRows == expConv, "ExpSinh: %+v", r)
 }
 
 func TestQAGIInvalidLimits(t *testing.T) {
