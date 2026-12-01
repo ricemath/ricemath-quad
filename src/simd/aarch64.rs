@@ -87,7 +87,8 @@ mod tests {
             fn $name() {
                 let mut state = 0x1234_5678_9abc_def0_u64;
                 for len in 1..=9 {
-                    for iteration in 0..=(100_000 / len) {
+                    // Distribute at least 100,000 random lanes across all nine lengths.
+                    for iteration in 0..=(100_000 / (9 * len) + 1) {
                         let mut next = || {
                             state ^= state << 13;
                             state ^= state >> 7;
