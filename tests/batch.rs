@@ -36,9 +36,7 @@ mod cases {
             }, &a, &b, n, &mut out).unwrap();
             for (i, &v) in out.iter().enumerate() {
                 equal(v, gauss_legendre(|x: T| T::from_f64(ps[i].f(x.to_f64())), a[i], b[i], n));
-            }
-        }
-    }
+            } } }
     #[test] fn gauss_legendre_lanes_equal_scalar_f64() { catalog::<f64>(); }
     #[test] fn gauss_legendre_lanes_equal_scalar_f32() { catalog::<f32>(); }
     fn samples<T: Bits>() {
@@ -54,9 +52,7 @@ mod cases {
                 let scalar = if rule == "trapezoid" { trapezoid } else { simpson };
                 batch(&y, group.len(), &dx, &mut out).unwrap();
                 for (&v, r) in out.iter().zip(group) { equal(v, scalar(&r.y, r.dx.unwrap())); }
-            }
-        }
-    }
+            } } }
     #[test] fn sampled_lanes_equal_scalar_f64() { samples::<f64>(); }
     #[test] fn sampled_lanes_equal_scalar_f32() { samples::<f32>(); }
     #[test] fn chunk_edges() {
@@ -71,9 +67,7 @@ mod cases {
             for batch in [trapezoid_batch, simpson_batch] {
                 batch(&vec![1.0; 4*len], len, &b, &mut out).unwrap();
                 for &v in &out { equal(v, Ok(3.0)); }
-            }
-        }
-    }
+            } } }
     #[test] fn edge_lanes() {
         let a = [f64::NAN, 0.0, 1.0, 2.0, 0.0]; let b = [1.0, f64::INFINITY, 1.0, -1.0, 1.0];
         let mut out = [Ok(0.0); 5]; let mut calls = 0;
@@ -82,8 +76,7 @@ mod cases {
             for (i, (&x,v)) in xs.iter().zip(vs).enumerate() {
                 if i < 3 || (i == 4 && calls > 2) { assert_eq!(x.to_bits(), 0.0_f64.to_bits()); }
                 *v = if i == 4 && calls == 2 { f64::NAN } else { x };
-            }
-        }, &a, &b, 4, &mut out).unwrap();
+            } }, &a, &b, 4, &mut out).unwrap();
         for (i, &v) in out.iter().enumerate() {
             let mut c = 0;
             equal(v, gauss_legendre(|x| { c+=1; if i == 4 && c == 2 { f64::NAN } else { x } }, a[i], b[i], 4));
@@ -96,10 +89,8 @@ mod cases {
                     let scalar = if which == 0 { trapezoid } else { simpson };
                     let mut out = [Ok(0.0); 3]; batch(&y, 3, &dx, &mut out).unwrap();
                     for k in 0..3 { let lane: Vec<_> = y.iter().skip(k).step_by(3).copied().collect(); equal(out[k], scalar(&lane, dx[k])); }
-                }
-            }
-        }
-    }
+                } }
+        } }
     #[test] fn invalid_order() {
         for n in [0, 21] {
             let mut out = [Ok(0.0); 3];
@@ -117,8 +108,7 @@ mod cases {
             assert_eq!(batch(&[],1,&[1.0],&mut []), mismatch("out",1,0));
             for (y, series) in [(&[1.0][..],0), (&[1.0][..],2)] {
                 assert_eq!(batch(y,series,&[],&mut []), Err(BatchError::SampleLayout { len:1, series }));
-            }
-        }
+            } }
         let e = BatchError::SampleLayout { len: 1, series: 0 };
         assert_ne!(e.to_string(), ""); let _: &dyn core::error::Error = &e;
     }

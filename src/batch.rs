@@ -58,7 +58,6 @@ pub fn batch_kernel() -> &'static str {
 /// their values are ignored.
 /// # Errors
 /// Unequal `b` or `out` lengths return [`BatchError::LengthMismatch`] before any call.
-/// # Examples
 /// ```
 /// use ricemath_quad::batch::gauss_legendre_batch;
 /// let mut out = [Ok(0.0_f64)];
@@ -150,7 +149,6 @@ fn gl_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
 /// # Errors
 /// Returns [`BatchError`] for an invalid layout or unequal `dx` or `out` lengths.
 /// Empty series and non-finite samples or spacing give per-lane scalar errors.
-/// # Examples
 /// ```
 /// let mut out = [Ok(0.0_f64)];
 /// ricemath_quad::batch::trapezoid_batch(&[0.0, 2.0], 1, &[1.0], &mut out)?;
@@ -160,13 +158,11 @@ fn gl_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
 #[rustfmt::skip]
 pub fn trapezoid_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>])
     -> Result<(), BatchError> { sampled(y, series, dx, out, false) }
-
 /// Integrates sample-major series with the scalar Simpson rule and even-count correction.
 /// One sample gives zero; two use the trapezoid rule.
 /// # Errors
 /// Returns [`BatchError`] for an invalid layout or unequal `dx` or `out` lengths.
 /// Empty series and non-finite samples or spacing give per-lane scalar errors.
-/// # Examples
 /// ```
 /// let mut out = [Ok(0.0_f64)];
 /// ricemath_quad::batch::simpson_batch(&[1.0, 1.0, 1.0], 1, &[1.0], &mut out)?;
@@ -176,7 +172,6 @@ pub fn trapezoid_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Re
 #[rustfmt::skip]
 pub fn simpson_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>])
     -> Result<(), BatchError> { sampled(y, series, dx, out, true) }
-
 #[rustfmt::skip]
 fn sampled<T: Float>(
     y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>], simpson: bool,
