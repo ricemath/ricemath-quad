@@ -1,0 +1,3 @@
+- Gate failed in tests/doc_examples.rs: README H2 list is fixed and has no `## JavaScript and WebAssembly` heading; the added `## Python` H2 broke it.
+- Fix: removed the `## Python` H2, put the text into the existing Python bullet under `## Use other languages`, linking docs/python.md.
+- Next: run tools/gate.sh and commit.
