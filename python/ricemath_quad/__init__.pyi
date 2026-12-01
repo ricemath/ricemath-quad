@@ -70,103 +70,24 @@ def default_options_f32() -> Options: ...
 def gauss_legendre(f: _F, a: float, b: float, n: int) -> float: ...
 def gauss_legendre_f32(f: _F, a: float, b: float, n: int) -> float: ...
 def gauss_kronrod(f: _F, a: float, b: float, pair: Pair) -> RuleEstimate: ...
-def gauss_kronrod_f32(
-    f: _F,
-    a: float,
-    b: float,
-    pair: Pair,
-) -> RuleEstimate: ...
+def gauss_kronrod_f32(f: _F, a: float, b: float, pair: Pair) -> RuleEstimate: ...
 def qag(
-    f: _F,
-    a: float,
-    b: float,
-    pair: Pair = ...,
-    limit: int = 200,
-    options: _O = None,
+    f: _F, a: float, b: float, pair: Pair = ..., limit: int = 200, options: _O = None
 ) -> Integral: ...
 def qag_f32(
-    f: _F,
-    a: float,
-    b: float,
-    pair: Pair = ...,
-    limit: int = 200,
-    options: _O = None,
+    f: _F, a: float, b: float, pair: Pair = ..., limit: int = 200, options: _O = None
 ) -> Integral: ...
-def qags(
-    f: _F,
-    a: float,
-    b: float,
-    limit: int = 200,
-    options: _O = None,
-) -> Integral: ...
-def qags_f32(
-    f: _F,
-    a: float,
-    b: float,
-    limit: int = 200,
-    options: _O = None,
-) -> Integral: ...
-def qagi(
-    f: _F,
-    a: float,
-    b: float,
-    limit: int = 200,
-    options: _O = None,
-) -> Integral: ...
-def qagi_f32(
-    f: _F,
-    a: float,
-    b: float,
-    limit: int = 200,
-    options: _O = None,
-) -> Integral: ...
-def tanh_sinh(
-    f: _F,
-    a: float,
-    b: float,
-    options: _O = None,
-) -> Integral: ...
-def tanh_sinh_f32(
-    f: _F,
-    a: float,
-    b: float,
-    options: _O = None,
-) -> Integral: ...
-def exp_sinh(
-    f: _F,
-    a: float,
-    b: float,
-    options: _O = None,
-) -> Integral: ...
-def exp_sinh_f32(
-    f: _F,
-    a: float,
-    b: float,
-    options: _O = None,
-) -> Integral: ...
+def qags(f: _F, a: float, b: float, limit: int = 200, options: _O = None) -> Integral: ...
+def qags_f32(f: _F, a: float, b: float, limit: int = 200, options: _O = None) -> Integral: ...
+def qagi(f: _F, a: float, b: float, limit: int = 200, options: _O = None) -> Integral: ...
+def qagi_f32(f: _F, a: float, b: float, limit: int = 200, options: _O = None) -> Integral: ...
+def tanh_sinh(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
+def tanh_sinh_f32(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
+def exp_sinh(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
+def exp_sinh_f32(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
 def sinh_sinh(f: _F, options: _O = None) -> Integral: ...
 def sinh_sinh_f32(f: _F, options: _O = None) -> Integral: ...
-def romberg(
-    f: _F,
-    a: float,
-    b: float,
-    options: _O = None,
-) -> Integral: ...
-def romberg_f32(
-    f: _F,
-    a: float,
-    b: float,
-    options: _O = None,
-) -> Integral: ...
-def adaptive_simpson(
-    f: _F,
-    a: float,
-    b: float,
-    options: _O = None,
-) -> Integral: ...
-def adaptive_simpson_f32(
-    f: _F,
-    a: float,
-    b: float,
-    options: _O = None,
-) -> Integral: ...
+def romberg(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
+def romberg_f32(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
+def adaptive_simpson(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
+def adaptive_simpson_f32(f: _F, a: float, b: float, options: _O = None) -> Integral: ...

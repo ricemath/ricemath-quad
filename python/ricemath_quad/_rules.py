@@ -135,10 +135,12 @@ def _bind(name: str, suffix: str) -> Callable:
     signature = Signature(
         [
             Parameter(
-                key, Parameter.POSITIONAL_OR_KEYWORD, default=defaults.get(key, Parameter.empty)
+                key,
+                Parameter.POSITIONAL_OR_KEYWORD,
+                default=defaults.get(key, Parameter.empty),
             )
             for key in parameters
-        ]
+        ],
     )
 
     def integrate(*args: object, **kwargs: object) -> float | RuleEstimate | Integral:

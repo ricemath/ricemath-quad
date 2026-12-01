@@ -63,5 +63,4 @@ __all__ = [
     "trapezoid_x",
     "trapezoid_x_f32",
 ]
-__all__ += _rules.exports
 __version__: str = lib.rm_quad_version().decode()
