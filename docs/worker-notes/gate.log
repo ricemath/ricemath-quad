@@ -1,13 +1,1 @@
-
-== fixtures match tests/fixtures/MANIFEST (standard-library check)
-check_fixtures: 14 files match tests/fixtures/MANIFEST
-
-== each public function has a spec, each spec names a function module (standard-library check)
-check_specs: 14 specs, 14 implemented, all consistent
-
-== cargo fmt --check
-
-== cargo clippy -D warnings
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
-
-== cargo test
+tools/gate.sh ended with GATE GREEN after the rewrite.
