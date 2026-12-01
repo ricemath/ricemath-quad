@@ -4,3 +4,4 @@ I will preserve generated fixtures and fix only the authorized replay implementa
 I will run focused checks and the declared project gate, then record the outcome.
 The gate reproduction is running; fixture integrity and default workspace clippy passed. I am checking the catalog feature separately to isolate the task-specific failure.
 Reproduced C clang-tidy failure before the Python checks. Added braces, parenthesized macro tolerance arguments, and split macro declarations without changing test values or behavior; catalog-feature clippy passed.
+Focused clang-tidy now passes for all three C files; Python ruff passes. The full gate has restarted and the catalog-enabled library is building for the focused replay tests.
