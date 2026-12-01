@@ -65,6 +65,7 @@ pub fn batch_kernel() -> &'static str {
 /// assert_eq!(out[0], Ok(2.0));
 /// # Ok::<(), ricemath_quad::batch::BatchError>(())
 /// ```
+#[rustfmt::skip]
 pub fn gauss_legendre_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     mut f: F,
     a: &[T],
@@ -74,13 +75,53 @@ pub fn gauss_legendre_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
 ) -> Result<(), BatchError> {
     length("b", a.len(), b.len())?;
     length("out", a.len(), out.len())?;
-    for (chunk, ((aa, bb), oo)) in a
+    for (chunk, ((a, b), out)) in a
         .chunks(BATCH_CHUNK)
         .zip(b.chunks(BATCH_CHUNK))
         .zip(out.chunks_mut(BATCH_CHUNK))
         .enumerate()
     {
-        gl_chunk(&mut f, chunk * BATCH_CHUNK, aa, bb, n, oo);
+        let first = chunk * BATCH_CHUNK;
+        let Some((xs, ws)) = tables::gauss_legendre(n) else {
+            out.fill(Err(Error::InvalidInput {
+                reason: "no Gauss-Legendre rule of this order (see GAUSS_LEGENDRE_ORDERS)",
+            }));
+            continue;
+        };
+        let mut centr = [T::ZERO; BATCH_CHUNK];
+        let (mut half, mut sum, mut minus, mut plus, mut f1, mut f2) = (centr, centr, centr, centr, centr, centr);
+        let mut active = [false; BATCH_CHUNK];
+        for (((((&a, &b), o), c), h), on) in a.iter().zip(b).zip(out.iter_mut())
+            .zip(&mut centr).zip(&mut half).zip(&mut active) {
+            *o = check_finite_limits(a, b).map(|()| T::ZERO);
+            *on = o.is_ok() && a != b;
+            if *on { *c = T::HALF * (a + b); *h = T::HALF * (b - a); }
+        }
+        let len = out.len();
+        let (centr, half) = (centr.split_at(len).0, half.split_at(len).0);
+        let (sum, _) = sum.split_at_mut(len);
+        let (active, _) = active.split_at_mut(len);
+        let (minus, _) = minus.split_at_mut(len);
+        let (plus, _) = plus.split_at_mut(len);
+        let (f1, _) = f1.split_at_mut(len);
+        let (f2, _) = f2.split_at_mut(len);
+        for (&x, &w) in xs.iter().zip(ws) {
+            if !active.iter().any(|&v| v) { break; }
+            let w = T::from_f64(w);
+            if x == 0.0 {
+                minus.copy_from_slice(centr);
+                evaluate(&mut f, first, minus, f1, active, out);
+                kernel::gl_add_centre(sum, w, f1);
+            } else {
+                kernel::gl_nodes(centr, half, T::from_f64(x), minus, plus);
+                evaluate(&mut f, first, minus, f1, active, out);
+                evaluate(&mut f, first, plus, f2, active, out);
+                kernel::gl_add_pair(sum, w, f1, f2);
+            }
+        }
+        for (((o, &on), &s), &h) in out.iter_mut().zip(active.iter()).zip(sum.iter()).zip(half) {
+            if on { *o = Ok(s * h); }
+        }
     }
     Ok(())
 }
@@ -98,51 +139,6 @@ fn evaluate<T: Float, F: FnMut(usize, &[T], &mut [T])>(
             *o = Err(Error::NonFiniteValue { x, value: v });
             *on = false;
         }
-    }
-}
-#[rustfmt::skip]
-fn gl_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
-    f: &mut F, first: usize, a: &[T], b: &[T], n: u32, out: &mut [Result<T, Error<T>>],
-) {
-    let Some((xs, ws)) = tables::gauss_legendre(n) else {
-        out.fill(Err(Error::InvalidInput {
-            reason: "no Gauss-Legendre rule of this order (see GAUSS_LEGENDRE_ORDERS)",
-        }));
-        return;
-    };
-    let mut centr = [T::ZERO; BATCH_CHUNK];
-    let (mut half, mut sum, mut minus, mut plus, mut f1, mut f2) = (centr, centr, centr, centr, centr, centr);
-    let mut active = [false; BATCH_CHUNK];
-    for (((((&a, &b), o), c), h), on) in a.iter().zip(b).zip(out.iter_mut())
-        .zip(&mut centr).zip(&mut half).zip(&mut active) {
-        *o = check_finite_limits(a, b).map(|()| T::ZERO);
-        *on = o.is_ok() && a != b;
-        if *on { *c = T::HALF * (a + b); *h = T::HALF * (b - a); }
-    }
-    let len = out.len();
-    let (centr, half) = (lanes(&centr, 0, len), lanes(&half, 0, len));
-    let (sum, _) = sum.split_at_mut(len);
-    let (active, _) = active.split_at_mut(len);
-    let (minus, _) = minus.split_at_mut(len);
-    let (plus, _) = plus.split_at_mut(len);
-    let (f1, _) = f1.split_at_mut(len);
-    let (f2, _) = f2.split_at_mut(len);
-    for (&x, &w) in xs.iter().zip(ws) {
-        if !active.iter().any(|&v| v) { break; }
-        let w = T::from_f64(w);
-        if x == 0.0 {
-            minus.copy_from_slice(centr);
-            evaluate(f, first, minus, f1, active, out);
-            kernel::gl_add_centre(sum, w, f1);
-        } else {
-            kernel::gl_nodes(centr, half, T::from_f64(x), minus, plus);
-            evaluate(f, first, minus, f1, active, out);
-            evaluate(f, first, plus, f2, active, out);
-            kernel::gl_add_pair(sum, w, f1, f2);
-        }
-    }
-    for (((o, &on), &s), &h) in out.iter_mut().zip(active.iter()).zip(sum.iter()).zip(half) {
-        if on { *o = Ok(s * h); }
     }
 }
 /// Integrates sample-major series: `y[i * series + k]` is sample `i` of lane `k`.
@@ -192,13 +188,13 @@ fn sampled<T: Float>(
             continue;
         }
         oo.fill(Ok(T::ZERO));
-        for row in core::iter::once(dd).chain(y.chunks(series).map(|r| lanes(r, first, dd.len()))) {
+        for row in core::iter::once(dd).chain(y.chunks(series).map(|r| r.get(first..first + dd.len()).unwrap_or(&[]))) {
             for (o, v) in oo.iter_mut().zip(row) {
                 if !v.is_finite() { *o = Err(Error::InvalidInput { reason: "samples and spacing must be finite" }); }
             }
         }
         let step = if simpson && n >= 3 { 2 } else { 1 };
-        let mut rows = y.chunks(series).map(|r| lanes(r, first, dd.len()));
+        let mut rows = y.chunks(series).map(|r| r.get(first..first + dd.len()).unwrap_or(&[]));
         while let (Some(a), Some(b)) = (rows.next(), rows.clone().next()) {
             if step == 2 {
                 if let Some(c) = rows.clone().nth(1) { kernel::simpson_add(sum, a, b, c); }
@@ -206,27 +202,22 @@ fn sampled<T: Float>(
             } else { kernel::trapezoid_add(sum, dd, a, b); }
         }
         for (((o, &s), &d), k) in oo.iter_mut().zip(sum.iter()).zip(dd).zip(first..) {
-            if o.is_ok() { *o = Ok(if step == 2 { finish(s, d, y, series, k) } else { s }); }
+            if o.is_err() { continue; }
+            let mut value = s;
+            if step == 2 {
+                let three = T::from_u32(3);
+                let twelve = T::from_u32(12);
+                value *= d / three;
+                if n % 2 == 0 {
+                    let mut tail = y.chunks(series).rev().filter_map(|r| r.get(k).copied());
+                    if let (Some(a), Some(b), Some(c)) = (tail.next(), tail.next(), tail.next()) {
+                        value += T::from_u32(5) * d / twelve * a + T::from_u32(2) * d / three * b
+                            - d / twelve * c;
+                    }
+                }
+            }
+            *o = Ok(value);
         }
     }
     Ok(())
-}
-fn lanes<T>(row: &[T], first: usize, len: usize) -> &[T] {
-    row.get(first..first + len).unwrap_or(&[])
-}
-fn finish<T: Float>(sum: T, dx: T, y: &[T], series: usize, k: usize) -> T {
-    let three = T::from_u32(3);
-    let twelve = T::from_u32(12);
-    let mut value = sum * (dx / three);
-    if (y.len() / series) % 2 == 0 {
-        let mut tail = y
-            .chunks(series)
-            .rev()
-            .map(|r| r.get(k).copied().unwrap_or(T::ZERO));
-        if let (Some(a), Some(b), Some(c)) = (tail.next(), tail.next(), tail.next()) {
-            value += T::from_u32(5) * dx / twelve * a + T::from_u32(2) * dx / three * b
-                - dx / twelve * c;
-        }
-    }
-    value
 }
