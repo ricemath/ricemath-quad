@@ -67,6 +67,11 @@ The WebAssembly module in `wasm/` exposes the routines through a JavaScript wrap
 See [docs/wasm.md](docs/wasm.md) for building, calling it from Node and the checked example.
 The JavaScript wrapper is not published.
 
+## Go
+
+A pure Go port of every routine is in `go/` (package `quad`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+The Go module is not published.
+
 ## Licence
 
 MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check it.
