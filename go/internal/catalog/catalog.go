@@ -1,6 +1,5 @@
 // Package catalog supplies the fixture integrands. Go math can differ from libm
-// in the last bit; fixture tolerances include integrand float noise (nf), and
-// the probe test measures the difference.
+// in the last bit; fixture tolerances include float noise (nf), measured by probes.
 package catalog
 
 import (

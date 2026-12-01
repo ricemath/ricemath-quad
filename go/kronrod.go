@@ -65,7 +65,6 @@ func GaussKronrod[T Float](f func(T) T, a, b T, pair Pair) (RuleEstimate[T], err
 	return apply(f, a, b, pair)
 }
 
-// apply is the rule for adaptive callers with valid pair and finite a != b.
 func apply[T Float](f func(T) T, a, b T, pair Pair) (RuleEstimate[T], error) {
 	table := [6]generated.Pair{generated.GK15, generated.GK21, generated.GK31, generated.GK41, generated.GK51, generated.GK61}[pair-1]
 	m := len(table.XGK)
