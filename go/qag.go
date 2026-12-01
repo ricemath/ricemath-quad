@@ -31,8 +31,13 @@ func QAG[T Float](f func(T) T, a, b T, pair Pair, opts Options[T], work *Workspa
 		return r, err
 	}
 	work.segments = append(work.segments, Segment[T]{a, b, first.Result, first.Abserr, 0})
-	r.Evaluations = first.Evaluations
+	r.Evaluations, r.Steps = first.Evaluations, 1
 	area, errsum := first.Result, first.Abserr
+	return qagRefine(f, pair, opts, work, r, first, area, errsum)
+}
+
+func qagRefine[T Float](f func(T) T, pair Pair, opts Options[T], work *Workspace[T], r Integral[T], first RuleEstimate[T], area, errsum T) (Integral[T], error) {
+	points := pair.KronrodPoints()
 	bound := opts.Tolerance(area)
 	if first.Abserr <= T(T(50)*epsilon[T]())*first.Resabs && first.Abserr > bound {
 		r.Status = StatusRoundoff
@@ -59,6 +64,7 @@ func QAG[T Float](f func(T) T, a, b T, pair Pair, opts Options[T], work *Workspa
 			return r, err
 		}
 		r.Evaluations += left.Evaluations + right.Evaluations
+		r.Steps++
 		area12, erro12 := left.Result+right.Result, left.Abserr+right.Abserr
 		errsum += erro12 - old.Abserr
 		area += area12 - old.Result
@@ -82,7 +88,6 @@ func QAG[T Float](f func(T) T, a, b T, pair Pair, opts Options[T], work *Workspa
 		done = r.Status != StatusConverged || errsum <= opts.Tolerance(area)
 	}
 	r.Value, r.Abserr = work.Sums()
-	r.Steps = uint32(work.Len())
 	return r, nil
 }
 

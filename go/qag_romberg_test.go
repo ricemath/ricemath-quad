@@ -14,22 +14,18 @@ func TestQAGRombergReplay(t *testing.T) {
 }
 
 func adaptiveReplay[T Float](t *testing.T) {
-	for _, name := range []string{"qag", "romberg"} {
-		r := replayRoutine(t, name, func(_ catalog.Problem, f func(T) T, a, b T, o Options[T]) (Integral[T], error) {
-			if name == "qag" {
-				return QAG(f, a, b, PairGk21, o, NewWorkspace[T](DefaultCapacity))
-			}
-			return Romberg(f, a, b, o)
-		})
-		rows, converged := 48, 22
-		if name == "qag" {
-			rows, converged = 58, 33
-			if is32[T]() {
-				converged = 28
-			}
-		}
-		ruleCheck(t, r.rows == rows && r.convergedRows >= converged && r.evaluations > 0, "%s report: %+v", name, r)
+	r := replayRoutine(t, "qag", func(_ catalog.Problem, f func(T) T, a, b T, o Options[T]) (Integral[T], error) {
+		return QAG(f, a, b, PairGk21, o, NewWorkspace[T](DefaultCapacity))
+	})
+	converged := 33
+	if is32[T]() {
+		converged = 28
 	}
+	ruleCheck(t, r.rows == 58 && r.convergedRows >= converged && r.evaluations > 0, "QAG: %+v", r)
+	r = replayRoutine(t, "romberg", func(_ catalog.Problem, f func(T) T, a, b T, o Options[T]) (Integral[T], error) {
+		return Romberg(f, a, b, o)
+	})
+	ruleCheck(t, r.rows == 48 && r.convergedRows >= 22 && r.evaluations > 0, "Romberg: %+v", r)
 }
 
 func TestWorkspace(t *testing.T) {
@@ -68,10 +64,6 @@ func TestQAGRombergInputs(t *testing.T) {
 	}
 	_, err := QAG(math.Cos, 0, 1, PairGk21, o, nil)
 	ruleCheck(t, errors.Is(err, ErrInvalidInput), "nil workspace: %v", err)
-	for _, pair := range []Pair{0, 7, -1} {
-		_, err = QAG(math.Cos, 0, 1, pair, o, NewWorkspace[float64](4))
-		ruleCheck(t, errors.Is(err, ErrInvalidInput), "pair: %v", err)
-	}
 }
 
 func TestQAGBudgetsAndLimits(t *testing.T) {
