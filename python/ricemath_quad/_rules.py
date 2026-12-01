@@ -33,9 +33,7 @@ for _name, _abi in (("Options", "options"), ("Integral", "integral"), ("RuleEsti
         frozen=True,
         namespace={"__module__": __name__, "__doc__": "Immutable native quadrature data."},
     )
-Options, Integral, RuleEstimate = (
-    globals()[key] for key in ("Options", "Integral", "RuleEstimate")
-)
+Options, Integral, RuleEstimate = map(globals().get, ("Options", "Integral", "RuleEstimate"))
 
 
 def _defaults(suffix: str) -> Options:
@@ -80,10 +78,9 @@ def _call(name: str, suffix: str, f: Callable[[float], float], *args: object) ->
     if name == "gauss_legendre":
         return output.value
     values = [getattr(output, key) for key, _ in output._fields_]
-    if kind == "rule":
-        return RuleEstimate(*values)
-    values[-1] = Status(values[-1])
-    return Integral(*values)
+    if kind == "integral":
+        values[-1] = Status(values[-1])
+    return (RuleEstimate if kind == "rule" else Integral)(*values)
 
 
 def _bind(name: str, suffix: str) -> Callable:
@@ -97,11 +94,10 @@ def _bind(name: str, suffix: str) -> Callable:
     defaults = {"limit": 200, "options": None}
     if name == "qag":
         defaults["pair"] = Pair.GK21
+    positional = Parameter.POSITIONAL_OR_KEYWORD
     signature = Signature(
         [
-            Parameter(
-                key, Parameter.POSITIONAL_OR_KEYWORD, default=defaults.get(key, Parameter.empty)
-            )
+            Parameter(key, positional, default=defaults.get(key, Parameter.empty))
             for key in parameters
         ],
     )
