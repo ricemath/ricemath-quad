@@ -8,6 +8,8 @@ publish = false
 description = "C ABI for ricemath-quad numerical integration."
 [lib]
 crate-type = ["staticlib", "cdylib", "rlib"]
+[features]
+catalog = []
 [dependencies]
 ricemath-quad = { path = ".." }
 libm = "0.2"
