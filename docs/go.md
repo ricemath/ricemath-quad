@@ -1,7 +1,6 @@
 # Go package quad
 
-The pure Go port in `go/` provides every integration routine of the Rust crate. It uses the standard library only
-and supports both `float32` and `float64`.
+The pure Go port in `go/` provides every integration routine of the Rust crate. It uses the standard library only and supports both `float32` and `float64`.
 
 ## Status
 
@@ -19,9 +18,9 @@ and supports both `float32` and `float64`.
 
 ## Use
 
-The module path is `github.com/ricemath/ricemath-quad-rust/go`, the package name is `quad`, and Go 1.24 or newer is
-required. There are no third-party module dependencies. The Go module is not published. Use a local clone: in your
-application's `go.mod`, add the following, replacing `/path/to/clone` with its absolute path:
+The module path is `github.com/ricemath/ricemath-quad-rust/go`, the package name is `quad`, and Go 1.24 or newer is required. There are no third-party module
+dependencies. The Go module is not published. Use a local clone: in your application's `go.mod`, add the following, replacing `/path/to/clone` with its absolute
+path:
 
 ```go
 require github.com/ricemath/ricemath-quad-rust/go v0.0.0
@@ -35,8 +34,8 @@ Import it with:
 import quad "github.com/ricemath/ricemath-quad-rust/go"
 ```
 
-Callbacks have type `func(T) T`. Type inference normally selects `T` from the callback or sample slice; constructors
-need an explicit type argument. The `Float` type set is `~float32 | ~float64`, so named types are accepted too.
+Callbacks have type `func(T) T`. Type inference normally selects `T` from the callback or sample slice; constructors need an explicit type argument. The `Float`
+type set is `~float32 | ~float64`, so named types are accepted too.
 
 ## API
 
@@ -83,31 +82,16 @@ need an explicit type argument. The `Float` type set is `~float32 | ~float64`, s
 | `Error::NonFiniteValue { x, value }` | `*NonFiniteValueError[T]` with `X`, `Value`; `ErrNonFiniteValue` |
 | `VERSION` | `Version` |
 
-Go fields use exported names: `Options` has `Epsabs`, `Epsrel`, `MaxEvaluations`; `Integral` has `Value`, `Abserr`,
-`Evaluations`, `Steps`, `Status`; `RuleEstimate` has `Result`, `Abserr`, `Resabs`, `Resasc`, `Evaluations`;
-`Extrapolation` has `Value`, `Abserr`; `Segment` has `A`, `B`, `Result`, `Abserr`, `Level`. `Evaluations` counts
-integrand calls; `Steps` counts subintervals or refinement levels.
-
-`NewWorkspace[float64](DefaultCapacity)` allocates capacity for 50 intervals, replacing Rust's const generic `N`.
-Any nonnegative capacity is supported; nonpositive capacity creates an empty workspace. QAG, QAGS and QAGI require a
-nonnil workspace and clear it on entry after validation. Reuse it between calls. Its methods are `Capacity`, `Len`,
-`IsEmpty`, `Clear`, `Segments`, `LargestError`, and `Sums`; `Segments` exposes the current partition. Use separate
-workspaces for concurrent calls. The epsilon table also has `Len` and `IsEmpty`; its zero value is ready to use.
-`Push` returns an `Extrapolation`; its first two error estimates are the largest finite value of the type, meaning
-unknown.
-
-`DefaultOptions[float64]()` sets both tolerances to `1.49e-8`; `DefaultOptions[float32]()` uses `3.45e-4`. Both set
-`MaxEvaluations` to 100000. Adjust the fields before calling. Tolerances must be finite and nonnegative; if `Epsabs`
-is zero, `Epsrel` must be at least `max(50 * EPSILON, 0.5e-28)`. The evaluation budget must be positive. Convergence
-means `Abserr <= max(Epsabs, Epsrel * abs(Value))`.
+`NewWorkspace[float64](DefaultCapacity)` allocates 50 intervals in place of Rust's const generic `N`.
+QAG, QAGS and QAGI clear the workspace after validation; reuse it between calls and use separate workspaces concurrently.
+`Float` supports both `float32` and `float64`; `DefaultOptions` supplies type-appropriate tolerances.
 
 ## Errors
 
-Functions return a result and an `error`. Check the error before using the result. `ErrInvalidInput` and
-`ErrNonFiniteValue` are sentinel errors: use `errors.Is` to classify them, including through wrapping with `%w`. Use
-`errors.As` with a pointer target to read `*InvalidInputError` or `*NonFiniteValueError[float64]` (or the callback's
-other floating-point type). `InvalidInputError.Reason` explains the invalid argument; `NonFiniteValueError.X` and
-`.Value` record the failed callback.
+Functions return a result and an `error`. Check the error before using the result. `ErrInvalidInput` and `ErrNonFiniteValue` are sentinel errors: use
+`errors.Is` to classify them, including through wrapping with `%w`. Use `errors.As` with a pointer target to read `*InvalidInputError` or
+`*NonFiniteValueError[float64]` (or the callback's other floating-point type). `InvalidInputError.Reason` explains the invalid argument; `NonFiniteValueError.X`
+and `.Value` record the failed callback.
 
 The error texts match Rust's `Display` templates:
 
@@ -116,43 +100,30 @@ invalid input: {reason}
 the integrand returned {value} at x = {x}
 ```
 
-Special values print as `NaN`, `inf`, and `-inf`. A nil error can accompany an unconverged approximation. Check
-`r.IsConverged()` or `r.Status`: subdivision, evaluation, roundoff and convergence limits return the best
-approximation found. `Status.Ier()` maps to QUADPACK codes 0 through 5; `StatusEvaluationLimit` maps to 1, like
-`StatusSubdivisionLimit`.
-
-Finite-range routines allow reversed limits and return the negative integral; equal finite limits give zero without
-callback calls. QAGI needs at least one infinite limit, ExpSinh exactly one, and SinhSinh integrates the whole real
-line. Callbacks returning NaN or infinity produce `NonFiniteValueError`.
+Special values print as `NaN`, `inf`, and `-inf`. A nil error can accompany an unconverged approximation. Check `r.IsConverged()` or `r.Status`: subdivision,
+evaluation, roundoff and convergence limits return the best approximation found. `Status.Ier()` maps to QUADPACK codes 0 through 5; `StatusEvaluationLimit` maps
+to 1, like `StatusSubdivisionLimit`.
 
 ## Results and bits
 
-For the same floating-point type and the same callback values, these results are bit-identical to Rust:
-`GaussLegendre`, the sampled rules (`Trapezoid`, `TrapezoidX`, `Simpson`), `Romberg`, `AdaptiveSimpson`, the epsilon
-table, and the Kronrod pairs' `result`, `resabs`, `resasc` fields (Go `Result`, `Resabs`, `Resasc`). These
-computations use only IEEE operations, `sqrt`, and the same tables. The callback must itself supply matching values
-for this comparison to hold.
+For the same floating-point type and the same callback values, these results are bit-identical to Rust: `GaussLegendre`, the sampled rules (`Trapezoid`,
+`TrapezoidX`, `Simpson`), `Romberg`, `AdaptiveSimpson`, the epsilon table, and the Kronrod pairs' `result`, `resabs`, `resasc` fields (Go `Result`, `Resabs`,
+`Resasc`). These computations use only IEEE operations, `sqrt`, and the same tables.
 
-Kronrod `abserr` (`Abserr`) is **not guaranteed bit-identical**: Rust's libm `pow` and Go's `math.Pow` may differ in
-`(200 * abserr / resasc)^1.5`. Consequently the subdivision choices of `QAG`, `QAGS`, and `QAGI` may differ too. The
-nodes and weights of `TanhSinh`, `ExpSinh`, and `SinhSinh` are also not guaranteed bit-identical: Rust uses libm
-`exp`, `log`, `sinh`, and `cosh`, while Go uses the corresponding `math` functions. These results agree within the
-fixture tolerances rather than by equal bits.
+Kronrod `abserr` (`Abserr`) is **not guaranteed bit-identical**: Rust's libm `pow` and Go's `math.Pow` may differ in `(200 * abserr / resasc)^1.5`. Consequently
+the subdivision choices of `QAG`, `QAGS`, and `QAGI` may differ too. The nodes and weights of `TanhSinh`, `ExpSinh`, and `SinhSinh` are also not guaranteed
+bit-identical: Rust uses libm `exp`, `log`, `sinh`, and `cosh`, while Go uses the corresponding `math` functions. These results agree within the fixture
+tolerances rather than by equal bits.
 
-Products that feed a sum are explicitly rounded as `T(x*y) + z` so that no architecture fuses them into an FMA. This
-preserves the port's operation order.
+Products that feed a sum are explicitly rounded as `T(x*y) + z` so that no architecture fuses them into an FMA. This preserves the port's operation order.
 
 ## Tests
 
-The Go tests replay `problems`, `rules`, `cases`, `samples`, and `sequences` from `tests/fixtures/` for both
-floating-point types, using the checks and tolerances in the fixture headers. They check oracle agreement,
-independent comparison, counts, reversed limits, additivity, and error estimates as applicable. The fixtures and
-node tables come from the oracle generators; tests do not regenerate them. `TestDocsGoHoldsTheExample` compares the
-two marked examples below with `go/example_test.go`, including output; `TestDocsGoNamesEveryFunction` checks the
-exported routine names. Go's example runner verifies all seven outputs.
+The Go tests replay `problems`, `rules`, `cases`, `samples`, and `sequences` from `tests/fixtures/` for both floating-point types, using the checks and
+tolerances in the fixture headers. `TestDocsGoHoldsTheExample` compares the two marked examples below
+with `go/example_test.go`, including output; `TestDocsGoNamesEveryFunction` checks the exported routine names. Go's example runner verifies all seven outputs.
 
-From the repository root, run `nice -n 10 tools/gate.sh`. Its Go steps run the following commands from `go/` (format
-checks scan `go/` from the root):
+From the repository root, run `nice -n 10 tools/gate.sh`. Its Go steps run the following commands from `go/` (format checks scan `go/` from the root):
 
 ```sh
 go build ./...
@@ -165,10 +136,9 @@ go test -race -count=1 ./...
 go test -run '^$' -bench . -benchtime 1x ./...
 ```
 
-The gate checks for no `require` line and no `go.sum`, then cross builds with `CGO_ENABLED=0 go build ./...` for
-`linux/arm64`, `darwin/arm64`, `windows/amd64`, `js/wasm`, and big-endian `linux/s390x`, setting `GOOS` and `GOARCH`
-for each. It also runs `go vet ./...` for `linux/s390x`. Missing optional tools are reported as `SKIPPED`; without a
-C compiler, the race run is replaced with plain tests. To run just the examples and document tests from `go/`:
+The gate checks for no `require` line and no `go.sum`, then cross builds with `CGO_ENABLED=0 go build ./...` for `linux/arm64`, `darwin/arm64`, `windows/amd64`,
+`js/wasm`, and big-endian `linux/s390x`, setting `GOOS` and `GOARCH` for each. It also runs `go vet ./...` for `linux/s390x`. Missing optional tools are
+reported as `SKIPPED`; without a C compiler, the race run is replaced with plain tests. To run just the examples and document tests from `go/`:
 
 ```sh
 go test -race -run 'Example|Docs' -v ./...
@@ -176,9 +146,8 @@ go test -race -run 'Example|Docs' -v ./...
 
 ## Example
 
-These snippets are the marked bodies of `ExampleQAGS` and `Example_errors` in
-[go/example_test.go](../go/example_test.go). Use them inside a function with the imports `fmt`, `math`, `errors`,
-and `github.com/ricemath/ricemath-quad-rust/go`.
+These snippets are the marked bodies of `ExampleQAGS` and `Example_errors` in [go/example_test.go](../go/example_test.go). Use them inside a function with the
+imports `fmt`, `math`, `errors`, and `github.com/ricemath/ricemath-quad-rust/go`.
 
 QAGS integrates the endpoint singularity `1/sqrt(x)` on `[0, 1]`:
 
