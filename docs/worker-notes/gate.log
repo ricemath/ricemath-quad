@@ -1,0 +1,738 @@
+
+== fixtures match tests/fixtures/MANIFEST (standard-library check)
+check_fixtures: 14 files match tests/fixtures/MANIFEST
+
+== each public function has a spec, each spec names a function module (standard-library check)
+check_specs: 14 specs, 14 implemented, all consistent
+
+== cargo fmt --check
+
+== cargo clippy -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+
+== cargo test
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/build/ricemath-quad/154bce59c2f1c10e/out/ricemath_quad-154bce59c2f1c10e)
+
+running 26 tests
+test float::tests::min_max_and_flags ... ok
+test float::tests::libm_functions_are_used ... ok
+test gauss::tests::counts_and_symmetry ... ok
+test kronrod::tests::counts_symmetry_and_errors ... ok
+test gauss::tests::errors ... ok
+test options::tests::defaults ... ok
+test options::tests::tolerance_rule ... ok
+test options::tests::validate_rejects_bad_fields ... ok
+test kronrod::tests::pair_facts ... ok
+test outcome::tests::errors_display ... ok
+test outcome::tests::status_codes ... ok
+test qagi::mutation_tests::mapped_polynomials_match_finite_rule ... ok
+test qagi::mutation_tests::subnormal_error_survives_zero_deviation ... ok
+test outcome::tests::limits_and_values ... ok
+test qagi::mutation_tests::underflow_floor_boundary ... ok
+test qags::tests::extrapolated_zero_distinguishes_cancellation_from_divergence ... ok
+test qagi::mutation_tests::whole_line_visits_opposite_nodes_in_pairs ... ok
+test qags::tests::partition_records_both_child_levels_and_error_order ... ok
+test qags::tests::increasing_errors_trigger_twenty_late_roundoff_events ... ok
+test qags::tests::roundoff_counters_require_both_unsaturated_children ... ok
+test tanh_sinh::mutation_tests::boundary_power_is_not_extrapolated ... ok
+test tanh_sinh::mutation_tests::node_stops_for_zero_distance_or_subnormal_weight ... ok
+test tanh_sinh::mutation_tests::tail_radius_is_strict ... ok
+test tanh_sinh::mutation_tests::fit_accepts_only_stable_integrable_growth ... ok
+test tests::version_is_set ... ok
+test workspace::tests::empty_and_filled ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/adaptive_simpson.rs (target/debug/build/ricemath-quad/45516659bddb335e/out/adaptive_simpson-45516659bddb335e)
+
+running 5 tests
+test cubic_is_exact_in_five_calls ... ok
+test depth_limit_is_reported ... ok
+test input_rules_and_budget ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/catalog.rs (target/debug/build/ricemath-quad/d80a6095bd362e2d/out/catalog-d80a6095bd362e2d)
+
+running 3 tests
+test catalog_matches_the_f64_fixture ... ok
+test the_catalog_has_every_class ... ok
+test functions_give_the_probe_values ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/edge_inputs.rs (target/debug/build/ricemath-quad/28894b451d2ffc86/out/edge_inputs-28894b451d2ffc86)
+
+running 8 tests
+test gauss_legendre_orders ... ok
+test infinite_limit_routines ... ok
+test integrand_returns_special_values ... ok
+test epsilon_table_special_values ... ok
+test options_special_values ... ok
+test sampled_slices ... ok
+test zero_and_small_workspace ... ok
+test limits_special_values ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+     Running tests/exp_sinh.rs (target/debug/build/ricemath-quad/954c2dffc501e16e/out/exp_sinh-954c2dffc501e16e)
+
+running 5 tests
+test invalid_limits ... ok
+test budget_preserves_complete_levels ... ok
+test orientations_and_errors ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/extrapolation.rs (target/debug/build/ricemath-quad/678ee34334ca5d0e/out/extrapolation-678ee34334ca5d0e)
+
+running 7 tests
+test append_then_push_has_the_same_length_as_two_pushes ... ok
+test first_two_results_have_unknown_error ... ok
+test geometric_extrapolation_and_constant_convergence ... ok
+test geometric_sequence_can_continue_after_convergence ... ok
+test replays_f32_sequences ... ok
+test replays_f64_sequences ... ok
+test long_sequence_stays_bounded ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fixtures.rs (target/debug/build/ricemath-quad/b11b6d82695a9e01/out/fixtures-b11b6d82695a9e01)
+
+running 2 tests
+test every_routine_has_converged_rows ... ok
+test both_types_hold_the_same_rows ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/gauss_legendre.rs (target/debug/build/ricemath-quad/358cfd61f8372a6e/out/gauss_legendre-358cfd61f8372a6e)
+
+running 4 tests
+test exact_for_polynomials_up_to_degree_2n_minus_1 ... ok
+test gauss_legendre_replays_the_f32_fixtures ... ok
+test not_exact_for_degree_2n ... ok
+test gauss_legendre_replays_the_f64_fixtures ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/kronrod.rs (target/debug/build/ricemath-quad/e68c4dfb2946b654/out/kronrod-e68c4dfb2946b654)
+
+running 3 tests
+test exact_for_polynomials_up_to_the_kronrod_degree ... ok
+test gauss_kronrod_replays_the_f32_fixtures ... ok
+test gauss_kronrod_replays_the_f64_fixtures ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/mutants_other_rules.rs (target/debug/build/ricemath-quad/d0e9b38a13fe90a5/out/mutants_other_rules-d0e9b38a13fe90a5)
+
+running 17 tests
+test epsilon_equal_neighbors_compact_and_large_errors_stay_finite ... ok
+test epsilon_candidate_selection_respects_binary_scaling ... ok
+test epsilon_known_limits_and_error_history ... ok
+test epsilon_linear_sequences_discard_irregular_diagonals ... ok
+test even_sample_correction_preserves_quadratics ... ok
+test infinite_rules_accept_the_maximum_evaluation_budget ... ok
+test infinite_zero_levels_at_exact_budget ... ok
+test kronrod_error_floor_excludes_its_exact_underflow_boundary ... ok
+test kronrod_subnormal_error_is_not_rounded_up ... ok
+test minimum_budgets_and_partial_simpson_partition ... ok
+test populated_workspace_and_all_statuses ... ok
+test shifted_half_line_budget_counts_both_distinct_tails ... ok
+test simpson_quartic_one_panel_error ... ok
+test simpson_refinement_and_error_are_additive ... ok
+test transform_tail_work_is_independent_of_integrand_scale ... ok
+test unrepresentable_half_line_nodes_are_not_evaluated ... ok
+test infinite_rules_skip_overflowing_weights ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/mutants_qag_qagi.rs (target/debug/build/ricemath-quad/8786ea39368af952/out/mutants_qag_qagi-8786ea39368af952)
+
+running 6 tests
+test qag_collapsed_interval_and_exact_error_boundary ... ok
+test qag_equal_children_preserve_partition_order ... ok
+test qag_roundoff_after_refinement ... ok
+test qag_tolerance_exactly_at_initial_error ... ok
+test qagi_rational_tails_and_reversals ... ok
+test qag_guards_roundoff_counters ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_qags.rs (target/debug/build/ricemath-quad/9ff46c2ec75e84b6/out/mutants_qags-9ff46c2ec75e84b6)
+
+running 4 tests
+test budgets_and_small_oscillatory_partition ... ok
+test initial_rule_and_exact_roundoff_boundary ... ok
+test nonfinite_during_bisection_stops_at_sample ... ok
+test fixture_evaluation_counts ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/mutants_tanh_sinh.rs (target/debug/build/ricemath-quad/1e3518cf76762436/out/mutants_tanh_sinh-1e3518cf76762436)
+
+running 7 tests
+test nonfinite_anchor_reports_exact_argument_and_value ... ok
+test nonfinite_second_anchor_is_reported ... ok
+test single_precision_rounded_anchors_stay_inside ... ok
+test singular_tails_reverse_without_changing_error_or_work ... ok
+test strict_tolerance_stops_at_completed_level ... ok
+test zero_integrand_has_exact_budget_and_level_contract ... ok
+test rounded_endpoints_are_never_called_or_charged ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/properties.rs (target/debug/build/ricemath-quad/a487356ebc4712d6/out/properties-a487356ebc4712d6)
+
+running 9 tests
+test epsilon_table_geometric_limit ... ok
+test affine_change_of_variable ... ok
+test interval_additivity ... ok
+test gauss_legendre_is_exact_for_polynomials ... ok
+test linearity ... ok
+test reversed_limits_negate ... ok
+test sampled_rules_exact ... ok
+test sampled_rules_scale ... ok
+test kronrod_is_exact_for_polynomials ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+
+     Running tests/qag.rs (target/debug/build/ricemath-quad/1dc3e6b473ccba3d/out/qag-1dc3e6b473ccba3d)
+
+running 5 tests
+test evaluation_budgets_and_pairs ... ok
+test initial_roundoff_and_empty_workspace ... ok
+test input_rules_and_subdivision_limit ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/qagi.rs (target/debug/build/ricemath-quad/c88fc78e22465c33/out/qagi-c88fc78e22465c33)
+
+running 5 tests
+test invalid_limits ... ok
+test replay_f64 ... ok
+test replay_f32 ... ok
+test whole_line_uses_thirty_calls_per_rule ... ok
+test reversed_tails_errors_and_budget ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/qags.rs (target/debug/build/ricemath-quad/1b2f3dfaa8543ecf/out/qags-1b2f3dfaa8543ecf)
+
+running 3 tests
+test input_rules ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-quad/72c7c5aab2d64288/out/replay_guard-72c7c5aab2d64288)
+
+running 11 tests
+test a_trapezoid_for_simpson_fails - should panic ... ok
+test a_missing_convergence_fails - should panic ... ok
+test a_wrong_evaluation_count_fails - should panic ... ok
+test a_value_off_by_a_small_factor_fails - should panic ... ok
+test a_wrong_kronrod_estimate_fails - should panic ... ok
+test a_wrong_gauss_legendre_value_fails - should panic ... ok
+test the_last_term_is_not_the_limit - should panic ... ok
+test a_wrong_kronrod_pair_fails - should panic ... ok
+test the_sample_helper_accepts_a_correct_trapezoid ... ok
+test the_routine_helper_accepts_a_correct_answer ... ok
+test too_many_evaluations_fail - should panic ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/romberg.rs (target/debug/build/ricemath-quad/bc8652bd16062b41/out/romberg-bc8652bd16062b41)
+
+running 5 tests
+test evaluation_budget_and_levels ... ok
+test input_rules ... ok
+test exhausted_levels_do_not_claim_convergence ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/sampled.rs (target/debug/build/ricemath-quad/b1dd0b70183bf754/out/sampled-b1dd0b70183bf754)
+
+running 4 tests
+test input_rules_f32 ... ok
+test input_rules_f64 ... ok
+test replay_f64 ... ok
+test replay_f32 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sinh_sinh.rs (target/debug/build/ricemath-quad/915e2ef8bfdf086f/out/sinh_sinh-915e2ef8bfdf086f)
+
+running 4 tests
+test errors_and_budget ... ok
+test gaussian ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tanh_sinh.rs (target/debug/build/ricemath-quad/38d69c95e2b3beca/out/tanh_sinh-38d69c95e2b3beca)
+
+running 5 tests
+test input_rules ... ok
+test evaluation_budget_preserves_completed_levels ... ok
+test replay_f32 ... ok
+test shifted_endpoint_singularities ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/validation_pages.rs (target/debug/build/ricemath-quad/183ad43ec14597d4/out/validation_pages-183ad43ec14597d4)
+
+running 6 tests
+test every_spec_has_a_page ... ok
+test no_page_without_spec ... ok
+test routes_match_specs ... ok
+test largest_errors_match ... ok
+test sources_match_specs ... ok
+test row_counts_match_fixtures ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-quad-capi/d8b835c03f758d56/out/ricemath_quad_capi-d8b835c03f758d56)
+
+running 9 tests
+test status_mapping ... ok
+test tests::adaptive_f32 ... ok
+test tests::arrays_f32 ... ok
+test tests::adaptive_f64 ... ok
+test tests::arrays_f64 ... ok
+test tests::f32_contract ... ok
+test tests::f64_contract ... ok
+test tests::names_version_and_reason ... ok
+test tests::rule_lists ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay.rs (target/debug/build/ricemath-quad-capi/0bc2198c9ffa6df4/out/replay-0bc2198c9ffa6df4)
+
+running 2 tests
+test f32_replay::all_fixture_rows_match_core_bits ... ok
+test f64_replay::all_fixture_rows_match_core_bits ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/threads.rs (target/debug/build/ricemath-quad-capi/0bf44b338cee7431/out/threads-0bf44b338cee7431)
+
+running 1 test
+test concurrent_calls_match_sequential_bits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-quad-wasm/93ad674a26ee37bb/out/ricemath_quad_wasm-93ad674a26ee37bb)
+
+running 1 test
+test tests::native_contract ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ricemath_quad
+
+running 18 tests
+test src/adaptive_simpson.rs - adaptive_simpson::adaptive_simpson (line 39) ... ok
+test src/exp_sinh.rs - exp_sinh::exp_sinh (line 16) ... ok
+test src/extrapolation.rs - extrapolation::EpsilonTable<T>::push (line 66) ... ok
+test src/gauss.rs - gauss::gauss_legendre (line 33) ... ok
+test src/kronrod.rs - kronrod::gauss_kronrod (line 132) ... ok
+test src/lib.rs - (line 16) ... ok
+test src/lib.rs - (line 25) ... ok
+test src/options.rs - options::Options (line 21) ... ok
+test src/qag.rs - qag::qag (line 30) ... ok
+test src/qagi.rs - qagi::qagi (line 24) ... ok
+test src/qags.rs - qags::qags (line 19) ... ok
+test src/romberg.rs - romberg::romberg (line 21) ... ok
+test src/sampled.rs - sampled::simpson (line 79) ... ok
+test src/sampled.rs - sampled::trapezoid (line 28) ... ok
+test src/sampled.rs - sampled::trapezoid_x (line 49) ... ok
+test src/sinh_sinh.rs - sinh_sinh::sinh_sinh (line 16) ... ok
+test src/tanh_sinh.rs - tanh_sinh::tanh_sinh (line 30) ... ok
+test src/workspace.rs - workspace::Workspace (line 28) ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+all doctests ran in 0.41s; merged doctests compilation took 0.38s
+   Doc-tests ricemath_quad_capi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ricemath_quad_wasm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+== validation report matches docs/validation-report.json
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/examples/validation_report target/validation-report.json`
+
+== cargo test --no-default-features (no_std mode on the host)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/build/ricemath-quad/5b701e10abc94537/out/ricemath_quad-5b701e10abc94537)
+
+running 25 tests
+test float::tests::libm_functions_are_used ... ok
+test float::tests::min_max_and_flags ... ok
+test gauss::tests::errors ... ok
+test kronrod::tests::counts_symmetry_and_errors ... ok
+test kronrod::tests::pair_facts ... ok
+test gauss::tests::counts_and_symmetry ... ok
+test options::tests::defaults ... ok
+test options::tests::validate_rejects_bad_fields ... ok
+test outcome::tests::limits_and_values ... ok
+test outcome::tests::status_codes ... ok
+test qagi::mutation_tests::mapped_polynomials_match_finite_rule ... ok
+test options::tests::tolerance_rule ... ok
+test qagi::mutation_tests::subnormal_error_survives_zero_deviation ... ok
+test qagi::mutation_tests::whole_line_visits_opposite_nodes_in_pairs ... ok
+test qagi::mutation_tests::underflow_floor_boundary ... ok
+test qags::tests::increasing_errors_trigger_twenty_late_roundoff_events ... ok
+test qags::tests::extrapolated_zero_distinguishes_cancellation_from_divergence ... ok
+test qags::tests::partition_records_both_child_levels_and_error_order ... ok
+test qags::tests::roundoff_counters_require_both_unsaturated_children ... ok
+test tanh_sinh::mutation_tests::boundary_power_is_not_extrapolated ... ok
+test tanh_sinh::mutation_tests::fit_accepts_only_stable_integrable_growth ... ok
+test tanh_sinh::mutation_tests::tail_radius_is_strict ... ok
+test tanh_sinh::mutation_tests::node_stops_for_zero_distance_or_subnormal_weight ... ok
+test tests::version_is_set ... ok
+test workspace::tests::empty_and_filled ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/adaptive_simpson.rs (target/debug/build/ricemath-quad/c684334a553413b3/out/adaptive_simpson-c684334a553413b3)
+
+running 5 tests
+test cubic_is_exact_in_five_calls ... ok
+test depth_limit_is_reported ... ok
+test input_rules_and_budget ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/catalog.rs (target/debug/build/ricemath-quad/1c69ac64575ef618/out/catalog-1c69ac64575ef618)
+
+running 3 tests
+test catalog_matches_the_f64_fixture ... ok
+test the_catalog_has_every_class ... ok
+test functions_give_the_probe_values ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/edge_inputs.rs (target/debug/build/ricemath-quad/dde5be911919cf1c/out/edge_inputs-dde5be911919cf1c)
+
+running 8 tests
+test gauss_legendre_orders ... ok
+test infinite_limit_routines ... ok
+test epsilon_table_special_values ... ok
+test integrand_returns_special_values ... ok
+test options_special_values ... ok
+test sampled_slices ... ok
+test zero_and_small_workspace ... ok
+test limits_special_values ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+     Running tests/exp_sinh.rs (target/debug/build/ricemath-quad/9308cbf6ada568cc/out/exp_sinh-9308cbf6ada568cc)
+
+running 5 tests
+test invalid_limits ... ok
+test budget_preserves_complete_levels ... ok
+test orientations_and_errors ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/extrapolation.rs (target/debug/build/ricemath-quad/dc7bc5134fbff848/out/extrapolation-dc7bc5134fbff848)
+
+running 7 tests
+test append_then_push_has_the_same_length_as_two_pushes ... ok
+test geometric_extrapolation_and_constant_convergence ... ok
+test first_two_results_have_unknown_error ... ok
+test geometric_sequence_can_continue_after_convergence ... ok
+test replays_f32_sequences ... ok
+test replays_f64_sequences ... ok
+test long_sequence_stays_bounded ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fixtures.rs (target/debug/build/ricemath-quad/94f668949f3be4a1/out/fixtures-94f668949f3be4a1)
+
+running 2 tests
+test every_routine_has_converged_rows ... ok
+test both_types_hold_the_same_rows ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/gauss_legendre.rs (target/debug/build/ricemath-quad/5053ab074d91962a/out/gauss_legendre-5053ab074d91962a)
+
+running 4 tests
+test exact_for_polynomials_up_to_degree_2n_minus_1 ... ok
+test gauss_legendre_replays_the_f32_fixtures ... ok
+test not_exact_for_degree_2n ... ok
+test gauss_legendre_replays_the_f64_fixtures ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/kronrod.rs (target/debug/build/ricemath-quad/1b91bd6059c27274/out/kronrod-1b91bd6059c27274)
+
+running 3 tests
+test exact_for_polynomials_up_to_the_kronrod_degree ... ok
+test gauss_kronrod_replays_the_f32_fixtures ... ok
+test gauss_kronrod_replays_the_f64_fixtures ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/mutants_other_rules.rs (target/debug/build/ricemath-quad/a7e38d14ce22591f/out/mutants_other_rules-a7e38d14ce22591f)
+
+running 17 tests
+test epsilon_equal_neighbors_compact_and_large_errors_stay_finite ... ok
+test epsilon_candidate_selection_respects_binary_scaling ... ok
+test epsilon_known_limits_and_error_history ... ok
+test epsilon_linear_sequences_discard_irregular_diagonals ... ok
+test even_sample_correction_preserves_quadratics ... ok
+test infinite_rules_accept_the_maximum_evaluation_budget ... ok
+test infinite_zero_levels_at_exact_budget ... ok
+test kronrod_error_floor_excludes_its_exact_underflow_boundary ... ok
+test kronrod_subnormal_error_is_not_rounded_up ... ok
+test minimum_budgets_and_partial_simpson_partition ... ok
+test populated_workspace_and_all_statuses ... ok
+test shifted_half_line_budget_counts_both_distinct_tails ... ok
+test simpson_quartic_one_panel_error ... ok
+test simpson_refinement_and_error_are_additive ... ok
+test transform_tail_work_is_independent_of_integrand_scale ... ok
+test unrepresentable_half_line_nodes_are_not_evaluated ... ok
+test infinite_rules_skip_overflowing_weights ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/mutants_qag_qagi.rs (target/debug/build/ricemath-quad/0f3af555da7aac87/out/mutants_qag_qagi-0f3af555da7aac87)
+
+running 6 tests
+test qag_collapsed_interval_and_exact_error_boundary ... ok
+test qag_guards_roundoff_counters ... ok
+test qag_equal_children_preserve_partition_order ... ok
+test qag_tolerance_exactly_at_initial_error ... ok
+test qagi_rational_tails_and_reversals ... ok
+test qag_roundoff_after_refinement ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_qags.rs (target/debug/build/ricemath-quad/748b1c8f8a69c06a/out/mutants_qags-748b1c8f8a69c06a)
+
+running 4 tests
+test budgets_and_small_oscillatory_partition ... ok
+test initial_rule_and_exact_roundoff_boundary ... ok
+test nonfinite_during_bisection_stops_at_sample ... ok
+test fixture_evaluation_counts ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/mutants_tanh_sinh.rs (target/debug/build/ricemath-quad/9a398c2ec4ed68d4/out/mutants_tanh_sinh-9a398c2ec4ed68d4)
+
+running 7 tests
+test nonfinite_second_anchor_is_reported ... ok
+test nonfinite_anchor_reports_exact_argument_and_value ... ok
+test single_precision_rounded_anchors_stay_inside ... ok
+test singular_tails_reverse_without_changing_error_or_work ... ok
+test rounded_endpoints_are_never_called_or_charged ... ok
+test strict_tolerance_stops_at_completed_level ... ok
+test zero_integrand_has_exact_budget_and_level_contract ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/properties.rs (target/debug/build/ricemath-quad/dd26f7e7d3779a58/out/properties-dd26f7e7d3779a58)
+
+running 9 tests
+test epsilon_table_geometric_limit ... ok
+test affine_change_of_variable ... ok
+test interval_additivity ... ok
+test gauss_legendre_is_exact_for_polynomials ... ok
+test linearity ... ok
+test reversed_limits_negate ... ok
+test sampled_rules_exact ... ok
+test sampled_rules_scale ... ok
+test kronrod_is_exact_for_polynomials ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
+     Running tests/qag.rs (target/debug/build/ricemath-quad/e4ec21c18b5cec11/out/qag-e4ec21c18b5cec11)
+
+running 5 tests
+test initial_roundoff_and_empty_workspace ... ok
+test input_rules_and_subdivision_limit ... ok
+test evaluation_budgets_and_pairs ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/qagi.rs (target/debug/build/ricemath-quad/dc686b9b51a32758/out/qagi-dc686b9b51a32758)
+
+running 5 tests
+test invalid_limits ... ok
+test replay_f32 ... ok
+test reversed_tails_errors_and_budget ... ok
+test whole_line_uses_thirty_calls_per_rule ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/qags.rs (target/debug/build/ricemath-quad/9f9c4fc926628b8d/out/qags-9f9c4fc926628b8d)
+
+running 3 tests
+test input_rules ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-quad/3442dbff5d66f15e/out/replay_guard-3442dbff5d66f15e)
+
+running 11 tests
+test a_trapezoid_for_simpson_fails - should panic ... ok
+test a_missing_convergence_fails - should panic ... ok
+test a_value_off_by_a_small_factor_fails - should panic ... ok
+test a_wrong_evaluation_count_fails - should panic ... ok
+test a_wrong_gauss_legendre_value_fails - should panic ... ok
+test a_wrong_kronrod_estimate_fails - should panic ... ok
+test the_last_term_is_not_the_limit - should panic ... ok
+test a_wrong_kronrod_pair_fails - should panic ... ok
+test the_sample_helper_accepts_a_correct_trapezoid ... ok
+test the_routine_helper_accepts_a_correct_answer ... ok
+test too_many_evaluations_fail - should panic ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/romberg.rs (target/debug/build/ricemath-quad/7a6e33d2bbfdbdd3/out/romberg-7a6e33d2bbfdbdd3)
+
+running 5 tests
+test evaluation_budget_and_levels ... ok
+test input_rules ... ok
+test exhausted_levels_do_not_claim_convergence ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/sampled.rs (target/debug/build/ricemath-quad/a620b260f5d0e80d/out/sampled-a620b260f5d0e80d)
+
+running 4 tests
+test input_rules_f32 ... ok
+test input_rules_f64 ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sinh_sinh.rs (target/debug/build/ricemath-quad/f7053137f90d4103/out/sinh_sinh-f7053137f90d4103)
+
+running 4 tests
+test gaussian ... ok
+test errors_and_budget ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/tanh_sinh.rs (target/debug/build/ricemath-quad/0894c8164bedac24/out/tanh_sinh-0894c8164bedac24)
+
+running 5 tests
+test input_rules ... ok
+test evaluation_budget_preserves_completed_levels ... ok
+test replay_f32 ... ok
+test shifted_endpoint_singularities ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/validation_pages.rs (target/debug/build/ricemath-quad/774c19b65bdfbc87/out/validation_pages-774c19b65bdfbc87)
+
+running 6 tests
+test every_spec_has_a_page ... ok
+test no_page_without_spec ... ok
+test routes_match_specs ... ok
+test largest_errors_match ... ok
+test sources_match_specs ... ok
+test row_counts_match_fixtures ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+   Doc-tests ricemath_quad
+
+running 18 tests
+test src/exp_sinh.rs - exp_sinh::exp_sinh (line 16) ... ok
+test src/adaptive_simpson.rs - adaptive_simpson::adaptive_simpson (line 39) ... ok
+test src/extrapolation.rs - extrapolation::EpsilonTable<T>::push (line 66) ... ok
+test src/gauss.rs - gauss::gauss_legendre (line 33) ... ok
+test src/kronrod.rs - kronrod::gauss_kronrod (line 132) ... ok
+test src/lib.rs - (line 16) ... ok
+test src/options.rs - options::Options (line 21) ... ok
+test src/lib.rs - (line 25) ... ok
+test src/qag.rs - qag::qag (line 30) ... ok
+test src/qagi.rs - qagi::qagi (line 24) ... ok
+test src/qags.rs - qags::qags (line 19) ... ok
+test src/romberg.rs - romberg::romberg (line 21) ... ok
+test src/sampled.rs - sampled::trapezoid (line 28) ... ok
+test src/sampled.rs - sampled::simpson (line 79) ... ok
+test src/sampled.rs - sampled::trapezoid_x (line 49) ... ok
+test src/sinh_sinh.rs - sinh_sinh::sinh_sinh (line 16) ... ok
+test src/tanh_sinh.rs - tanh_sinh::tanh_sinh (line 30) ... ok
+test src/workspace.rs - workspace::Workspace (line 28) ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+all doctests ran in 0.43s; merged doctests compilation took 0.40s
+
+== cargo doc, warnings are errors
+ Documenting ricemath-quad v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-60517-05f991370a1b4c4681b830b61f2483a6/demand-b6a8a7108c38482fa007cd26c837ee17-20261201-012223/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.27s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-60517-05f991370a1b4c4681b830b61f2483a6/demand-b6a8a7108c38482fa007cd26c837ee17-20261201-012223/work/target/doc/ricemath_quad/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.01s
+
+== C library: header is valid C99 and C++11, and each declared function links
+
+== C library: C99 smoke test
+C smoke: 159 checks
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== WebAssembly: module builds; wrapper smoke test and types check under Node
+    Finished `release` profile [optimized] target(s) in 0.03s
+types check: 4 exports, 12 declarations, 35 members match
+wasm smoke: 40101 checks passed
+
+== WebAssembly: fixture replay under Node, same bits as the Rust core (f64 and f32)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+    Finished `release` profile [optimized] target(s) in 0.05s
+wasm replay: 636 catalog calls, 108 JavaScript calls and 350 array calls with equal bits (f64 and f32)
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+go/qagi.go
