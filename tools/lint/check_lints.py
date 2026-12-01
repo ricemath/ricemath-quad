@@ -169,7 +169,7 @@ def check(root: Path) -> tuple[list[str], int]:
                 fault(rel, f"expect attribute without reason at offset {m.start()}")
     for path in files(root, (".py",)):
         if "# no" + "qa" in path.read_text(encoding="utf-8"):
-            fault(path.relative_to(root).as_posix(), "# noqa found")
+            fault(path.relative_to(root).as_posix(), "suppression comment of ruff found")
 
     base: Counter = Counter()
     total = 0
