@@ -10,3 +10,4 @@ Full gate passed provenance/spec checks, formatting and clippy; C and Python lin
 Workspace Rust tests and validation report passed; the full gate is compiling and testing no_std mode next.
 Full gate passed no_std tests/build, cargo docs, C smoke/examples and WebAssembly smoke; waiting for remaining replay, Go and Python checks.
 Gate stopped at Go because the default cache is read-only; rerunning the unchanged gate with build/linter caches under target/.
+Gate rerun reached Go with writable caches; all preceding checks passed again. Waiting for Go tools and final Python validation.
