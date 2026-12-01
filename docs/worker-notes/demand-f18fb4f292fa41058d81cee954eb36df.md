@@ -10,3 +10,4 @@ Ruff and catalog clippy now pass. Verified unset RICEMATH_QUAD_CATALOG fails by 
 Full gate passed workspace clippy, lint checks, Rust tests and direct C replay. Continuing no_std, C/wasm/Go, and final Python checks. No protected files changed.
 Gate reached Go after successful Rust/C/wasm checks, then failed because the default Go build cache is read-only. Rerun with writable GOCACHE and GOLANGCI_LINT_CACHE; no gate-file workaround.
 Gate rerun with writable Go caches is progressing. Task changes total under 400 added lines; source fixtures, generated tables, C header, and Cargo.lock remain unchanged.
+Exact Python gate step (clippy, build, Rust producer, pytest): 7.219 s, 986 replayed calls, 32 tests passing. Go staticcheck also needs a writable cache; next full gate sets XDG_CACHE_HOME too. Suggested commit: Replay 986 Python fixture calls with equal bits (Python step 7.219 s).
