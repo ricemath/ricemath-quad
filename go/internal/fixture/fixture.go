@@ -28,11 +28,12 @@ func Read(path string) (*Table, error) {
 			continue
 		}
 		fields := strings.Split(line, "\t")
-		if table.Columns == nil {
+		switch {
+		case table.Columns == nil:
 			table.Columns = fields
-		} else if len(fields) != len(table.Columns) {
+		case len(fields) != len(table.Columns):
 			return nil, fmt.Errorf("fixture row has %d fields, want %d", len(fields), len(table.Columns))
-		} else {
+		default:
 			table.Rows = append(table.Rows, fields)
 		}
 	}
