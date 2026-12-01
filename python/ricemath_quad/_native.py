@@ -44,9 +44,9 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
         globals()[typename] = type(typename, (ct.Structure,), {"_fields_": fields})
     pointer = ct.POINTER(scalar)
     error_pointer = ct.POINTER(globals()[f"rm_quad_error{suffix}"])
+    extrapolation = ct.POINTER(globals()[f"rm_quad_extrapolation{suffix}"])
     for name in ("trapezoid", "trapezoid_x", "simpson", "epsilon_limit"):
         function = getattr(lib, f"rm_quad_{name}{suffix}")
-        extrapolation = ct.POINTER(globals()[f"rm_quad_extrapolation{suffix}"])
         output = extrapolation if name == "epsilon_limit" else pointer
         function.argtypes = (
             [pointer, pointer, ct.c_size_t]
