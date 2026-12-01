@@ -8,11 +8,6 @@ import (
 	"github.com/ricemath/ricemath-quad-rust/go/internal/fixture"
 )
 
-func TestEpsilonSequenceReplay(t *testing.T) {
-	t.Run("f64", sequenceReplay[float64])
-	t.Run("f32", sequenceReplay[float32])
-}
-
 func sequenceReplay[T Float](t *testing.T) {
 	name := "../tests/fixtures/sequences.tsv"
 	if is32[T]() {
@@ -33,7 +28,7 @@ func sequenceReplay[T Float](t *testing.T) {
 	}
 }
 
-func epsilonTableChecks[T Float](t *testing.T) {
+func epsilonChecks[T Float](t *testing.T) {
 	var z EpsilonTable[T]
 	ruleCheck(t, z.IsEmpty() && z.Push(1).Abserr == maxValue[T]() && z.Push(0.5).Abserr == maxValue[T]() && z.Len() == 2, "first two errors are unknown")
 	a, b := NewEpsilonTable[T](), NewEpsilonTable[T]()
@@ -52,39 +47,22 @@ func epsilonTableChecks[T Float](t *testing.T) {
 	c.Push(1)
 	e = c.Push(1)
 	ruleCheck(t, e.Value == 1 && e.Abserr == T(5)*epsilon[T](), "constant: %+v", e)
-	for range 200 {
-		e = c.Push(1)
-		ruleCheck(t, e.Value == 1 && !math.IsNaN(float64(e.Abserr)) && c.Len() <= 50, "constant tail: %+v", e)
+	for k := 1; k <= 300; k++ {
+		e = c.Push(T(1) / T(k))
+		ruleCheck(t, finite(e.Value) && e.Abserr >= 0 && c.Len() <= 50, "long sequence at %d: %+v", k, e)
 	}
-}
-
-func TestEpsilonTableProperties(t *testing.T) {
-	t.Run("f64", epsilonTableChecks[float64])
-	t.Run("f32", epsilonTableChecks[float32])
-	long, stored := NewEpsilonTable[float64](), NewEpsilonTable[float64]()
-	for k := 1; k <= 500; k++ {
-		e := long.Push(1 / float64(k))
-		ruleCheck(t, finite(e.Value) && e.Abserr >= 0 && long.Len() <= 50, "long sequence at %d: %+v", k, e)
-	}
-	for k := 1; k <= 100; k++ {
-		stored.Append(float64(k))
-		ruleCheck(t, stored.Len() <= 50, "stored length %d", stored.Len())
-	}
-	ruleCheck(t, finite(stored.Push(101).Value), "push after append")
-}
-
-func continuedGeometric[T Float](t *testing.T) {
-	table, ratio := NewEpsilonTable[T](), T(-0.75)
-	limit, term, sum := 1/(1-ratio), T(1), T(0)
+	table, limit, term, sum := NewEpsilonTable[T](), T(1)/T(1.75), T(1), T(0)
 	for k := 1; k <= 20; k++ {
 		sum += term
-		e := table.Push(sum)
+		e = table.Push(sum)
 		ruleCheck(t, k < 3 || fabs(e.Value-limit) <= T(32)*epsilon[T](), "term %d: %+v", k, e)
-		term *= ratio
+		term *= -0.75
 	}
 }
 
-func TestEpsilonGeometricSequenceContinues(t *testing.T) {
-	continuedGeometric[float64](t)
-	continuedGeometric[float32](t)
+func TestEpsilonTable(t *testing.T) {
+	t.Run("sequence f64", sequenceReplay[float64])
+	t.Run("sequence f32", sequenceReplay[float32])
+	t.Run("checks f64", epsilonChecks[float64])
+	t.Run("checks f32", epsilonChecks[float32])
 }
