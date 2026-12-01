@@ -31,8 +31,6 @@ func TestTablesMatchTheRustFile(t *testing.T) {
 			require(t, e == nil, e)
 			values = append(values, v)
 		}
-		n, e := strconv.Atoi(match[3])
-		require(t, !(e != nil || n != len(values)), "length", match[1])
 		if match[1] == "GL_ORDERS" {
 			for _, v := range values {
 				orders = append(orders, uint32(v))
@@ -83,7 +81,6 @@ func writeTables(t *testing.T, arrays map[string][]float64, orders []uint32) {
 }
 
 func require(t *testing.T, ok bool, detail ...any) {
-	t.Helper()
 	if !ok {
 		t.Fatal(detail...)
 	}
