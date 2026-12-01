@@ -59,12 +59,7 @@ func TestQAGRombergInputs(t *testing.T) {
 		}
 		z, err := run(noCall, 2, 2, o)
 		ruleCheck(t, err == nil && z == (Integral[float64]{}), "zero: %+v %v", z, err)
-		_, err = run(func(x float64) float64 {
-			if x == .5 {
-				return math.NaN()
-			}
-			return x
-		}, 0, 1, o)
+		_, err = run(func(x float64) float64 { return 0 / (x - .5) }, 0, 1, o)
 		ruleCheck(t, errors.Is(err, ErrNonFiniteValue), "nonfinite: %v", err)
 		bad := o
 		bad.Epsabs = -1
@@ -84,18 +79,12 @@ func TestQAGBudgetsAndLimits(t *testing.T) {
 	peak := func(x float64) float64 { return math.Pow(x, -.9) }
 	for _, pair := range AllPairs() {
 		n := pair.KronrodPoints()
-		for _, budget := range []uint32{n - 1, n, 3*n - 1, 3 * n} {
-			o.MaxEvaluations = budget
+		for _, budget := range [][2]uint32{{n - 1, 0}, {n, n}, {3*n - 1, n}, {3 * n, 3 * n}} {
+			o.MaxEvaluations = budget[0]
 			calls := uint32(0)
 			w := NewWorkspace[float64](50)
 			r, err := QAG(func(x float64) float64 { calls++; return peak(x) }, 0, 1, pair, o, w)
-			expected := uint32(0)
-			if budget >= n {
-				expected = n
-			}
-			if budget >= 3*n {
-				expected = 3 * n
-			}
+			expected := budget[1]
 			ruleCheck(t, err == nil && r.Status == StatusEvaluationLimit && r.Evaluations == expected && calls == expected && int(r.Steps) == w.Len(), "budget %d: %+v %v", budget, r, err)
 			if !w.IsEmpty() {
 				a, e := w.Sums()
