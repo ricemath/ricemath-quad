@@ -131,11 +131,7 @@ fi
 
 export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
-have_go() {
-  if command -v go >/dev/null 2>&1; then return 0; fi
-  printf 'SKIPPED: go is not installed; %s\n' "$1"
-  return 1
-}
+have_go() { command -v go >/dev/null 2>&1 || { printf 'SKIPPED: go is not installed; %s\n' "$1"; return 1; }; }
 step "Go: build, vet, standard library only (go/)"
 if have_go "build and vet"; then
   test ! -e go/go.sum
@@ -145,10 +141,9 @@ fi
 step "Go: gofumpt -l and goimports -l print nothing"
 if have_go "format checks"; then
   for tool in gofumpt goimports; do
-    if command -v "$tool" >/dev/null 2>&1; then
-      out=$("$tool" -l go)
-      if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; fi
-    else printf 'SKIPPED: %s is not installed\n' "$tool"; fi
+    if ! command -v "$tool" >/dev/null 2>&1; then printf 'SKIPPED: %s is not installed\n' "$tool"; continue; fi
+    out=$("$tool" -l go)
+    if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; fi
   done
 fi
 step "Go: staticcheck and golangci-lint"
