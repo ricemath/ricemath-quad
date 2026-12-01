@@ -38,8 +38,8 @@ func simpsonAccept[T Float](p, left, right simpsonPanel[T]) bool {
 
 func simpsonStore[T Float](r Integral[T], p, left, right simpsonPanel[T]) Integral[T] {
 	delta := simpsonDelta(p, left, right)
-	r.Value = r.Value + (T(left.value+right.value) + (delta / 15))
-	r.Abserr = r.Abserr + (fabs(delta) / 15)
+	r.Value += T(left.value+right.value) + (delta / 15)
+	r.Abserr += fabs(delta) / 15
 	r.Steps++
 	if p.depth == 50 {
 		r.Status = StatusSubdivisionLimit
@@ -52,21 +52,22 @@ func simpsonBudget[T Float](pending []simpsonPanel[T], current simpsonPanel[T], 
 		previous.Evaluations, previous.Status = r.Evaluations, StatusEvaluationLimit
 		return previous
 	}
-	r.Value = r.Value + current.value
+	r.Value += current.value
 	for _, p := range pending {
-		r.Value = r.Value + p.value
+		r.Value += p.value
 	}
 	r.Abserr, r.Status = maxValue[T](), StatusEvaluationLimit
 	return r
 }
 
 func simpsonRun[T Float](f func(T) T, opts Options[T], root simpsonPanel[T], r Integral[T]) (Integral[T], error) {
-	var stack [50]simpsonPanel[T]
-	pending, current, have := 0, root, false
+	var storage [50]simpsonPanel[T]
+	stack := storage[:0]
+	current, have := root, false
 	var previous Integral[T]
 	for {
 		if opts.MaxEvaluations-r.Evaluations < 2 {
-			return simpsonBudget(stack[:pending], current, r, previous, have), nil
+			return simpsonBudget(stack, current, r, previous, have), nil
 		}
 		left, right, err := simpsonSplit(f, current)
 		if err != nil {
@@ -74,13 +75,12 @@ func simpsonRun[T Float](f func(T) T, opts Options[T], root simpsonPanel[T], r I
 		}
 		r.Evaluations += 2
 		if !simpsonAccept(current, left, right) {
-			stack[pending] = right
-			pending++
+			stack = append(stack, right)
 			current = left
 			continue
 		}
 		r = simpsonStore(r, current, left, right)
-		if pending == 0 {
+		if len(stack) == 0 {
 			if r.Status != StatusConverged || r.Abserr <= opts.Tolerance(r.Value) {
 				return r, nil
 			}
@@ -90,8 +90,8 @@ func simpsonRun[T Float](f func(T) T, opts Options[T], root simpsonPanel[T], r I
 			r.Value, r.Abserr, r.Steps = 0, 0, 0
 			continue
 		}
-		pending--
-		current = stack[pending]
+		current = stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
 	}
 }
 

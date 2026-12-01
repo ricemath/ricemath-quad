@@ -153,10 +153,11 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		if !strings.HasPrefix(line, "pub use ") {
 			continue
 		}
-		line = strings.Trim(strings.TrimSuffix(strings.TrimPrefix(line, "pub use "), ";"), "{}")
+		line = strings.TrimSuffix(strings.TrimPrefix(line, "pub use "), ";")
 		if i := strings.LastIndex(line, "::"); i >= 0 {
 			line = line[i+2:]
 		}
+		line = strings.Trim(line, "{}")
 		for _, part := range strings.Split(line, ",") {
 			name := strings.TrimSpace(part)
 			if name != "" && name == strings.ToLower(name) {
