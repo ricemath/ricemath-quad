@@ -199,7 +199,10 @@ step "Python: ruff check and ruff format --check (python/)"
 if have ruff; then ruff check --config tools/lint/ruff.toml --select ALL python && ruff format --config tools/lint/ruff.toml --check python; fi
 step "Python: package tests under pytest (ctypes over the C library)"
 if python3 -c 'import pytest' >/dev/null 2>&1; then
-  PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" python3 -m pytest -q -p no:cacheprovider python/tests
+  cargo clippy --offline --locked $J -p ricemath-quad-capi --features catalog --all-targets -- -D warnings
+  cargo build --offline --locked $J --release -p ricemath-quad-capi --features catalog --target-dir target/python
+  cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
+  PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_QUAD_LIB="$PWD/target/python/release/libricemath_quad_capi.so" RICEMATH_QUAD_CATALOG="$PWD/target/python/catalog_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 else
   echo "SKIPPED: pytest is not installed; Python package tests"
 fi
