@@ -2,6 +2,8 @@
     clippy::indexing_slicing,
     clippy::expect_used,
     clippy::cast_possible_truncation,
+    clippy::cognitive_complexity,
+    clippy::too_many_lines,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 //! QUADPACK QAGS: adaptive integration with epsilon extrapolation.

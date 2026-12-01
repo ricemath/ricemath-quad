@@ -1,7 +1,6 @@
 #![expect(
     trivial_numeric_casts,
     clippy::return_self_not_must_use,
-    clippy::must_use_candidate,
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_lossless,
@@ -169,11 +168,11 @@ macro_rules! impl_float {
 }
 
 mod f32m {
-    pub use libm::{copysignf as copysign, powf as pow};
+    pub(super) use libm::{copysignf as copysign, powf as pow};
 }
 
 mod f64m {
-    pub use libm::{copysign, pow};
+    pub(super) use libm::{copysign, pow};
 }
 
 impl_float!(f32, u32, f32m {
@@ -206,6 +205,10 @@ impl_float!(f64, u64, f64m {
 });
 
 #[cfg(test)]
+#[expect(
+    clippy::float_cmp_const,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod tests {
     use super::Float;
 
