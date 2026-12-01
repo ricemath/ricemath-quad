@@ -250,21 +250,24 @@ fn edges<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7], case: u8) {
             }
         }
         6 => {
-            for rule in [trapezoid::<T>, simpson::<T>] {
+            for (name, rule) in [
+                ("trapezoid", trapezoid::<T> as fn(&[T], T) -> _),
+                ("simpson", simpson::<T>),
+            ] {
                 invalid(
-                    no_panic("empty samples", || rule(&[], T::ONE)),
+                    no_panic(&format!("{name} empty samples"), || rule(&[], T::ONE)),
                     Some("at least one sample is required"),
                 );
                 for v in s {
                     for (y, dx) in [([v, T::ONE], T::ONE), ([T::ZERO, T::ONE], v)] {
-                        let r = no_panic(&format!("sampled y={y:?}, dx={dx:?}"), || rule(&y, dx));
+                        let r = no_panic(&format!("{name} y={y:?}, dx={dx:?}"), || rule(&y, dx));
                         if !v.is_finite() {
                             invalid(r, Some("samples and spacing must be finite"));
                         } else {
                             assert_eq!(r.unwrap(), dx * (y[0] + y[1]) * T::HALF);
                         }
                     }
-                    let r = no_panic(&format!("one sample {v:?}"), || rule(&[v], T::ONE));
+                    let r = no_panic(&format!("{name} one sample {v:?}"), || rule(&[v], T::ONE));
                     if v.is_finite() {
                         assert_eq!(r.unwrap(), T::ZERO);
                     } else {
