@@ -209,7 +209,7 @@ def self_test(root: Path) -> int:
             shutil.copytree(good, bad)
             target = bad / rel
             target.write_text(edit(target.read_text(encoding="utf-8")), encoding="utf-8")
-            if not check(bad)[0]:
+            if not check(bad)[0] or (name == "unsafe" and not config_faults(bad)):
                 print(f"check_lints: self-test: {name} case passes")
                 return 1
     print("lint standard v1 self-test: ok")
