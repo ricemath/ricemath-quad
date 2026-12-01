@@ -8,3 +8,4 @@ Full gate passed Rust/C/Wasm, then stopped because the default Go cache is read-
 Final Pyright, Vulture and Ruff checks pass. Gate retry has passed Rust/C/Wasm again and is building Go with the writable cache; no source changes needed for the cache issue.
 Go build advanced with GOCACHE override, but staticcheck also needs a writable cache. Retrying gate with GOCACHE, XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/.
 Gate retry passed Go lint with zero issues and reached race tests/benchmarks. Python fixes remain clean; waiting for the remaining gate checks.
+Complete: full gate exited 0 and ended GATE GREEN with writable Go/linter caches. All 32 Python tests passed (gate: 0.72 s); 986 catalog calls replayed; focused Python build/test step: 1.83 s. Pyright/Vulture/Ruff pass; default symbols, Cargo.lock and header checked unchanged.
