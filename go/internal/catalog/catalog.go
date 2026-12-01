@@ -6,6 +6,7 @@ package catalog
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/ricemath/ricemath-quad-rust/go/internal/fixture"
@@ -13,7 +14,7 @@ import (
 
 // Known reports whether family is one of the 25 fixture families.
 func Known(family string) bool {
-	return strings.Contains("|power|exp|runge|cos|xsin|lorentz|gpeak|xlog|chebw|sqrtends|logratio|sqrt1p|sinc|logabs|absk|invsqrtabs|step|gammaint|invsqrt1px|loglorentz|sech|alg2|alg4|expcos|bose|", "|"+family+"|") && family != ""
+	return slices.Contains(strings.Fields("power exp runge cos xsin lorentz gpeak xlog chebw sqrtends logratio sqrt1p sinc logabs absk invsqrtabs step gammaint invsqrt1px loglorentz sech alg2 alg4 expcos bose"), family)
 }
 
 // F evaluates a known family with its fixture parameters in float64.
