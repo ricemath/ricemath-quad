@@ -19,9 +19,7 @@ var update = flag.Bool("update", false, "regenerate tables.go from the Rust tabl
 
 func TestTablesMatchTheRustFile(t *testing.T) {
 	data, err := os.ReadFile("../../../src/generated/tables.rs")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require(t, !(err != nil), err)
 	re := regexp.MustCompile(`const (\w+): \[(f64|u32); (\d+)\] = \[([^]]*)\];`)
 	arrays := map[string][]float64{}
 	var orders []uint32
@@ -32,15 +30,11 @@ func TestTablesMatchTheRustFile(t *testing.T) {
 				continue
 			}
 			v, e := strconv.ParseFloat(strings.TrimSpace(literal), 64)
-			if e != nil {
-				t.Fatal(e)
-			}
+			require(t, !(e != nil), e)
 			values = append(values, v)
 		}
 		n, e := strconv.Atoi(match[3])
-		if e != nil || n != len(values) {
-			t.Fatal("length", match[1])
-		}
+		require(t, !(e != nil || n != len(values)), "length", match[1])
 		if match[1] == "GL_ORDERS" {
 			for _, v := range values {
 				orders = append(orders, uint32(v))
@@ -52,40 +46,26 @@ func TestTablesMatchTheRustFile(t *testing.T) {
 	if *update {
 		writeTables(t, arrays, orders)
 	}
-	if !reflect.DeepEqual(orders, GLOrders) || len(arrays) != len(rustArrays) {
-		t.Fatal("array names or orders differ")
-	}
+	require(t, !(!reflect.DeepEqual(orders, GLOrders) || len(arrays) != len(rustArrays)), "array names or orders differ")
 	count := 0
 	for name, want := range arrays {
 		got, ok := rustArrays[name]
-		if !ok || len(got) != len(want) {
-			t.Fatal(name, "length or name differs")
-		}
+		require(t, !(!ok || len(got) != len(want)), name, "length or name differs")
 		for i, v := range want {
 			count++
-			if math.Float64bits(got[i]) != math.Float64bits(v) {
-				t.Fatalf("%s[%d] differs", name, i)
-			}
+			require(t, !(math.Float64bits(got[i]) != math.Float64bits(v)), fmt.Sprintf("%s[%d] differs", name, i))
 		}
 	}
-	if count != 933 {
-		t.Fatal("constant count", count)
-	}
+	require(t, !(count != 933), "constant count", count)
 	for _, n := range orders {
 		x, w, ok := GaussLegendre(n)
-		if !ok || !reflect.DeepEqual(x, arrays[fmt.Sprintf("GL%d_X", n)]) || !reflect.DeepEqual(w, arrays[fmt.Sprintf("GL%d_W", n)]) {
-			t.Fatal(n)
-		}
+		require(t, !(!ok || !reflect.DeepEqual(x, arrays[fmt.Sprintf("GL%d_X", n)]) || !reflect.DeepEqual(w, arrays[fmt.Sprintf("GL%d_W", n)])), n)
 	}
-	if _, _, ok := GaussLegendre(21); ok {
-		t.Fatal("invalid order")
-	}
+	require(t, !(_, _, ok := GaussLegendre(21); ok), "invalid order")
 	for i, p := range []Pair{GK15, GK21, GK31, GK41, GK51, GK61} {
 		prefix := fmt.Sprintf("GK%d", []int{15, 21, 31, 41, 51, 61}[i])
 		for suffix, got := range map[string][]float64{"XGK": p.XGK, "WGK": p.WGK, "WG": p.WG} {
-			if !reflect.DeepEqual(got, arrays[prefix+"_"+suffix]) {
-				t.Fatal(prefix, suffix)
-			}
+			require(t, !(!reflect.DeepEqual(got, arrays[prefix+"_"+suffix])), prefix, suffix)
 		}
 	}
 }
@@ -116,10 +96,8 @@ func writeTables(t *testing.T, arrays map[string][]float64, orders []uint32) {
 	source := strings.ReplaceAll(b.String(), "[]uint32[]uint32", "[]uint32")
 	source = strings.Replace(source, "import \"math\"", "import (\"math\"; \"strconv\")", 1)
 	formatted, err := format.Source([]byte(source))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = os.WriteFile("tables.go", formatted, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	require(t, !(err != nil), err)
+	require(t, !(err = os.WriteFile("tables.go", formatted, 0o600); err != nil), err)
 }
+
+func require(t *testing.T, ok bool, detail ...any) { t.Helper(); if !ok { t.Fatal(detail...) } }
