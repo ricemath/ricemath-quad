@@ -7,6 +7,8 @@
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 //! C ABI for quadrature routines. Outputs change only on success.
+#[cfg(feature = "catalog")]
+pub mod catalog;
 use core::ffi::{c_char, c_void};
 use ricemath_quad::{Error, Float, Options, Pair, Status};
 macro_rules! record {
