@@ -3,3 +3,16 @@
 go/internal/fixture/fixture.go 1
 go/qagi.go 1
 go/quad.go 1
+src/adaptive_simpson.rs 2
+src/exp_sinh.rs 1
+src/extrapolation.rs 5
+src/float.rs 6
+src/kronrod.rs 4
+src/lib.rs 2
+src/outcome.rs 2
+src/qag.rs 5
+src/qagi.rs 2
+src/qags.rs 7
+src/romberg.rs 1
+src/sampled.rs 2
+src/workspace.rs 2
