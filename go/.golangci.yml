@@ -3,19 +3,9 @@ linters:
   default: none
   enable: [errcheck, govet, staticcheck, unused, gosec, revive, gocritic, gocyclo, funlen, errorlint, exhaustive, nilerr, prealloc, misspell, unparam, nolintlint]
   settings:
-    gocyclo:
-      min-complexity: 20
-    funlen:
-      lines: 80
-    nolintlint:
-      require-explanation: true
-      require-specific: true
-  exclusions:
-    paths: [internal/generated/]
-formatters:
-  enable: [gofumpt, goimports]
-  exclusions:
-    paths: [internal/generated/]
-issues:
-  max-issues-per-linter: 0
-  max-same-issues: 0
+    gocyclo: {min-complexity: 20}
+    funlen: {lines: 80}
+    nolintlint: {require-explanation: true, require-specific: true}
+  exclusions: {paths: [internal/generated/]}
+formatters: {enable: [gofumpt, goimports], exclusions: {paths: [internal/generated/]}}
+issues: {max-issues-per-linter: 0, max-same-issues: 0}
