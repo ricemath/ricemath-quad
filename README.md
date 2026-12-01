@@ -4,8 +4,8 @@ One-dimensional numerical integration (quadrature) in Rust for engineers and sci
 
 ## What you can compute
 
-These guide links reserve the page names for the next documentation rows; the pages are planned.
-Use the function index and linked specs below until they are available.
+Use the [guide index and “Which function do I need?” map](docs/guide/index.md)
+to choose a function by task or method name.
 
 - [Integrate a function over a finite interval](docs/guide/integrate-function-finite-interval.md): adaptive QUADPACK QAG/QAGS, tanh-sinh, Romberg, and adaptive Simpson.
 - [Integrate over infinite intervals](docs/guide/integrate-function-infinite-interval.md): QUADPACK QAGI, exp-sinh, and sinh-sinh.
