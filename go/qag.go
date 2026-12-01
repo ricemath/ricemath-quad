@@ -31,13 +31,11 @@ func QAG[T Float](f func(T) T, a, b T, pair Pair, opts Options[T], work *Workspa
 		return r, err
 	}
 	work.segments = append(work.segments, Segment[T]{a, b, first.Result, first.Abserr, 0})
-	r.Evaluations, r.Steps = first.Evaluations, 1
-	area, errsum := first.Result, first.Abserr
-	return qagRefine(f, pair, opts, work, r, first, area, errsum)
+	return qagRefine(f, pair, opts, work, Integral[T]{Evaluations: first.Evaluations, Steps: 1}, first)
 }
 
-func qagRefine[T Float](f func(T) T, pair Pair, opts Options[T], work *Workspace[T], r Integral[T], first RuleEstimate[T], area, errsum T) (Integral[T], error) {
-	points, bound := pair.KronrodPoints(), opts.Tolerance(area)
+func qagRefine[T Float](f func(T) T, pair Pair, opts Options[T], work *Workspace[T], r Integral[T], first RuleEstimate[T]) (Integral[T], error) {
+	points, bound, area, errsum := pair.KronrodPoints(), opts.Tolerance(first.Result), first.Result, first.Abserr
 	if first.Abserr <= T(T(50)*epsilon[T]())*first.Resabs && first.Abserr > bound {
 		r.Status = StatusRoundoff
 	}
