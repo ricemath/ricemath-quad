@@ -51,6 +51,7 @@ mod tables;
 mod workspace;
 
 pub mod adaptive_simpson;
+pub mod batch;
 pub mod exp_sinh;
 pub mod extrapolation;
 pub mod gauss;
