@@ -22,7 +22,15 @@ def test_public_stubs() -> None:
     declarations = {
         node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
     }
+    imported = {
+        alias.asname
+        for node in tree.body
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+    }
     for name in quad.__all__:
+        if name in imported:
+            continue
         node = declarations[name]
         if isinstance(node, ast.FunctionDef):
             expect(

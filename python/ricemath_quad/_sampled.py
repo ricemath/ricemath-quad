@@ -4,6 +4,7 @@
 import ctypes as ct
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import partial
 
 from . import _native as native
 from ._errors import InvalidInputError, check
@@ -44,44 +45,29 @@ def _call(
     return output.value, output.abserr if name == "epsilon_limit" else 0.0
 
 
-def trapezoid(y: Sequence[float], dx: float) -> float:
-    """Integrate equally spaced samples in double precision."""
-    return _call("trapezoid", "", y, dx)[0]
+def _uniform(name: str, suffix: str, y: Sequence[float], dx: float) -> float:
+    """Integrate equally spaced samples with the selected rule and precision."""
+    return _call(name, suffix, y, dx)[0]
 
 
-def trapezoid_f32(y: Sequence[float], dx: float) -> float:
-    """Integrate equally spaced samples in single precision."""
-    return _call("trapezoid", "_f32", y, dx)[0]
+def _coordinates(suffix: str, x: Sequence[float], y: Sequence[float]) -> float:
+    """Integrate samples at supplied coordinates in the selected precision."""
+    return _call("trapezoid_x", suffix, y, x=x)[0]
 
 
-def trapezoid_x(x: Sequence[float], y: Sequence[float]) -> float:
-    """Integrate samples at supplied coordinates in double precision."""
-    return _call("trapezoid_x", "", y, x=x)[0]
+def _epsilon(suffix: str, terms: Sequence[float]) -> Extrapolation:
+    """Extrapolate a sequence in the selected precision."""
+    return Extrapolation(*_call("epsilon_limit", suffix, terms))
 
 
-def trapezoid_x_f32(x: Sequence[float], y: Sequence[float]) -> float:
-    """Integrate samples at supplied coordinates in single precision."""
-    return _call("trapezoid_x", "_f32", y, x=x)[0]
-
-
-def simpson(y: Sequence[float], dx: float) -> float:
-    """Integrate samples with Simpson's rule in double precision."""
-    return _call("simpson", "", y, dx)[0]
-
-
-def simpson_f32(y: Sequence[float], dx: float) -> float:
-    """Integrate samples with Simpson's rule in single precision."""
-    return _call("simpson", "_f32", y, dx)[0]
-
-
-def epsilon_limit(terms: Sequence[float]) -> Extrapolation:
-    """Extrapolate sequence terms in double precision."""
-    return Extrapolation(*_call("epsilon_limit", "", terms))
-
-
-def epsilon_limit_f32(terms: Sequence[float]) -> Extrapolation:
-    """Extrapolate sequence terms in single precision."""
-    return Extrapolation(*_call("epsilon_limit", "_f32", terms))
+trapezoid = partial(_uniform, "trapezoid", "")
+trapezoid_f32 = partial(_uniform, "trapezoid", "_f32")
+simpson = partial(_uniform, "simpson", "")
+simpson_f32 = partial(_uniform, "simpson", "_f32")
+trapezoid_x = partial(_coordinates, "")
+trapezoid_x_f32 = partial(_coordinates, "_f32")
+epsilon_limit = partial(_epsilon, "")
+epsilon_limit_f32 = partial(_epsilon, "_f32")
 
 
 def gauss_legendre_orders() -> tuple[int, ...]:
