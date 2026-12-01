@@ -14,14 +14,8 @@ class LibraryNotFoundError(OSError):
 def load() -> ct.CDLL:
     """Load the explicit override or the repository release library."""
     filename = {"darwin": "libricemath_quad_capi.dylib", "win32": "ricemath_quad_capi.dll"}
-    default = (
-        Path(__file__).resolve().parents[2]
-        / "target/release"
-        / filename.get(
-            sys.platform,
-            "libricemath_quad_capi.so",
-        )
-    )
+    filename = filename.get(sys.platform, "libricemath_quad_capi.so")
+    default = Path(__file__).resolve().parents[2] / "target/release" / filename
     override = os.environ.get("RICEMATH_QUAD_LIB")
     try:
         return ct.CDLL(override if override is not None else str(default))
@@ -34,29 +28,16 @@ rm_quad_fn = ct.CFUNCTYPE(ct.c_double, ct.c_double, ct.c_void_p)
 rm_quad_fn_f32 = ct.CFUNCTYPE(ct.c_float, ct.c_float, ct.c_void_p)
 lib = load()
 for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
+    values = [(field, scalar) for field in ("value", "abserr")]
+    counts = [(field, ct.c_uint32) for field in ("evaluations", "steps")]
     schemas = {
         "options": [("epsabs", scalar), ("epsrel", scalar), ("max_evaluations", ct.c_uint32)],
-        "integral": [
-            ("value", scalar),
-            ("abserr", scalar),
-            ("evaluations", ct.c_uint32),
-            ("steps", ct.c_uint32),
-            ("status", ct.c_int32),
-        ],
-        "rule": [
-            ("result", scalar),
-            ("abserr", scalar),
-            ("resabs", scalar),
-            ("resasc", scalar),
-            ("evaluations", ct.c_uint32),
-        ],
-        "extrapolation": [("value", scalar), ("abserr", scalar)],
-        "error": [
-            ("status", ct.c_int32),
-            ("x", scalar),
-            ("value", scalar),
-            ("reason", ct.c_char * 96),
-        ],
+        "integral": [*values, *counts, ("status", ct.c_int32)],
+        "rule": [(field, scalar) for field in ("result", "abserr", "resabs", "resasc")]
+        + [("evaluations", ct.c_uint32)],
+        "extrapolation": values,
+        "error": [("status", ct.c_int32), ("x", scalar), ("value", scalar)]
+        + [("reason", ct.c_char * 96)],
     }
     for name, fields in schemas.items():
         typename = f"rm_quad_{name}{suffix}"
