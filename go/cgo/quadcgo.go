@@ -158,9 +158,7 @@ func Simpson(y []float64, dx float64) (float64, error) {
 }
 
 // EpsilonLimit returns the Rust extrapolation after the last term.
-func EpsilonLimit(terms []float64) (quad.Extrapolation[float64], error) {
-	return epsilon(terms)
-}
+func EpsilonLimit(terms []float64) (quad.Extrapolation[float64], error) { return epsilon(terms) }
 
 // GaussLegendreF32 applies the Rust Gauss-Legendre rule.
 func GaussLegendreF32(f func(float32) float32, a, b float32, n uint32) (float32, error) {
@@ -228,6 +226,4 @@ func SimpsonF32(y []float32, dx float32) (float32, error) {
 }
 
 // EpsilonLimitF32 returns the Rust extrapolation after the last term.
-func EpsilonLimitF32(terms []float32) (quad.Extrapolation[float32], error) {
-	return epsilon(terms)
-}
+func EpsilonLimitF32(terms []float32) (quad.Extrapolation[float32], error) { return epsilon(terms) }
