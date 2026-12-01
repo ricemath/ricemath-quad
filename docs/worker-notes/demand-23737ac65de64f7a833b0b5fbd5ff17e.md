@@ -12,3 +12,5 @@ Verified a changed QAGS output fails at docs/go.md:215 and restored it. README c
 The gate reached Go analysis after all Rust/C/WebAssembly checks passed, then staticcheck failed on its read-only default cache. Rerunning with temporary writable analysis caches; no repository configuration changes.
 The Go security lint flagged the test helper's variable file path. Replaced it with the two literal document/example paths, without a lint exception; rerunning the full gate after this test-only fix.
 Go formatting, vet, staticcheck and golangci-lint now pass with zero issues. The complete Go race test suite passed; the gate is completing its five cross builds and big-endian vet check.
+Cross builds are still running silently with the fresh temporary Go cache; all preceding gate checks remain green. No additional code changes are needed.
+Finished: tools/gate.sh exited 0 with last line GATE GREEN, including all cross builds. Seven examples, both document tests, output-drift detection, README-only insertion and whitespace checks passed; changes are ready for the launcher.
