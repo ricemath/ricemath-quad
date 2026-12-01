@@ -38,11 +38,27 @@ import "C"
 
 import (
 	"fmt"
+	"math"
 	"runtime/cgo"
 	"unsafe"
 
 	q "github.com/ricemath/ricemath-quad-rust/go"
 )
+
+type callback[T q.Float] struct {
+	f          func(T) T
+	panicValue any
+}
+
+func evaluate[T q.Float](x T, ctx unsafe.Pointer) (value T) {
+	state := (*cgo.Handle)(ctx).Value().(*callback[T])
+	defer func() {
+		if v := recover(); v != nil {
+			state.panicValue, value = v, T(math.NaN())
+		}
+	}()
+	return state.f(x)
+}
 
 func call[T q.Float](op int, f func(T) T, a, b T, n, limit uint32, o q.Options[T], x, y []T) (C.bridge_result, error) {
 	state := callback[T]{f: f}

@@ -2,33 +2,9 @@
 
 package quadcgo
 
-/*
-#include <stdint.h>
-*/
 import "C"
 
-import (
-	"math"
-	"runtime/cgo"
-	"unsafe"
-
-	quad "github.com/ricemath/ricemath-quad-rust/go"
-)
-
-type callback[T quad.Float] struct {
-	f          func(T) T
-	panicValue any
-}
-
-func evaluate[T quad.Float](x T, ctx unsafe.Pointer) (value T) {
-	state := (*cgo.Handle)(ctx).Value().(*callback[T])
-	defer func() {
-		if v := recover(); v != nil {
-			state.panicValue, value = v, T(math.NaN())
-		}
-	}()
-	return state.f(x)
-}
+import "unsafe"
 
 //export quadCallback
 func quadCallback(x C.double, ctx unsafe.Pointer) C.double {
