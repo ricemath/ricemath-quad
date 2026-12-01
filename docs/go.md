@@ -187,11 +187,7 @@ error: the integrand returned NaN at x = 0.5
 
 ## cgo package
 
-Import `github.com/ricemath/ricemath-quad-rust/go/cgo` as `quadcgo`. Build the static library first with `cargo build --release -p ricemath-quad-capi` from the repository root; cgo and a C compiler are required.
-
-Functions use `quad` types; float32 names end in `F32`. QAG, QAGS and QAGI take a final `limit uint32` of 50, 200 or 1000 instead of a workspace. `EpsilonLimit` returns the extrapolation after the last term. Callback panics reach the caller after C returns; errors retain the Rust detail.
-
-The integration arithmetic gives the bits of Rust, including libm. Every integrand evaluation crosses from C to Go; the callback's own math can differ from Rust. With `CGO_ENABLED=0`, only the package documentation builds.
+Import `github.com/ricemath/ricemath-quad-rust/go/cgo` as `quadcgo`. Build the static library first with `cargo build --release -p ricemath-quad-capi` from the repository root; cgo and a C compiler are required. Functions use `quad` types; float32 names end in `F32`. QAG, QAGS and QAGI take a final `limit uint32` of 50, 200 or 1000 instead of a workspace. `EpsilonLimit` returns the extrapolation after the last term. Callback panics reach the caller after C returns; errors retain the Rust detail. The integration arithmetic gives the bits of Rust, including libm. Every integrand evaluation crosses from C to Go; the callback's own math can differ from Rust. With `CGO_ENABLED=0`, only the package documentation builds.
 
 One run of `cd go && go test -run '^$' -bench . -benchtime 1x ./cgo/` on CPU model Intel(R) Xeon(R) CPU @ 2.80GHz gave:
 

@@ -25,19 +25,24 @@ func TestCallbackErrors(t *testing.T) {
 	_, _ = QAGS(func(float64) float64 { panic(marker) }, 0, 1, q.DefaultOptions[float64](), 50)
 }
 
-func BenchmarkQAGSGo(b *testing.B)           { benchmark(b, 0) }
-func BenchmarkQAGSCgo(b *testing.B)          { benchmark(b, 1) }
-func BenchmarkGaussLegendreGo(b *testing.B)  { benchmark(b, 2) }
-func BenchmarkGaussLegendreCgo(b *testing.B) { benchmark(b, 3) }
-func benchmark(b *testing.B, index int) {
-	f := func(x float64) float64 { return 1 / math.Sqrt(x) }
-	w, o := q.NewWorkspace[float64](50), q.DefaultOptions[float64]()
-	run := []func(){
-		func() { _, _ = q.QAGS(f, 0, 1, o, w) },
-		func() { _, _ = QAGS(f, 0, 1, o, 50) },
-		func() { _, _ = q.GaussLegendre(math.Exp, 0, 1, 20) },
-		func() { _, _ = GaussLegendre(math.Exp, 0, 1, 20) },
-	}[index]
+func BenchmarkQAGSGo(b *testing.B) {
+	w := q.NewWorkspace[float64](50)
+	benchmark(b, func() { _, _ = q.QAGS(singular, 0, 1, q.DefaultOptions[float64](), w) })
+}
+
+func BenchmarkQAGSCgo(b *testing.B) {
+	benchmark(b, func() { _, _ = QAGS(singular, 0, 1, q.DefaultOptions[float64](), 50) })
+}
+
+func BenchmarkGaussLegendreGo(b *testing.B) {
+	benchmark(b, func() { _, _ = q.GaussLegendre(math.Exp, 0, 1, 20) })
+}
+
+func BenchmarkGaussLegendreCgo(b *testing.B) {
+	benchmark(b, func() { _, _ = GaussLegendre(math.Exp, 0, 1, 20) })
+}
+func singular(x float64) float64 { return 1 / math.Sqrt(x) }
+func benchmark(b *testing.B, run func()) {
 	b.ResetTimer()
 	for range b.N {
 		run()
