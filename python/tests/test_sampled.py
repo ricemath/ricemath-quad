@@ -6,7 +6,6 @@ import struct
 from pathlib import Path
 
 import pytest
-
 import ricemath_quad as quad
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,12 +35,17 @@ def test_sampled_fixtures(suffix: str) -> None:
 
 def test_example_and_epsilon() -> None:
     """Given documented samples and sequence rows, when evaluated, then references agree."""
-    expected = next(line for line in (ROOT / "docs/c-api.md").read_text().splitlines()
-                    if line.startswith("simpson: "))
+    expected = next(
+        line
+        for line in (ROOT / "docs/c-api.md").read_text().splitlines()
+        if line.startswith("simpson: ")
+    )
     assert f"simpson: {quad.simpson([float(i * i) for i in range(1, 6)], 1):.12g}" == expected
     for suffix in ("", "_f32"):
         for row in rows(f"sequences{suffix}.tsv"):
-            result = getattr(quad, "epsilon_limit" + suffix)(list(map(float, row["terms"].split(","))))
+            result = getattr(quad, "epsilon_limit" + suffix)(
+                list(map(float, row["terms"].split(",")))
+            )
             assert abs(result.value - float(row["o"])) <= float(row["tol"]), row
             assert result.abserr >= 0
 
@@ -51,8 +55,10 @@ def test_errors(suffix: str) -> None:
     """Given invalid inputs, when called, then exact library reasons survive."""
     for name in ("trapezoid", "simpson", "trapezoid_x"):
         function = getattr(quad, name + suffix)
-        cases = [([], "at least one sample is required"),
-                 ([math.nan], "samples and spacing must be finite")]
+        cases = [
+            ([], "at least one sample is required"),
+            ([math.nan], "samples and spacing must be finite"),
+        ]
         for samples, reason in cases:
             with pytest.raises(quad.InvalidInputError, match=reason) as caught:
                 function(samples, samples if name == "trapezoid_x" else 1)
@@ -61,7 +67,9 @@ def test_errors(suffix: str) -> None:
             assert caught.value.code_name == "invalid_input"
         with pytest.raises(quad.InvalidInputError, match="samples and spacing must be finite"):
             function([1], [math.inf] if name == "trapezoid_x" else math.inf)
-    with pytest.raises(quad.InvalidInputError, match="coordinates and samples must have equal lengths"):
+    with pytest.raises(
+        quad.InvalidInputError, match="coordinates and samples must have equal lengths"
+    ):
         getattr(quad, "trapezoid_x" + suffix)([1], [])
     with pytest.raises(quad.InvalidInputError):
         getattr(quad, "epsilon_limit" + suffix)([])
