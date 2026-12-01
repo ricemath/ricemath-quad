@@ -55,7 +55,7 @@ impl<T: Float, const N: usize> Workspace<T, N> {
     /// An empty work area of capacity `N`.
     ///
     /// # Usage
-    /// Create storage before calling [`crate::qag`], [`crate::qags`] or [`crate::qagi`].
+    /// Create storage before calling [`crate::qag()`], [`crate::qags()`] or [`crate::qagi()`].
     /// `T` is `f32` or `f64`; `N` counts subintervals, not function evaluations.
     /// The default capacity is 50. Zero capacity is allowed, but a nonempty
     /// integration then stops with [`crate::Status::SubdivisionLimit`].
@@ -184,7 +184,7 @@ impl<T: Float, const N: usize> Workspace<T, N> {
     /// Inspect the retained subinterval endpoints, integrals, errors and levels.
     /// The slice contains `len()` entries, possibly none, rather than all `N` slots.
     /// For finite-range routines, endpoints have the input coordinate's units;
-    /// [`crate::qagi`] instead stores dimensionless transformed coordinates in `[0, 1]`.
+    /// [`crate::qagi()`] instead stores dimensionless transformed coordinates in `[0, 1]`.
     /// Entries are not sorted by coordinate or error; use [`Self::largest_error`]
     /// to locate the largest error estimate or [`Self::sums`] for partition totals.
     ///
@@ -245,9 +245,9 @@ impl<T: Float, const N: usize> Workspace<T, N> {
     /// Obtain `(integral_sum, error_sum)` for the retained partition; both are zero
     /// when empty. Both components have the integral's units (integrand times
     /// coordinate); the second is an absolute error estimate, not a relative error.
-    /// These are ordinary sums in index order. For [`crate::qags`] and [`crate::qagi`],
+    /// These are ordinary sums in index order. For [`crate::qags()`] and [`crate::qagi()`],
     /// extrapolation can make the returned integral differ from these totals;
-    /// [`crate::qagi`] also applies reversed-limit signs only to its returned value.
+    /// [`crate::qagi()`] also applies reversed-limit signs only to its returned value.
     ///
     /// # Examples
     ///
