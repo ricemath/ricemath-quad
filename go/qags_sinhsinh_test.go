@@ -78,13 +78,17 @@ func TestSinhSinhErrorsAndBudget(t *testing.T) {
 	o.Epsabs, o.Epsrel = 1e-30, 0
 	for _, budget := range []uint32{1, 13, 30, 60} {
 		o.MaxEvaluations = budget
-		nodes := make([]float64, 0, budget)
-		r, err := SinhSinh(func(x float64) float64 { nodes = append(nodes, x); return math.Exp(-x * x) }, o)
-		same := map[float64]bool{}
-		for _, x := range nodes {
-			same[x] = true
-		}
-		ruleCheck(t, err == nil && r.Status == StatusEvaluationLimit && r.Evaluations == uint32(len(nodes)) && r.Evaluations <= budget && finite(r.Value) && finite(r.Abserr) && len(same) == len(nodes), "budget %d: %+v nodes %d %v", budget, r, len(nodes), err)
+		seen := map[float64]bool{}
+		var calls, distinct uint32
+		r, err := SinhSinh(func(x float64) float64 {
+			if !seen[x] {
+				seen[x] = true
+				distinct++
+			}
+			calls++
+			return math.Exp(-x * x)
+		}, o)
+		ruleCheck(t, err == nil && r.Status == StatusEvaluationLimit && r.Evaluations == calls && distinct == calls && calls <= budget && finite(r.Value) && finite(r.Abserr), "budget %d: %+v calls %d %v", budget, r, calls, err)
 	}
 }
 
