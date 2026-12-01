@@ -204,6 +204,12 @@ pub struct RuleEstimate<T> {
 /// assert!((r.result - 1.0_f64.sin()).abs() <= r.abserr);
 /// assert_eq!(r.evaluations, 21);
 /// ```
+///
+/// # See also
+///
+/// - [`qag`](fn@crate::qag): adaptive subdivision with these pairs.
+/// - [`gauss_legendre`](fn@crate::gauss_legendre): a fixed Gauss rule, no estimate.
+/// - [`Pair::kronrod_points`]: the integrand calls of each pair.
 pub fn gauss_kronrod<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
