@@ -64,6 +64,9 @@ def test_missing_library(tmp_path: Path) -> None:
         timeout=10,
     )
     expect(result.returncode != 0)
-    expect("LibraryNotFoundError" in result.stderr)
-    expect(str(missing) in result.stderr)
-    expect("target/release" in result.stderr)
+    expect(
+        all(
+            text in result.stderr
+            for text in ("LibraryNotFoundError", str(missing), "target/release")
+        )
+    )
