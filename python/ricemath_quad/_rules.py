@@ -119,10 +119,18 @@ def _call_native(
         return output.value
     if kind == "integral":
         return Integral(
-            output.value, output.abserr, output.evaluations, output.steps, Status(output.status)
+            output.value,
+            output.abserr,
+            output.evaluations,
+            output.steps,
+            Status(output.status),
         )
     return RuleEstimate(
-        output.result, output.abserr, output.resabs, output.resasc, output.evaluations
+        output.result,
+        output.abserr,
+        output.resabs,
+        output.resasc,
+        output.evaluations,
     )
 
 
@@ -151,7 +159,7 @@ def _bind(name: str, suffix: str) -> Callable:
         return _call(name, suffix, *bound.arguments.values())
 
     integrate.__name__ = name + suffix
-    integrate.__doc__ = f"Integrate a Python callback using the native {integrate.__name__} routine."
+    integrate.__doc__ = f"Integrate a Python callback with native {integrate.__name__}."
     integrate.__signature__ = signature
     return integrate
 
