@@ -75,10 +75,12 @@ func values[T quad.Float](t *testing.T, s string) []T {
 	}
 	return result
 }
+
 func closeTo(t *testing.T, a, b, tol float64) {
 	t.Helper()
 	require(t, math.Abs(a-b) <= tol, a, b, tol)
 }
+
 func invoke[T quad.Float](name string, c bool, args []any) (T, quad.Status, bool) {
 	index := 0
 	if _, ok := any(T(0)).(float32); ok {
