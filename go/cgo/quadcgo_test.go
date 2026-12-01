@@ -50,8 +50,6 @@ func require(t *testing.T, ok bool, detail ...any) {
 	}
 }
 
-func number(t *testing.T, s string) float64 { return values[float64](t, s)[0] }
-
 func values[T q.Float](t *testing.T, s string) []T {
 	v, err := fixture.Floats(s)
 	require(t, err == nil, err)
@@ -95,7 +93,7 @@ func agreement[T q.Float](t *testing.T) {
 
 func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Problem) (T, T, float64) {
 	name := row[0]
-	num := func(i int) T { return T(number(t, row[i])) }
+	num := func(i int) T { return T(values[float64](t, row[i])[0]) }
 	f := func(x T) T { return T(catalog.F(p.Family, p.Params, float64(x))) }
 	a, b := T(p.A), T(p.B)
 	var x, y T
@@ -105,7 +103,7 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 	case "cases":
 		return replayCase(t, row, p, f, a, b)
 	case "rules":
-		n := uint32(number(t, name[2:]))
+		n := uint32(values[float64](t, name[2:])[0])
 		if name[:2] == "gl" {
 			x, ex = q.GaussLegendre(f, a, b, n)
 			y, ey = scalar(0, f, a, b, n, nil, nil)
@@ -146,7 +144,7 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 
 func replayCase[T q.Float](t *testing.T, row []string, p catalog.Problem, f func(T) T, a, b T) (T, T, float64) {
 	name := row[0]
-	num := func(i int) T { return T(number(t, row[i])) }
+	num := func(i int) T { return T(values[float64](t, row[i])[0]) }
 
 	o, w := q.Options[T]{Epsabs: num(2), Epsrel: num(3), MaxEvaluations: uint32(num(5))}, q.NewWorkspace[T](50)
 	runs := []func() (q.Integral[T], error){
@@ -164,9 +162,6 @@ func replayCase[T q.Float](t *testing.T, row []string, p catalog.Problem, f func
 	gx, ge := runs[i]()
 	cy, ce := integral(i+2, f, a, b, q.PairGk21.Key(), 50, o)
 	require(t, (ge == nil) == (ce == nil), row, ge, ce)
-	if ge != nil {
-		return T(math.NaN()), T(math.NaN()), -1
-	}
 	if row[6] != "converged" {
 		return gx.Value, cy.Value, -1
 	}
