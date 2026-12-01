@@ -1,3 +1,25 @@
+#![expect(
+    trivial_numeric_casts,
+    missing_debug_implementations,
+    clippy::cast_possible_truncation,
+    clippy::ptr_cast_constness,
+    clippy::doc_markdown,
+    clippy::std_instead_of_core,
+    clippy::missing_panics_doc,
+    clippy::expect_used,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+#![cfg_attr(
+    test,
+    expect(
+        unreachable_pub,
+        clippy::cognitive_complexity,
+        clippy::cast_precision_loss,
+        clippy::multiple_unsafe_ops_per_block,
+        clippy::cast_ptr_alignment,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
 //! WebAssembly C ABI: one instance, one thread. A callback may call the module again.
 //! Only alloc allocates. A Rust panic is a trap (WebAssembly.RuntimeError).
 use core::{
@@ -287,6 +309,24 @@ mod tests {
 
 #[cfg(feature = "catalog")]
 #[path = "../../tests/common/mod.rs"]
+#[expect(
+    clippy::elidable_lifetime_names,
+    clippy::float_cmp,
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::too_many_lines,
+    clippy::unreadable_literal,
+    dead_code,
+    unreachable_pub,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::enum_glob_use,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
 mod common;
 /// Number of embedded fixture problems (available only with `catalog`).
 #[cfg(feature = "catalog")]

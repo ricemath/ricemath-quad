@@ -34,6 +34,7 @@
 //! let estimate: Extrapolation<f64> = table.push(1.0);
 //! assert_eq!(estimate.value, 1.0);
 //! ```
+#![forbid(unsafe_code)]
 #![cfg_attr(not(feature = "std"), no_std)]
 
 mod float;
@@ -41,6 +42,11 @@ mod options;
 mod outcome;
 #[rustfmt::skip]
 #[path = "generated/tables.rs"]
+#[expect(
+    clippy::unreadable_literal,
+    clippy::doc_markdown,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod tables;
 mod workspace;
 
@@ -83,6 +89,6 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 mod tests {
     #[test]
     fn version_is_set() {
-        assert!(!super::VERSION.is_empty());
+        assert_ne!(super::VERSION, "");
     }
 }

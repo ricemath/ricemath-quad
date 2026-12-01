@@ -8,7 +8,7 @@ fn bounded(check: impl FnOnce() + Send + 'static) {
         send.send(()).unwrap();
     });
     receive
-        .recv_timeout(std::time::Duration::from_secs(2))
+        .recv_timeout(core::time::Duration::from_secs(2))
         .expect("integration regression panicked or exceeded two seconds");
     worker.join().unwrap();
 }
@@ -203,10 +203,16 @@ fn single_precision_rounded_anchors_stay_inside() {
 #[test]
 fn nonfinite_second_anchor_is_reported() {
     bounded(|| {
-        let anchor = 1.0 + 1.0 / ((1_u64 << 26) as f64);
+        let anchor = 1.0 + 1.0 / f64::from(1_u32 << 26);
         assert_eq!(
             tanh_sinh(
-                |x| if x == anchor { f64::INFINITY } else { 0.0 },
+                |x: f64| {
+                    if x.to_bits() == anchor.to_bits() {
+                        f64::INFINITY
+                    } else {
+                        0.0
+                    }
+                },
                 1.0,
                 2.0,
                 &Options::default()

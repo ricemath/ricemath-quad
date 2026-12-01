@@ -1,3 +1,8 @@
+#![expect(
+    clippy::too_many_lines,
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Adaptive Simpson integration.
 //!
 //! Method: Simpson's rule on an interval and on its two halves; accept when

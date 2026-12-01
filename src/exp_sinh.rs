@@ -1,3 +1,7 @@
+#![expect(
+    clippy::too_many_lines,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Double exponential integration over a half-infinite range.
 
 use crate::outcome::eval;
