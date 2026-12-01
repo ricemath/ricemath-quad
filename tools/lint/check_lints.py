@@ -48,7 +48,7 @@ allow-panic-in-tests = true
 allow-indexing-slicing-in-tests = true
 allow-print-in-tests = true
 """,
-    "tools/lint/ruff.toml": "line-length = 100\n\n[lint]\nselect = [\"ALL\"]\nignore = ["
+    "tools/lint/ruff.toml": 'line-length = 100\n\n[lint]\nselect = ["ALL"]\nignore = ['
     + ", ".join(f'"{c}"' for c in RUFF_IGNORE) + "]\n",
     "tools/lint/clang-tidy.yaml": f"""Checks: '{TIDY_CHECKS}'
 WarningsAsErrors: '*'
@@ -109,3 +109,114 @@ def config_faults(root: Path) -> list[str]:
             for _ in range(1) if "#![forbid(unsafe_code)]" not in text["src/lib.rs"]]
     out += [FAULT.format(tsc, "compilerOptions differ") for _ in range(1) if opts != TSCONFIG]
     return out
+
+
+def source_faults(root: Path) -> list[str]:
+    """R3: no allow attribute, expect with reason, no ruff suppression comment."""
+    out = []
+    for path in files(root, (".rs",)):
+        rel, text = path.relative_to(root).as_posix(), path.read_text(encoding="utf-8")
+        out += [FAULT.format(rel, f"allow( lint attribute at offset {m.start()}")
+                for m in ALLOW_RE.finditer(text)]
+        out += [FAULT.format(rel, f"expect attribute without reason at offset {m.start()}")
+                for m in EXPECT_RE.finditer(text) if 'reason = "' not in m.group(1)]
+    out += [FAULT.format(p.relative_to(root).as_posix(), "suppression comment of ruff found")
+            for p in files(root, (".py",)) if "# no" + "qa" in p.read_text(encoding="utf-8")]
+    return out
+
+
+def baseline_faults(root: Path) -> tuple[list[str], int]:
+    """R4: per file counts of exceptions equal tools/lint/baseline.txt."""
+    found: Counter = Counter()
+    for path in files(root, (".rs", *OTHER)):
+        rel = path.relative_to(root).as_posix()
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if path.suffix == ".rs":
+            heads = (re.split(r"\breason\b", m.group(1))[0] for m in EXPECT_RE.finditer(text))
+            found[rel] += sum(len(re.findall(SIGNIF, h)) for h in heads)
+        else:
+            found[rel] += sum(any(k in line for k in MARKERS) for line in text.splitlines())
+    bpath = root / "tools/lint/baseline.txt"
+    lines = bpath.read_text(encoding="utf-8").splitlines() if bpath.is_file() else []
+    rows = [x.rpartition(" ") for x in lines if x.strip() and not x.startswith("#")]
+    base = Counter({name: int(num) for name, _, num in rows})
+    out = [] if bpath.is_file() else [FAULT.format("tools/lint/baseline.txt", "missing file")]
+    out += [FAULT.format(n, f"{found[n]} exceptions found, baseline has {base[n]}")
+            for n in sorted(set(base) | set(found)) if base[n] != found[n]]
+    return out, sum(base.values())
+
+
+def ruff_faults(root: Path) -> list[str]:
+    """R5: ruff findings equal the pairs of ruff-baseline.toml."""
+    rel = "tools/lint/ruff-baseline.toml"
+    path = root / rel
+    if not path.is_file():
+        return [FAULT.format(rel, "missing file")]
+    try:
+        cfg = tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError:
+        cfg = {}
+    ignores = cfg.get("lint", {}).get("extend-per-file-ignores", {})
+    if cfg != {"extend": "ruff.toml", "lint": {"extend-per-file-ignores": ignores}}:
+        return [FAULT.format(rel, "only extend and per-file ignores allowed")]
+    exe = shutil.which("ruff")
+    if exe is None:
+        return []
+    run = subprocess.run(
+        [exe, "check", "--no-cache", "--config", "tools/lint/ruff.toml",
+         "--output-format", "json", "tools", "tests"],
+        cwd=root, capture_output=True, text=True, check=False)
+    items = json.loads(run.stdout or "[]")
+    found = {(Path(i["filename"]).resolve().relative_to(root.resolve()).as_posix(), i["code"])
+             for i in items}
+    listed = {(f, c) for f, codes in ignores.items() for c in codes}
+    return [FAULT.format(rel, f"ruff finds {f} {c}, baseline differs")
+            for f, c in sorted(found ^ listed)]
+
+
+def check(root: Path) -> tuple[list[str], int]:
+    """Return faults and the number of baseline exceptions."""
+    base_faults, total = baseline_faults(root)
+    return [*config_faults(root), *source_faults(root), *base_faults, *ruff_faults(root)], total
+
+
+def self_test(root: Path) -> int:
+    """Check a temporary copy, then break it three ways."""
+    ignore = shutil.ignore_patterns("target", ".git", "node_modules")
+    cases = [
+        ("allow", "src/lib.rs", lambda t: t + "\n#[allow(dead_code)]\nfn x() {}\n"),
+        ("pedantic", "Cargo.toml",
+         lambda t: t.replace("pedantic = { level", 'pedantic = "warn" # { level')),
+        ("expect", "src/lib.rs",
+         lambda t: t + '\n#[expect(clippy::unwrap_used, reason = "x")]\nfn y() {}\n'),
+    ]
+    with tempfile.TemporaryDirectory() as tmp:
+        good = Path(tmp) / "good"
+        shutil.copytree(root, good, ignore=ignore)
+        if check(good)[0]:
+            print("check_lints: self-test: clean copy fails")
+            return 1
+        for name, rel, edit in cases:
+            bad = Path(tmp) / name
+            shutil.copytree(good, bad)
+            target = bad / rel
+            target.write_text(edit(target.read_text(encoding="utf-8")), encoding="utf-8")
+            if not check(bad)[0]:
+                print(f"check_lints: self-test: {name} case passes")
+                return 1
+    print("lint standard v1 self-test: ok")
+    return 0
+
+
+def main() -> int:
+    """Run the check or the self-test."""
+    root = Path(__file__).resolve().parent.parent.parent
+    if "--self-test" in sys.argv[1:]:
+        return self_test(root)
+    faults, total = check(root)
+    print("\n".join(faults) if faults else f"lint standard v1: ok, {total} baseline exceptions")
+    return 1 if faults else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
