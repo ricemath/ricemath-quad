@@ -42,9 +42,7 @@ func Romberg[T Float](f func(T) T, a, b T, opts Options[T]) (Integral[T], error)
 			sum += y
 		}
 		rombergExtrapolate(&table, k, h, sum)
-		r.Abserr, r.Value = fabs(table[k]-r.Value), table[k]
-		r.Evaluations += n
-		r.Steps++
+		r.Abserr, r.Value, r.Evaluations, r.Steps = fabs(table[k]-r.Value), table[k], r.Evaluations+n, r.Steps+1
 		if k >= 5 && r.Abserr <= opts.Tolerance(r.Value) {
 			r.Status = StatusConverged
 			return r, nil

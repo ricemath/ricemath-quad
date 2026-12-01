@@ -31,8 +31,7 @@ func replayRoutine[T Float](t *testing.T, routine string, run func(p catalog.Pro
 	if err := errors.Join(problemErr, err); err != nil {
 		t.Fatal(err)
 	}
-	report := caseReport{}
-	var failures []string
+	report, failures := caseReport{}, []string(nil)
 	for _, row := range table.Rows {
 		if row[0] != routine {
 			continue
@@ -44,8 +43,7 @@ func replayRoutine[T Float](t *testing.T, routine string, run func(p catalog.Pro
 			}
 		}
 		p := problems[row[1]]
-		o := Options[T]{T(ruleNumber(t, row[2])), T(ruleNumber(t, row[3])), uint32(ruleNumber(t, row[5]))}
-		calls := uint32(0)
+		o, calls := Options[T]{T(ruleNumber(t, row[2])), T(ruleNumber(t, row[3])), uint32(ruleNumber(t, row[5]))}, uint32(0)
 		f := func(x T) T { calls++; return T(catalog.F(p.Family, p.Params, float64(x))) }
 		r, err := run(p, f, T(p.A), T(p.B), o)
 		check(calls <= o.MaxEvaluations, "call budget exceeded")

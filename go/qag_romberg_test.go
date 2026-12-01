@@ -65,8 +65,7 @@ func TestQAGBudgetsAndLimits(t *testing.T) {
 		n := pair.KronrodPoints()
 		for _, budget := range [][2]uint32{{n - 1, 0}, {n, n}, {3*n - 1, n}, {3 * n, 3 * n}} {
 			o.MaxEvaluations = budget[0]
-			calls := uint32(0)
-			w := NewWorkspace[float64](50)
+			calls, w := uint32(0), NewWorkspace[float64](50)
 			r, err := QAG(func(x float64) float64 { calls++; return peak(x) }, 0, 1, pair, o, w)
 			ruleCheck(t, err == nil && r.Status == StatusEvaluationLimit && r.Evaluations == budget[1] && calls == budget[1] && int(r.Steps) == w.Len(), "budget %d: %+v %v", budget, r, err)
 			a, e := w.Sums()

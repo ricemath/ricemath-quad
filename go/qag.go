@@ -62,8 +62,7 @@ func qagRefine[T Float](f func(T) T, pair Pair, opts Options[T], work *Workspace
 		if err != nil {
 			return r, err
 		}
-		r.Evaluations += left.Evaluations + right.Evaluations
-		r.Steps++
+		r.Evaluations, r.Steps = r.Evaluations+left.Evaluations+right.Evaluations, r.Steps+1
 		area12, erro12 := left.Result+right.Result, left.Abserr+right.Abserr
 		errsum += erro12 - old.Abserr
 		area += area12 - old.Result
