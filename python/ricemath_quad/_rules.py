@@ -117,10 +117,13 @@ def _call_native(
     check(code, detail)
     if name == "gauss_legendre":
         return output.value
-    values = [getattr(output, field[0]) for field in cast("ct.Structure", output)._fields_]
     if kind == "integral":
-        values[-1] = Status(values[-1])
-    return (RuleEstimate if kind == "rule" else Integral)(*values)
+        return Integral(
+            output.value, output.abserr, output.evaluations, output.steps, Status(output.status)
+        )
+    return RuleEstimate(
+        output.result, output.abserr, output.resabs, output.resasc, output.evaluations
+    )
 
 
 def _bind(name: str, suffix: str) -> Callable:
@@ -148,7 +151,7 @@ def _bind(name: str, suffix: str) -> Callable:
         return _call(name, suffix, *bound.arguments.values())
 
     integrate.__name__ = name + suffix
-    integrate.__doc__ = f"Integrate a Python callback using the native {name} routine."
+    integrate.__doc__ = f"Integrate a Python callback using the native {integrate.__name__} routine."
     integrate.__signature__ = signature
     return integrate
 
