@@ -5,7 +5,6 @@ package quadcgo
 import (
 	"errors"
 	"math"
-	"slices"
 	"testing"
 
 	q "github.com/ricemath/ricemath-quad-rust/go"
@@ -150,7 +149,6 @@ func replayCase[T q.Float](t *testing.T, row []string, p catalog.Problem, f func
 	num := func(i int) T { return T(number(t, row[i])) }
 
 	o, w := q.Options[T]{Epsabs: num(2), Epsrel: num(3), MaxEvaluations: uint32(num(5))}, q.NewWorkspace[T](50)
-	names := []string{"qag", "qags", "qagi", "tanh_sinh", "exp_sinh", "sinh_sinh", "romberg", "adaptive_simpson"}
 	runs := []func() (q.Integral[T], error){
 		func() (q.Integral[T], error) { return q.QAG(f, a, b, q.PairGk21, o, w) },
 		func() (q.Integral[T], error) { return q.QAGS(f, a, b, o, w) },
@@ -161,7 +159,7 @@ func replayCase[T q.Float](t *testing.T, row []string, p catalog.Problem, f func
 		func() (q.Integral[T], error) { return q.Romberg(f, a, b, o) },
 		func() (q.Integral[T], error) { return q.AdaptiveSimpson(f, a, b, o) },
 	}
-	i := slices.Index(names, name)
+	i := map[string]int{"qag": 1, "qags": 2, "qagi": 3, "tanh_sinh": 4, "exp_sinh": 5, "sinh_sinh": 6, "romberg": 7, "adaptive_simpson": 8}[name] - 1
 	require(t, i >= 0, name)
 	gx, ge := runs[i]()
 	cy, ce := integral(i+2, f, a, b, q.PairGk21.Key(), 50, o)
