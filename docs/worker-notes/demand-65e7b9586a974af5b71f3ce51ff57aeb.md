@@ -7,3 +7,4 @@ Read the plan, README, specs, validation report, and gate; selected the first fo
 Confirmed the new guide contract test fails when pages are absent; wrote four pages with repository-sourced validation counts and copied their Rust blocks into tests. Checking formatting and example parity next.
 All four numerical examples pass; parity checks exposed rustfmt differences, then the infinite guide exceeded the page-length check after synchronization. Shortening prose spacing while the gate runs.
 The focused suite passes all 10 tests, including edge cases; all guide links resolve and pages stay under 70 lines. The gate passed Rust workspace tests and report comparison; remaining platform checks are running.
+The gate passed Rust, no_std, C, and WebAssembly checks but Go could not write its external cache; rerunning with writable target/ cache paths. The existing sampled.rs lint-baseline mismatch was reported without stopping the gate.
