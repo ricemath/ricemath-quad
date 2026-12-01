@@ -20,19 +20,34 @@ use crate::{Error, Float, Integral, Options, Workspace};
 /// `NoConvergence` and `Divergent`. `EvaluationLimit` stops before the budget
 /// is exceeded; no initial rule gives zero and infinite error.
 ///
+/// # Usage
+///
+/// Use this for a convergent half-infinite or whole-line integral; use
+/// [`crate::qags()`] when both limits are finite.
+/// Limits have the argument units of `f`, must be distinct and not NaN, and at least
+/// one must be infinite. Reversed limits negate the result; equal limits are invalid.
+/// The integral and `epsabs` have units of `f(x)` times `x`; `epsrel` is unitless.
+/// Use [`Options::validate`] for tolerance ranges and a positive evaluation budget.
+/// The workspace holds at most `N` transformed segments. Check the returned status.
+///
 /// # Errors
-/// Returns option validation errors, `Error::InvalidInput` for NaN limits,
-/// equal infinities or two finite limits, and `Error::NonFiniteValue` when
-/// the integrand returns NaN or infinity.
+///
+/// [`Error::InvalidInput`] for invalid options (negative or non-finite tolerances,
+/// a relative-only tolerance below the [`Options::validate`] floor, or a zero budget);
+/// for NaN limits, equal limits, or two finite limits.
+/// [`Error::NonFiniteValue`] if `f` returns NaN or infinity at an evaluated point.
 ///
 /// # Examples
 /// ```
-/// use ricemath_quad::{Options, Workspace, qagi::qagi};
+/// use ricemath_quad::{Options, Workspace, qagi};
 /// let r = qagi(|x: f64| libm::exp(-x), 0.0, f64::INFINITY,
 ///              &Options::default(), &mut Workspace::<_, 50>::new()).unwrap();
 /// assert!(r.is_converged());
-/// assert!((r.value - 1.0).abs() < 1e-8);
+/// assert!((r.value - 1.0).abs() <= Options::<f64>::default().tolerance(r.value));
 /// ```
+/// # See also
+///
+/// [`crate::qags()`] handles finite limits; [`crate::sinh_sinh()`] uses whole-line double exponential nodes.
 pub fn qagi<T: Float, F: FnMut(T) -> T, const N: usize>(
     mut f: F,
     a: T,
