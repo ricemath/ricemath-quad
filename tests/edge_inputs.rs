@@ -347,34 +347,24 @@ fn edges<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7], case: u8) {
     }
 }
 
+fn specials<T: Float>(subnormal: T) -> [T; 7] {
+    [
+        T::from_f64(f64::NAN),
+        T::INFINITY,
+        -T::INFINITY,
+        -T::ZERO,
+        subnormal,
+        T::MAX,
+        -T::MAX,
+    ]
+}
+
 macro_rules! edge_test {
     ($name:ident, $case:expr) => {
         #[test]
         fn $name() {
-            edges(
-                [
-                    f64::NAN,
-                    f64::INFINITY,
-                    f64::NEG_INFINITY,
-                    -0.0,
-                    f64::from_bits(1),
-                    f64::MAX,
-                    -f64::MAX,
-                ],
-                $case,
-            );
-            edges(
-                [
-                    f32::NAN,
-                    f32::INFINITY,
-                    f32::NEG_INFINITY,
-                    -0.0,
-                    f32::from_bits(1),
-                    f32::MAX,
-                    -f32::MAX,
-                ],
-                $case,
-            );
+            edges(specials(f64::from_bits(1)), $case);
+            edges(specials(f32::from_bits(1)), $case);
         }
     };
 }
