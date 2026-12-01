@@ -50,8 +50,8 @@ mod cases {
                 let y: Vec<_> = (0..n).flat_map(|i| group.iter().map(move |r| r.y[i])).collect();
                 let dx: Vec<_> = group.iter().map(|r| r.dx.unwrap()).collect();
                 let mut out = vec![Ok(T::ZERO); group.len()];
-                let (batch, scalar) = if rule == "trapezoid" { (trapezoid_batch as _, trapezoid as _) }
-                    else { (simpson_batch as fn(_, _, _, _) -> _, simpson as fn(_, _) -> _) };
+                let batch = if rule == "trapezoid" { trapezoid_batch } else { simpson_batch };
+                let scalar = if rule == "trapezoid" { trapezoid } else { simpson };
                 batch(&y, group.len(), &dx, &mut out).unwrap();
                 for (&v, r) in out.iter().zip(group) { equal(v, scalar(&r.y, r.dx.unwrap())); }
             }

@@ -25,31 +25,25 @@ pub enum BatchError {
         series: usize,
     },
 }
+#[rustfmt::skip]
 impl fmt::Display for BatchError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::LengthMismatch {
-                argument,
-                expected,
-                found,
-            } => write!(f, "{argument}: expected {expected} lanes, found {found}"),
-            Self::SampleLayout { len, series } => {
-                write!(f, "cannot divide {len} samples into {series} series")
-            }
+            Self::LengthMismatch { argument, expected, found } =>
+                write!(f, "{argument}: expected {expected} lanes, found {found}"),
+            Self::SampleLayout { len, series } => write!(f, "cannot divide {len} samples into {series} series"),
         }
     }
 }
 impl core::error::Error for BatchError {}
 fn length(argument: &'static str, expected: usize, found: usize) -> Result<(), BatchError> {
-    if expected == found {
-        Ok(())
-    } else {
-        Err(BatchError::LengthMismatch {
+    (expected == found)
+        .then_some(())
+        .ok_or(BatchError::LengthMismatch {
             argument,
             expected,
             found,
         })
-    }
 }
 /// The lane kernel used by this build.
 /// ```
@@ -170,14 +164,10 @@ fn gl_chunk<T: Float, F: FnMut(usize, &[T], &mut [T])>(
 /// assert_eq!(out[0], Ok(1.0));
 /// # Ok::<(), ricemath_quad::batch::BatchError>(())
 /// ```
-pub fn trapezoid_batch<T: Float>(
-    y: &[T],
-    series: usize,
-    dx: &[T],
-    out: &mut [Result<T, Error<T>>],
-) -> Result<(), BatchError> {
-    sampled(y, series, dx, out, false)
-}
+#[rustfmt::skip]
+pub fn trapezoid_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>])
+    -> Result<(), BatchError> { sampled(y, series, dx, out, false) }
+
 /// Integrates sample-major series with the scalar Simpson rule and even-count correction.
 /// One sample gives zero; two use the trapezoid rule.
 /// # Errors
@@ -191,14 +181,10 @@ pub fn trapezoid_batch<T: Float>(
 /// assert_eq!(out[0], Ok(2.0));
 /// # Ok::<(), ricemath_quad::batch::BatchError>(())
 /// ```
-pub fn simpson_batch<T: Float>(
-    y: &[T],
-    series: usize,
-    dx: &[T],
-    out: &mut [Result<T, Error<T>>],
-) -> Result<(), BatchError> {
-    sampled(y, series, dx, out, true)
-}
+#[rustfmt::skip]
+pub fn simpson_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>])
+    -> Result<(), BatchError> { sampled(y, series, dx, out, true) }
+
 #[rustfmt::skip]
 fn sampled<T: Float>(
     y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>], simpson: bool,
