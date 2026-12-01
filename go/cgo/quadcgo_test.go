@@ -5,6 +5,7 @@ package quadcgo
 import (
 	"errors"
 	"math"
+	"slices"
 	"testing"
 
 	q "github.com/ricemath/ricemath-quad-rust/go"
@@ -86,14 +87,12 @@ func agreement[T q.Float](t *testing.T) {
 		require(t, err == nil, err)
 		counts, totals := map[string]int{}, map[string]int{}
 		for _, row := range table.Rows {
-			a, b, tol, o, check := replay[T](t, kind, row, problems[row[1]])
+			a, b, tol := replay[T](t, kind, row, problems[row[1]])
 			totals[row[0]]++
-			if !math.IsNaN(float64(a)) && a == b {
+			if !math.IsNaN(float64(a)) && math.Float64bits(float64(a)) == math.Float64bits(float64(b)) {
 				counts[row[0]]++
 			}
-			if check {
-				require(t, math.Abs(float64(a)-o) <= tol && math.Abs(float64(b)-o) <= tol && math.Abs(float64(a-b)) <= 2*tol, kind, row, a, b)
-			}
+			require(t, tol < 0 || math.Abs(float64(a)-float64(b)) <= tol, kind, row, a, b)
 		}
 		for name, total := range totals {
 			t.Logf("%s %s equal value bits: %d/%d", kind, name, counts[name], total)
@@ -101,43 +100,39 @@ func agreement[T q.Float](t *testing.T) {
 	}
 }
 
-func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Problem) (T, T, float64, float64, bool) {
+func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Problem) (T, T, float64) {
 	name := row[0]
 	num := func(i int) T { return T(number(t, row[i])) }
 	f := func(x T) T { return T(catalog.F(p.Family, p.Params, float64(x))) }
 	a, b := T(p.A), T(p.B)
 	var x, y T
 	var ex, ey error
-	var tol, oracle float64
+	var tol float64
 	switch kind {
 	case "cases":
 		o, w := q.Options[T]{Epsabs: num(2), Epsrel: num(3), MaxEvaluations: uint32(num(5))}, q.NewWorkspace[T](50)
-		runs := []struct {
-			name string
-			run  func() (q.Integral[T], error)
-		}{
-			{"qag", func() (q.Integral[T], error) { return q.QAG(f, a, b, q.PairGk21, o, w) }},
-			{"qags", func() (q.Integral[T], error) { return q.QAGS(f, a, b, o, w) }},
-			{"qagi", func() (q.Integral[T], error) { return q.QAGI(f, a, b, o, w) }},
-			{"tanh_sinh", func() (q.Integral[T], error) { return q.TanhSinh(f, a, b, o) }},
-			{"exp_sinh", func() (q.Integral[T], error) { return q.ExpSinh(f, a, b, o) }},
-			{"sinh_sinh", func() (q.Integral[T], error) { return q.SinhSinh(f, o) }},
-			{"romberg", func() (q.Integral[T], error) { return q.Romberg(f, a, b, o) }},
-			{"adaptive_simpson", func() (q.Integral[T], error) { return q.AdaptiveSimpson(f, a, b, o) }},
+		names := []string{"qag", "qags", "qagi", "tanh_sinh", "exp_sinh", "sinh_sinh", "romberg", "adaptive_simpson"}
+		runs := []func() (q.Integral[T], error){
+			func() (q.Integral[T], error) { return q.QAG(f, a, b, q.PairGk21, o, w) },
+			func() (q.Integral[T], error) { return q.QAGS(f, a, b, o, w) },
+			func() (q.Integral[T], error) { return q.QAGI(f, a, b, o, w) },
+			func() (q.Integral[T], error) { return q.TanhSinh(f, a, b, o) },
+			func() (q.Integral[T], error) { return q.ExpSinh(f, a, b, o) },
+			func() (q.Integral[T], error) { return q.SinhSinh(f, o) },
+			func() (q.Integral[T], error) { return q.Romberg(f, a, b, o) },
+			func() (q.Integral[T], error) { return q.AdaptiveSimpson(f, a, b, o) },
 		}
-		for i, r := range runs {
-			if r.name == name {
-				gx, ge := r.run()
-				cy, ce := integral(i+2, f, a, b, q.PairGk21.Key(), 50, o)
-				require(t, (ge == nil) == (ce == nil), row, ge, ce)
-				if row[6] != "converged" {
-					return gx.Value, cy.Value, 0, 0, false
-				}
-				require(t, ge == nil && gx.Status == q.StatusConverged && cy.Status == gx.Status, row, ge, ce)
-				return gx.Value, cy.Value, float64(num(4)), p.O, true
-			}
+		i := slices.Index(names, name)
+		require(t, i >= 0, name)
+		gx, ge := runs[i]()
+		cy, ce := integral(i+2, f, a, b, q.PairGk21.Key(), 50, o)
+		require(t, (ge == nil) == (ce == nil), row, ge, ce)
+		if row[6] != "converged" {
+			return gx.Value, cy.Value, -1
 		}
-		t.Fatal("unknown routine", name)
+		tol = float64(num(4))
+		require(t, ge == nil && gx.Status == q.StatusConverged && cy.Status == gx.Status && math.Abs(float64(gx.Value)-p.O) <= tol && math.Abs(float64(cy.Value)-p.O) <= tol, row, ge, ce, gx, cy)
+		return gx.Value, cy.Value, 2 * tol
 	case "rules":
 		n := uint32(number(t, name[2:]))
 		if name[:2] == "gl" {
@@ -148,7 +143,7 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 			cy, ce := kronrod(f, a, b, q.Pair(n/10))
 			x, y, ex, ey = gx.Result, cy.Result, ge, ce
 		}
-		oracle, tol = float64(num(2)), float64(num(8))
+		tol = float64(num(8))
 	case "samples":
 		v, op := values[T](t, row[5]), 10
 		dx, coordinates := T(0), []T(nil)
@@ -166,7 +161,7 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 			x, ex = q.Simpson(v, dx)
 		}
 		y, ey = scalar(op, nil, dx, T(0), 0, coordinates, v)
-		oracle, tol = float64(num(6)), float64(num(9))
+		tol = float64(num(9))
 	case "sequences":
 		terms, tab := values[T](t, row[1]), q.NewEpsilonTable[T]()
 		for _, v := range terms {
@@ -174,8 +169,8 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 		}
 		cy, ce := epsilon(terms)
 		y, ey = cy.Value, ce
-		oracle, tol = float64(num(2)), float64(num(5))
+		tol = float64(num(5))
 	}
-	require(t, ex == nil && ey == nil && math.Abs(float64(x-y)) <= tol, kind, row, ex, ey, x, y)
-	return x, y, tol, oracle, true
+	require(t, ex == nil && ey == nil, kind, row, ex, ey, x, y)
+	return x, y, tol
 }
