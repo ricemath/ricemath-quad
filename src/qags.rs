@@ -20,6 +20,7 @@ use crate::{Error, Float, Integral, Options, Status, Workspace};
 /// `SubdivisionLimit`, `Roundoff`, `BadIntegrand`, `NoConvergence`, `Divergent`.
 /// `EvaluationLimit` stops before exceeding the budget; no initial rule gives
 /// zero and infinite error. The workspace retains the final partition.
+///
 /// # Usage
 ///
 /// Use this for finite intervals with integrable singularities where extrapolation
@@ -38,6 +39,7 @@ use crate::{Error, Float, Integral, Options, Status, Workspace};
 /// [`Error::NonFiniteValue`] if `f` returns NaN or infinity at an evaluated point.
 ///
 /// # Examples
+///
 /// ```
 /// use ricemath_quad::{Options, Workspace, qags};
 /// let r = qags(|x: f64| x * x, 0.0, 1.0, &Options::default(),
@@ -45,6 +47,7 @@ use crate::{Error, Float, Integral, Options, Status, Workspace};
 /// assert!(r.is_converged());
 /// assert!((r.value - 1.0 / 3.0).abs() <= Options::<f64>::default().tolerance(r.value));
 /// ```
+///
 /// # See also
 ///
 /// [`crate::qag()`] offers a choice of pair; [`crate::tanh_sinh()`] uses double exponential nodes.

@@ -42,6 +42,7 @@ use crate::{Error, Float, Integral, Options, Status};
 /// let r = romberg(|x: f64| x * x, 0.0, 1.0, &Options::default()).unwrap();
 /// assert!((r.value - 1.0 / 3.0).abs() <= Options::<f64>::default().tolerance(r.value));
 /// ```
+///
 /// # See also
 ///
 /// [`crate::adaptive_simpson()`] refines locally; [`crate::tanh_sinh()`] skips endpoints.
