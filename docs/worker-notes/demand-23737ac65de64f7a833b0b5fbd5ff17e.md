@@ -7,3 +7,4 @@ All seven examples and both document tests pass under the race detector; the gat
 Confirmed changing the documented QAGS output fails with its document line number; restored it. Gate hit staticcheck cache permissions; rerunning with all caches under /tmp.
 Staticcheck and golangci-lint now pass (zero issues); the restored documentation is under the budget and the gate is running race tests and cross builds.
 All runtime tests passed; waiting for the five cross builds to finish with the fresh writable cache.
+Finished: tools/gate.sh exited 0 with final line GATE GREEN; focused examples/docs and the output mutation check passed. Total task additions including these notes: 397 lines.
