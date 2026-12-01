@@ -45,24 +45,16 @@ import (
 	q "github.com/ricemath/ricemath-quad-rust/go"
 )
 
-type callback[T q.Float] struct {
-	f          func(T) T
-	panicValue any
-}
-
-func evaluate[T q.Float](x T, ctx unsafe.Pointer) (value T) {
-	state := (*cgo.Handle)(ctx).Value().(*callback[T])
-	defer func() {
-		if v := recover(); v != nil {
-			state.panicValue, value = v, T(math.NaN())
-		}
-	}()
-	return state.f(x)
-}
-
 func call[T q.Float](op int, f func(T) T, a, b T, n, limit uint32, o q.Options[T], x, y []T) (C.bridge_result, error) {
-	state := callback[T]{f: f}
-	h := cgo.NewHandle(&state)
+	var panicValue any
+	h := cgo.NewHandle(func(x T) (value T) {
+		defer func() {
+			if v := recover(); v != nil {
+				panicValue, value = v, T(math.NaN())
+			}
+		}()
+		return f(x)
+	})
 	defer h.Delete()
 	ctx, xp, yp := unsafe.Pointer(&h), unsafe.Pointer(unsafe.SliceData(x)), unsafe.Pointer(unsafe.SliceData(y))
 	var r C.bridge_result
@@ -72,8 +64,8 @@ func call[T q.Float](op int, f func(T) T, a, b T, n, limit uint32, o q.Options[T
 	} else {
 		r = C.dispatch(C.int(op), ctx, C.double(a), C.double(b), C.uint32_t(n), C.uint32_t(limit), C.double(o.Epsabs), C.double(o.Epsrel), C.uint32_t(o.MaxEvaluations), (*C.double)(xp), (*C.double)(yp), count)
 	}
-	if state.panicValue != nil {
-		panic(state.panicValue)
+	if panicValue != nil {
+		panic(panicValue)
 	}
 	switch r.code {
 	case C.RM_QUAD_OK:
