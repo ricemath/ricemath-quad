@@ -3,3 +3,5 @@ Reduce added lines within the authorized files while preserving all examples and
 Run the focused Go examples/document tests and tools/gate.sh; record the outcome here.
 Reflowed prose without changing examples; focused tests initially hit a read-only Go cache, so rerunning with GOCACHE under /tmp.
 Shortened optional prose and reflowed docs/go.md to 186 lines; retained all required sections, mappings and checked snippets. Started the full gate.
+All seven examples and both document tests pass under the race detector; the gate has passed Rust, C and WebAssembly checks and reached Go.
+Confirmed changing the documented QAGS output fails with its document line number; restored it. Gate hit staticcheck cache permissions; rerunning with all caches under /tmp.
