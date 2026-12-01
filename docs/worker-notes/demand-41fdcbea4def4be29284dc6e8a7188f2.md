@@ -3,3 +3,4 @@ Reuse replay helpers and reduce the new function count to the permitted budget.
 Correct typing and repeated append findings without changing package code or fixtures.
 Run focused Python checks and the full project gate, then record the result.
 Reduced new functions from eleven to eight, retained replay helpers, replaced repeated appends with extend, and corrected the export-list typing access; running lint and Python tests.
+Ruff lint/format, Pyright and Refurb pass; AST confirms eight functions. All 36 Python tests pass in 4.61 seconds and the checked example output matches. Full gate is running.
