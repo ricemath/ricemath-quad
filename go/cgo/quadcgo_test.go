@@ -50,7 +50,36 @@ var routines = map[string][]any{
 	"simpson":          {quad.Simpson[float64], Simpson, quad.Simpson[float32], SimpsonF32},
 }
 
-func invoke[T quad.Float](name string, c bool, args ...any) (any, error) {
+func require(t *testing.T, ok bool, detail ...any) {
+	t.Helper()
+	if !ok {
+		t.Fatal(detail...)
+	}
+}
+
+func number(t *testing.T, s string) float64 {
+	t.Helper()
+	v, ok, err := fixture.Float(s)
+	require(t, err == nil && ok, s, err)
+	return v
+}
+
+func values[T quad.Float](t *testing.T, s string) []T {
+	if s == "-" {
+		return nil
+	}
+	parts := strings.Split(s, ",")
+	result := make([]T, len(parts))
+	for i, v := range parts {
+		result[i] = T(number(t, v))
+	}
+	return result
+}
+func closeTo(t *testing.T, a, b, tol float64) {
+	t.Helper()
+	require(t, math.Abs(a-b) <= tol, a, b, tol)
+}
+func invoke[T quad.Float](name string, c bool, args []any) (T, quad.Status, bool) {
 	index := 0
 	if _, ok := any(T(0)).(float32); ok {
 		index = 2
@@ -58,44 +87,23 @@ func invoke[T quad.Float](name string, c bool, args ...any) (any, error) {
 	if c {
 		index++
 	}
-	values := make([]reflect.Value, len(args))
+	vs := make([]reflect.Value, len(args))
 	for i, v := range args {
-		values[i] = reflect.ValueOf(v)
+		vs[i] = reflect.ValueOf(v)
 	}
-	out := reflect.ValueOf(routines[name][index]).Call(values)
-	if !out[1].IsNil() {
-		return out[0].Interface(), out[1].Interface().(error)
+	out := reflect.ValueOf(routines[name][index]).Call(vs)
+	value, status := out[0], quad.StatusConverged
+	if value.Kind() == reflect.Struct {
+		if field := value.FieldByName("Status"); field.IsValid() {
+			status = quad.Status(field.Int())
+		}
+		field := value.FieldByName("Value")
+		if !field.IsValid() {
+			field = value.FieldByName("Result")
+		}
+		value = field
 	}
-	return out[0].Interface(), nil
-}
-
-func number(t *testing.T, s string) float64 {
-	t.Helper()
-	v, ok, err := fixture.Float(s)
-	if err != nil || !ok {
-		t.Fatalf("number %q: %v", s, err)
-	}
-	return v
-}
-
-func values[T quad.Float](t *testing.T, s string) []T {
-	t.Helper()
-	vs, err := fixture.Floats(s)
-	if err != nil {
-		t.Fatal(err)
-	}
-	result := make([]T, len(vs))
-	for i, v := range vs {
-		result[i] = T(v)
-	}
-	return result
-}
-
-func closeTo(t *testing.T, a, b, tol float64) {
-	t.Helper()
-	if !(math.Abs(a-b) <= tol) {
-		t.Fatalf("%g != %g (tol %g)", a, b, tol)
-	}
+	return T(value.Float()), status, out[1].IsNil()
 }
 
 func TestAgreement(t *testing.T) { t.Run("f64", agreement[float64]); t.Run("f32", agreement[float32]) }
@@ -106,26 +114,20 @@ func agreement[T quad.Float](t *testing.T) {
 		suffix = "_f32"
 	}
 	ps, err := catalog.ReadProblems("../../tests/fixtures/problems" + suffix + ".tsv")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require(t, err == nil, err)
 	problems := make(map[string]catalog.Problem, len(ps))
 	for _, p := range ps {
 		problems[p.ID] = p
 	}
 	for _, kind := range []string{"cases", "rules", "samples", "sequences"} {
 		table, err := fixture.Read("../../tests/fixtures/" + kind + suffix + ".tsv")
-		if err != nil {
-			t.Fatal(err)
-		}
-		counts := map[string]int{}
-		totals := map[string]int{}
+		require(t, err == nil, err)
+		counts, totals := map[string]int{}, map[string]int{}
 		for _, row := range table.Rows {
-			name := row[0]
-			totals[name]++
-			a, b := replayRow[T](t, kind, row, problems)
+			a, b := replay[T](t, kind, row, problems)
+			totals[row[0]]++
 			if math.Float64bits(float64(a)) == math.Float64bits(float64(b)) {
-				counts[name]++
+				counts[row[0]]++
 			}
 		}
 		for name, total := range totals {
@@ -134,88 +136,87 @@ func agreement[T quad.Float](t *testing.T) {
 	}
 }
 
-func replayRow[T quad.Float](t *testing.T, kind string, row []string, problems map[string]catalog.Problem) (T, T) {
+func replay[T quad.Float](t *testing.T, kind string, row []string, ps map[string]catalog.Problem) (T, T) {
 	t.Helper()
-	if kind == "samples" || kind == "sequences" {
-		return replayData[T](t, kind, row)
+	name := row[0]
+	var a, b T
+	var tol, o float64
+	if kind == "sequences" {
+		terms, tab := values[T](t, row[1]), quad.NewEpsilonTable[T]()
+		var x quad.Extrapolation[T]
+		for _, v := range terms {
+			x = tab.Push(v)
+		}
+		y, err := epsilon(terms)
+		require(t, err == nil, err)
+		a, b, o, tol = x.Value, y.Value, number(t, row[2]), number(t, row[5])
+	} else {
+		args, cg, oracle, tolerance := arguments[T](t, kind, row, ps)
+		if kind == "rules" {
+			name = name[:2]
+		}
+		x, sx, okx := invoke[T](name, false, args)
+		y, sy, oky := invoke[T](name, true, cg)
+		require(t, okx == oky, kind, row[0], row[1], "success mismatch")
+		if !okx {
+			require(t, kind == "cases" && row[6] != "converged", row)
+			return T(math.NaN()), T(math.NaN())
+		}
+		a, b, o, tol = x, y, oracle, tolerance
+		if kind == "cases" {
+			if row[6] != "converged" {
+				return a, b
+			}
+			require(t, sx == sy && sx == quad.StatusConverged, row, sx, sy)
+			closeTo(t, float64(a), float64(b), 2*tol)
+		} else {
+			closeTo(t, float64(a), float64(b), tol)
+		}
 	}
-	p := problems[row[1]]
+	closeTo(t, float64(a), o, tol)
+	closeTo(t, float64(b), o, tol)
+	return a, b
+}
+
+func arguments[T quad.Float](t *testing.T, kind string, row []string, ps map[string]catalog.Problem) ([]any, []any, float64, float64) {
+	t.Helper()
+	p, name := ps[row[1]], row[0]
 	f := func(x T) T { return T(catalog.F(p.Family, p.Params, float64(x))) }
 	args := []any{f, T(p.A), T(p.B)}
-	name := row[0]
-	if kind == "rules" {
-		return replayRule[T](t, row, args)
+	o := p.O
+	switch kind {
+	case "samples":
+		args = []any{values[T](t, row[5]), T(0)}
+		if name == "trapezoid_x" {
+			args[0], args[1] = values[T](t, row[4]), values[T](t, row[5])
+		} else {
+			args[1] = T(number(t, row[3]))
+		}
+		return args, args, number(t, row[6]), number(t, row[9])
+	case "rules":
+		n := uint32(number(t, name[2:]))
+		var key any = n
+		if strings.HasPrefix(name, "gk") {
+			key = quad.Pair(n / 10)
+		}
+		args = append(args, key)
+		return args, args, number(t, row[2]), number(t, row[8])
 	}
-	o := quad.Options[T]{Epsabs: T(number(t, row[2])), Epsrel: T(number(t, row[3])), MaxEvaluations: uint32(number(t, row[5]))}
 	if name == "sinh_sinh" {
 		args = args[:1]
 	}
 	if name == "qag" {
 		args = append(args, quad.PairGk21)
 	}
-	args = append(args, o)
+	args = append(args, quad.Options[T]{Epsabs: T(number(t, row[2])), Epsrel: T(number(t, row[3])), MaxEvaluations: uint32(number(t, row[5]))})
 	cg := append([]any(nil), args...)
 	if name == "qag" || name == "qags" || name == "qagi" {
 		args = append(args, quad.NewWorkspace[T](50))
 		cg = append(cg, uint32(50))
 	}
-	a, ea := invoke[T](name, false, args...)
-	b, eb := invoke[T](name, true, cg...)
-	if (ea == nil) != (eb == nil) {
-		t.Fatalf("%s %s: errors %v %v", name, row[1], ea, eb)
-	}
-	if ea != nil {
-		return T(math.NaN()), T(math.NaN())
-	}
-	x, y := a.(quad.Integral[T]), b.(quad.Integral[T])
-	if row[6] == "converged" {
-		tol := number(t, row[4])
-		closeTo(t, float64(x.Value), p.O, tol)
-		closeTo(t, float64(y.Value), p.O, tol)
-		closeTo(t, float64(x.Value), float64(y.Value), 2*tol)
-		if x.Status != y.Status || !x.IsConverged() {
-			t.Fatalf("%s %s: statuses %v %v", name, row[1], x.Status, y.Status)
-		}
-	}
-	return x.Value, y.Value
+	return args, cg, o, number(t, row[4])
 }
 
-func replayData[T quad.Float](t *testing.T, kind string, row []string) (T, T) {
-	t.Helper()
-	var a, b T
-	var ea, eb error
-	var o, tol float64
-	if kind == "sequences" {
-		terms := values[T](t, row[1])
-		tab := quad.NewEpsilonTable[T]()
-		var x quad.Extrapolation[T]
-		for _, v := range terms {
-			x = tab.Push(v)
-		}
-		y, e := epsilon(terms)
-		a, b, eb = x.Value, y.Value, e
-		o, tol = number(t, row[2]), number(t, row[5])
-	} else {
-		args := []any{values[T](t, row[5]), T(0)}
-		if row[0] != "trapezoid_x" {
-			args[1] = T(number(t, row[3]))
-		}
-		if row[0] == "trapezoid_x" {
-			args = []any{values[T](t, row[4]), values[T](t, row[5])}
-		}
-		x, e := invoke[T](row[0], false, args...)
-		y, f := invoke[T](row[0], true, args...)
-		a, b, ea, eb = x.(T), y.(T), e, f
-		o, tol = number(t, row[6]), number(t, row[9])
-	}
-	if ea != nil || eb != nil {
-		t.Fatalf("%s: %v %v", row[0], ea, eb)
-	}
-	closeTo(t, float64(a), o, tol)
-	closeTo(t, float64(b), o, tol)
-	closeTo(t, float64(a), float64(b), tol)
-	return a, b
-}
 func BenchmarkQAGSGo(b *testing.B)           { benchmark(b, false, true) }
 func BenchmarkQAGSCgo(b *testing.B)          { benchmark(b, true, true) }
 func BenchmarkGaussLegendreGo(b *testing.B)  { benchmark(b, false, false) }
@@ -244,31 +245,4 @@ func benchmark(b *testing.B, c, adaptive bool) {
 			b.Fatal(err)
 		}
 	}
-}
-
-func replayRule[T quad.Float](t *testing.T, row []string, args []any) (T, T) {
-	t.Helper()
-	name := row[0]
-	n := uint32(number(t, name[2:]))
-	if strings.HasPrefix(name, "gl") {
-		name = "gl"
-		args = append(args, n)
-	} else {
-		name = "gk"
-		args = append(args, quad.Pair(n/10))
-	}
-	a, ea := invoke[T](name, false, args...)
-	b, eb := invoke[T](name, true, args...)
-	if ea != nil || eb != nil {
-		t.Fatalf("%s %s: %v %v", row[0], row[1], ea, eb)
-	}
-	if name == "gk" {
-		x, y := a.(quad.RuleEstimate[T]), b.(quad.RuleEstimate[T])
-		closeTo(t, float64(x.Resabs), float64(y.Resabs), number(t, row[8]))
-		closeTo(t, float64(x.Resasc), float64(y.Resasc), number(t, row[8]))
-		a, b = x.Result, y.Result
-	}
-	x, y := a.(T), b.(T)
-	closeTo(t, float64(x), float64(y), number(t, row[8]))
-	return x, y
 }
