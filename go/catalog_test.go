@@ -39,7 +39,7 @@ func TestCatalog(t *testing.T) {
 				ruleCheck(t, ratio <= 1, "%s%s probe %s: %g tolerance units", p.ID, suffix, probe, ratio)
 			}
 		}
-		ruleCheck(t, !(len(families) != 25 || catalog.Known("unknown") || catalog.Known("")), "families")
+		ruleCheck(t, len(families) == 25 && !catalog.Known("unknown") && !catalog.Known(""), "families")
 	}
 	t.Logf("largest probe error: %.17g tolerance units", maxRatio)
 }
