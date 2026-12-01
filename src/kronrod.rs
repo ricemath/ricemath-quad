@@ -232,7 +232,10 @@ pub(crate) fn apply<T: Float, F: FnMut(T) -> T>(
 }
 
 #[cfg(test)]
-#[expect(clippy::float_cmp, reason = "lint standard v1 baseline: refactory clears it")]
+#[expect(
+    clippy::float_cmp,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod tests {
     use super::{Pair, gauss_kronrod};
     use crate::outcome::Error;
