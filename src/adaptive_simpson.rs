@@ -34,6 +34,7 @@ fn simpson<T: Float>(a: T, b: T, fa: T, fm: T, fb: T) -> T {
 ///
 /// # Errors
 /// Returns an error for invalid options, non-finite limits or non-finite samples.
+/// These are [`Error::InvalidInput`] and [`Error::NonFiniteValue`], respectively.
 ///
 /// ```
 /// use ricemath_quad::{adaptive_simpson::adaptive_simpson, Options};
