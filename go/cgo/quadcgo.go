@@ -5,7 +5,7 @@ package quadcgo
 /*
 #cgo CFLAGS: -I${SRCDIR}/../../capi/include
 #cgo LDFLAGS: ${SRCDIR}/../../target/release/libricemath_quad_capi.a -ldl -lpthread -lm
-#include "ricemath_q.h"
+#include "ricemath_quad.h"
 #include <string.h>
 extern double quadCallback(double, void *);
 extern float quadCallbackF32(float, void *);
