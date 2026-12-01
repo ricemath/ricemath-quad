@@ -4,8 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-
-	"github.com/ricemath/ricemath-quad-rust/go"
 )
 
 func ExampleGaussLegendre() {
@@ -19,7 +17,7 @@ func ExampleGaussLegendre() {
 	}
 	fmt.Printf("gauss_legendre: %.12g evaluations %d\n", value, calls)
 	// Output:
-	// pending
+	// gauss_legendre: 0.166666666667 evaluations 3
 }
 
 func ExampleQAG() {
@@ -31,7 +29,7 @@ func ExampleQAG() {
 	}
 	fmt.Printf("qag: %.12g %s evaluations %d steps %d\n", r.Value, r.Status, r.Evaluations, r.Steps)
 	// Output:
-	// pending
+	// qag: 0.333333333333 Converged evaluations 21 steps 1
 }
 
 func ExampleQAGS() {
@@ -44,8 +42,9 @@ func ExampleQAGS() {
 	}
 	fmt.Printf("qags: %.12g %s evaluations %d steps %d\n", r.Value, r.Status, r.Evaluations, r.Steps)
 	// docs:end
+
 	// Output:
-	// pending
+	// qags: 2 Converged evaluations 231 steps 6
 }
 
 func ExampleTanhSinh() {
@@ -56,7 +55,7 @@ func ExampleTanhSinh() {
 	}
 	fmt.Printf("tanh_sinh: %.12g %s evaluations %d steps %d\n", r.Value, r.Status, r.Evaluations, r.Steps)
 	// Output:
-	// pending
+	// tanh_sinh: 0.333333333333 Converged evaluations 71 steps 4
 }
 
 func ExampleSimpson() {
@@ -67,7 +66,7 @@ func ExampleSimpson() {
 	}
 	fmt.Printf("simpson: %.12g samples %d\n", value, len(samples))
 	// Output:
-	// pending
+	// simpson: 21.3333333333 samples 5
 }
 
 func ExampleEpsilonTable() {
@@ -85,7 +84,7 @@ func ExampleEpsilonTable() {
 	}
 	fmt.Printf("epsilon: %.12g error %.12g terms %d\n", estimate.Value, estimate.Abserr, terms)
 	// Output:
-	// pending
+	// epsilon: 0.785398163397 error 1.53987933516e-13 terms 20
 }
 
 func Example_errors() {
@@ -98,6 +97,9 @@ func Example_errors() {
 		fmt.Printf("error: %s\n", detail)
 	}
 	// docs:end
+
 	// Output:
-	// pending
+	// non-finite value: true
+	// x = 0.5, value = NaN
+	// error: the integrand returned NaN at x = 0.5
 }
