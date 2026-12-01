@@ -18,8 +18,9 @@ import ricemath_quad as quad
 from ricemath_quad import _native as native
 from ricemath_quad._rules import _call_native
 from test_replay import ARITHMETIC, case_call, number, numbers
+from test_replay import catalog as replay_catalog
 
-pytest_plugins = ("test_replay",)
+catalog = replay_catalog
 expect = TestCase().assertTrue
 # The C header says: no global state; calls on separate data can run at the same time.
 # ctypes releases the Python lock during the C call and reacquires it for a Python callback.
@@ -60,7 +61,7 @@ def jobs(problems: dict, calls: list) -> list[tuple[Callable, str]]:
                         number(fields[2], precision),
                     ),
                     precision,
-                )
+                ),
             )
         elif kind == "C" and fields[2] in ROUTINES:
             problem = problems[fields[1]]
@@ -82,7 +83,7 @@ def jobs(problems: dict, calls: list) -> list[tuple[Callable, str]]:
                         quad.Pair.GK21,
                     ),
                     precision,
-                )
+                ),
             )
             if problem[1] in ARITHMETIC:
                 python_f = ARITHMETIC[problem[1]](problem[4])
@@ -97,7 +98,7 @@ def jobs(problems: dict, calls: list) -> list[tuple[Callable, str]]:
                             quad.Pair.GK21,
                         ),
                         precision,
-                    )
+                    ),
                 )
     return work
 
@@ -156,5 +157,5 @@ def test_document_api_and_example_output() -> None:
     c_document = (root / "docs/c-api.md").read_text()
     expect(
         document.split("```text\n")[1].split("```")[0]
-        == c_document.split("```text\n")[1].split("```")[0]
+        == c_document.split("```text\n")[1].split("```")[0],
     )

@@ -61,6 +61,12 @@ The C library in `capi/` provides static and shared libraries; see [docs/c-api.m
 The Rust library has no unsafe code, and the C library uses `unsafe` only at the C boundary.
 The C library is not published.
 
+## Python
+
+The package `ricemath_quad` in `python/` binds the C library with ctypes (standard library only).
+Every routine is available in f64 and f32, replayed bit for bit against the fixtures.
+The package is not published; see [docs/python.md](docs/python.md) for setup, the API and a checked example.
+
 ## JavaScript and WebAssembly
 
 The WebAssembly module in `wasm/` exposes the routines through a JavaScript wrapper with declarations for both precisions.

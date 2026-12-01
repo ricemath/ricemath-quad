@@ -1,0 +1,140 @@
+# Python binding
+
+## Status
+
+Parts 1 to 4 are done: the standard-library ctypes package, every routine in
+both precisions, fixture replay with equal bits, thread checks and this checked
+example. The package is not published. There is no wheel yet; packaging waits
+for an owner decision.
+
+## Why ctypes
+
+The package adds no crate and needs only the Python standard library at runtime.
+It loads the C library built by the offline, locked Cargo build. The plan's PyO3
+route remains possible later; ctypes provides the current binding without a new
+Rust dependency or a Python extension build tool.
+
+## Setup
+
+From the repository root, build the shared library and run the example:
+
+```sh
+cargo build --release -p ricemath-quad-capi
+PYTHONPATH=python python3 python/examples/example.py
+```
+
+Use `--offline --locked -j 2` for the repository's offline build. Put `python/`
+on `PYTHONPATH` to import `ricemath_quad`. By default the package loads the
+platform's library from `target/release/`: `libricemath_quad_capi.so` on Linux,
+`libricemath_quad_capi.dylib` on macOS or `ricemath_quad_capi.dll` on Windows.
+Set `RICEMATH_QUAD_LIB=<path>` to load a shared library elsewhere; the package
+must still be on the Python import path. Loading happens at import time.
+
+## API
+
+All public names are listed below. Unsuffixed functions use f64. Each `_f32`
+twin uses the C float entry point, rounding arguments, samples and callback
+returns to f32. Python receives both precisions as Python floats. Frozen result
+records and `Options` are shared by both precisions.
+
+| Python function | f32 twin | C function (append `_f32` for twin) | Arguments and result |
+|---|---|---|---|
+| `default_options` | `default_options_f32` | `rm_quad_options_default` | `()` → `Options` |
+| `gauss_legendre` | `gauss_legendre_f32` | `rm_quad_gauss_legendre` | `(f, a, b, n)` → float |
+| `gauss_kronrod` | `gauss_kronrod_f32` | `rm_quad_gauss_kronrod` | `(f, a, b, pair)` → `RuleEstimate` |
+| `qag` | `qag_f32` | `rm_quad_qag` | `(f, a, b, pair=Pair.GK21, limit=200, options=None)` → `Integral` |
+| `qags` | `qags_f32` | `rm_quad_qags` | `(f, a, b, limit=200, options=None)` → `Integral` |
+| `qagi` | `qagi_f32` | `rm_quad_qagi` | Same as `qags`; infinite endpoints allowed |
+| `tanh_sinh` | `tanh_sinh_f32` | `rm_quad_tanh_sinh` | `(f, a, b, options=None)` → `Integral` |
+| `exp_sinh` | `exp_sinh_f32` | `rm_quad_exp_sinh` | Same form; one infinite endpoint |
+| `sinh_sinh` | `sinh_sinh_f32` | `rm_quad_sinh_sinh` | `(f, options=None)` → `Integral`, whole line |
+| `romberg` | `romberg_f32` | `rm_quad_romberg` | `(f, a, b, options=None)` → `Integral` |
+| `adaptive_simpson` | `adaptive_simpson_f32` | `rm_quad_adaptive_simpson` | `(f, a, b, options=None)` → `Integral` |
+| `trapezoid` | `trapezoid_f32` | `rm_quad_trapezoid` | `(y, dx)` → float |
+| `trapezoid_x` | `trapezoid_x_f32` | `rm_quad_trapezoid_x` | `(x, y)` → float; lengths must agree |
+| `simpson` | `simpson_f32` | `rm_quad_simpson` | `(y, dx)` → float |
+| `epsilon_limit` | `epsilon_limit_f32` | `rm_quad_epsilon_limit` | `(terms)` → `Extrapolation` |
+| `gauss_legendre_orders` | — | `rm_quad_gauss_legendre_order_count`, `rm_quad_gauss_legendre_order` | `()` → tuple of supported orders |
+| `pair_points` | — | `rm_quad_pair_points` | `(pair)` → Kronrod point count, or 0 for invalid pair |
+
+| Public type | C counterpart | Fields or values |
+|---|---|---|
+| `Options` | `rm_quad_options`, `rm_quad_options_f32` | `epsabs`, `epsrel`, `max_evaluations` |
+| `Integral` | `rm_quad_integral`, `rm_quad_integral_f32` | `value`, `abserr`, `evaluations`, `steps`, `status` |
+| `RuleEstimate` | `rm_quad_rule`, `rm_quad_rule_f32` | `result`, `abserr`, `resabs`, `resasc`, `evaluations` |
+| `Extrapolation` | `rm_quad_extrapolation`, `rm_quad_extrapolation_f32` | `value`, `abserr` |
+| `Status` | `RM_QUAD_STATUS_*` | Integer enum: `CONVERGED=0`, `SUBDIVISION_LIMIT=1`, `ROUNDOFF=2`, `BAD_INTEGRAND=3`, `NO_CONVERGENCE=4`, `DIVERGENT=5`, `EVALUATION_LIMIT=6`, `UNKNOWN=7` |
+| `Pair` | `RM_QUAD_PAIR_*` | Integer enum: `GK15=1`, `GK21=2`, `GK31=3`, `GK41=4`, `GK51=5`, `GK61=6` |
+| `QuadError` | Nonzero native return code | Base exception; `code`, `code_name` |
+| `InvalidInputError` | Code 3, `rm_quad_error.reason` | Inherits `code`, `code_name`; adds `reason` |
+| `NonFiniteValueError` | Code 2, `rm_quad_error` | Inherits `code`, `code_name`; adds offending `x`, `value` |
+| `LibraryNotFoundError` | Shared library load failure | Subclass of `OSError`; message in `args`, chained loader error in `__cause__` |
+
+A non-converged status is an `Integral.status` field, not an exception. Inspect
+it even when a call returns normally: the result contains the best estimate
+found. `abserr` is an absolute error estimate; `resabs` estimates the integral of
+`abs(f)` and `resasc` its absolute deviation from its mean. `evaluations` counts
+samples and `steps` counts subintervals or levels.
+
+`options=None` reads native defaults: both tolerances are `1.49e-8` for f64 or
+`3.45e-4` for f32, with `max_evaluations=100000`. Construct `Options` to override
+them. Tolerances must be finite and nonnegative, and the budget at least 1.
+With zero `epsabs`, `epsrel` must be at least `max(50 * EPSILON, 0.5e-28)`.
+The stopping test is `abserr <= max(epsabs, epsrel * abs(value))`.
+
+The workspace `limit` must be 50, 200 or 1000; each call owns its stack workspace.
+Finite-range routines accept reversed limits but reject infinite endpoints.
+Sampled routines take Python sequences; the binding copies them into native
+arrays. `epsilon_limit` requires at least one term and returns the last
+extrapolation, with no persistent table object. For the underlying numerical
+methods and C validation rules, see [the C API](c-api.md).
+
+## Callbacks
+
+Pass a callable `f(x)` returning a real number. If it raises, the binding retains
+the original exception, stops native integration with NaN and raises that same
+exception after returning from C. Exceptions never unwind across the C ABI.
+A non-real return raises `TypeError`. A returned NaN or infinity instead raises
+`NonFiniteValueError`, including the sample and returned value.
+
+The C header specifies no global state: calls on separate data can run at the
+same time. ctypes releases the Python lock during the C call and takes it again
+for a Python callback. Native callbacks can therefore run without the Python
+lock; Python integrands still require it for each evaluation. Protect any shared
+mutable state in user callbacks. Each binding call owns its callback exception
+storage and native outputs, so an exception in one thread belongs to that call.
+`python/tests/test_threads.py` compares eight threads against serial calls in
+both precisions, four times over, and checks exception isolation.
+
+## Equal bits
+
+Part 3's `python/tests/test_replay.py` replays all 986 catalog calls, covering
+every routine in f64 and f32, against the Rust core's fixture replay output.
+Native catalog callbacks run through the C library's test-only `catalog`
+feature; result fields match bit for bit and return codes agree. Python
+callbacks also replay the arithmetic families `runge`, `lorentz`, `alg2` and
+`alg4`. The gate builds the catalog library separately in `target/python`;
+normal use does not require that feature.
+
+Python's `math` functions may differ in the last bit from the Rust core's `libm`.
+The native catalog uses the core's arithmetic and transcendental functions;
+the Python arithmetic callback checks do not claim equal bits for Python
+transcendental functions or for arbitrary rearrangements of arithmetic.
+
+## Example
+
+[python/examples/example.py](../python/examples/example.py) uses default options
+for `qags` and `qagi` of `1 / (1 + x * x)`. It rounds every operation of the f32
+integrand with `ctypes.c_float`, integrates five samples with Simpson's rule,
+and catches `InvalidInputError` for `limit=51`. Run it as shown in Setup. The
+gate compares its output with this block, which also equals the checked
+[C example](../capi/examples/example.c) output.
+
+<!-- expected output of python/examples/example.py -->
+```text
+qags: 0.785398163397 error 8.72e-15 evaluations 21 converged
+qagi: 1.57079632679 error 2.58e-10 evaluations 45 converged
+tanh_sinh_f32: 0.7854 error 8.24e-05 evaluations 29 converged
+simpson: 41.3333333333
+error: 3 invalid_input: limit must be 50, 200 or 1000
+```
