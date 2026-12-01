@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given independent calls, when eight threads run, then serial bits are preserved."""
 
@@ -16,8 +17,9 @@ import pytest
 import ricemath_quad as quad
 from ricemath_quad import _native as native
 from ricemath_quad._rules import _call_native
-from test_replay import ARITHMETIC, case_call, catalog, number, numbers
+from test_replay import ARITHMETIC, case_call, number, numbers
 
+pytest_plugins = ("test_replay",)
 expect = TestCase().assertTrue
 # The C header says: no global state; calls on separate data can run at the same time.
 # ctypes releases the Python lock during the C call and reacquires it for a Python callback.
@@ -27,6 +29,7 @@ THREAD_SECONDS = 20
 
 def snapshot(call: Callable, precision: str) -> tuple:
     """Retain every result bit, or the error code and precision-specific detail."""
+
     def bits(value: float) -> bytes:
         return struct.pack(">f" if precision == "f32" else ">d", value)
 
@@ -49,9 +52,16 @@ def jobs(problems: dict, calls: list) -> list[tuple[Callable, str]]:
         precision = fields[0]
         suffix = "_f32" if precision == "f32" else ""
         if kind == "S" and fields[1] == "simpson":
-            work.append((partial(getattr(quad, "simpson" + suffix),
-                                 numbers(fields[4], precision), number(fields[2], precision)),
-                         precision))
+            work.append(
+                (
+                    partial(
+                        getattr(quad, "simpson" + suffix),
+                        numbers(fields[4], precision),
+                        number(fields[2], precision),
+                    ),
+                    precision,
+                )
+            )
         elif kind == "C" and fields[2] in ROUTINES:
             problem = problems[fields[1]]
             callback_type = native.rm_quad_fn_f32 if suffix else native.rm_quad_fn
@@ -59,14 +69,36 @@ def jobs(problems: dict, calls: list) -> list[tuple[Callable, str]]:
             context = ct.c_uint32(int(fields[1]))
             work.append((case_call(fields, problem, callback, ct.byref(context)), precision))
             # A fixed rule uses the same catalog problem, with no adaptive options.
-            work.append((partial(_call_native, "gauss_kronrod", suffix, callback,
-                                 ct.byref(context), problem[2], problem[3], quad.Pair.GK21),
-                         precision))
+            work.append(
+                (
+                    partial(
+                        _call_native,
+                        "gauss_kronrod",
+                        suffix,
+                        callback,
+                        ct.byref(context),
+                        problem[2],
+                        problem[3],
+                        quad.Pair.GK21,
+                    ),
+                    precision,
+                )
+            )
             if problem[1] in ARITHMETIC:
                 python_f = ARITHMETIC[problem[1]](problem[4])
                 work.append((case_call(fields, problem, python_f), precision))
-                work.append((partial(getattr(quad, "gauss_kronrod" + suffix), python_f,
-                                     problem[2], problem[3], quad.Pair.GK21), precision))
+                work.append(
+                    (
+                        partial(
+                            getattr(quad, "gauss_kronrod" + suffix),
+                            python_f,
+                            problem[2],
+                            problem[3],
+                            quad.Pair.GK21,
+                        ),
+                        precision,
+                    )
+                )
     return work
 
 
@@ -92,7 +124,7 @@ def test_exception_is_local_to_one_thread(suffix: str) -> None:
     precision = "f32" if suffix else "f64"
     expected = snapshot(partial(integrate, lambda x: x * x, 0, 1), precision)
 
-    def run(fail: bool) -> tuple:
+    def run(*, fail: bool) -> tuple:
         def integrand(x: float) -> float:
             nonlocal first
             if first:
@@ -106,7 +138,7 @@ def test_exception_is_local_to_one_thread(suffix: str) -> None:
         return snapshot(partial(integrate, integrand, 0, 1), precision)
 
     with ThreadPoolExecutor(max_workers=8) as pool:
-        futures = [pool.submit(run, index == 0) for index in range(8)]
+        futures = [pool.submit(run, fail=index == 0) for index in range(8)]
         with pytest.raises(RuntimeError) as caught:
             futures[0].result()
         expect(caught.value is error)
@@ -122,5 +154,7 @@ def test_document_api_and_example_output() -> None:
     for section in ("Status", "Why ctypes", "Setup", "API", "Callbacks", "Equal bits", "Example"):
         expect(f"## {section}\n" in document, section)
     c_document = (root / "docs/c-api.md").read_text()
-    expect(document.split("```text\n")[1].split("```")[0]
-           == c_document.split("```text\n")[1].split("```")[0])
+    expect(
+        document.split("```text\n")[1].split("```")[0]
+        == c_document.split("```text\n")[1].split("```")[0]
+    )
