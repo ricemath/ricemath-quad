@@ -2,15 +2,21 @@
 """Given Rust fixture calls, when Python replays them, then all result bits agree."""
 
 import ctypes as ct
+import math
 import os
 import struct
 from collections.abc import Callable
 from dataclasses import astuple
+from functools import partial
 from pathlib import Path
+from unittest import TestCase
 
 import pytest
 import ricemath_quad as quad
-from ricemath_quad import _native as native, _rules as rules
+from ricemath_quad import _native as native
+from ricemath_quad._rules import _call_native
+
+expect = TestCase().assertTrue
 
 # These four catalog families use only arithmetic, in this exact operation order.
 ARITHMETIC = {
@@ -40,32 +46,43 @@ def catalog() -> tuple[dict, list]:
     problems, calls = {}, []
     end = None
     for line in Path(filename).read_text().splitlines():
-        assert end is None, "data after END"
+        expect(end is None, "data after END")
         kind, *fields = line.split("\t")
         if kind == "P":
             index, identifier, family, a, b, params = fields
-            assert index not in problems, "duplicate problem"
-            problems[index] = (identifier, family, number(a, "f64"), number(b, "f64"),
-                               numbers(params, "f64"))
+            expect(index not in problems, "duplicate problem")
+            problems[index] = (
+                identifier,
+                family,
+                number(a, "f64"),
+                number(b, "f64"),
+                numbers(params, "f64"),
+            )
         elif kind == "END":
             end = int(fields[0])
         else:
-            assert kind in {"C", "S", "Q"}, f"unknown line kind {kind}"
+            expect(kind in {"C", "S", "Q"}, f"unknown line kind {kind}")
             calls.append((kind, fields))
-    assert len(problems) == 82
-    assert len(calls) == end == 986
+    expect(len(problems) == 82)
+    expect(len(calls) == end == 986)
     return problems, calls
 
 
-def compare(at: str, precision: str, code: str, expected: list[str],
-            call: Callable, failures: list[str]) -> None:
+def compare(
+    where: tuple[str, str], code: str, expected: list[str], call: Callable, failures: list[str]
+) -> None:
     """Compare codes first, then every scalar or record field, retaining useful context."""
+    at, precision = where
     actual_code, fields = 0, []
     try:
         result = call()
         values = (result,) if isinstance(result, float) else astuple(result)
-        fields = [struct.pack(">f" if precision == "f32" else ">d", value).hex()
-                  if isinstance(value, float) else str(int(value)) for value in values]
+        fields = [
+            struct.pack(">f" if precision == "f32" else ">d", value).hex()
+            if isinstance(value, float)
+            else str(int(value))
+            for value in values
+        ]
     except quad.QuadError as error:
         actual_code = error.code
     if actual_code != int(code):
@@ -74,8 +91,7 @@ def compare(at: str, precision: str, code: str, expected: list[str],
         failures.append(f"{at}: fields {fields} != {expected}")
 
 
-def case_call(fields: list[str], problem: tuple, callback: object,
-              ctx: object = None) -> Callable:
+def case_call(fields: list[str], problem: tuple, callback: object, ctx: object = None) -> Callable:
     """Prepare the package call using the fixture's options and workspace size."""
     precision, _, routine, ea, er, budget, *_ = fields
     suffix = "_f32" if precision == "f32" else ""
@@ -88,7 +104,7 @@ def case_call(fields: list[str], problem: tuple, callback: object,
     args.append(quad.Options(number(ea, precision), number(er, precision), int(budget)))
     if ctx is None:
         return lambda: getattr(quad, routine + suffix)(callback, *args)
-    return lambda: rules._call_native(routine, suffix, callback, ctx, *args)
+    return lambda: _call_native(routine, suffix, callback, ctx, *args)
 
 
 def test_fixture_calls_native_callbacks(catalog: tuple[dict, list]) -> None:
@@ -96,7 +112,7 @@ def test_fixture_calls_native_callbacks(catalog: tuple[dict, list]) -> None:
     problems, calls = catalog
     length = native.lib.rm_quad_catalog_len
     length.argtypes, length.restype = [], ct.c_uint32
-    assert length() == len(problems)
+    expect(length() == len(problems))
     failures, routines = [], set()
     for kind, fields in calls:
         precision = fields[0]
@@ -114,15 +130,15 @@ def test_fixture_calls_native_callbacks(catalog: tuple[dict, list]) -> None:
             _, routine, dx, xs, ys, code, *expected = fields
             x, y = numbers(xs, precision), numbers(ys, precision)
             args = [x, y] if routine == "trapezoid_x" else [y, number(dx, precision)]
-            call = lambda: getattr(quad, routine + suffix)(*args)
+            call = partial(getattr(quad, routine + suffix), *args)
             at = f"samples {routine} {precision}"
         else:
             _, terms, code, *expected = fields
-            call = lambda: getattr(quad, "epsilon_limit" + suffix)(numbers(terms, precision))
+            call = partial(getattr(quad, "epsilon_limit" + suffix), numbers(terms, precision))
             at = f"sequence epsilon_limit {precision}"
-        compare(at, precision, code, expected, call, failures)
-    assert len(routines) == 16
-    assert not failures, "\n".join(failures[:10])
+        compare((at, precision), code, expected, call, failures)
+    expect(len(routines) == 16)
+    expect(not failures, "\n".join(failures[:10]))
 
 
 def test_python_callbacks_arithmetic_families(catalog: tuple[dict, list]) -> None:
@@ -138,12 +154,18 @@ def test_python_callbacks_arithmetic_families(catalog: tuple[dict, list]) -> Non
         if family not in ARITHMETIC:
             continue
         callback = ARITHMETIC[family](params)
-        compare(f"{identifier} {routine} {precision}", precision, code, expected,
-                case_call(fields, problem, callback), failures)
+        compare(
+            (f"{identifier} {routine} {precision}", precision),
+            code,
+            expected,
+            case_call(fields, problem, callback),
+            failures,
+        )
         covered.add((family, precision))
-    assert covered == {(family, precision) for family in ARITHMETIC
-                       for precision in ("f64", "f32")}
-    assert not failures, "\n".join(failures[:10])
+    expect(
+        covered == {(family, precision) for family in ARITHMETIC for precision in ("f64", "f32")}
+    )
+    expect(not failures, "\n".join(failures[:10]))
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
@@ -153,6 +175,6 @@ def test_catalog_invalid_context(suffix: str) -> None:
     callback = callback_type(("rm_quad_catalog_f" + suffix, native.lib))
     for context in (None, ct.byref(ct.c_uint32(82)), ct.byref(ct.c_uint32(2**32 - 1))):
         with pytest.raises(quad.NonFiniteValueError) as caught:
-            rules._call_native("gauss_legendre", suffix, callback, context, 0, 1, 1)
-        assert caught.value.x == 0.5
-        assert caught.value.value != caught.value.value
+            _call_native("gauss_legendre", suffix, callback, context, 0, 1, 1)
+        expect(caught.value.x == 0.5)
+        expect(math.isnan(caught.value.value))
