@@ -67,13 +67,13 @@ func values[T q.Float](t *testing.T, s string) []T {
 	return result
 }
 
-func extrapolate[T q.Float](terms []T) (q.Extrapolation[T], error) {
+func extrapolate[T q.Float](terms []T) q.Extrapolation[T] {
 	tab := q.NewEpsilonTable[T]()
 	var r q.Extrapolation[T]
 	for _, v := range terms {
 		r = tab.Push(v)
 	}
-	return r, nil
+	return r
 }
 
 func closeTo(t *testing.T, a, b, tol float64) {
@@ -122,7 +122,7 @@ func invoke[T q.Float](t *testing.T, fn any, kind string, row []string, p catalo
 		byType[key] = byType[key][1:]
 	}
 	out := fnValue.Call(args)
-	ok := out[1].IsNil()
+	ok := len(out) == 1 || out[1].IsNil()
 	switch r := out[0].Interface().(type) {
 	case q.Integral[T]:
 		return r.Value, r.Status, ok
