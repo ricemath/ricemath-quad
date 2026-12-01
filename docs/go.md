@@ -217,10 +217,10 @@ on CPU model Intel(R) Xeon(R) CPU @ 2.80GHz gave:
 
 | Benchmark | Integrand on [0, 1] | ns/op |
 |---|---|---:|
-| BenchmarkQAGSGo | 1/sqrt(x) | 45142 |
-| BenchmarkQAGSCgo | 1/sqrt(x) | 97893 |
-| BenchmarkGaussLegendreGo | exp(x), order 20 | 3034 |
-| BenchmarkGaussLegendreCgo | exp(x), order 20 | 20916 |
+| BenchmarkQAGSGo | 1/sqrt(x) | 26690 |
+| BenchmarkQAGSCgo | 1/sqrt(x) | 80855 |
+| BenchmarkGaussLegendreGo | exp(x), order 20 | 2830 |
+| BenchmarkGaussLegendreCgo | exp(x), order 20 | 13348 |
 
 These single-iteration measurements include startup effects and are illustrative.
 Choose `quad` by default for portability and to avoid callback overhead. Choose

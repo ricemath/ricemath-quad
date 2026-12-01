@@ -1,4 +1,3 @@
-// Package quadcgo calls the Rust quadrature library through its C API.
-// It requires cgo and the release static library built from capi/.
+// Package quadcgo calls the Rust C API and requires cgo and its release static library.
 // The pure Go package quad is the default for portable builds.
 package quadcgo
