@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given Rust fixture calls, when Python replays them, then all result bits agree."""
 
@@ -17,6 +18,8 @@ from ricemath_quad import _native as native
 from ricemath_quad._rules import _call_native
 
 expect = TestCase().assertTrue
+PROBLEM_COUNT, CALL_COUNT, ROUTINE_COUNT = 82, 986, 16
+MIDPOINT = 0.5
 
 # These four catalog families use only arithmetic, in this exact operation order.
 ARITHMETIC = {
@@ -63,13 +66,17 @@ def catalog() -> tuple[dict, list]:
         else:
             expect(kind in {"C", "S", "Q"}, f"unknown line kind {kind}")
             calls.append((kind, fields))
-    expect(len(problems) == 82)
-    expect(len(calls) == end == 986)
+    expect(len(problems) == PROBLEM_COUNT)
+    expect(len(calls) == end == CALL_COUNT)
     return problems, calls
 
 
 def compare(
-    where: tuple[str, str], code: str, expected: list[str], call: Callable, failures: list[str]
+    where: tuple[str, str],
+    code: str,
+    expected: list[str],
+    call: Callable,
+    failures: list[str],
 ) -> None:
     """Compare codes first, then every scalar or record field, retaining useful context."""
     at, precision = where
@@ -137,7 +144,7 @@ def test_fixture_calls_native_callbacks(catalog: tuple[dict, list]) -> None:
             call = partial(getattr(quad, "epsilon_limit" + suffix), numbers(terms, precision))
             at = f"sequence epsilon_limit {precision}"
         compare((at, precision), code, expected, call, failures)
-    expect(len(routines) == 16)
+    expect(len(routines) == ROUTINE_COUNT)
     expect(not failures, "\n".join(failures[:10]))
 
 
@@ -163,7 +170,7 @@ def test_python_callbacks_arithmetic_families(catalog: tuple[dict, list]) -> Non
         )
         covered.add((family, precision))
     expect(
-        covered == {(family, precision) for family in ARITHMETIC for precision in ("f64", "f32")}
+        covered == {(family, precision) for family in ARITHMETIC for precision in ("f64", "f32")},
     )
     expect(not failures, "\n".join(failures[:10]))
 
@@ -173,8 +180,8 @@ def test_catalog_invalid_context(suffix: str) -> None:
     """Given null or out-of-range context, when called, then NaN becomes native detail."""
     callback_type = native.rm_quad_fn_f32 if suffix else native.rm_quad_fn
     callback = callback_type(("rm_quad_catalog_f" + suffix, native.lib))
-    for context in (None, ct.byref(ct.c_uint32(82)), ct.byref(ct.c_uint32(2**32 - 1))):
+    for context in (None, ct.byref(ct.c_uint32(PROBLEM_COUNT)), ct.byref(ct.c_uint32(2**32 - 1))):
         with pytest.raises(quad.NonFiniteValueError) as caught:
             _call_native("gauss_legendre", suffix, callback, context, 0, 1, 1)
-        expect(caught.value.x == 0.5)
+        expect(caught.value.x == MIDPOINT)
         expect(math.isnan(caught.value.value))

@@ -2,7 +2,6 @@
 #[path = "../../tests/common/mod.rs"]
 #[expect(
     clippy::elidable_lifetime_names,
-    clippy::enum_glob_use,
     clippy::expect_used,
     clippy::float_cmp,
     clippy::indexing_slicing,
