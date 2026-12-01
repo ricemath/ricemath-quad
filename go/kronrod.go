@@ -19,7 +19,12 @@ const (
 func AllPairs() [6]Pair { return [6]Pair{PairGk15, PairGk21, PairGk31, PairGk41, PairGk51, PairGk61} }
 
 // Key returns the QUADPACK key.
-func (p Pair) Key() uint32 { if p < PairGk15 || p > PairGk61 { 	return 0 } return uint32(p) }
+func (p Pair) Key() uint32 {
+	if p < PairGk15 || p > PairGk61 {
+		return 0
+	}
+	return uint32(p)
+}
 
 // GaussPoints returns the number of Gauss nodes.
 func (p Pair) GaussPoints() uint32 {

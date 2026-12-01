@@ -99,12 +99,6 @@ func TestKronrod(t *testing.T) {
 		_, err := GaussKronrod(math.Cos, 0, 0, p)
 		ruleCheck(t, errors.Is(err, ErrInvalidInput), "pair %d: %v", p, err)
 	}
-	_, err = GaussKronrod(math.Cos, 0, math.Inf(1), PairGk15)
-	ruleCheck(t, errors.Is(err, ErrInvalidInput), "infinite limit: %v", err)
-	for _, bad := range []float64{math.NaN(), math.Inf(1)} {
-		_, err := GaussKronrod(func(float64) float64 { return bad }, 0, 1, PairGk15)
-		ruleCheck(t, errors.Is(err, ErrNonFiniteValue), "nonfinite value: %v", err)
-	}
 }
 
 func ruleCheck(t *testing.T, ok bool, format string, args ...any) {

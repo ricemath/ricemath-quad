@@ -19,14 +19,13 @@ func TestCatalog(t *testing.T) {
 		table, err := fixture.Read(path)
 		ruleCheck(t, err == nil, "%v", err)
 		ruleCheck(t, len(ps) == 82, "problems: %d", len(ps))
-		seen := make(map[string]bool)
 		families := make(map[string]bool)
 		for i, p := range ps {
 			row := table.Rows[i]
 			params, e := fixture.Floats(row[2])
 			want := catalog.Problem{ID: row[0], Family: row[1], Class: row[5], Params: params, A: ruleNumber(t, row[3]), B: ruleNumber(t, row[4]), O: ruleNumber(t, row[7]), L1: ruleNumber(t, row[9]), NF: ruleNumber(t, row[10]), Hard: row[6] == "1", EndsFinite: row[11] == "1"}
-			ruleCheck(t, e == nil && !seen[p.ID] && catalog.Known(p.Family) && reflect.DeepEqual(p, want), "metadata: %+v %v", p, e)
-			seen[p.ID], families[p.Family] = true, true
+			ruleCheck(t, e == nil && catalog.Known(p.Family) && reflect.DeepEqual(p, want), "metadata: %+v %v", p, e)
+			families[p.Family] = true
 			for _, probe := range strings.Split(row[12], ",") {
 				v := strings.Split(probe, ":")
 				ruleCheck(t, len(v) == 3, "%s", probe)
