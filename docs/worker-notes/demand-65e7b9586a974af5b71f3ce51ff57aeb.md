@@ -10,3 +10,4 @@ The focused suite passes all 10 tests, including edge cases; all guide links res
 The gate passed Rust, no_std, C, and WebAssembly checks but Go could not write its external cache; rerunning with writable target/ cache paths. The existing sampled.rs lint-baseline mismatch was reported without stopping the gate.
 The rerun passes all documentation tests in std and no_std modes; dedicated clippy also passes. Waiting for the gate's language-binding and Go checks with writable caches.
 Go build and formatting passed, but staticcheck also uses an external cache. Redirecting XDG_CACHE_HOME into target/ for the final gate rerun; no repository configuration changed.
+The final rerun again passed Rust, C, WebAssembly, and Go build/format checks; Go static analysis is running with all known cache paths writable.
