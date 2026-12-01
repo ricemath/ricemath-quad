@@ -18,7 +18,7 @@ from ._sampled import (
     trapezoid_x_f32,
 )
 
-globals().update({name: getattr(_rules, name) for name in _rules.__all__})
+globals().update({name: getattr(_rules, name) for name in _rules.exports})
 __all__ = [
     "Extrapolation",
     "Integral",
@@ -63,5 +63,5 @@ __all__ = [
     "trapezoid_x",
     "trapezoid_x_f32",
 ]
-__all__ += _rules.__all__
+__all__ += _rules.exports
 __version__: str = lib.rm_quad_version().decode()

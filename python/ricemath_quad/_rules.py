@@ -152,10 +152,10 @@ def _bind(name: str, suffix: str) -> Callable:
     return integrate
 
 
-__all__ = ["Integral", "Options", "Pair", "RuleEstimate", "Status"]
+exports = ["Integral", "Options", "Pair", "RuleEstimate", "Status"]
 for _suffix in ("", "_f32"):
     globals()["default_options" + _suffix] = partial(_defaults, _suffix)
-    __all__ += ["default_options" + _suffix]
+    exports += ["default_options" + _suffix]
     for _name in (
         "gauss_legendre",
         "gauss_kronrod",
@@ -169,4 +169,4 @@ for _suffix in ("", "_f32"):
         "adaptive_simpson",
     ):
         globals()[_name + _suffix] = _bind(_name, _suffix)
-        __all__ += [_name + _suffix]
+        exports += [_name + _suffix]
