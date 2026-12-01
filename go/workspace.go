@@ -46,8 +46,7 @@ func (w *Workspace[T]) LargestError() (int, bool) {
 // Sums adds results and errors in index order.
 func (w *Workspace[T]) Sums() (r, e T) {
 	for _, s := range w.segments {
-		r += s.Result
-		e += s.Abserr
+		r, e = r+s.Result, e+s.Abserr
 	}
 	return r, e
 }
