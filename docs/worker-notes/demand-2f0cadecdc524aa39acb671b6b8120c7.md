@@ -10,3 +10,4 @@ Rust std/no_std suites, microcontroller build, C 159-check smoke, static/shared 
 Gate rerun reached Go build/vet with writable caches; preceding checks pass again. No additional source changes needed; waiting for cold Go cache compilation and remaining wrapper tests.
 Go build/vet and formatting passed; staticcheck uses a separate read-only cache. Redirecting XDG_CACHE_HOME as well for the next full gate run, with no repository configuration change.
 Full gate now passes Go build, vet, formatting, staticcheck, and golangci-lint (0 issues); race tests and cross builds remain in progress.
+Finished: declared gate ended GATE GREEN with task-specific writable Go/XDG caches; Go cross builds and all 28 Python wrapper tests passed. Focused SIMD and forced scalar dispatch tests pass. Final diff checked; no generated fixtures or kernel arithmetic changed.
