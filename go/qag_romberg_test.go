@@ -75,10 +75,11 @@ func TestQAGBudgetsAndLimits(t *testing.T) {
 		ruleCheck(t, err == nil && r.IsConverged() && r.Evaluations == n && math.Abs(r.Value-1.0/3) < 1e-14, "square: %+v %v", r, err)
 	}
 	o = DefaultOptions[float64]()
+	first, _ := GaussKronrod(peak, 0, 1, PairGk21)
 	for _, capacity := range []int{0, 1, 4} {
 		w := NewWorkspace[float64](capacity)
 		r, err := QAG(peak, 0, 1, PairGk21, o, w)
-		ruleCheck(t, err == nil && r.Status == StatusSubdivisionLimit && w.Len() == capacity, "capacity %d: %+v %v", capacity, r, err)
+		ruleCheck(t, err == nil && r.Status == StatusSubdivisionLimit && w.Len() == capacity && (capacity != 1 || r.Value == first.Result), "capacity %d: %+v %v", capacity, r, err)
 	}
 	o.Epsabs, o.Epsrel = 1e-30, 0
 	r, err := QAG(func(float64) float64 { return 1 }, 0, 1, PairGk21, o, NewWorkspace[float64](50))
