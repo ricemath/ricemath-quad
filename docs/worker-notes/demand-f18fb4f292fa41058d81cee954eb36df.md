@@ -5,3 +5,4 @@ Run focused lint/tests and the full project gate; launcher handles commits.
 Read binding and Rust replay formats: producer emits 986 case/sample/sequence calls, no fixed-rule lines. Added replay tests before implementation.
 Default-library replay tests fail on missing catalog symbols as intended. Implemented feature-gated callbacks, shared native invocation, and isolated Python gate build.
 Feature clippy found one unused shared-helper lint expectation; removed it. Ruff requires executable test convention and trailing commas; corrected both. Focused Python step running.
+Focused step passes: 32 Python tests in 0.73 s; build/generator/tests total 7.300 s. All 986 replay calls match, including both precisions and arithmetic callbacks.
