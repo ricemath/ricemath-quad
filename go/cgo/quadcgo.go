@@ -78,7 +78,7 @@ func integral[T q.Float](op int, f func(T) T, a, b T, n, limit uint32, o q.Optio
 
 func scalar[T q.Float](op int, f func(T) T, a, b T, n uint32, x, y []T) (T, error) {
 	if op == 11 && len(x) != len(y) {
-		return 0, &q.InvalidInputError{Reason: "x and y must have the same length"}
+		return 0, &q.InvalidInputError{Reason: "coordinates and samples must have equal lengths"}
 	}
 	r, err := call(op, f, a, b, n, 0, q.Options[T]{}, x, y)
 	return T(r.value), err
