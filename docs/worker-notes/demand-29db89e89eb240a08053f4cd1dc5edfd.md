@@ -9,3 +9,4 @@ Focused Python fixture replay passed: 4 tests in 1.58 seconds, including native 
 C smoke passed all 159 checks and the C example ran successfully. Full workspace Rust tests, C equal-bit replay, thread checks, and validation-report comparison passed; the gate is now checking no_std mode.
 The gate passed no_std host tests, documentation, the microcontroller build, C header/link checks, and static/shared example output comparisons. It is now building WebAssembly; no additional failure has appeared.
 WebAssembly smoke and equal-bit replay passed. Go could not write its default cache outside the writable checkout; rerunning the unchanged gate with GOCACHE under target/. This is an environment adjustment, not a repository configuration change.
+The rerun with a writable Go cache has passed workspace tests again; all implementation fixes remain limited to the C example and C smoke source. Waiting for the remaining gate stages.
