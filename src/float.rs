@@ -1,3 +1,12 @@
+#![expect(
+    trivial_numeric_casts,
+    clippy::return_self_not_must_use,
+    clippy::must_use_candidate,
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_lossless,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! The float trait of the crate: the constants and operations that the rules need, for `f32`
 //! and `f64`.
 //!

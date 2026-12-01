@@ -42,7 +42,11 @@ mod options;
 mod outcome;
 #[rustfmt::skip]
 #[path = "generated/tables.rs"]
-#[expect(clippy::unreadable_literal, reason = "lint standard v1 baseline: refactory clears it")]
+#[expect(
+    clippy::unreadable_literal,
+    clippy::doc_markdown,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod tables;
 mod workspace;
 
