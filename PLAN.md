@@ -1,10 +1,8 @@
 # PLAN: ricemath-quad
 
-Status 2026-11-30: repository seeded (shared API, Gauss-Legendre, the six Gauss-Kronrod pairs of
-QUADPACK, generated node tables, the problem catalog, the oracle fixtures of every planned
-routine, stubs and specs, gate). The rows below are drafted for the SkyBuild project of this
-repository; a row key is written here by its tail (the service adds the project prefix). Nothing
-is published. Plan source: the owner's `ricemathplan` directory (row NUM-2).
+Status 2026-11-30: all rows of release 0.1 are done. Release 0.1.0 is ready for the owner
+to publish; nothing is published and `publish = false` remains set. The owner does the first
+publish. Plan source: the owner's `ricemathplan` directory (row NUM-2).
 
 ## Scope of release 0.1
 
@@ -74,6 +72,8 @@ matrix of the owner decision of 2026-11-28 (a row of its own after 0.1).
 | QAGI-INFINITE-RANGE | `qagi` with `dqk15i` | qags row |
 | ROOT-RE-EXPORTS-AND-VALIDATION-REPORT | Root re-exports, `examples/validation_report.rs`, `docs/validation-report.json`, gate step | all rows above |
 | RELEASE-0-1-DRY-RUN | README function table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md`, package list (the owner publishes) | report row |
+| C-LIBRARY-1 to -7 | C library `capi/`: C functions for every routine and rule, error detail, header, C smoke test, thread test, fixture replay through C with equal bits, docs/c-api.md | RELEASE-0-1-DRY-RUN |
+| WASM-1 to -5 | WebAssembly module `wasm/`, JavaScript wrapper `wasm/js/` with `.d.ts`, smoke test and types check, fixture replay under Node with equal bits, docs/wasm.md | C-LIBRARY-1 to -7 |
 
 Each of the first six rows edits only its own module, test and spec files, so they run in
 parallel without conflicts.

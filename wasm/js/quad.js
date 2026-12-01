@@ -1,0 +1,179 @@
+/** @typedef {{epsabs?: number, epsrel?: number, maxEvaluations?: number, pair?: number, limit?: number}} Options */
+/** @typedef {{value: number, abserr: number, evaluations: number, steps: number, status: string}} Integral */
+/** @typedef {{result: number, abserr: number, resabs: number, resasc: number, evaluations: number}} RuleEstimate */
+/** @typedef {{value: number, abserr: number}} Extrapolation */
+/** @typedef {(x: number) => number} Integrand */
+/** @typedef {number[] | Float64Array | Float32Array | Int32Array | Uint32Array | Int16Array | Uint16Array | Int8Array | Uint8Array | Uint8ClampedArray} Samples */
+
+/** ABI return codes. @type {Readonly<Record<string, number>>} */
+export const CODE = Object.freeze({ OK: 0, NON_FINITE_VALUE: 2, INVALID_INPUT: 3, NULL_POINTER: 5, PANIC: 6, UNKNOWN_ERROR: 7, UNKNOWN_ROUTINE: 100 });
+/** Integrator status codes. @type {Readonly<Record<string, number>>} */
+export const STATUS = Object.freeze({ CONVERGED: 0, SUBDIVISION_LIMIT: 1, ROUNDOFF: 2, BAD_INTEGRAND: 3, NO_CONVERGENCE: 4, DIVERGENT: 5, EVALUATION_LIMIT: 6, UNKNOWN: 7 });
+
+/** An ABI failure, including the module's error detail. */
+export class QuadError extends Error {
+  /** @param {number} code @param {string} codeName @param {string} [reason]
+   * @param {number} [x] @param {number} [value] */
+  constructor(code, codeName, reason = '', x = NaN, value = NaN) {
+    super(`${codeName} (code ${code})${reason ? ': ' + reason : ''}`);
+    this.name = 'QuadError';
+    this.code = code;
+    this.codeName = codeName;
+    this.reason = reason;
+    this.x = code === CODE.NON_FINITE_VALUE ? x : NaN;
+    this.value = code === CODE.NON_FINITE_VALUE ? value : NaN;
+  }
+}
+
+/** Instantiate caller-supplied bytes or a compiled module; performs no I/O.
+ * @param {BufferSource | WebAssembly.Module} source
+ * @returns {Promise<{version: string, exports: WebAssembly.Exports, gaussLegendreOrders: readonly number[], f64: object, f32: object}>} */
+export async function load(source) {
+  const callbacks = new Map();
+  const frames = [];
+  let nextHandle = 1;
+  function rm_quad_host(handle, x) {
+    const frame = frames[frames.length - 1];
+    try {
+      return Number(callbacks.get(handle)(x));
+    } catch (error) {
+      if (!frame.failed) { frame.failed = true; frame.error = error; }
+      return NaN;
+    }
+  }
+  const loaded = await WebAssembly.instantiate(source, { env: { rm_quad_host } });
+  const exports = (loaded.instance ?? loaded).exports;
+  const decoder = new TextDecoder();
+  function string(ptr, length) {
+    const bytes = new Uint8Array(exports.memory.buffer, ptr, length);
+    const end = bytes.indexOf(0);
+    return decoder.decode(end < 0 ? bytes : bytes.subarray(0, end));
+  }
+  function invalid(reason) { return new QuadError(CODE.INVALID_INPUT, 'invalid_input', reason); }
+  function uint(value) {
+    if (!Number.isInteger(value) || value < 0 || value > 4294967295) {
+      throw invalid('not an unsigned 32-bit integer');
+    }
+    return value;
+  }
+  function precision(single) {
+    const suffix = single ? '_f32' : '';
+    const Floats = single ? Float32Array : Float64Array;
+    const width = Floats.BYTES_PER_ELEMENT;
+    const ruleOffset = single ? 20 : 32;
+    const scalarOffset = single ? 40 : 72;
+    const errorOffset = single ? 48 : 88;
+    const fn = name => exports['rm_quad_wasm_' + name + suffix];
+    const base = fn('buffers')();
+    const floats = (offset, n) => new Floats(exports.memory.buffer, base + offset, n);
+    const counts = (offset, n) => new Uint32Array(exports.memory.buffer, base + offset, n);
+    function check(code) {
+      if (code === CODE.OK) return;
+      const offset = errorOffset + (single ? 4 : 8);
+      const [x, value] = floats(offset, 2);
+      const reason = string(base + offset + 2 * width, 96);
+      throw new QuadError(code, string(exports.rm_quad_wasm_code_name(code)), reason, x, value);
+    }
+    function callback(f, call, read) {
+      const handle = uint(nextHandle++);
+      const frame = { failed: false, error: undefined };
+      callbacks.set(handle, f);
+      frames.push(frame);
+      try {
+        const code = call(handle);
+        if (frame.failed) throw frame.error;
+        check(code);
+        return read();
+      } finally {
+        frames.pop();
+        callbacks.delete(handle);
+      }
+    }
+    function defaults() {
+      const maxEvaluations = fn('defaults')();
+      const [epsabs, epsrel] = floats(scalarOffset, 2);
+      return { epsabs, epsrel, maxEvaluations };
+    }
+    function integral() {
+      const [value, abserr] = floats(0, 2);
+      const [evaluations, steps] = counts(2 * width, 2);
+      const statusCode = new Int32Array(exports.memory.buffer, base + 2 * width + 8, 1)[0];
+      return { value, abserr, evaluations, steps, status: string(exports.rm_quad_wasm_status_name(statusCode)) };
+    }
+    function integrate(routine, f, a, b, options = {}) {
+      // Validate before defaults(), which is itself a module call.
+      const pair = uint(options.pair === undefined ? 2 : options.pair);
+      const limit = uint(options.limit === undefined ? 50 : options.limit);
+      if (options.maxEvaluations !== undefined) uint(options.maxEvaluations);
+      const fallback = defaults();
+      return callback(f, handle => fn('integrate')(routine, handle, a, b, pair, limit,
+        options.epsabs === undefined ? fallback.epsabs : options.epsabs,
+        options.epsrel === undefined ? fallback.epsrel : options.epsrel,
+        options.maxEvaluations === undefined ? fallback.maxEvaluations : options.maxEvaluations), integral);
+    }
+    function arrays(inputs, call, read) {
+      // Snapshot before any allocation can detach a view of module memory.
+      const copies = inputs.map(input => {
+        if (!Array.isArray(input) && (!ArrayBuffer.isView(input) || input instanceof DataView)) {
+          throw new TypeError('expected an array of numbers or a typed array');
+        }
+        const copy = Array.from(input);
+        if (copy.some(value => typeof value !== 'number')) throw new TypeError('expected numbers');
+        return copy;
+      });
+      const allocations = [];
+      try {
+        const pointers = copies.map(input => {
+          const bytes = uint(input.length * width);
+          if (!bytes) return 0;
+          const ptr = exports.rm_quad_wasm_alloc(bytes);
+          if (!ptr) throw new QuadError(CODE.NULL_POINTER, string(exports.rm_quad_wasm_code_name(CODE.NULL_POINTER)));
+          allocations.push([ptr, bytes]);
+          new Floats(exports.memory.buffer, ptr, input.length).set(input);
+          return ptr;
+        });
+        check(call(...pointers, copies[0].length));
+        return read();
+      } finally {
+        for (const [ptr, bytes] of allocations) exports.rm_quad_wasm_free(ptr, bytes);
+      }
+    }
+    const scalar = () => floats(scalarOffset, 1)[0];
+    return {
+      defaults,
+      qag: (f, a, b, options) => integrate(0, f, a, b, options),
+      qags: (f, a, b, options) => integrate(1, f, a, b, options),
+      qagi: (f, a, b, options) => integrate(2, f, a, b, options),
+      tanhSinh: (f, a, b, options) => integrate(3, f, a, b, options),
+      expSinh: (f, a, b, options) => integrate(4, f, a, b, options),
+      sinhSinh: (f, options) => integrate(5, f, 0, 0, options),
+      romberg: (f, a, b, options) => integrate(6, f, a, b, options),
+      adaptiveSimpson: (f, a, b, options) => integrate(7, f, a, b, options),
+      gaussLegendre(f, a, b, n) {
+        uint(n);
+        return callback(f, h => fn('gauss_legendre')(h, a, b, n), scalar);
+      },
+      gaussKronrod(f, a, b, pair) {
+        uint(pair);
+        return callback(f, h => fn('gauss_kronrod')(h, a, b, pair), () => {
+          const [result, abserr, resabs, resasc] = floats(ruleOffset, 4);
+          return { result, abserr, resabs, resasc, evaluations: counts(ruleOffset + 4 * width, 1)[0] };
+        });
+      },
+      trapezoid: (y, dx) => arrays([y], (p, n) => fn('sampled')(0, 0, p, n, dx), scalar),
+      trapezoidX(x, y) {
+        if (x.length !== y.length) throw invalid('coordinates and samples must have equal lengths');
+        return arrays([x, y], (px, py, n) => fn('sampled')(1, px, py, n, 0), scalar);
+      },
+      simpson: (y, dx) => arrays([y], (p, n) => fn('sampled')(2, 0, p, n, dx), scalar),
+      epsilonLimit: terms => arrays([terms], (p, n) => fn('epsilon_limit')(p, n), () => {
+        const [value, abserr] = floats(scalarOffset, 2);
+        return { value, abserr };
+      }),
+    };
+  }
+  const gaussLegendreOrders = [];
+  for (let i = 0, n; (n = exports.rm_quad_wasm_gauss_legendre_order(i)) !== 0; i++) gaussLegendreOrders.push(n);
+  return { version: string(exports.rm_quad_wasm_version()), exports,
+    gaussLegendreOrders: Object.freeze(gaussLegendreOrders), f64: precision(false), f32: precision(true) };
+}
