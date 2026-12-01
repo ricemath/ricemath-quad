@@ -23,27 +23,19 @@ Status = IntEnum(
     start=0,
 )
 Pair = IntEnum("Pair", "GK15 GK21 GK31 GK41 GK51 GK61", start=1)
-for _name, _schema in (
-    ("Options", "epsabs epsrel max_evaluations"),
-    ("Integral", "value abserr evaluations steps status"),
-    ("RuleEstimate", "result abserr resabs resasc evaluations"),
-):
+for _name, _abi in (("Options", "options"), ("Integral", "integral"), ("RuleEstimate", "rule")):
     globals()[_name] = make_dataclass(
         _name,
         [
-            (
-                key,
-                Status
-                if key == "status"
-                else int
-                if key in ("max_evaluations", "evaluations", "steps")
-                else float,
-            )
-            for key in _schema.split()
+            (key, Status if key == "status" else float if kind == ct.c_double else int)
+            for key, kind in getattr(native, "rm_quad_" + _abi)._fields_
         ],
         frozen=True,
         namespace={"__module__": __name__, "__doc__": "Immutable native quadrature data."},
     )
+Options, Integral, RuleEstimate = (
+    globals()[key] for key in ("Options", "Integral", "RuleEstimate")
+)
 
 
 def _defaults(suffix: str) -> Options:
@@ -63,11 +55,11 @@ def _call(name: str, suffix: str, f: Callable[[float], float], *args: object) ->
             value = f(x)
             if isinstance(value, Real):
                 return float(value)
-            errors.append(TypeError("callback must return a real number"))
-            return math.nan
         except _CALLBACK_ERROR as error:  # Callback exceptions must never cross the C ABI.
             errors.append(error)
-            return math.nan
+        else:
+            errors.append(TypeError("callback must return a real number"))
+        return math.nan
 
     arguments = list(args)
     kind = "rule" if name == "gauss_kronrod" else "integral"
@@ -139,17 +131,6 @@ exports = ["Integral", "Options", "Pair", "RuleEstimate", "Status"]
 for _suffix in ("", "_f32"):
     globals()["default_options" + _suffix] = partial(_defaults, _suffix)
     exports += ["default_options" + _suffix]
-    for _name in [
-        "gauss_legendre",
-        "gauss_kronrod",
-        "qag",
-        "qags",
-        "qagi",
-        "tanh_sinh",
-        "exp_sinh",
-        "sinh_sinh",
-        "romberg",
-        "adaptive_simpson",
-    ]:
+    for _name in native.rule_names.split():
         globals()[_name + _suffix] = _bind(_name, _suffix)
         exports += [_name + _suffix]

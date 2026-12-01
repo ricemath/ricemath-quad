@@ -76,10 +76,6 @@ def test_rust_bits(name: str) -> None:
     ]
     expect(bits == [int(v, 16) for v in EXPECTED[name].split()])
 
-
-@pytest.mark.parametrize("name", EXPECTED)
-def test_all_callback_errors(name: str) -> None:
-    """Given callback failures, when any rule runs, then exceptions and sample x survive."""
     samples = []
 
     def nonfinite(x: float) -> float:
