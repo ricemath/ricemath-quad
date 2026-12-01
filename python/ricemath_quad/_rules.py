@@ -4,7 +4,7 @@
 import ctypes as ct
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import make_dataclass
 from enum import IntEnum
 from functools import partial
 from inspect import Parameter, Signature
@@ -16,48 +16,34 @@ from ._errors import check
 _CALLBACK_ERROR = BaseException
 
 
-class Status(IntEnum):
-    """Native convergence status, including QUADPACK ier codes."""
-
-    CONVERGED, SUBDIVISION_LIMIT, ROUNDOFF, BAD_INTEGRAND = range(4)
-    NO_CONVERGENCE, DIVERGENT, EVALUATION_LIMIT, UNKNOWN = range(4, 8)
-
-
-class Pair(IntEnum):
-    """Supported Gauss-Kronrod pairs."""
-
-    GK15, GK21, GK31, GK41, GK51, GK61 = range(1, 7)
-
-
-@dataclass(frozen=True)
-class Options:
-    """Absolute and relative tolerances and callback evaluation budget."""
-
-    epsabs: float
-    epsrel: float
-    max_evaluations: int
-
-
-@dataclass(frozen=True)
-class Integral:
-    """Best integral estimate, error, work counts and convergence status."""
-
-    value: float
-    abserr: float
-    evaluations: int
-    steps: int
-    status: Status
-
-
-@dataclass(frozen=True)
-class RuleEstimate:
-    """Kronrod estimate, error, absolute integral and mean deviation."""
-
-    result: float
-    abserr: float
-    resabs: float
-    resasc: float
-    evaluations: int
+Status = IntEnum(
+    "Status",
+    "CONVERGED SUBDIVISION_LIMIT ROUNDOFF BAD_INTEGRAND "
+    "NO_CONVERGENCE DIVERGENT EVALUATION_LIMIT UNKNOWN",
+    start=0,
+)
+Pair = IntEnum("Pair", "GK15 GK21 GK31 GK41 GK51 GK61", start=1)
+for _name, _schema in (
+    ("Options", "epsabs epsrel max_evaluations"),
+    ("Integral", "value abserr evaluations steps status"),
+    ("RuleEstimate", "result abserr resabs resasc evaluations"),
+):
+    globals()[_name] = make_dataclass(
+        _name,
+        [
+            (
+                key,
+                Status
+                if key == "status"
+                else int
+                if key in ("max_evaluations", "evaluations", "steps")
+                else float,
+            )
+            for key in _schema.split()
+        ],
+        frozen=True,
+        namespace={"__module__": __name__, "__doc__": "Immutable native quadrature data."},
+    )
 
 
 def _defaults(suffix: str) -> Options:
@@ -75,7 +61,10 @@ def _call(name: str, suffix: str, f: Callable[[float], float], *args: object) ->
             return math.nan
         try:
             value = f(x)
-            return _real(value)
+            if isinstance(value, Real):
+                return float(value)
+            errors.append(TypeError("callback must return a real number"))
+            return math.nan
         except _CALLBACK_ERROR as error:  # Callback exceptions must never cross the C ABI.
             errors.append(error)
             return math.nan
@@ -111,13 +100,6 @@ def _call(name: str, suffix: str, f: Callable[[float], float], *args: object) ->
         return RuleEstimate(*values)
     values[-1] = Status(values[-1])
     return Integral(*values)
-
-
-def _real(value: object) -> float:
-    if not isinstance(value, Real):
-        message = "callback must return a real number"
-        raise TypeError(message)
-    return float(value)
 
 
 def _bind(name: str, suffix: str) -> Callable:
