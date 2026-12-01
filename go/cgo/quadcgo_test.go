@@ -9,10 +9,9 @@ import (
 	"strings"
 	"testing"
 
+	quad "github.com/ricemath/ricemath-quad-rust/go"
 	"github.com/ricemath/ricemath-quad-rust/go/internal/catalog"
 	"github.com/ricemath/ricemath-quad-rust/go/internal/fixture"
-
-	quad "github.com/ricemath/ricemath-quad-rust/go"
 )
 
 func TestCallbackErrors(t *testing.T) {
@@ -235,7 +234,6 @@ func replayData[T quad.Float](t *testing.T, kind string, row []string) (T, T) {
 	closeTo(t, float64(a), float64(b), tol)
 	return a, b
 }
-
 func BenchmarkQAGSGo(b *testing.B)           { benchmark(b, false, true) }
 func BenchmarkQAGSCgo(b *testing.B)          { benchmark(b, true, true) }
 func BenchmarkGaussLegendreGo(b *testing.B)  { benchmark(b, false, false) }
