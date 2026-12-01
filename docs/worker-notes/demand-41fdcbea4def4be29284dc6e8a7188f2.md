@@ -4,3 +4,5 @@ Run focused Python checks, then the declared repository gate; leave git writes t
 Read binding and gate conventions; added thread comparisons and a document contract test before the document.
 - 2026-12-01T17:42:00Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-41fdcbea4def4be29284dc6e8a7188f2.md, python/tests/test_threads.py.
 Document contract failed as expected before docs/python.md existed; wrote the example, API document, README section and additive gate step.
+Focused pytest exposed fixture registration across test modules; reused the catalog fixture explicitly and reran all Python tests.
+All 36 Python tests pass; threaded replay takes 2.13 seconds. Ruff and checked example output pass; running the full gate.
