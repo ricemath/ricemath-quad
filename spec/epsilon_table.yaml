@@ -1,7 +1,7 @@
 # Spec of one public item; checked by tools/check_specs.py.
 name: epsilon_table
 module: extrapolation
-status: planned
+status: implemented
 row: EPSILON-ALGORITHM-EXTRAPOLATION-TABLE
 signature: "pub fn push(&mut self, value: T) -> Extrapolation<T>"
 summary: "The epsilon algorithm of Wynn in the form of QUADPACK dqelg: a table that extrapolates a sequence, with an error estimate."

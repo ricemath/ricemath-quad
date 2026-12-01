@@ -47,11 +47,13 @@
    (`spec/<name>.yaml`). It adds nothing to `src/lib.rs`, `src/float.rs`, `src/options.rs`,
    `src/outcome.rs`, `src/workspace.rs`, `src/gauss.rs`, `src/kronrod.rs`, `tests/common/`,
    `tools/`, `README.md`, `PLAN.md` or `Cargo.toml`.
+   Exception: a row with the key tail `C-LIBRARY-*` or `WASM-*` is not a function row: it edits exactly the file set that its text names (also `Cargo.toml`, `Cargo.lock`, `tools/gate.sh`, `README.md`, `CHANGELOG.md`, `PLAN.md`), and never `tools/oracle/`, `tools/check_fixtures.py`, `tools/check_specs.py`, `tests/fixtures/`, `tests/common/` or `src/generated/`.
 2. The stub module doc gives the signatures to write. Keep them exactly.
 3. When a function exists, set `status: implemented` in its spec. `tools/check_specs.py` checks
    this.
 4. A row adds at most 400 lines outside `tests/fixtures/` and `src/generated/`, and at most 3 new
    files. No `unsafe`, no new `allow` of a lint, no `todo!()`, no `unimplemented!()`.
+   Exception: the crates `capi/` (the C library) and `wasm/` (the WebAssembly module) use `unsafe` only at the C boundary or the WebAssembly boundary, each time with a `// SAFETY:` comment; the core crate keeps `unsafe_code = "forbid"`.
 5. A row puts each new file in a folder (`src/`, `tests/`, `spec/`, `docs/`, `examples/`). A new
    file in the repository root is not saved by the factory. Every root file of release 0.1 is in
    the seed.

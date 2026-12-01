@@ -25,6 +25,10 @@ cargo clippy --offline --locked $J --workspace --all-targets -- -D warnings
 step "cargo test"
 cargo test --offline --locked $J --workspace
 
+step "validation report matches docs/validation-report.json"
+cargo run --offline --locked $J --example validation_report -- target/validation-report.json
+cmp target/validation-report.json docs/validation-report.json
+
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
 
@@ -36,6 +40,93 @@ if rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; 
   cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
 else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
+fi
+
+step "C library: release build"
+cargo build --offline --locked $J --release -p ricemath-quad-capi
+mkdir -p target/capi
+
+step "C library: header is valid C99 and C++11, and each declared function links"
+if command -v cc >/dev/null 2>&1; then
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/link.c target/release/libricemath_quad_capi.a -ldl -lpthread -lm -o target/capi/link
+  target/capi/link
+else
+  echo "SKIPPED: cc is not installed; C library header and link check"
+fi
+if command -v c++ >/dev/null 2>&1; then
+  printf '#include "ricemath_quad.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
+else
+  echo "SKIPPED: c++ is not installed; C library header check"
+fi
+
+step "C library: C99 smoke test"
+if command -v cc >/dev/null 2>&1; then
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_quad_capi.a -ldl -lpthread -lm -o target/capi/smoke
+  target/capi/smoke
+else
+  echo "SKIPPED: cc is not installed; C library smoke test"
+fi
+
+step "C library: example of docs/c-api.md, static and shared library, output as in the document"
+if command -v cc >/dev/null 2>&1; then
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c target/release/libricemath_quad_capi.a -ldl -lpthread -lm -o target/capi/example
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c -L target/release -lricemath_quad_capi -lm -o target/capi/example-shared
+  awk '
+    $0 == "<!-- expected output of capi/examples/example.c -->" { marker = 1; next }
+    marker && $0 == "```text" { block = 1; next }
+    block && $0 == "```" { exit }
+    block { print }
+  ' docs/c-api.md > target/capi/example.expected
+  test -s target/capi/example.expected
+  target/capi/example > target/capi/example.actual
+  LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
+  diff -u target/capi/example.expected target/capi/example.actual
+  diff -u target/capi/example.expected target/capi/example-shared.actual
+else
+  echo "SKIPPED: cc is not installed; C library example"
+fi
+
+step "WebAssembly: module builds; wrapper smoke test and types check under Node"
+if ! command -v node >/dev/null 2>&1; then
+  echo "SKIPPED: node is not installed; WebAssembly checks"
+elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; WebAssembly checks"
+else
+  cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-quad-wasm
+  mkdir -p target/wasm
+  cp target/wasm32-unknown-unknown/release/ricemath_quad_wasm.wasm target/wasm/ricemath_quad_wasm.wasm
+  node tools/wasm-replay/check-types.mjs target/wasm/ricemath_quad_wasm.wasm
+  node tools/wasm-replay/smoke.mjs target/wasm/ricemath_quad_wasm.wasm
+fi
+
+step "WebAssembly: fixture replay under Node, same bits as the Rust core (f64 and f32)"
+if ! command -v node >/dev/null 2>&1; then
+  echo "SKIPPED: node is not installed; WebAssembly fixture replay"
+elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; WebAssembly fixture replay"
+else
+  cargo clippy --offline --locked $J -p ricemath-quad-wasm --features catalog --all-targets -- -D warnings
+  cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-quad-wasm --features catalog
+  cp target/wasm32-unknown-unknown/release/ricemath_quad_wasm.wasm target/wasm/ricemath_quad_wasm_catalog.wasm
+  cargo run --offline --locked $J --quiet --release -p ricemath-quad-wasm --features catalog --example catalog_results > target/wasm/catalog_results.tsv
+  node tools/wasm-replay/replay.mjs target/wasm/ricemath_quad_wasm_catalog.wasm < target/wasm/catalog_results.tsv
+fi
+
+step "WebAssembly: example of docs/wasm.md, output as in the document"
+if ! command -v node >/dev/null 2>&1; then
+  echo "SKIPPED: node is not installed; WebAssembly example"
+elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; WebAssembly example"
+else
+  node wasm/js/example.mjs target/wasm/ricemath_quad_wasm.wasm > target/wasm/example.actual
+  awk '
+    $0 == "<!-- expected output of wasm/js/example.mjs -->" { marker = 1; next }
+    marker && $0 == "```text" { block = 1; next }
+    block && $0 == "```" { exit }
+    block { print }
+  ' docs/wasm.md > target/wasm/example.expected
+  test -s target/wasm/example.expected
+  diff -u target/wasm/example.expected target/wasm/example.actual
 fi
 
 printf '\nGATE GREEN\n'

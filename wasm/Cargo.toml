@@ -1,0 +1,24 @@
+[package]
+name = "ricemath-quad-wasm"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "WebAssembly host callback and C ABI for ricemath-quad."
+[lib]
+crate-type = ["cdylib", "rlib"]
+[features]
+catalog = ["dep:libm"]
+[[example]]
+name = "catalog_results"
+required-features = ["catalog"]
+[dependencies]
+libm = { version = "0.2", optional = true }
+ricemath-quad = { path = ".." }
+ricemath-quad-capi = { path = "../capi" }
+[lints.rust]
+missing_docs = "warn"
+unsafe_op_in_unsafe_fn = "deny"
+[lints.clippy]
+all = { level = "warn", priority = -1 }

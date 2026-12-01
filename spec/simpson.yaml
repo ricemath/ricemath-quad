@@ -1,7 +1,7 @@
 # Spec of one public item; checked by tools/check_specs.py.
 name: simpson
 module: sampled
-status: planned
+status: implemented
 row: SAMPLED-DATA-TRAPEZOID-AND-SIMPSON
 signature: "pub fn simpson<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>>"
 summary: "Simpson's rule for samples with even spacing dx (the rule of scipy.integrate.simpson)."
