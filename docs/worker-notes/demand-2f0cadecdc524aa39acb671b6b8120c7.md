@@ -7,3 +7,5 @@ Reproduced clang-tidy failure in C example and smoke test; added braces, parenth
 Focused Rust checks pass: 28 unit tests and 12 batch tests, plus 12 batch tests with forced scalar dispatch. clang-tidy now passes; cppcheck requested const sample arrays, now corrected.
 C lint now passes including clang-tidy and cppcheck. Full gate has passed Rust integration suites so far; diff review confirms only C syntax and const qualifiers changed. Awaiting no_std, platform, and wrapper checks.
 Rust std/no_std suites, microcontroller build, C 159-check smoke, static/shared examples, WebAssembly smoke and replay pass. Gate stopped at read-only default Go cache; rerunning with writable task-specific temporary caches.
+Gate rerun reached Go build/vet with writable caches; preceding checks pass again. No additional source changes needed; waiting for cold Go cache compilation and remaining wrapper tests.
+Go build/vet and formatting passed; staticcheck uses a separate read-only cache. Redirecting XDG_CACHE_HOME as well for the next full gate run, with no repository configuration change.
