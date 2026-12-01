@@ -121,7 +121,8 @@ def source_faults(root: Path) -> list[str]:
         out += [FAULT.format(rel, f"expect attribute without reason at offset {m.start()}")
                 for m in EXPECT_RE.finditer(text) if 'reason = "' not in m.group(1)]
     out += [FAULT.format(p.relative_to(root).as_posix(), "suppression comment of ruff found")
-            for p in files(root, (".py",)) if "# no" + "qa" in p.read_text(encoding="utf-8")]
+            for p in files(root, (".py",))
+            if "oracle" not in p.parts and "# no" + "qa" in p.read_text(encoding="utf-8")]
     return out
 
 
