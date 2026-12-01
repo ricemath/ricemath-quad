@@ -5,8 +5,6 @@ package quadcgo
 import (
 	"errors"
 	"math"
-	"reflect"
-	"strings"
 	"testing"
 
 	q "github.com/ricemath/ricemath-quad-rust/go"
@@ -24,185 +22,6 @@ func TestCallbackErrors(t *testing.T) {
 	marker := &struct{}{}
 	defer func() { require(t, recover() == marker, "callback panic did not reach caller") }()
 	_, _ = QAGS(func(float64) float64 { panic(marker) }, 0, 1, q.DefaultOptions[float64](), 50)
-}
-
-var routines = map[string][]any{
-	"gl":               {q.GaussLegendre[float64], GaussLegendre, q.GaussLegendre[float32], GaussLegendreF32},
-	"gk":               {q.GaussKronrod[float64], GaussKronrod, q.GaussKronrod[float32], GaussKronrodF32},
-	"qag":              {q.QAG[float64], QAG, q.QAG[float32], QAGF32},
-	"qags":             {q.QAGS[float64], QAGS, q.QAGS[float32], QAGSF32},
-	"qagi":             {q.QAGI[float64], QAGI, q.QAGI[float32], QAGIF32},
-	"tanh_sinh":        {q.TanhSinh[float64], TanhSinh, q.TanhSinh[float32], TanhSinhF32},
-	"exp_sinh":         {q.ExpSinh[float64], ExpSinh, q.ExpSinh[float32], ExpSinhF32},
-	"sinh_sinh":        {q.SinhSinh[float64], SinhSinh, q.SinhSinh[float32], SinhSinhF32},
-	"romberg":          {q.Romberg[float64], Romberg, q.Romberg[float32], RombergF32},
-	"adaptive_simpson": {q.AdaptiveSimpson[float64], AdaptiveSimpson, q.AdaptiveSimpson[float32], AdaptiveSimpsonF32},
-	"trapezoid":        {q.Trapezoid[float64], Trapezoid, q.Trapezoid[float32], TrapezoidF32},
-	"trapezoid_x":      {q.TrapezoidX[float64], TrapezoidX, q.TrapezoidX[float32], TrapezoidXF32},
-	"simpson":          {q.Simpson[float64], Simpson, q.Simpson[float32], SimpsonF32},
-	"epsilon":          {extrapolate[float64], EpsilonLimit, extrapolate[float32], EpsilonLimitF32},
-}
-
-func require(t *testing.T, ok bool, detail ...any) {
-	t.Helper()
-	if !ok {
-		t.Fatal(detail...)
-	}
-}
-
-func number(t *testing.T, s string) float64 {
-	t.Helper()
-	v, ok, err := fixture.Float(s)
-	require(t, err == nil && ok, s, err)
-	return v
-}
-
-func values[T q.Float](t *testing.T, s string) []T {
-	v, err := fixture.Floats(s)
-	require(t, err == nil, err)
-	result := make([]T, len(v))
-	for i := range v {
-		result[i] = T(v[i])
-	}
-	return result
-}
-
-func extrapolate[T q.Float](terms []T) q.Extrapolation[T] {
-	tab := q.NewEpsilonTable[T]()
-	var r q.Extrapolation[T]
-	for _, v := range terms {
-		r = tab.Push(v)
-	}
-	return r
-}
-
-func closeTo(t *testing.T, a, b, tol float64) {
-	t.Helper()
-	require(t, math.Abs(a-b) <= tol, a, b, tol)
-}
-
-func invoke[T q.Float](t *testing.T, fn any, kind string, row []string, p catalog.Problem) (T, q.Status, bool) {
-	num := func(i int) T { return T(number(t, row[i])) }
-	slices, scalars := [][]T(nil), []T{T(p.A), T(p.B)}
-	key, o := uint32(50), q.Options[T]{}
-	switch kind {
-	case "cases":
-		o = q.Options[T]{Epsabs: num(2), Epsrel: num(3), MaxEvaluations: uint32(num(5))}
-	case "rules":
-		key = uint32(number(t, row[0][2:]))
-	case "samples":
-		slices, scalars = [][]T{values[T](t, row[5])}, []T{num(3)}
-		if row[0] == "trapezoid_x" {
-			slices = [][]T{values[T](t, row[4]), slices[0]}
-		}
-	case "sequences":
-		slices = [][]T{values[T](t, row[1])}
-	}
-	pair := q.PairGk21
-	if kind == "rules" {
-		pair = q.Pair(key / 10)
-	}
-	f := func(x T) T { return T(catalog.F(p.Family, p.Params, float64(x))) }
-	byType := map[reflect.Type][]any{
-		reflect.TypeFor[func(T) T](): {f}, reflect.TypeFor[q.Options[T]](): {o},
-		reflect.TypeFor[q.Pair](): {pair}, reflect.TypeFor[uint32](): {key},
-		reflect.TypeFor[*q.Workspace[T]](): {q.NewWorkspace[T](50)},
-	}
-	for _, v := range slices {
-		byType[reflect.TypeFor[[]T]()] = append(byType[reflect.TypeFor[[]T]()], v)
-	}
-	for _, v := range scalars {
-		byType[reflect.TypeFor[T]()] = append(byType[reflect.TypeFor[T]()], v)
-	}
-	fnValue := reflect.ValueOf(fn)
-	args := make([]reflect.Value, fnValue.Type().NumIn())
-	for i := range args {
-		key := fnValue.Type().In(i)
-		args[i] = reflect.ValueOf(byType[key][0])
-		byType[key] = byType[key][1:]
-	}
-	out := fnValue.Call(args)
-	ok := len(out) == 1 || out[1].IsNil()
-	switch r := out[0].Interface().(type) {
-	case q.Integral[T]:
-		return r.Value, r.Status, ok
-	case q.RuleEstimate[T]:
-		return r.Result, q.StatusConverged, ok
-	case q.Extrapolation[T]:
-		return r.Value, q.StatusConverged, ok
-	default:
-		return out[0].Interface().(T), q.StatusConverged, ok
-	}
-}
-
-func TestAgreement(t *testing.T) { t.Run("f64", agreement[float64]); t.Run("f32", agreement[float32]) }
-
-func agreement[T q.Float](t *testing.T) {
-	suffix := ""
-	if _, ok := any(T(0)).(float32); ok {
-		suffix = "_f32"
-	}
-	ps, err := catalog.ReadProblems("../../tests/fixtures/problems" + suffix + ".tsv")
-	require(t, err == nil, err)
-	problems := make(map[string]catalog.Problem, len(ps))
-	for _, p := range ps {
-		problems[p.ID] = p
-	}
-	for _, kind := range []string{"cases", "rules", "samples", "sequences"} {
-		table, err := fixture.Read("../../tests/fixtures/" + kind + suffix + ".tsv")
-		require(t, err == nil, err)
-		counts, totals := map[string]int{}, map[string]int{}
-		for _, row := range table.Rows {
-			a, b := replay[T](t, kind, row, problems)
-			totals[row[0]]++
-			if !math.IsNaN(float64(a)) && math.Float64bits(float64(a)) == math.Float64bits(float64(b)) {
-				counts[row[0]]++
-			}
-		}
-		for name, total := range totals {
-			t.Logf("%s %s equal value bits: %d/%d", kind, name, counts[name], total)
-		}
-	}
-}
-
-func replay[T q.Float](t *testing.T, kind string, row []string, ps map[string]catalog.Problem) (T, T) {
-	t.Helper()
-	name := row[0]
-	p := ps[row[1]]
-	o, tol := p.O, 0.0
-	index := 0
-	if _, ok := any(T(0)).(float32); ok {
-		index = 2
-	}
-	switch kind {
-	case "cases":
-		tol = number(t, row[4])
-	case "rules":
-		name, o, tol = name[:2], number(t, row[2]), number(t, row[8])
-	case "sequences":
-		name, o, tol = "epsilon", number(t, row[2]), number(t, row[5])
-	case "samples":
-		o, tol = number(t, row[6]), number(t, row[9])
-	}
-	a, sx, okx := invoke[T](t, routines[name][index], kind, row, p)
-	b, sy, oky := invoke[T](t, routines[name][index+1], kind, row, p)
-	require(t, okx == oky, kind, row, "success mismatch")
-	if !okx {
-		require(t, kind == "cases" && row[6] != "converged", row)
-		return T(math.NaN()), T(math.NaN())
-	}
-	if kind == "cases" && row[6] != "converged" {
-		return a, b
-	}
-	factor := 1.0
-	if kind == "cases" {
-		require(t, sx == q.StatusConverged && sy == q.StatusConverged, row, sx, sy)
-		factor = 2
-	}
-	closeTo(t, float64(a), float64(b), factor*tol)
-	closeTo(t, float64(a), o, tol)
-	closeTo(t, float64(b), o, tol)
-	return a, b
 }
 
 func BenchmarkQAGSGo(b *testing.B)           { benchmark(b, 0) }
@@ -224,4 +43,139 @@ func benchmark(b *testing.B, index int) {
 			b.Fatal(err)
 		}
 	}
+}
+
+func require(t *testing.T, ok bool, detail ...any) {
+	t.Helper()
+	if !ok {
+		t.Fatal(detail...)
+	}
+}
+
+func number(t *testing.T, s string) float64 {
+	v, ok, err := fixture.Float(s)
+	require(t, err == nil && ok, s, err)
+	return v
+}
+
+func values[T q.Float](t *testing.T, s string) []T {
+	v, err := fixture.Floats(s)
+	require(t, err == nil, err)
+	result := make([]T, len(v))
+	for i := range v {
+		result[i] = T(v[i])
+	}
+	return result
+}
+
+func TestAgreement(t *testing.T) { t.Run("f64", agreement[float64]); t.Run("f32", agreement[float32]) }
+
+func agreement[T q.Float](t *testing.T) {
+	suffix := ""
+	if _, ok := any(T(0)).(float32); ok {
+		suffix = "_f32"
+	}
+	ps, err := catalog.ReadProblems("../../tests/fixtures/problems" + suffix + ".tsv")
+	require(t, err == nil, err)
+	problems := map[string]catalog.Problem{}
+	for _, p := range ps {
+		problems[p.ID] = p
+	}
+	for _, kind := range []string{"cases", "rules", "samples", "sequences"} {
+		table, err := fixture.Read("../../tests/fixtures/" + kind + suffix + ".tsv")
+		require(t, err == nil, err)
+		counts, totals := map[string]int{}, map[string]int{}
+		for _, row := range table.Rows {
+			a, b, tol, o, check := replay[T](t, kind, row, problems[row[1]])
+			totals[row[0]]++
+			if !math.IsNaN(float64(a)) && a == b {
+				counts[row[0]]++
+			}
+			if check {
+				require(t, math.Abs(float64(a)-o) <= tol && math.Abs(float64(b)-o) <= tol && math.Abs(float64(a-b)) <= 2*tol, kind, row, a, b)
+			}
+		}
+		for name, total := range totals {
+			t.Logf("%s %s equal value bits: %d/%d", kind, name, counts[name], total)
+		}
+	}
+}
+
+func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Problem) (T, T, float64, float64, bool) {
+	name := row[0]
+	num := func(i int) T { return T(number(t, row[i])) }
+	f := func(x T) T { return T(catalog.F(p.Family, p.Params, float64(x))) }
+	a, b := T(p.A), T(p.B)
+	var x, y T
+	var ex, ey error
+	var tol, oracle float64
+	switch kind {
+	case "cases":
+		o, w := q.Options[T]{Epsabs: num(2), Epsrel: num(3), MaxEvaluations: uint32(num(5))}, q.NewWorkspace[T](50)
+		runs := []struct {
+			name string
+			run  func() (q.Integral[T], error)
+		}{
+			{"qag", func() (q.Integral[T], error) { return q.QAG(f, a, b, q.PairGk21, o, w) }},
+			{"qags", func() (q.Integral[T], error) { return q.QAGS(f, a, b, o, w) }},
+			{"qagi", func() (q.Integral[T], error) { return q.QAGI(f, a, b, o, w) }},
+			{"tanh_sinh", func() (q.Integral[T], error) { return q.TanhSinh(f, a, b, o) }},
+			{"exp_sinh", func() (q.Integral[T], error) { return q.ExpSinh(f, a, b, o) }},
+			{"sinh_sinh", func() (q.Integral[T], error) { return q.SinhSinh(f, o) }},
+			{"romberg", func() (q.Integral[T], error) { return q.Romberg(f, a, b, o) }},
+			{"adaptive_simpson", func() (q.Integral[T], error) { return q.AdaptiveSimpson(f, a, b, o) }},
+		}
+		for i, r := range runs {
+			if r.name == name {
+				gx, ge := r.run()
+				cy, ce := integral(i+2, f, a, b, q.PairGk21.Key(), 50, o)
+				require(t, (ge == nil) == (ce == nil), row, ge, ce)
+				if row[6] != "converged" {
+					return gx.Value, cy.Value, 0, 0, false
+				}
+				require(t, ge == nil && gx.Status == q.StatusConverged && cy.Status == gx.Status, row, ge, ce)
+				return gx.Value, cy.Value, float64(num(4)), p.O, true
+			}
+		}
+		t.Fatal("unknown routine", name)
+	case "rules":
+		n := uint32(number(t, name[2:]))
+		if name[:2] == "gl" {
+			x, ex = q.GaussLegendre(f, a, b, n)
+			y, ey = scalar(0, f, a, b, n, nil, nil)
+		} else {
+			gx, ge := q.GaussKronrod(f, a, b, q.Pair(n/10))
+			cy, ce := kronrod(f, a, b, q.Pair(n/10))
+			x, y, ex, ey = gx.Result, cy.Result, ge, ce
+		}
+		oracle, tol = float64(num(2)), float64(num(8))
+	case "samples":
+		v, op := values[T](t, row[5]), 10
+		dx, coordinates := T(0), []T(nil)
+		switch name {
+		case "trapezoid":
+			dx = num(3)
+			x, ex = q.Trapezoid(v, dx)
+		case "trapezoid_x":
+			op = 11
+			coordinates = values[T](t, row[4])
+			x, ex = q.TrapezoidX(coordinates, v)
+		case "simpson":
+			op = 12
+			dx = num(3)
+			x, ex = q.Simpson(v, dx)
+		}
+		y, ey = scalar(op, nil, dx, T(0), 0, coordinates, v)
+		oracle, tol = float64(num(6)), float64(num(9))
+	case "sequences":
+		terms, tab := values[T](t, row[1]), q.NewEpsilonTable[T]()
+		for _, v := range terms {
+			x = tab.Push(v).Value
+		}
+		cy, ce := epsilon(terms)
+		y, ey = cy.Value, ce
+		oracle, tol = float64(num(2)), float64(num(5))
+	}
+	require(t, ex == nil && ey == nil && math.Abs(float64(x-y)) <= tol, kind, row, ex, ey, x, y)
+	return x, y, tol, oracle, true
 }
