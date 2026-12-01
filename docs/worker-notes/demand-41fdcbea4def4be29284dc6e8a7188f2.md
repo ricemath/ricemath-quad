@@ -13,3 +13,4 @@ Gate stopped at Go because the default cache is read-only; rerunning the unchang
 Gate rerun reached Go with writable caches; all preceding checks passed again. Waiting for Go tools and final Python validation.
 Go formatting and static analysis passed with zero issues; the gate is running race tests and benchmarks.
 Go race tests and benchmarks passed; cross-platform builds remain in progress with fresh writable caches.
+Completed: full gate exited 0 with GATE GREEN using writable cache environment overrides; all 36 Python tests and checked example passed. Cargo.lock remains unchanged; files are ready for the launcher.
