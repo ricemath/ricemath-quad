@@ -1,4 +1,4 @@
-//! Runnable README examples and checks for the documentation and metadata contracts.
+//! Runnable README and guide examples and checks for the documentation and metadata contracts.
 
 #[test]
 fn readme_block_1() {
@@ -125,13 +125,14 @@ fn package_and_repository_metadata_limits() {
 
 #[test]
 fn guide_pages_and_runnable_blocks() {
-    // Given the first four README tasks, when opened, then each guide has a runnable example.
+    // Given the README tasks, when opened, then each guide has a runnable example.
     let tests = include_str!("doc_examples.rs");
     for page in [
         "integrate-function-finite-interval",
         "integrate-function-infinite-interval",
         "gauss-legendre-gauss-kronrod-quadrature",
         "integrate-sampled-data",
+        "extrapolate-sequence-limit",
     ] {
         let path =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("docs/guide/{page}.md"));
@@ -243,4 +244,80 @@ fn guide_edge_inputs() {
     assert_eq!(simpson(&[2.0_f64], 1.0).unwrap(), 0.0);
     assert_eq!(simpson(&[0.0_f64, 2.0], -1.0).unwrap(), -1.0);
     assert_eq!(trapezoid_x(&[1.0_f64, 1.0], &[2.0, 3.0]).unwrap(), 0.0);
+}
+
+#[test]
+fn guide_index_covers_readme_tasks() {
+    // Given README task groups, when following the index, then each has a guide and question map.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let index = std::fs::read_to_string(root.join("docs/guide/index.md")).unwrap();
+    assert!(index.contains("## Which function do I need?"));
+    let readme = include_str!("../README.md");
+    assert!(readme.contains("(docs/guide/index.md)"));
+    let tasks = readme
+        .split("## What you can compute")
+        .nth(1)
+        .unwrap()
+        .split("## Install")
+        .next()
+        .unwrap();
+    for link in tasks.split("](docs/guide/").skip(1) {
+        let page = link.split(')').next().unwrap();
+        if page != "index.md" {
+            assert!(root.join("docs/guide").join(page).is_file(), "{page}");
+            assert!(index.matches(&format!("({page})")).count() >= 2, "{page}");
+        }
+    }
+}
+
+#[test]
+fn readme_and_guide_links_resolve() {
+    // Given README and guide links, when resolved relative to each page, then local targets exist.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut pages = vec![root.join("README.md")];
+    pages.extend(
+        std::fs::read_dir(root.join("docs/guide"))
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "md")),
+    );
+    for page in pages {
+        let text = std::fs::read_to_string(&page).unwrap();
+        for link in text.split("](").skip(1) {
+            let target = link.split(')').next().unwrap();
+            // Existing external citations are preserved; all guide navigation is local.
+            if target.starts_with("https://") {
+                assert_eq!(page, root.join("README.md"));
+                continue;
+            }
+            let path = target.split('#').next().unwrap();
+            assert!(!path.contains("://"), "{target}");
+            let resolved = if path.is_empty() {
+                page.clone()
+            } else {
+                page.parent().unwrap().join(path)
+            };
+            assert!(resolved.exists(), "{}: {target}", page.display());
+            let resolved = resolved.canonicalize().unwrap();
+            assert!(resolved.starts_with(root));
+            assert!(resolved.is_file() || resolved.is_dir());
+        }
+    }
+}
+
+#[test]
+fn extrapolate_sequence_limit_block_1() {
+    use ricemath_quad::EpsilonTable;
+    let mut table = EpsilonTable::<f64>::new();
+    let first = table.push(1.5);
+    let second = table.push(1.25);
+    assert_eq!(first.abserr, f64::MAX);
+    assert_eq!(second.abserr, f64::MAX);
+    let estimate = table.push(1.125);
+    assert!((estimate.value - 1.0).abs() <= f64::EPSILON);
+    assert_eq!(estimate.abserr, f64::MAX);
+    println!(
+        "limit estimate = {}; absolute error still unknown",
+        estimate.value
+    );
 }
