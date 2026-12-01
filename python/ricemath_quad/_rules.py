@@ -8,10 +8,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import IntEnum
 from functools import partial
+from inspect import Parameter, Signature
 from numbers import Real
 
 from . import _native as native
 from ._errors import check
+
+_CALLBACK_ERROR = BaseException
 
 
 class Status(IntEnum):
@@ -74,7 +77,7 @@ def _call(name: str, suffix: str, f: Callable[[float], float], *args: object) ->
         try:
             value = f(x)
             return _real(value)
-        except BaseException:  # Callback exceptions must never cross the C ABI.
+        except _CALLBACK_ERROR:  # Callback exceptions must never cross the C ABI.
             errors.append(sys.exc_info()[1])
             return math.nan
 
@@ -118,63 +121,41 @@ def _real(value: object) -> float:
     return float(value)
 
 
-def _adaptive(
-    call: Callable,
-    f: Callable[[float], float],
-    a: float,
-    /,
-    b: float,
-    pair: Pair = Pair.GK21,
-    limit: int = 200,
-    options: Options | None = None,
-) -> Integral:
-    """Integrate adaptively with the selected pair and workspace capacity."""
-    return call(f, a, b, pair, limit, options)
-
-
 def _bind(name: str, suffix: str) -> Callable:
-    def legendre(f: Callable[[float], float], a: float, b: float, n: int) -> float:
-        """Integrate with the selected Gauss-Legendre order."""
-        return _call(name, suffix, f, a, b, n)
+    parameters = ["f"] + ([] if name == "sinh_sinh" else ["a", "b"])
+    if name in ("gauss_legendre", "gauss_kronrod", "qag"):
+        parameters += ["n" if name == "gauss_legendre" else "pair"]
+    if name in ("qag", "qags", "qagi"):
+        parameters += ["limit"]
+    if not name.startswith("gauss_"):
+        parameters += ["options"]
+    defaults = {"limit": 200, "options": None}
+    if name == "qag":
+        defaults["pair"] = Pair.GK21
+    signature = Signature(
+        [
+            Parameter(
+                key, Parameter.POSITIONAL_OR_KEYWORD, default=defaults.get(key, Parameter.empty)
+            )
+            for key in parameters
+        ]
+    )
 
-    def kronrod(f: Callable[[float], float], a: float, b: float, pair: Pair) -> RuleEstimate:
-        """Estimate a finite integral with a Gauss-Kronrod pair."""
-        return _call(name, suffix, f, a, b, pair)
+    def integrate(*args: object, **kwargs: object) -> float | RuleEstimate | Integral:
+        bound = signature.bind(*args, **kwargs)
+        bound.apply_defaults()
+        return _call(name, suffix, *bound.arguments.values())
 
-    def workspace(
-        f: Callable[[float], float],
-        a: float,
-        b: float,
-        limit: int = 200,
-        options: Options | None = None,
-    ) -> Integral:
-        """Integrate adaptively with extrapolation and a workspace capacity."""
-        return _call(name, suffix, f, a, b, limit, options)
-
-    def finite(
-        f: Callable[[float], float], a: float, b: float, options: Options | None = None
-    ) -> Integral:
-        """Integrate on supplied bounds with native tolerances."""
-        return _call(name, suffix, f, a, b, options)
-
-    def whole(f: Callable[[float], float], options: Options | None = None) -> Integral:
-        """Integrate over the whole real line using sinh-sinh."""
-        return _call(name, suffix, f, options)
-
-    return {
-        "gauss_legendre": legendre,
-        "gauss_kronrod": kronrod,
-        "qag": partial(_adaptive, partial(_call, name, suffix)),
-        "qags": workspace,
-        "qagi": workspace,
-        "sinh_sinh": whole,
-    }.get(name, finite)
+    integrate.__name__ = name + suffix
+    integrate.__doc__ = f"Integrate a Python callback using the native {name} routine."
+    integrate.__signature__ = signature
+    return integrate
 
 
 __all__ = ["Integral", "Options", "Pair", "RuleEstimate", "Status"]
 for _suffix in ("", "_f32"):
     globals()["default_options" + _suffix] = partial(_defaults, _suffix)
-    __all__.append("default_options" + _suffix)
+    __all__ += ["default_options" + _suffix]
     for _name in (
         "gauss_legendre",
         "gauss_kronrod",
@@ -188,4 +169,4 @@ for _suffix in ("", "_f32"):
         "adaptive_simpson",
     ):
         globals()[_name + _suffix] = _bind(_name, _suffix)
-        __all__.append(_name + _suffix)
+        __all__ += [_name + _suffix]
