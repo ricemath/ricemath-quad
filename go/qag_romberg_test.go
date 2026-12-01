@@ -12,6 +12,7 @@ func TestQAGRombergReplay(t *testing.T) {
 	t.Run("f64", adaptiveReplay[float64])
 	t.Run("f32", adaptiveReplay[float32])
 }
+
 func adaptiveReplay[T Float](t *testing.T) {
 	for _, name := range []string{"qag", "romberg"} {
 		r := replayRoutine(t, name, func(_ catalog.Problem, f func(T) T, a, b T, o Options[T]) (Integral[T], error) {
@@ -30,6 +31,7 @@ func adaptiveReplay[T Float](t *testing.T) {
 		ruleCheck(t, r.rows == rows && r.convergedRows >= converged && r.evaluations > 0, "%s report: %+v", name, r)
 	}
 }
+
 func TestWorkspace(t *testing.T) {
 	w := NewWorkspace[float64](4)
 	_, ok := w.LargestError()
@@ -42,6 +44,7 @@ func TestWorkspace(t *testing.T) {
 	w.Clear()
 	ruleCheck(t, len(w.Segments()) == 0 && w.Capacity() == 4 && DefaultCapacity == 50, "clear: %+v", w)
 }
+
 func TestQAGRombergInputs(t *testing.T) {
 	o := DefaultOptions[float64]()
 	for _, run := range []func(func(float64) float64, float64, float64, Options[float64]) (Integral[float64], error){Romberg[float64], func(f func(float64) float64, a, b float64, o Options[float64]) (Integral[float64], error) {
@@ -75,6 +78,7 @@ func TestQAGRombergInputs(t *testing.T) {
 		ruleCheck(t, errors.Is(err, ErrInvalidInput), "pair: %v", err)
 	}
 }
+
 func TestQAGBudgetsAndLimits(t *testing.T) {
 	o := DefaultOptions[float64]()
 	peak := func(x float64) float64 { return math.Pow(x, -.9) }
@@ -111,6 +115,7 @@ func TestQAGBudgetsAndLimits(t *testing.T) {
 	r, err := QAG(func(float64) float64 { return 1 }, 0, 1, PairGk21, o, NewWorkspace[float64](50))
 	ruleCheck(t, err == nil && r.Status == StatusRoundoff && r.Evaluations == 21, "roundoff: %+v %v", r, err)
 }
+
 func TestRombergBudgetsAndLevels(t *testing.T) {
 	o := DefaultOptions[float64]()
 	for _, budget := range []uint32{1, 2, 3, 32, 33} {
