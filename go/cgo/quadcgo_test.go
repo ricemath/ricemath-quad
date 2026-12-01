@@ -9,45 +9,37 @@ import (
 	"strings"
 	"testing"
 
-	quad "github.com/ricemath/ricemath-quad-rust/go"
+	q "github.com/ricemath/ricemath-quad-rust/go"
 	"github.com/ricemath/ricemath-quad-rust/go/internal/catalog"
 	"github.com/ricemath/ricemath-quad-rust/go/internal/fixture"
 )
 
 func TestCallbackErrors(t *testing.T) {
-	_, err := QAGS(math.Exp, math.NaN(), 1, quad.DefaultOptions[float64](), 50)
-	var invalid *quad.InvalidInputError
-	if !errors.Is(err, quad.ErrInvalidInput) || !errors.As(err, &invalid) || invalid.Reason != "the limits must be finite" {
-		t.Fatalf("invalid limit: %v", err)
-	}
+	_, err := QAGS(math.Exp, math.NaN(), 1, q.DefaultOptions[float64](), 50)
+	var invalid *q.InvalidInputError
+	require(t, errors.Is(err, q.ErrInvalidInput) && errors.As(err, &invalid) && invalid.Reason == "the limits must be finite", err)
 	_, err = GaussLegendre(func(float64) float64 { return math.Inf(1) }, 0, 1, 1)
-	var detail *quad.NonFiniteValueError[float64]
-	if !errors.Is(err, quad.ErrNonFiniteValue) || !errors.As(err, &detail) || detail.X != 0.5 || !math.IsInf(detail.Value, 1) {
-		t.Fatalf("callback detail: %v", err)
-	}
+	var detail *q.NonFiniteValueError[float64]
+	require(t, errors.Is(err, q.ErrNonFiniteValue) && errors.As(err, &detail) && detail.X == 0.5 && math.IsInf(detail.Value, 1), err)
 	marker := &struct{}{}
-	defer func() {
-		if recover() != marker {
-			t.Error("callback panic did not reach caller")
-		}
-	}()
-	_, _ = QAGS(func(float64) float64 { panic(marker) }, 0, 1, quad.DefaultOptions[float64](), 50)
+	defer func() { require(t, recover() == marker, "callback panic did not reach caller") }()
+	_, _ = QAGS(func(float64) float64 { panic(marker) }, 0, 1, q.DefaultOptions[float64](), 50)
 }
 
 var routines = map[string][]any{
-	"gl":               {quad.GaussLegendre[float64], GaussLegendre, quad.GaussLegendre[float32], GaussLegendreF32},
-	"gk":               {quad.GaussKronrod[float64], GaussKronrod, quad.GaussKronrod[float32], GaussKronrodF32},
-	"qag":              {quad.QAG[float64], QAG, quad.QAG[float32], QAGF32},
-	"qags":             {quad.QAGS[float64], QAGS, quad.QAGS[float32], QAGSF32},
-	"qagi":             {quad.QAGI[float64], QAGI, quad.QAGI[float32], QAGIF32},
-	"tanh_sinh":        {quad.TanhSinh[float64], TanhSinh, quad.TanhSinh[float32], TanhSinhF32},
-	"exp_sinh":         {quad.ExpSinh[float64], ExpSinh, quad.ExpSinh[float32], ExpSinhF32},
-	"sinh_sinh":        {quad.SinhSinh[float64], SinhSinh, quad.SinhSinh[float32], SinhSinhF32},
-	"romberg":          {quad.Romberg[float64], Romberg, quad.Romberg[float32], RombergF32},
-	"adaptive_simpson": {quad.AdaptiveSimpson[float64], AdaptiveSimpson, quad.AdaptiveSimpson[float32], AdaptiveSimpsonF32},
-	"trapezoid":        {quad.Trapezoid[float64], Trapezoid, quad.Trapezoid[float32], TrapezoidF32},
-	"trapezoid_x":      {quad.TrapezoidX[float64], TrapezoidX, quad.TrapezoidX[float32], TrapezoidXF32},
-	"simpson":          {quad.Simpson[float64], Simpson, quad.Simpson[float32], SimpsonF32},
+	"gl":               {q.GaussLegendre[float64], GaussLegendre, q.GaussLegendre[float32], GaussLegendreF32},
+	"gk":               {q.GaussKronrod[float64], GaussKronrod, q.GaussKronrod[float32], GaussKronrodF32},
+	"qag":              {q.QAG[float64], QAG, q.QAG[float32], QAGF32},
+	"qags":             {q.QAGS[float64], QAGS, q.QAGS[float32], QAGSF32},
+	"qagi":             {q.QAGI[float64], QAGI, q.QAGI[float32], QAGIF32},
+	"tanh_sinh":        {q.TanhSinh[float64], TanhSinh, q.TanhSinh[float32], TanhSinhF32},
+	"exp_sinh":         {q.ExpSinh[float64], ExpSinh, q.ExpSinh[float32], ExpSinhF32},
+	"sinh_sinh":        {q.SinhSinh[float64], SinhSinh, q.SinhSinh[float32], SinhSinhF32},
+	"romberg":          {q.Romberg[float64], Romberg, q.Romberg[float32], RombergF32},
+	"adaptive_simpson": {q.AdaptiveSimpson[float64], AdaptiveSimpson, q.AdaptiveSimpson[float32], AdaptiveSimpsonF32},
+	"trapezoid":        {q.Trapezoid[float64], Trapezoid, q.Trapezoid[float32], TrapezoidF32},
+	"trapezoid_x":      {q.TrapezoidX[float64], TrapezoidX, q.TrapezoidX[float32], TrapezoidXF32},
+	"simpson":          {q.Simpson[float64], Simpson, q.Simpson[float32], SimpsonF32},
 	"epsilon":          {extrapolate[float64], EpsilonLimit, extrapolate[float32], EpsilonLimitF32},
 }
 
@@ -65,7 +57,7 @@ func number(t *testing.T, s string) float64 {
 	return v
 }
 
-func values[T quad.Float](t *testing.T, s string) []T {
+func values[T q.Float](t *testing.T, s string) []T {
 	v, err := fixture.Floats(s)
 	require(t, err == nil, err)
 	result := make([]T, len(v))
@@ -75,9 +67,9 @@ func values[T quad.Float](t *testing.T, s string) []T {
 	return result
 }
 
-func extrapolate[T quad.Float](terms []T) (quad.Extrapolation[T], error) {
-	tab := quad.NewEpsilonTable[T]()
-	var r quad.Extrapolation[T]
+func extrapolate[T q.Float](terms []T) (q.Extrapolation[T], error) {
+	tab := q.NewEpsilonTable[T]()
+	var r q.Extrapolation[T]
 	for _, v := range terms {
 		r = tab.Push(v)
 	}
@@ -89,7 +81,7 @@ func closeTo(t *testing.T, a, b, tol float64) {
 	require(t, math.Abs(a-b) <= tol, a, b, tol)
 }
 
-func invoke[T quad.Float](name string, c bool, args []any) (T, quad.Status, bool) {
+func invoke[T q.Float](name string, c bool, args []any) (T, q.Status, bool) {
 	index := 0
 	if _, ok := any(T(0)).(float32); ok {
 		index = 2
@@ -102,23 +94,22 @@ func invoke[T quad.Float](name string, c bool, args []any) (T, quad.Status, bool
 		vs[i] = reflect.ValueOf(v)
 	}
 	out := reflect.ValueOf(routines[name][index]).Call(vs)
-	value, status := out[0], quad.StatusConverged
-	if value.Kind() == reflect.Struct {
-		if field := value.FieldByName("Status"); field.IsValid() {
-			status = quad.Status(field.Int())
-		}
-		field := value.FieldByName("Value")
-		if !field.IsValid() {
-			field = value.FieldByName("Result")
-		}
-		value = field
+	ok := out[1].IsNil()
+	switch r := out[0].Interface().(type) {
+	case q.Integral[T]:
+		return r.Value, r.Status, ok
+	case q.RuleEstimate[T]:
+		return r.Result, q.StatusConverged, ok
+	case q.Extrapolation[T]:
+		return r.Value, q.StatusConverged, ok
+	default:
+		return out[0].Interface().(T), q.StatusConverged, ok
 	}
-	return T(value.Float()), status, out[1].IsNil()
 }
 
 func TestAgreement(t *testing.T) { t.Run("f64", agreement[float64]); t.Run("f32", agreement[float32]) }
 
-func agreement[T quad.Float](t *testing.T) {
+func agreement[T q.Float](t *testing.T) {
 	suffix := ""
 	if _, ok := any(T(0)).(float32); ok {
 		suffix = "_f32"
@@ -146,7 +137,7 @@ func agreement[T quad.Float](t *testing.T) {
 	}
 }
 
-func replay[T quad.Float](t *testing.T, kind string, row []string, ps map[string]catalog.Problem) (T, T) {
+func replay[T q.Float](t *testing.T, kind string, row []string, ps map[string]catalog.Problem) (T, T) {
 	t.Helper()
 	name := row[0]
 	args, cg, o, tol := arguments[T](t, kind, row, ps)
@@ -168,7 +159,7 @@ func replay[T quad.Float](t *testing.T, kind string, row []string, ps map[string
 	}
 	factor := 1.0
 	if kind == "cases" {
-		require(t, sx == quad.StatusConverged && sy == quad.StatusConverged, row, sx, sy)
+		require(t, sx == q.StatusConverged && sy == q.StatusConverged, row, sx, sy)
 		factor = 2
 	}
 	closeTo(t, float64(a), float64(b), factor*tol)
@@ -177,7 +168,7 @@ func replay[T quad.Float](t *testing.T, kind string, row []string, ps map[string
 	return a, b
 }
 
-func arguments[T quad.Float](t *testing.T, kind string, row []string, ps map[string]catalog.Problem) ([]any, []any, float64, float64) {
+func arguments[T q.Float](t *testing.T, kind string, row []string, ps map[string]catalog.Problem) ([]any, []any, float64, float64) {
 	t.Helper()
 	p, name := ps[row[1]], row[0]
 	f := func(x T) T { return T(catalog.F(p.Family, p.Params, float64(x))) }
@@ -199,7 +190,7 @@ func arguments[T quad.Float](t *testing.T, kind string, row []string, ps map[str
 		n := uint32(number(t, name[2:]))
 		var key any = n
 		if strings.HasPrefix(name, "gk") {
-			key = quad.Pair(n / 10)
+			key = q.Pair(n / 10)
 		}
 		args = append(args, key)
 		return args, args, number(t, row[2]), number(t, row[8])
@@ -208,42 +199,33 @@ func arguments[T quad.Float](t *testing.T, kind string, row []string, ps map[str
 		args = args[:1]
 	}
 	if name == "qag" {
-		args = append(args, quad.PairGk21)
+		args = append(args, q.PairGk21)
 	}
-	args = append(args, quad.Options[T]{Epsabs: T(number(t, row[2])), Epsrel: T(number(t, row[3])), MaxEvaluations: uint32(number(t, row[5]))})
+	args = append(args, q.Options[T]{Epsabs: T(number(t, row[2])), Epsrel: T(number(t, row[3])), MaxEvaluations: uint32(number(t, row[5]))})
 	cg := append([]any(nil), args...)
 	if name == "qag" || name == "qags" || name == "qagi" {
-		args = append(args, quad.NewWorkspace[T](50))
+		args = append(args, q.NewWorkspace[T](50))
 		cg = append(cg, uint32(50))
 	}
 	return args, cg, o, number(t, row[4])
 }
 
-func BenchmarkQAGSGo(b *testing.B)           { benchmark(b, false, true) }
-func BenchmarkQAGSCgo(b *testing.B)          { benchmark(b, true, true) }
-func BenchmarkGaussLegendreGo(b *testing.B)  { benchmark(b, false, false) }
-func BenchmarkGaussLegendreCgo(b *testing.B) { benchmark(b, true, false) }
-func benchmark(b *testing.B, c, adaptive bool) {
+func BenchmarkQAGSGo(b *testing.B)           { benchmark(b, 0) }
+func BenchmarkQAGSCgo(b *testing.B)          { benchmark(b, 1) }
+func BenchmarkGaussLegendreGo(b *testing.B)  { benchmark(b, 2) }
+func BenchmarkGaussLegendreCgo(b *testing.B) { benchmark(b, 3) }
+func benchmark(b *testing.B, index int) {
 	f := func(x float64) float64 { return 1 / math.Sqrt(x) }
-	work := quad.NewWorkspace[float64](50)
-	opts := quad.DefaultOptions[float64]()
-	if !adaptive {
-		f = math.Exp
-	}
+	w, o := q.NewWorkspace[float64](50), q.DefaultOptions[float64]()
+	run := []func() error{
+		func() error { _, e := q.QAGS(f, 0, 1, o, w); return e },
+		func() error { _, e := QAGS(f, 0, 1, o, 50); return e },
+		func() error { _, e := q.GaussLegendre(math.Exp, 0, 1, 20); return e },
+		func() error { _, e := GaussLegendre(math.Exp, 0, 1, 20); return e },
+	}[index]
 	b.ResetTimer()
 	for range b.N {
-		var err error
-		switch {
-		case adaptive && c:
-			_, err = QAGS(f, 0, 1, opts, 50)
-		case adaptive:
-			_, err = quad.QAGS(f, 0, 1, opts, work)
-		case c:
-			_, err = GaussLegendre(f, 0, 1, 20)
-		default:
-			_, err = quad.GaussLegendre(f, 0, 1, 20)
-		}
-		if err != nil {
+		if err := run(); err != nil {
 			b.Fatal(err)
 		}
 	}
