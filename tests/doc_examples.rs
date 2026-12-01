@@ -2,32 +2,46 @@
 
 #[test]
 fn readme_block_1() {
-    use ricemath_quad::{Options, Pair, Workspace, qag};
+    use ricemath_quad::{Options, Workspace, qags};
     let options = Options::<f64>::default();
     let mut workspace = Workspace::<f64, 50>::new();
-    let integral = qag(
-        |x| x * x, 0.0, 1.0, Pair::Gk21, &options, &mut workspace,
-    ).unwrap();
+    let integral = qags(|x| x * x, 0.0, 1.0, &options, &mut workspace).unwrap();
     assert!(integral.is_converged());
     assert!((integral.value - 1.0 / 3.0).abs() <= integral.abserr);
     assert!(integral.abserr <= options.tolerance(integral.value));
     assert!(integral.evaluations <= options.max_evaluations);
+    assert!(integral.steps > 0);
+    assert_eq!(integral.status.ier(), 0);
 }
 
 #[test]
 fn readme_sections_and_root_function_index() {
     // Given the public root exports, when reading the README, then every function has a row.
     let readme = include_str!("../README.md");
-    let headings: Vec<_> = readme.lines().filter(|line| line.starts_with("## ")).collect();
-    assert_eq!(headings, [
-        "## What you can compute", "## Install and integrate a function",
-        "## Find an integration function", "## Handle errors and choose inputs",
-        "## Check accuracy and validation", "## Use other languages", "## Citations and licence",
-    ]);
+    let headings: Vec<_> = readme
+        .lines()
+        .filter(|line| line.starts_with("## "))
+        .collect();
+    assert_eq!(
+        headings,
+        [
+            "## What you can compute",
+            "## Install and integrate a function",
+            "## Find an integration function",
+            "## Handle errors and choose inputs",
+            "## Check accuracy and validation",
+            "## Use other languages",
+            "## Citations and licence",
+        ]
+    );
     for line in include_str!("../src/lib.rs").lines() {
         if let Some(export) = line.strip_prefix("pub use ") {
             let names = export.rsplit_once("::").unwrap().1;
-            for name in names.trim_matches(['{', '}', ';']).split(',').map(str::trim) {
+            for name in names
+                .trim_matches(['{', '}', ';'])
+                .split(',')
+                .map(str::trim)
+            {
                 if name.chars().next().is_some_and(char::is_lowercase) {
                     let prefix = format!("| `{name}` |");
                     let row = readme.lines().find(|row| row.starts_with(&prefix)).unwrap();
@@ -51,7 +65,13 @@ fn readme_rust_blocks_match_runnable_tests() {
         count += 1;
         let code = block.split_once("```").unwrap().0;
         let signature = format!("fn readme_block_{}() {{\n", index + 1);
-        let body = tests.split_once(&signature).unwrap().1.split_once("\n}").unwrap().0;
+        let body = tests
+            .split_once(&signature)
+            .unwrap()
+            .1
+            .split_once("\n}")
+            .unwrap()
+            .0;
         let normalize = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
         assert_eq!(normalize(code), normalize(body));
     }
@@ -64,26 +84,40 @@ fn package_and_repository_metadata_limits() {
     let cargo = include_str!("../Cargo.toml");
     let metadata = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/metadata.toml"),
-    ).unwrap();
+    )
+    .unwrap();
     for (text, field, min, max) in [
-        (cargo, "description", 1, 200), (metadata.as_str(), "description", 1, 350),
+        (cargo, "description", 1, 200),
+        (metadata.as_str(), "description", 1, 350),
     ] {
-        let line = text.lines().find(|line| line.starts_with(&format!("{field} = "))).unwrap();
+        let line = text
+            .lines()
+            .find(|line| line.starts_with(&format!("{field} = ")))
+            .unwrap();
         let value = line.split('"').nth(1).unwrap();
         assert!((min..=max).contains(&value.chars().count()));
     }
     for (text, field, min, max) in [
-        (cargo, "keywords", 1, 5), (cargo, "categories", 1, 5),
-        (metadata.as_str(), "topics", 1, 20), (metadata.as_str(), "search_phrases", 10, 20),
+        (cargo, "keywords", 1, 5),
+        (cargo, "categories", 1, 5),
+        (metadata.as_str(), "topics", 1, 20),
+        (metadata.as_str(), "search_phrases", 10, 20),
     ] {
-        let line = text.lines().find(|line| line.starts_with(&format!("{field} = "))).unwrap();
+        let line = text
+            .lines()
+            .find(|line| line.starts_with(&format!("{field} = ")))
+            .unwrap();
         let values: Vec<_> = line.split('"').skip(1).step_by(2).collect();
         assert!((min..=max).contains(&values.len()));
         for value in values {
             if field == "categories" {
                 assert!(["science", "mathematics", "no-std"].contains(&value));
             } else if field != "search_phrases" {
-                assert!(value.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'));
+                assert!(
+                    value
+                        .chars()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+                );
             }
         }
     }
