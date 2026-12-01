@@ -30,9 +30,7 @@ THREAD_SECONDS = 20
 
 def snapshot(call: Callable, precision: str) -> tuple:
     """Retain every result bit, or the error code and precision-specific detail."""
-
-    def bits(value: float) -> bytes:
-        return struct.pack(">f" if precision == "f32" else ">d", value)
+    bits = partial(struct.pack, ">f" if precision == "f32" else ">d")
 
     try:
         result = call()
@@ -46,8 +44,10 @@ def snapshot(call: Callable, precision: str) -> tuple:
     return (0, *(bits(value) if isinstance(value, float) else int(value) for value in values))
 
 
-def jobs(problems: dict, calls: list) -> list[tuple[Callable, str]]:
-    """Reuse all selected replay problems, options, samples and both precisions."""
+def test_concurrent_calls_equal_serial_bits(catalog: tuple[dict, list]) -> None:
+    """Given replay problems, when run four times on eight threads, then all bits agree."""
+    started = time.monotonic()
+    problems, calls = catalog
     work = []
     for kind, fields in calls:
         precision = fields[0]
@@ -68,45 +68,42 @@ def jobs(problems: dict, calls: list) -> list[tuple[Callable, str]]:
             callback_type = native.rm_quad_fn_f32 if suffix else native.rm_quad_fn
             callback = callback_type(("rm_quad_catalog_f" + suffix, native.lib))
             context = ct.c_uint32(int(fields[1]))
-            work.append((case_call(fields, problem, callback, ct.byref(context)), precision))
             # A fixed rule uses the same catalog problem, with no adaptive options.
-            work.append(
+            work.extend(
                 (
-                    partial(
-                        _call_native,
-                        "gauss_kronrod",
-                        suffix,
-                        callback,
-                        ct.byref(context),
-                        problem[2],
-                        problem[3],
-                        quad.Pair.GK21,
-                    ),
-                    precision,
-                ),
-            )
-            if problem[1] in ARITHMETIC:
-                python_f = ARITHMETIC[problem[1]](problem[4])
-                work.append((case_call(fields, problem, python_f), precision))
-                work.append(
+                    (case_call(fields, problem, callback, ct.byref(context)), precision),
                     (
                         partial(
-                            getattr(quad, "gauss_kronrod" + suffix),
-                            python_f,
+                            _call_native,
+                            "gauss_kronrod",
+                            suffix,
+                            callback,
+                            ct.byref(context),
                             problem[2],
                             problem[3],
                             quad.Pair.GK21,
                         ),
                         precision,
                     ),
+                ),
+            )
+            if problem[1] in ARITHMETIC:
+                python_f = ARITHMETIC[problem[1]](problem[4])
+                work.extend(
+                    (
+                        (case_call(fields, problem, python_f), precision),
+                        (
+                            partial(
+                                getattr(quad, "gauss_kronrod" + suffix),
+                                python_f,
+                                problem[2],
+                                problem[3],
+                                quad.Pair.GK21,
+                            ),
+                            precision,
+                        ),
+                    ),
                 )
-    return work
-
-
-def test_concurrent_calls_equal_serial_bits(catalog: tuple[dict, list]) -> None:
-    """Given replay problems, when run four times on eight threads, then all bits agree."""
-    started = time.monotonic()
-    work = jobs(*catalog)
     serial = [snapshot(*job) for job in work]
     expect(work and {precision for _, precision in work} == {"f64", "f32"})
     with ThreadPoolExecutor(max_workers=8) as pool:
@@ -150,7 +147,7 @@ def test_document_api_and_example_output() -> None:
     """Given the Python document, when checked, then exports and the C output agree."""
     root = Path(__file__).resolve().parents[2]
     document = (root / "docs/python.md").read_text()
-    for name in quad.__all__:
+    for name in vars(quad)["__all__"]:
         expect(f"`{name}`" in document, name)
     for section in ("Status", "Why ctypes", "Setup", "API", "Callbacks", "Equal bits", "Example"):
         expect(f"## {section}\n" in document, section)
