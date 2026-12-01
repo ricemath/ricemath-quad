@@ -26,19 +26,35 @@ use crate::{Error, Float, Integral, Options, Status};
 /// would exceed the evaluation budget. `steps` counts completed levels.
 /// Reversed limits negate the value.
 ///
+/// # Usage
+///
+/// Use this on finite intervals, including integrable endpoint singularities;
+/// use [`crate::qags()`] for adaptive bisection with extrapolation instead.
+/// `a` and `b` must be finite and in the argument units of `f`; endpoints are skipped.
+/// The integral and `epsabs` have units of `f(x)` times `x`; `epsrel` is unitless.
+/// Use [`Options::validate`] for tolerance ranges and a positive evaluation budget.
+/// Reversed limits negate the result; equal limits give zero without evaluating `f`.
+/// Do not pass infinite limits here; check the returned convergence status.
+///
 /// # Errors
 ///
-/// Returns the validation error for invalid options or nonfinite limits, and
-/// [`Error::NonFiniteValue`] if an integrand value is not finite.
+/// [`Error::InvalidInput`] for invalid options (negative or non-finite tolerances,
+/// a relative-only tolerance below the [`Options::validate`] floor, or a zero budget);
+/// also for NaN or infinite limits.
+/// [`Error::NonFiniteValue`] if `f` returns NaN or infinity at an evaluated point.
 ///
 /// # Examples
 ///
 /// ```
-/// use ricemath_quad::{Options, tanh_sinh::tanh_sinh};
+/// use ricemath_quad::{Options, tanh_sinh};
 /// let result = tanh_sinh(|x: f64| x * x, 0.0, 1.0, &Options::default()).unwrap();
 /// assert!(result.is_converged());
-/// assert!((result.value - 1.0 / 3.0).abs() < 1e-8);
+/// assert!((result.value - 1.0 / 3.0).abs() <= Options::<f64>::default().tolerance(result.value));
 /// ```
+///
+/// # See also
+///
+/// [`crate::exp_sinh()`] handles a half-line; [`crate::sinh_sinh()`] handles the whole line.
 pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
