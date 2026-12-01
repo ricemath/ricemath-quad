@@ -1,5 +1,5 @@
 //! Allocation-free batches with the arithmetic order of the scalar rules.
-mod kernel;
+pub(crate) mod kernel;
 use crate::{Error, Float, outcome::check_finite_limits, tables};
 use core::fmt;
 /// Maximum number of lanes in a stack chunk.
@@ -38,11 +38,11 @@ impl fmt::Display for BatchError {
 impl core::error::Error for BatchError {}
 /// The lane kernel used by this build.
 /// ```
-/// assert_eq!(ricemath_quad::batch::batch_kernel(), "scalar");
+/// assert!(matches!(ricemath_quad::batch::batch_kernel(), "scalar" | "x86-64-v3 avx2"));
 /// ```
 #[must_use]
 pub fn batch_kernel() -> &'static str {
-    "scalar"
+    crate::simd::kernel_name()
 }
 /// Integrates each interval with one fixed Gauss-Legendre rule.
 ///
@@ -109,12 +109,12 @@ pub fn gauss_legendre_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
             if x == 0.0 {
                 minus.copy_from_slice(centr);
                 evaluate(&mut f, first, minus, f1, active, out);
-                kernel::gl_add_centre(sum, w, f1);
+                T::gl_add_centre(sum, w, f1);
             } else {
-                kernel::gl_nodes(centr, half, T::from_f64(x), minus, plus);
+                T::gl_nodes(centr, half, T::from_f64(x), minus, plus);
                 evaluate(&mut f, first, minus, f1, active, out);
                 evaluate(&mut f, first, plus, f2, active, out);
-                kernel::gl_add_pair(sum, w, f1, f2);
+                T::gl_add_pair(sum, w, f1, f2);
             }
         }
         for (((o, &on), &s), &h) in out.iter_mut().zip(active.iter()).zip(sum.iter()).zip(half) {
@@ -198,9 +198,9 @@ fn sampled<T: Float>(
         let mut rows = y.chunks(series).map(|r| r.get(first..first + dd.len()).unwrap_or(&[]));
         while let (Some(a), Some(b)) = (rows.next(), rows.clone().next()) {
             if step == 2 {
-                if let Some(c) = rows.clone().nth(1) { kernel::simpson_add(sum, a, b, c); }
+                if let Some(c) = rows.clone().nth(1) { T::simpson_add(sum, a, b, c); }
                 rows.next();
-            } else { kernel::trapezoid_add(sum, dd, a, b); }
+            } else { T::trapezoid_add(sum, dd, a, b); }
         }
         for (((o, &s), &d), k) in oo.iter_mut().zip(sum.iter()).zip(dd).zip(first..) {
             if o.is_err() { continue; }
