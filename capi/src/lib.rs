@@ -1,3 +1,11 @@
+#![expect(
+    clippy::doc_markdown,
+    clippy::cast_possible_wrap,
+    clippy::std_instead_of_core,
+    clippy::cast_possible_truncation,
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! C ABI for quadrature routines. Outputs change only on success.
 use core::ffi::{c_char, c_void};
 use ricemath_quad::{Error, Float, Options, Pair, Status};
