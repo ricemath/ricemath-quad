@@ -18,15 +18,33 @@ use crate::{Error, Float, Integral, Options, Status};
 
 /// Integrates a finite interval using at most 20 Romberg levels.
 ///
+/// # Usage
+///
+/// Use this for a smooth function with finite endpoint values; use
+/// [`crate::tanh_sinh()`] for integrable endpoint singularities.
+/// `a` and `b` must be finite and in the argument units of `f`; endpoints are evaluated.
+/// The integral and `epsabs` have units of `f(x)` times `x`; `epsrel` is unitless.
+/// Use [`Options::validate`] for tolerance ranges and a positive evaluation budget.
+/// Reversed limits negate the result; equal limits give zero without evaluating `f`.
+/// Check the status: the evaluation budget or the 20-level cap may stop convergence.
+///
 /// # Errors
-/// Returns an error for invalid options, non-finite limits or non-finite samples.
-/// These are [`Error::InvalidInput`] and [`Error::NonFiniteValue`], respectively.
+///
+/// [`Error::InvalidInput`] for invalid options (negative or non-finite tolerances,
+/// a relative-only tolerance below the [`Options::validate`] floor, or a zero budget);
+/// also for NaN or infinite limits.
+/// [`Error::NonFiniteValue`] if `f` returns NaN or infinity at an evaluated point.
+///
+/// # Examples
 ///
 /// ```
-/// use ricemath_quad::{romberg::romberg, Options};
+/// use ricemath_quad::{romberg, Options};
 /// let r = romberg(|x: f64| x * x, 0.0, 1.0, &Options::default()).unwrap();
-/// assert!((r.value - 1.0 / 3.0).abs() < 1e-12);
+/// assert!((r.value - 1.0 / 3.0).abs() <= Options::<f64>::default().tolerance(r.value));
 /// ```
+/// # See also
+///
+/// [`crate::adaptive_simpson()`] refines locally; [`crate::tanh_sinh()`] skips endpoints.
 pub fn romberg<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

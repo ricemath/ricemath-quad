@@ -20,17 +20,34 @@ use crate::{Error, Float, Integral, Options, Status, Workspace};
 /// `SubdivisionLimit`, `Roundoff`, `BadIntegrand`, `NoConvergence`, `Divergent`.
 /// `EvaluationLimit` stops before exceeding the budget; no initial rule gives
 /// zero and infinite error. The workspace retains the final partition.
+/// # Usage
+///
+/// Use this for finite intervals with integrable singularities where extrapolation
+/// helps; use [`crate::qag()`] to select a pair without extrapolation.
+/// `a` and `b` must be finite, in the argument units of `f`; reversed limits are allowed.
+/// The integral and `epsabs` have units of `f(x)` times `x`; `epsrel` is unitless.
+/// Use [`Options::validate`] for tolerance ranges and a positive evaluation budget.
+/// The workspace holds at most `N` segments; zero capacity gives `SubdivisionLimit`.
+/// Equal limits give zero. An `Ok` result still needs a convergence status check.
+///
 /// # Errors
-/// Returns option validation errors unchanged, `Error::InvalidInput` for
-/// non-finite limits, or `Error::NonFiniteValue` for non-finite integrand values.
+///
+/// [`Error::InvalidInput`] for invalid options (negative or non-finite tolerances,
+/// a relative-only tolerance below the [`Options::validate`] floor, or a zero budget);
+/// also for NaN or infinite limits.
+/// [`Error::NonFiniteValue`] if `f` returns NaN or infinity at an evaluated point.
+///
 /// # Examples
 /// ```
-/// use ricemath_quad::{Options, Workspace, qags::qags};
+/// use ricemath_quad::{Options, Workspace, qags};
 /// let r = qags(|x: f64| x * x, 0.0, 1.0, &Options::default(),
 ///              &mut Workspace::<_, 50>::new()).unwrap();
 /// assert!(r.is_converged());
-/// assert!((r.value - 1.0 / 3.0).abs() < 1e-14);
+/// assert!((r.value - 1.0 / 3.0).abs() <= Options::<f64>::default().tolerance(r.value));
 /// ```
+/// # See also
+///
+/// [`crate::qag()`] offers a choice of pair; [`crate::tanh_sinh()`] uses double exponential nodes.
 pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(
     mut f: F,
     a: T,
