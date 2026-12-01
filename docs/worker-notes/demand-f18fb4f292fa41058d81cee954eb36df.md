@@ -12,3 +12,4 @@ Gate reached Go after successful Rust/C/wasm checks, then failed because the def
 Gate rerun with writable Go caches is progressing. Task changes total under 400 added lines; source fixtures, generated tables, C header, and Cargo.lock remain unchanged.
 Exact Python gate step (clippy, build, Rust producer, pytest): 7.219 s, 986 replayed calls, 32 tests passing. Go staticcheck also needs a writable cache; next full gate sets XDG_CACHE_HOME too. Suggested commit: Replay 986 Python fixture calls with equal bits (Python step 7.219 s).
 Writable-cache gate passed Go staticcheck and golangci-lint with zero issues, and is running race tests and cross builds before final Python checks.
+COMPLETE: full tools/gate.sh exited 0 with final line GATE GREEN using writable XDG/Go caches; final pytest 32 passed in 0.62 s. Replay covers 986 producer calls and four arithmetic families in both precisions. Header and Cargo.lock unchanged; launcher owns commit.
