@@ -10,3 +10,4 @@ Root-level goimports removed the unaliased local-module import; added the explic
 All seven examples and both document tests passed under the race detector. Repeated the output mutation check after the import fix; required sections and absence of TODO checked.
 Verified a changed QAGS output fails at docs/go.md:215 and restored it. README comparison against its pre-task revision confirms exactly the requested section; Rust checks passed and the gate is progressing through C/WebAssembly.
 The gate reached Go analysis after all Rust/C/WebAssembly checks passed, then staticcheck failed on its read-only default cache. Rerunning with temporary writable analysis caches; no repository configuration changes.
+The Go security lint flagged the test helper's variable file path. Replaced it with the two literal document/example paths, without a lint exception; rerunning the full gate after this test-only fix.
