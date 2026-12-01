@@ -32,9 +32,7 @@ use crate::{Error, Float, Integral, Options, Status};
 /// assert!(result.is_converged());
 /// let expected = libm::sqrt(core::f64::consts::PI);
 /// assert!((result.value - expected).abs() <= Options::<f64>::default().tolerance(expected));
-///
 /// # Ok::<(), ricemath_quad::Error<f64>>(())
-///
 /// ```
 ///
 /// # See also
