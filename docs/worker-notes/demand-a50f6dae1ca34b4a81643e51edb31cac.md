@@ -2,3 +2,4 @@
 - Fix: removed the `## Python` H2, put the text into the existing Python bullet under `## Use other languages`, linking docs/python.md.
 - Next: run tools/gate.sh and commit.
 - 2026-12-01T22:58:44Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-a50f6dae1ca34b4a81643e51edb31cac.md.
+- 2026-12-01T22:59:44Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-a50f6dae1ca34b4a81643e51edb31cac.md.
