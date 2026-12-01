@@ -46,7 +46,6 @@ func sampleRun[T Float](rule string, x, y []T, dx T) (T, error) {
 }
 
 func replaySamples[T Float](t *testing.T, name string) {
-	t.Helper()
 	table, err := fixture.Read("../tests/fixtures/" + name)
 	require(t, err == nil, err)
 	problems, err := fixture.Read("../tests/fixtures/problems.tsv")
@@ -87,7 +86,6 @@ func replaySamples[T Float](t *testing.T, name string) {
 func TestTrapezoidSimpsonInputs(t *testing.T) { sampledInputs[float64](t); sampledInputs[float32](t) }
 
 func sampledInputs[T Float](t *testing.T) {
-	t.Helper()
 	invalid := func(v T, err error) { require(t, errors.Is(err, ErrInvalidInput), v, err) }
 	zero := func(v T, err error) { require(t, err == nil && v == 0, v, err) }
 	for _, rule := range []string{"trapezoid", "trapezoid_x", "simpson"} {
