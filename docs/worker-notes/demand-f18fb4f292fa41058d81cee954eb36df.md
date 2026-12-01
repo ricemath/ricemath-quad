@@ -7,3 +7,4 @@ Focused Python step passed: 32 tests, 986 catalog calls, 1.83 seconds including 
 Full gate passed Rust/C/Wasm, then stopped because the default Go cache is read-only. Re-running with GOCACHE in target/. Missing catalog correctly fails; default C library exports no catalog symbols; lockfile/header unchanged.
 Final Pyright, Vulture and Ruff checks pass. Gate retry has passed Rust/C/Wasm again and is building Go with the writable cache; no source changes needed for the cache issue.
 Go build advanced with GOCACHE override, but staticcheck also needs a writable cache. Retrying gate with GOCACHE, XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/.
+Gate retry passed Go lint with zero issues and reached race tests/benchmarks. Python fixes remain clean; waiting for the remaining gate checks.
