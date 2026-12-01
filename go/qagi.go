@@ -81,18 +81,23 @@ func rule15i[T Float](f func(T) T, bound T, inf int, a, b T) (RuleEstimate[T], e
 		resk = T(T(table.WGK[j])*(f1+f2)) + resk
 		resabs = T(T(table.WGK[j])*(fabs(f1)+fabs(f2))) + resabs
 	}
-	reskh := resk * T(0.5)
-	resasc := T(table.WGK[7]) * fabs(fc-reskh)
-	for j := range 7 {
-		resasc = T(T(table.WGK[j])*(fabs(fv1[j]-reskh)+fabs(fv2[j]-reskh))) + resasc
-	}
+	resasc := deviation(fc, resk*T(0.5), fv1, fv2) * hlgth
 	resabs *= hlgth
-	resasc *= hlgth
 	calls := uint32(15)
 	if inf == 2 {
 		calls = 30
 	}
 	return RuleEstimate[T]{resk * hlgth, ruleError(fabs((resk-resg)*hlgth), resabs, resasc), resabs, resasc, calls}, nil
+}
+
+// deviation returns the weighted deviation of the rule values from their mean, before scaling.
+func deviation[T Float](fc, reskh T, fv1, fv2 [7]T) T {
+	table := generated.GK15
+	resasc := T(table.WGK[7]) * fabs(fc-reskh)
+	for j := range 7 {
+		resasc = T(T(table.WGK[j])*(fabs(fv1[j]-reskh)+fabs(fv2[j]-reskh))) + resasc
+	}
+	return resasc
 }
 
 // run holds the state of the dqagse loop (adaptive bisection with epsilon extrapolation).
