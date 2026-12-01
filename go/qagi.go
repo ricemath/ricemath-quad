@@ -98,7 +98,10 @@ func adaptive[T Float](rl rule[T], points uint32, opts Options[T], work *Workspa
 	work.Clear()
 	out := Integral[T]{Abserr: T(math.Inf(1))}
 	if work.Capacity() == 0 || points > opts.MaxEvaluations {
-		out.Status = cmp.Or(StatusSubdivisionLimit*Status(b2i(work.Capacity() == 0)), StatusEvaluationLimit)
+		out.Status = StatusEvaluationLimit
+		if work.Capacity() == 0 {
+			out.Status = StatusSubdivisionLimit
+		}
 		return out, nil
 	}
 	first, err := rl(0, 1)
@@ -126,13 +129,6 @@ func adaptive[T Float](rl rule[T], points uint32, opts Options[T], work *Workspa
 	}
 	s.finish(fabs(first.Result) >= T(1-T(50)*epsilon[T]())*first.Resabs, first.Resabs)
 	return s.out, nil
-}
-
-func b2i(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
 }
 
 func (s *run[T]) loop() error {
