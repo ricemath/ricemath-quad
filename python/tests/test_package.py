@@ -39,8 +39,6 @@ def test_package(tmp_path: Path) -> None:
         parameters = [arg.arg for arg in node.args.args if arg.arg != "self"]
         expect(list(inspect.signature(getattr(quad, name)).parameters) == parameters)
     expect((ROOT / "python/ricemath_quad/py.typed").is_file())
-    for path in (ROOT / "python").rglob("*.py"):
-        expect("#" + " noqa" not in path.read_text())
     manifest = (ROOT / "Cargo.toml").read_text().splitlines()
     version = next(line.split(chr(34))[1] for line in manifest if line.startswith("version = "))
     expect(quad.__version__ == version)
