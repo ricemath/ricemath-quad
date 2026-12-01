@@ -55,6 +55,7 @@ func (o Options[T]) Validate() error {
 // Status explains why integration stopped; values match the C API status constants.
 type Status int
 
+// Status values match RM_QUAD_STATUS_* in the C header.
 const (
 	StatusConverged        Status = iota // The error estimate meets the tolerance.
 	StatusSubdivisionLimit               // The workspace is full.

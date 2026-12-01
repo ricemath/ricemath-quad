@@ -2,9 +2,7 @@
 package fixture
 
 import (
-	"encoding/csv"
 	"fmt"
-	"io"
 	"os"
 	"strconv"
 	"strings"
@@ -18,23 +16,27 @@ type Table struct {
 
 // Read reads a table and rejects rows whose width differs from its header.
 func Read(path string) (*Table, error) {
-	file, err := os.Open(path) //nolint:gosec // Callers supply local fixture paths, including test temporary files.
+	data, err := os.ReadFile(path) //nolint:gosec // Callers supply local fixture paths, including test temporary files.
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = file.Close() }()
-	reader := csv.NewReader(file)
-	reader.Comma, reader.Comment = '\t', '#'
-	reader.LazyQuotes = true
-	columns, err := reader.Read()
-	if err != nil {
-		return nil, fmt.Errorf("fixture header: %w", err)
+	table := &Table{}
+	for _, line := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
+		line = strings.TrimSuffix(line, "\r")
+		if strings.HasPrefix(line, "#") {
+			continue
+		}
+		fields := strings.Split(line, "\t")
+		if table.Columns == nil {
+			table.Columns = fields
+			continue
+		}
+		if len(fields) != len(table.Columns) {
+			return nil, fmt.Errorf("fixture row has %d fields, want %d", len(fields), len(table.Columns))
+		}
+		table.Rows = append(table.Rows, fields)
 	}
-	rows, err := reader.ReadAll()
-	if err != nil && err != io.EOF {
-		return nil, fmt.Errorf("fixture rows: %w", err)
-	}
-	return &Table{columns, rows}, nil
+	return table, nil
 }
 
 // Col returns the column index, or -1 if the column is absent.
