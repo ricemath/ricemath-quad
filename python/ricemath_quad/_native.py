@@ -13,8 +13,8 @@ class LibraryNotFoundError(OSError):
 
 def load() -> ct.CDLL:
     """Load the explicit override or the repository release library."""
-    filename = {"darwin": "libricemath_quad_capi.dylib", "win32": "ricemath_quad_capi.dll"}
-    filename = filename.get(sys.platform, "libricemath_quad_capi.so")
+    filenames = {"darwin": "libricemath_quad_capi.dylib", "win32": "ricemath_quad_capi.dll"}
+    filename = filenames.get(sys.platform, "libricemath_quad_capi.so")
     default = Path(__file__).resolve().parents[2] / "target/release" / filename
     override = os.environ.get("RICEMATH_QUAD_LIB")
     try:
@@ -46,11 +46,8 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
     error_pointer = ct.POINTER(globals()[f"rm_quad_error{suffix}"])
     for name in ("trapezoid", "trapezoid_x", "simpson", "epsilon_limit"):
         function = getattr(lib, f"rm_quad_{name}{suffix}")
-        output = (
-            ct.POINTER(globals()[f"rm_quad_extrapolation{suffix}"])
-            if name == "epsilon_limit"
-            else pointer
-        )
+        extrapolation = ct.POINTER(globals()[f"rm_quad_extrapolation{suffix}"])
+        output = extrapolation if name == "epsilon_limit" else pointer
         function.argtypes = (
             [pointer, pointer, ct.c_size_t]
             if name == "trapezoid_x"
