@@ -122,3 +122,33 @@ fn package_and_repository_metadata_limits() {
         }
     }
 }
+
+#[test]
+fn guide_pages_and_runnable_blocks() {
+    // Given the first four README tasks, when opened, then each guide has a runnable example.
+    let tests = include_str!("doc_examples.rs");
+    for page in [
+        "integrate-function-finite-interval",
+        "integrate-function-infinite-interval",
+        "gauss-legendre-gauss-kronrod-quadrature",
+        "integrate-sampled-data",
+    ] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(format!("docs/guide/{page}.md"));
+        let guide = std::fs::read_to_string(path).unwrap();
+        assert!(guide.lines().count() <= 70, "{page}");
+        for section in ["## Inputs", "## Errors", "## Accuracy", "## Pitfalls", "## Related"] {
+            assert!(guide.contains(section), "{page}: {section}");
+        }
+        let blocks: Vec<_> = guide.split("```rust\n").skip(1).collect();
+        assert!(!blocks.is_empty(), "{page}");
+        for (index, block) in blocks.iter().enumerate() {
+            // Given a guide block, when compared to its test, then the code stays identical.
+            let code = block.split_once("```").unwrap().0;
+            let signature = format!("fn {}_block_{}() {{\n", page.replace('-', "_"), index + 1);
+            let body = tests.split_once(&signature).unwrap().1.split_once("\n}").unwrap().0;
+            let normalize = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert_eq!(normalize(code), normalize(body), "{page}");
+        }
+    }
+}
