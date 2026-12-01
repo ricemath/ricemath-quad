@@ -10,6 +10,7 @@ use crate::{Error, Float, Integral, Options, Status};
 ///
 /// # Errors
 /// Returns an error for invalid options or limits, or a non-finite integrand value.
+/// These are [`Error::InvalidInput`] and [`Error::NonFiniteValue`], respectively.
 ///
 /// # Example
 /// ```
