@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Standard-library Python bindings over the ricemath quadrature C library."""
 
 from ._errors import InvalidInputError, NonFiniteValueError, QuadError

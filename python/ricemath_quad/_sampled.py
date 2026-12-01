@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Sampled quadrature and sequence extrapolation for both native precisions."""
 
 import ctypes as ct
@@ -17,7 +18,10 @@ class Extrapolation:
 
 
 def _call(
-    name: str, suffix: str, y: Sequence[float], other: float | Sequence[float] = 0
+    name: str,
+    suffix: str,
+    y: Sequence[float],
+    other: float | Sequence[float] = 0,
 ) -> float | Extrapolation:
     scalar = ct.c_float if suffix else ct.c_double
     array = (scalar * len(y))(*y)
@@ -28,12 +32,15 @@ def _call(
     arguments = [array, len(y)]
     if name == "trapezoid_x":
         if len(other) != len(y):
-            raise InvalidInputError("coordinates and samples must have equal lengths")
+            reason = "coordinates and samples must have equal lengths"
+            raise InvalidInputError(reason)
         arguments = [(scalar * len(other))(*other), array, len(y)]
     elif name != "epsilon_limit":
         arguments.append(other)
     code = getattr(native.lib, "rm_quad_" + name + suffix)(
-        *arguments, ct.byref(output), ct.byref(detail)
+        *arguments,
+        ct.byref(output),
+        ct.byref(detail),
     )
     check(code, detail)
     return Extrapolation(output.value, output.abserr) if name == "epsilon_limit" else output.value
@@ -89,4 +96,4 @@ def gauss_legendre_orders() -> tuple[int, ...]:
 
 def pair_points(pair: int) -> int:
     """Return the Kronrod point count, or zero for an invalid pair."""
-    return native.lib.rm_quad_pair_points(pair) if 0 <= pair <= 0xFFFFFFFF else 0
+    return native.lib.rm_quad_pair_points(pair) if 0 <= pair <= ct.c_uint32(-1).value else 0

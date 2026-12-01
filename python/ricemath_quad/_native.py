@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """ctypes declarations matching capi/include/ricemath_quad.h."""
 
 import ctypes as ct

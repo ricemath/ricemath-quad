@@ -1,7 +1,24 @@
+# Copyright (c) 2026 Kevin J. Rice
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-__all__: list[str]
+__all__ = [
+    "Extrapolation",
+    "InvalidInputError",
+    "LibraryNotFoundError",
+    "NonFiniteValueError",
+    "QuadError",
+    "epsilon_limit",
+    "epsilon_limit_f32",
+    "gauss_legendre_orders",
+    "pair_points",
+    "simpson",
+    "simpson_f32",
+    "trapezoid",
+    "trapezoid_f32",
+    "trapezoid_x",
+    "trapezoid_x_f32",
+]
 __version__: str
 
 class LibraryNotFoundError(OSError): ...
