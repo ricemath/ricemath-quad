@@ -32,8 +32,8 @@ static void precision##S(void) { \
     rm_quad_rule##S rule = {0}; \
     rm_quad_extrapolation##S extrapolation = {0}; \
     T value = 0; \
-    T y[] = {1, 4, 9, 16, 25}; \
-    T x[] = {0, 1, 2, 3, 4}; \
+    const T y[] = {1, 4, 9, 16, 25}; \
+    const T x[] = {0, 1, 2, 3, 4}; \
     T terms[10]; \
     T sum = 0; \
     unsigned count = 0; \
