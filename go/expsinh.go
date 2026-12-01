@@ -8,69 +8,33 @@ type expSinhNodes[T Float] struct{ endpoint, direction T }
 func (n expSinhNodes[T]) at(t T) (x, weight T, ok bool) {
 	halfPi := T(math.Pi / 2)
 	distance := exp(halfPi * sinh(t))
-	x = T(n.direction*distance) + n.endpoint
-	weight = halfPi * cosh(t) * distance
-	if x == n.endpoint || !finite(x) || !finite(weight) {
-		return 0, 0, false
-	}
-	return x, weight, true
+	x, weight = T(n.direction*distance)+n.endpoint, halfPi*cosh(t)*distance
+	return x, weight, x != n.endpoint && finite(x) && finite(weight)
 }
 
-// fits counts the new nodes of a level and reports whether they fit in left evaluations.
-func (n expSinhNodes[T]) fits(h T, stride uint32, first bool, left uint32) bool {
-	needed := uint32(0)
-	if _, _, ok := n.at(0); first && ok {
-		needed = 1
+// walk visits the nodes of a level, centre first on the first level; visit returns false to end a side.
+func (n expSinhNodes[T]) walk(h T, stride uint32, first bool, visit func(x, w T, centre bool) (bool, error)) error {
+	if x, w, ok := n.at(0); first && ok {
+		if _, err := visit(x, w, true); err != nil {
+			return err
+		}
 	}
 	for _, side := range [2]T{-1, 1} {
 		for i := uint32(1); ; i += stride {
-			if _, _, ok := n.at(side * T(i) * h); !ok {
-				break
-			}
-			if needed >= left {
-				return false
-			}
-			needed++
-		}
-	}
-	return needed <= left
-}
-
-// level adds the new nodes to the trapezoid sum and returns the calls made.
-func (n expSinhNodes[T]) level(f func(T) T, h, prev, sign T, stride uint32, first bool) (sum T, calls uint32, bad bool, err error) {
-	if !first {
-		sum = prev * T(0.5)
-	}
-	sum *= sign
-	if x, weight, ok := n.at(0); first && ok {
-		v, e := eval(f, x)
-		if e != nil {
-			return 0, calls, false, e
-		}
-		sum, calls = weight*v, 1
-	}
-	for _, side := range [2]T{-1, 1} {
-		for i := uint32(1); ; i += stride {
-			x, weight, ok := n.at(side * T(i) * h)
+			x, w, ok := n.at(side * T(i) * h)
 			if !ok {
 				break
 			}
-			v, e := eval(f, x)
-			if e != nil {
-				return sum, calls, false, e
+			more, err := visit(x, w, false)
+			if err != nil {
+				return err
 			}
-			term := weight * v
-			calls++
-			sum = T(h*term) + sum
-			if !finite(sum) {
-				return sum, calls, true, nil
-			}
-			if fabs(term) <= epsilon[T]()*fabs(sum/h) {
+			if !more {
 				break
 			}
 		}
 	}
-	return sum, calls, false, nil
+	return nil
 }
 
 // ExpSinh integrates over exactly one infinite limit with the exp-sinh substitution.
@@ -94,14 +58,37 @@ func ExpSinh[T Float](f func(T) T, a, b T, opts Options[T]) (Integral[T], error)
 	}
 	nodes, h := expSinhNodes[T]{endpoint, direction}, T(1)
 	for {
-		first, stride := r.Steps == 0, uint32(2)
+		first, stride, left := r.Steps == 0, uint32(2), opts.MaxEvaluations-r.Evaluations
 		if first {
 			stride = 1
 		}
-		if !nodes.fits(h, stride, first, opts.MaxEvaluations-r.Evaluations) {
+		needed := uint32(0)
+		_ = nodes.walk(h, stride, first, func(_, _ T, _ bool) (bool, error) { needed++; return needed <= left, nil })
+		if needed > left {
 			return r, nil
 		}
-		sum, calls, bad, err := nodes.level(f, h, r.Value, sign, stride, first)
+		sum, calls, bad := sign*r.Value*T(0.5), uint32(0), false
+		if first {
+			sum = 0
+		}
+		err := nodes.walk(h, stride, first, func(x, w T, centre bool) (bool, error) {
+			if bad {
+				return false, nil
+			}
+			v, e := eval(f, x)
+			if e != nil {
+				return false, e
+			}
+			term := w * v
+			calls++
+			if centre {
+				sum = term
+				return true, nil
+			}
+			sum = T(h*term) + sum
+			bad = !finite(sum)
+			return !bad && fabs(term) > epsilon[T]()*fabs(sum/h), nil
+		})
 		r.Evaluations += calls
 		if err != nil {
 			return r, err
@@ -115,8 +102,7 @@ func ExpSinh[T Float](f func(T) T, a, b T, opts Options[T]) (Integral[T], error)
 		if !first {
 			r.Abserr = fabs(value - r.Value)
 		}
-		r.Value = value
-		r.Steps++
+		r.Value, r.Steps = value, r.Steps+1
 		if r.Abserr <= opts.Tolerance(value) {
 			r.Status = StatusConverged
 			return r, nil
