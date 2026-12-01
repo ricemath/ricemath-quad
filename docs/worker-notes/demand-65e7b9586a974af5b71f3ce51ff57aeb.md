@@ -9,3 +9,4 @@ All four numerical examples pass; parity checks exposed rustfmt differences, the
 The focused suite passes all 10 tests, including edge cases; all guide links resolve and pages stay under 70 lines. The gate passed Rust workspace tests and report comparison; remaining platform checks are running.
 The gate passed Rust, no_std, C, and WebAssembly checks but Go could not write its external cache; rerunning with writable target/ cache paths. The existing sampled.rs lint-baseline mismatch was reported without stopping the gate.
 The rerun passes all documentation tests in std and no_std modes; dedicated clippy also passes. Waiting for the gate's language-binding and Go checks with writable caches.
+Go build and formatting passed, but staticcheck also uses an external cache. Redirecting XDG_CACHE_HOME into target/ for the final gate rerun; no repository configuration changed.
