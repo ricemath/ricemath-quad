@@ -133,11 +133,17 @@ fn guide_pages_and_runnable_blocks() {
         "gauss-legendre-gauss-kronrod-quadrature",
         "integrate-sampled-data",
     ] {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join(format!("docs/guide/{page}.md"));
+        let path =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("docs/guide/{page}.md"));
         let guide = std::fs::read_to_string(path).unwrap();
         assert!(guide.lines().count() <= 70, "{page}");
-        for section in ["## Inputs", "## Errors", "## Accuracy", "## Pitfalls", "## Related"] {
+        for section in [
+            "## Inputs",
+            "## Errors",
+            "## Accuracy",
+            "## Pitfalls",
+            "## Related",
+        ] {
             assert!(guide.contains(section), "{page}: {section}");
         }
         let blocks: Vec<_> = guide.split("```rust\n").skip(1).collect();
@@ -146,9 +152,76 @@ fn guide_pages_and_runnable_blocks() {
             // Given a guide block, when compared to its test, then the code stays identical.
             let code = block.split_once("```").unwrap().0;
             let signature = format!("fn {}_block_{}() {{\n", page.replace('-', "_"), index + 1);
-            let body = tests.split_once(&signature).unwrap().1.split_once("\n}").unwrap().0;
+            let body = tests
+                .split_once(&signature)
+                .unwrap()
+                .1
+                .split_once("\n}")
+                .unwrap()
+                .0;
             let normalize = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
             assert_eq!(normalize(code), normalize(body), "{page}");
         }
     }
+}
+
+#[test]
+fn gauss_legendre_gauss_kronrod_quadrature_block_1() {
+    use ricemath_quad::{Pair, gauss_kronrod, gauss_legendre};
+    let energy = gauss_legendre(|t: f64| t * t, 0.0, 1.0, 2).unwrap();
+    let estimate = gauss_kronrod(|t: f64| t * t, 0.0, 1.0, Pair::Gk21).unwrap();
+    assert!((energy - estimate.result).abs() <= estimate.abserr);
+    assert_eq!(estimate.evaluations, 21);
+    println!(
+        "Gauss-Legendre = {energy} J; Gauss-Kronrod = {} J; estimated error = {} J",
+        estimate.result, estimate.abserr
+    );
+}
+
+#[test]
+fn integrate_function_finite_interval_block_1() {
+    use ricemath_quad::{Options, Workspace, qags};
+    let options = Options::<f64>::default();
+    let mut workspace = Workspace::<f64, 50>::new();
+    let energy = qags(|t| t * t, 0.0, 1.0, &options, &mut workspace).unwrap();
+    assert!(energy.is_converged());
+    assert!((energy.value - 1.0 / 3.0).abs() <= options.tolerance(energy.value));
+    println!(
+        "energy = {} J; estimated absolute error = {} J",
+        energy.value, energy.abserr
+    );
+}
+
+#[test]
+fn integrate_function_infinite_interval_block_1() {
+    use ricemath_quad::{Options, Workspace, qagi};
+    let options = Options::<f64>::default();
+    let mut workspace = Workspace::<f64, 50>::new();
+    let result = qagi(
+        |x| 1.0 / (1.0 + x) / (1.0 + x),
+        0.0,
+        f64::INFINITY,
+        &options,
+        &mut workspace,
+    )
+    .unwrap();
+    assert!(result.is_converged());
+    assert!((result.value - 1.0).abs() <= options.tolerance(result.value));
+    println!(
+        "integral = {}; estimated absolute error = {} (dimensionless)",
+        result.value, result.abserr
+    );
+}
+
+#[test]
+fn integrate_sampled_data_block_1() {
+    use ricemath_quad::{simpson, trapezoid, trapezoid_x};
+    let power = [0.0_f64, 1.0, 2.0]; // watts
+    let time = [0.0_f64, 1.0, 2.0]; // seconds
+    let dx = 1.0; // seconds between samples
+    let energy = trapezoid(&power, dx).unwrap();
+    assert_eq!(energy, 2.0);
+    assert_eq!(trapezoid_x(&time, &power).unwrap(), energy);
+    assert_eq!(simpson(&power, dx).unwrap(), energy);
+    println!("energy = {energy} J");
 }
