@@ -113,8 +113,6 @@ type (
 	i32  = q.Integral[float32]
 	r64  = q.RuleEstimate[float64]
 	r32  = q.RuleEstimate[float32]
-	e64  = q.Extrapolation[float64]
-	e32  = q.Extrapolation[float32]
 )
 
 // GaussLegendre applies the Rust Gauss-Legendre rule.
@@ -159,7 +157,7 @@ func TrapezoidX(x, y []f64) (f64, error) { return scalar(11, nil, f64(0), f64(0)
 func Simpson(y []f64, dx f64) (f64, error) { return scalar(12, nil, dx, f64(0), 0, nil, y) }
 
 // EpsilonLimit returns the Rust extrapolation after the last term.
-func EpsilonLimit(terms []f64) (e64, error) { return epsilon(terms) }
+func EpsilonLimit(terms []f64) (q.Extrapolation[float64], error) { return epsilon(terms) }
 
 // GaussLegendreF32 applies the Rust Gauss-Legendre rule.
 func GaussLegendreF32(f fn32, a, b f32, n uint32) (f32, error) {
@@ -205,4 +203,4 @@ func TrapezoidXF32(x, y []f32) (f32, error) { return scalar(11, nil, f32(0), f32
 func SimpsonF32(y []f32, dx f32) (f32, error) { return scalar(12, nil, dx, f32(0), 0, nil, y) }
 
 // EpsilonLimitF32 returns the Rust extrapolation after the last term.
-func EpsilonLimitF32(terms []f32) (e32, error) { return epsilon(terms) }
+func EpsilonLimitF32(terms []f32) (q.Extrapolation[float32], error) { return epsilon(terms) }
