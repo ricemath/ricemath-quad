@@ -42,4 +42,5 @@ tests/tanh_sinh.rs 8
 tests/validation_pages.rs 8
 tools/lint/test_edge_inputs.rs 6
 tools/lint/test_properties.rs 3
-wasm/src/lib.rs 13
+wasm/examples/catalog_results.rs 14
+wasm/src/lib.rs 22

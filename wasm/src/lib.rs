@@ -311,7 +311,6 @@ mod tests {
 #[path = "../../tests/common/mod.rs"]
 #[expect(
     clippy::elidable_lifetime_names,
-    clippy::enum_glob_use,
     clippy::float_cmp,
     clippy::indexing_slicing,
     clippy::panic,
@@ -320,6 +319,13 @@ mod tests {
     dead_code,
     unreachable_pub,
     reason = "lint standard v1 baseline: refactory clears it"
+)]
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::enum_glob_use,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
 )]
 mod common;
 /// Number of embedded fixture problems (available only with `catalog`).
