@@ -70,3 +70,5 @@ The JavaScript wrapper is not published.
 ## Licence
 
 MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check it.
+
+Development cycle 2 (dev-002) starts from the dev-001 close-out (12676855ef98).
