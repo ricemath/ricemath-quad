@@ -200,3 +200,36 @@ imports `fmt`, `math`, `errors`, and `github.com/ricemath/ricemath-quad-rust/go`
 
 QAGS integrates the endpoint singularity `1/sqrt(x)` on `[0, 1]`:
 
+```go
+work := quad.NewWorkspace[float64](quad.DefaultCapacity)
+r, err := quad.QAGS(func(x float64) float64 { return 1 / math.Sqrt(x) },
+	0, 1, quad.DefaultOptions[float64](), work)
+if err != nil {
+	panic(err)
+}
+fmt.Printf("qags: %.12g %s evaluations %d steps %d\n", r.Value, r.Status, r.Evaluations, r.Steps)
+```
+
+<!-- expected output of go/example_test.go -->
+```text
+qags: 2 Converged evaluations 231 steps 6
+```
+
+Classify a non-finite callback value and read its detail:
+
+```go
+_, err := quad.GaussLegendre(func(float64) float64 { return math.NaN() }, 0, 1, 1)
+fmt.Printf("non-finite value: %t\n", errors.Is(err, quad.ErrNonFiniteValue))
+var detail *quad.NonFiniteValueError[float64]
+if errors.As(err, &detail) {
+	fmt.Printf("x = %.12g, value = %.12g\n", detail.X, detail.Value)
+	fmt.Printf("error: %s\n", detail)
+}
+```
+
+<!-- expected output of go/example_test.go -->
+```text
+non-finite value: true
+x = 0.5, value = NaN
+error: the integrand returned NaN at x = 0.5
+```

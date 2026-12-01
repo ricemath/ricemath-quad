@@ -44,7 +44,11 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 			if !strings.Contains(doc, "```go\n"+code+"\n```") {
 				t.Fatalf("docs/go.md: missing marked code of %s", name)
 			}
-			output := strings.TrimSpace(strings.SplitAfter(body, "// Output:\n")[1])
+			_, output, ok := strings.Cut(body, "// Output:\n")
+			if !ok {
+				t.Fatal("missing Output comment in " + name)
+			}
+			output = strings.TrimSpace(output)
 			want := strings.Split(output, "\n")
 			for i := range want {
 				want[i] = strings.TrimPrefix(strings.TrimSpace(want[i]), "// ")
