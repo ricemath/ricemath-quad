@@ -67,21 +67,13 @@ def _call(name: str, suffix: str, f: Callable[[float], float], *args: object) ->
     output = scalar() if name == "gauss_legendre" else getattr(native, "rm_quad_" + kind + suffix)()
     if not name.startswith("gauss_"):
         options = arguments.pop() or _defaults(suffix)
-        options = getattr(native, "rm_quad_options" + suffix)(
-            options.epsabs,
-            options.epsrel,
-            options.max_evaluations,
-        )
+        options_type = getattr(native, "rm_quad_options" + suffix)
+        options = options_type(options.epsabs, options.epsrel, options.max_evaluations)
         arguments.append(ct.byref(options))
     detail = getattr(native, "rm_quad_error" + suffix)()
     wrapped = (native.rm_quad_fn_f32 if suffix else native.rm_quad_fn)(callback)
-    code = getattr(native.lib, "rm_quad_" + name + suffix)(
-        wrapped,
-        None,
-        *arguments,
-        ct.byref(output),
-        ct.byref(detail),
-    )
+    function = getattr(native.lib, "rm_quad_" + name + suffix)
+    code = function(wrapped, None, *arguments, ct.byref(output), ct.byref(detail))
     if errors:
         raise errors[0]
     check(code, detail)
@@ -108,9 +100,7 @@ def _bind(name: str, suffix: str) -> Callable:
     signature = Signature(
         [
             Parameter(
-                key,
-                Parameter.POSITIONAL_OR_KEYWORD,
-                default=defaults.get(key, Parameter.empty),
+                key, Parameter.POSITIONAL_OR_KEYWORD, default=defaults.get(key, Parameter.empty)
             )
             for key in parameters
         ],
