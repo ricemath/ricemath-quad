@@ -14,7 +14,7 @@ The pure Go port in `go/` provides every integration routine of the Rust crate. 
 | 6 | QAGI and ExpSinh | done |
 | 7 | TanhSinh and AdaptiveSimpson | done |
 | 8 | Document, checked examples and README | done |
-| 9 | cgo package | planned |
+| 9 | cgo package | done |
 
 ## Use
 
@@ -184,3 +184,45 @@ non-finite value: true
 x = 0.5, value = NaN
 error: the integrand returned NaN at x = 0.5
 ```
+
+## cgo package
+
+The optional package `github.com/ricemath/ricemath-quad-rust/go/cgo` (package name `quadcgo`)
+calls the Rust implementation through the C API. Build its static library first from the
+repository root:
+
+```sh
+cargo build --release -p ricemath-quad-capi
+```
+
+Then import it in Go:
+
+```go
+import quadcgo "github.com/ricemath/ricemath-quad-rust/go/cgo"
+```
+
+It requires cgo and a C compiler. Functions use the types of `quad`; the `float32`
+versions end in `F32`. QAG, QAGS and QAGI take a final `limit uint32` of 50, 200 or
+1000 in place of a workspace. `EpsilonLimit` returns the extrapolation after the
+last term. A callback panic is recovered at the boundary and raised again after
+the C call returns. Errors retain the Rust reason or non-finite sample detail.
+
+The integration arithmetic gives the bits of the Rust code, including libm.
+The callback itself still runs in Go: every evaluation of the integrand crosses
+from C to Go. Its own math functions can therefore differ from Rust integrands.
+With `CGO_ENABLED=0`, only the package documentation builds; use `quad` for computation.
+
+One run of `cd go && go test -run '^$' -bench . -benchtime 1x ./cgo/`
+on CPU model Intel(R) Xeon(R) CPU @ 2.80GHz gave:
+
+| Benchmark | Integrand on [0, 1] | ns/op |
+|---|---|---:|
+| BenchmarkQAGSGo | 1/sqrt(x) | 45142 |
+| BenchmarkQAGSCgo | 1/sqrt(x) | 97893 |
+| BenchmarkGaussLegendreGo | exp(x), order 20 | 3034 |
+| BenchmarkGaussLegendreCgo | exp(x), order 20 | 20916 |
+
+These single-iteration measurements include startup effects and are illustrative.
+Choose `quad` by default for portability and to avoid callback overhead. Choose
+`quadcgo` when Rust arithmetic and error estimates must match bit for bit with
+the same callback samples.

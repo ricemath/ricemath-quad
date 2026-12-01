@@ -169,7 +169,7 @@ func replay[T quad.Float](t *testing.T, kind string, row []string, ps map[string
 			if row[6] != "converged" {
 				return a, b
 			}
-			require(t, sx == sy && sx == quad.StatusConverged, row, sx, sy)
+			require(t, sx == quad.StatusConverged && sy == quad.StatusConverged, row, sx, sy)
 			closeTo(t, float64(a), float64(b), 2*tol)
 		} else {
 			closeTo(t, float64(a), float64(b), tol)
@@ -188,7 +188,7 @@ func arguments[T quad.Float](t *testing.T, kind string, row []string, ps map[str
 	o := p.O
 	switch kind {
 	case "samples":
-		args = []any{values[T](t, row[5]), T(0)}
+		args = append(make([]any, 0, 3), values[T](t, row[5]), T(0))
 		if name == "trapezoid_x" {
 			args[0], args[1] = values[T](t, row[4]), values[T](t, row[5])
 		} else {
