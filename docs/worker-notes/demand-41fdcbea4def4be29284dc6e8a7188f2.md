@@ -6,3 +6,4 @@ Read binding and gate conventions; added thread comparisons and a document contr
 Document contract failed as expected before docs/python.md existed; wrote the example, API document, README section and additive gate step.
 Focused pytest exposed fixture registration across test modules; reused the catalog fixture explicitly and reran all Python tests.
 All 36 Python tests pass; threaded replay takes 2.13 seconds. Ruff and checked example output pass; running the full gate.
+Full gate passed provenance/spec checks, formatting and clippy; C and Python lint completed. Rust tests are running; no lockfile changes.
