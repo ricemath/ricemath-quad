@@ -21,69 +21,70 @@ def _call(
     name: str,
     suffix: str,
     y: Sequence[float],
-    other: float | Sequence[float] = 0,
-) -> float | Extrapolation:
+    dx: float = 0,
+    x: Sequence[float] = (),
+) -> tuple[float, float]:
     scalar = ct.c_float if suffix else ct.c_double
     array = (scalar * len(y))(*y)
     detail = getattr(native, "rm_quad_error" + suffix)()
     output = (
         getattr(native, "rm_quad_extrapolation" + suffix)() if name == "epsilon_limit" else scalar()
     )
-    arguments = [array, len(y)]
+    arguments: list[object] = [array, len(y)]
     if name == "trapezoid_x":
-        if len(other) != len(y):
+        if len(x) != len(y):
             reason = "coordinates and samples must have equal lengths"
             raise InvalidInputError(reason)
-        arguments = [(scalar * len(other))(*other), array, len(y)]
+        arguments = [(scalar * len(x))(*x), array, len(y)]
     elif name != "epsilon_limit":
-        arguments.append(other)
+        arguments.append(dx)
     code = getattr(native.lib, "rm_quad_" + name + suffix)(
         *arguments,
         ct.byref(output),
         ct.byref(detail),
     )
     check(code, detail)
-    return Extrapolation(output.value, output.abserr) if name == "epsilon_limit" else output.value
+    return output.value, output.abserr if name == "epsilon_limit" else 0.0
 
 
 def trapezoid(y: Sequence[float], dx: float) -> float:
     """Integrate equally spaced samples in double precision."""
-    return _call("trapezoid", "", y, dx)
+    return _call("trapezoid", "", y, dx)[0]
 
 
 def trapezoid_f32(y: Sequence[float], dx: float) -> float:
     """Integrate equally spaced samples in single precision."""
-    return _call("trapezoid", "_f32", y, dx)
+    return _call("trapezoid", "_f32", y, dx)[0]
 
 
 def trapezoid_x(x: Sequence[float], y: Sequence[float]) -> float:
     """Integrate samples at supplied coordinates in double precision."""
-    return _call("trapezoid_x", "", y, x)
+    return _call("trapezoid_x", "", y, x=x)[0]
 
 
 def trapezoid_x_f32(x: Sequence[float], y: Sequence[float]) -> float:
     """Integrate samples at supplied coordinates in single precision."""
-    return _call("trapezoid_x", "_f32", y, x)
+    return _call("trapezoid_x", "_f32", y, x=x)[0]
 
 
 def simpson(y: Sequence[float], dx: float) -> float:
     """Integrate samples with Simpson's rule in double precision."""
-    return _call("simpson", "", y, dx)
+    return _call("simpson", "", y, dx)[0]
 
 
 def simpson_f32(y: Sequence[float], dx: float) -> float:
     """Integrate samples with Simpson's rule in single precision."""
-    return _call("simpson", "_f32", y, dx)
+    return _call("simpson", "_f32", y, dx)[0]
 
 
 def epsilon_limit(terms: Sequence[float]) -> Extrapolation:
     """Extrapolate sequence terms in double precision."""
-    return _call("epsilon_limit", "", terms)
+    return Extrapolation(*_call("epsilon_limit", "", terms))
 
 
 def epsilon_limit_f32(terms: Sequence[float]) -> Extrapolation:
     """Extrapolate sequence terms in single precision."""
-    return _call("epsilon_limit", "_f32", terms)
+    return Extrapolation(*_call("epsilon_limit", "_f32", terms))
 
 
 def gauss_legendre_orders() -> tuple[int, ...]:

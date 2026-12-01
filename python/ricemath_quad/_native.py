@@ -28,18 +28,18 @@ rm_quad_fn = ct.CFUNCTYPE(ct.c_double, ct.c_double, ct.c_void_p)
 rm_quad_fn_f32 = ct.CFUNCTYPE(ct.c_float, ct.c_float, ct.c_void_p)
 lib = load()
 for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
-    values = [(field, scalar) for field in ("value", "abserr")]
-    counts = [(field, ct.c_uint32) for field in ("evaluations", "steps")]
     schemas = {
-        "options": [("epsabs", scalar), ("epsrel", scalar), ("max_evaluations", ct.c_uint32)],
-        "integral": [*values, *counts, ("status", ct.c_int32)],
-        "rule": [(field, scalar) for field in ("result", "abserr", "resabs", "resasc")]
-        + [("evaluations", ct.c_uint32)],
-        "extrapolation": values,
-        "error": [("status", ct.c_int32), ("x", scalar), ("value", scalar)]
-        + [("reason", ct.c_char * 96)],
+        "options": "epsabs:f epsrel:f max_evaluations:u",
+        "integral": "value:f abserr:f evaluations:u steps:u status:i",
+        "rule": "result:f abserr:f resabs:f resasc:f evaluations:u",
+        "extrapolation": "value:f abserr:f",
+        "error": "status:i x:f value:f reason:s",
     }
-    for name, fields in schemas.items():
+    types = {"f": scalar, "u": ct.c_uint32, "i": ct.c_int32, "s": ct.c_char * 96}
+    for name, schema in schemas.items():
+        fields = [
+            (field, types[kind]) for field, kind in (item.split(":") for item in schema.split())
+        ]
         typename = f"rm_quad_{name}{suffix}"
         globals()[typename] = type(typename, (ct.Structure,), {"_fields_": fields})
     pointer = ct.POINTER(scalar)
