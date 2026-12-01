@@ -164,6 +164,9 @@ func replayCase[T q.Float](t *testing.T, row []string, p catalog.Problem, f func
 	gx, ge := runs[i]()
 	cy, ce := integral(i+2, f, a, b, q.PairGk21.Key(), 50, o)
 	require(t, (ge == nil) == (ce == nil), row, ge, ce)
+	if ge != nil {
+		return T(math.NaN()), T(math.NaN()), -1
+	}
 	if row[6] != "converged" {
 		return gx.Value, cy.Value, -1
 	}
