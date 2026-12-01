@@ -4,6 +4,7 @@ package quadcgo
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"testing"
 
@@ -63,10 +64,7 @@ func values[T q.Float](t *testing.T, s string) []T {
 func TestAgreement(t *testing.T) { t.Run("f64", agreement[float64]); t.Run("f32", agreement[float32]) }
 
 func agreement[T q.Float](t *testing.T) {
-	suffix := ""
-	if _, ok := any(T(0)).(float32); ok {
-		suffix = "_f32"
-	}
+	suffix := map[string]string{"float32": "_f32"}[fmt.Sprintf("%T", T(0))]
 	ps, err := catalog.ReadProblems("../../tests/fixtures/problems" + suffix + ".tsv")
 	require(t, err == nil, err)
 	problems := map[string]catalog.Problem{}
@@ -101,7 +99,7 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 	var tol float64
 	switch kind {
 	case "cases":
-		return replayCase(t, row, p, f, a, b)
+		return replayCase(t, row, f, a, b)
 	case "rules":
 		n := uint32(values[float64](t, name[2:])[0])
 		if name[:2] == "gl" {
@@ -142,10 +140,9 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 	return x, y, tol
 }
 
-func replayCase[T q.Float](t *testing.T, row []string, p catalog.Problem, f func(T) T, a, b T) (T, T, float64) {
+func replayCase[T q.Float](t *testing.T, row []string, f func(T) T, a, b T) (T, T, float64) {
 	name := row[0]
 	num := func(i int) T { return T(values[float64](t, row[i])[0]) }
-
 	o, w := q.Options[T]{Epsabs: num(2), Epsrel: num(3), MaxEvaluations: uint32(num(5))}, q.NewWorkspace[T](50)
 	runs := []func() (q.Integral[T], error){
 		func() (q.Integral[T], error) { return q.QAG(f, a, b, q.PairGk21, o, w) },
