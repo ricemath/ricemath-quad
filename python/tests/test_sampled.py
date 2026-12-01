@@ -1,13 +1,17 @@
+# Copyright (c) 2026 Kevin J. Rice
+#!/usr/bin/env python3
 """Given fixture inputs, when bindings run, then independent oracles agree."""
 
 import csv
 import math
 import struct
+import unittest
 from pathlib import Path
 
 import pytest
 import ricemath_quad as quad
 
+EXPECT = unittest.TestCase()
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -28,9 +32,9 @@ def test_sampled_fixtures(suffix: str) -> None:
             if row["rule"] == "trapezoid_x"
             else function(y, float(row["dx"]))
         )
-        assert abs(value - float(row["o"])) <= float(row["tol"]), row
+        EXPECT.assertTrue(abs(value - float(row["o"])) <= float(row["tol"]))
         if suffix:
-            assert struct.unpack("<f", struct.pack("<f", value))[0] == value
+            EXPECT.assertTrue(struct.unpack("<f", struct.pack("<f", value))[0] == value)
 
 
 def test_example_and_epsilon() -> None:
@@ -40,14 +44,16 @@ def test_example_and_epsilon() -> None:
         for line in (ROOT / "docs/c-api.md").read_text().splitlines()
         if line.startswith("simpson: ")
     )
-    assert f"simpson: {quad.simpson([float(i * i) for i in range(1, 6)], 1):.12g}" == expected
+    EXPECT.assertTrue(
+        f"simpson: {quad.simpson([float(i * i) for i in range(1, 6)], 1):.12g}" == expected
+    )
     for suffix in ("", "_f32"):
         for row in rows(f"sequences{suffix}.tsv"):
             result = getattr(quad, "epsilon_limit" + suffix)(
-                list(map(float, row["terms"].split(",")))
+                list(map(float, row["terms"].split(","))),
             )
-            assert abs(result.value - float(row["o"])) <= float(row["tol"]), row
-            assert result.abserr >= 0
+            EXPECT.assertTrue(abs(result.value - float(row["o"])) <= float(row["tol"]))
+            EXPECT.assertTrue(result.abserr >= 0)
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
@@ -62,13 +68,14 @@ def test_errors(suffix: str) -> None:
         for samples, reason in cases:
             with pytest.raises(quad.InvalidInputError, match=reason) as caught:
                 function(samples, samples if name == "trapezoid_x" else 1)
-            assert caught.value.reason == reason
-            assert caught.value.code == 3
-            assert caught.value.code_name == "invalid_input"
+            EXPECT.assertTrue(caught.value.reason == reason)
+            EXPECT.assertTrue(caught.value.code == 3)
+            EXPECT.assertTrue(caught.value.code_name == "invalid_input")
         with pytest.raises(quad.InvalidInputError, match="samples and spacing must be finite"):
             function([1], [math.inf] if name == "trapezoid_x" else math.inf)
     with pytest.raises(
-        quad.InvalidInputError, match="coordinates and samples must have equal lengths"
+        quad.InvalidInputError,
+        match="coordinates and samples must have equal lengths",
     ):
         getattr(quad, "trapezoid_x" + suffix)([1], [])
     with pytest.raises(quad.InvalidInputError):
