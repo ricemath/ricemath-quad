@@ -11,3 +11,4 @@ The gate passed Rust, no_std, C, and WebAssembly checks but Go could not write i
 The rerun passes all documentation tests in std and no_std modes; dedicated clippy also passes. Waiting for the gate's language-binding and Go checks with writable caches.
 Go build and formatting passed, but staticcheck also uses an external cache. Redirecting XDG_CACHE_HOME into target/ for the final gate rerun; no repository configuration changed.
 The final rerun again passed Rust, C, WebAssembly, and Go build/format checks; Go static analysis is running with all known cache paths writable.
+- 2026-12-01T19:07:18Z launcher: no commit for 60 s; 452 s elapsed. Files changed so far: docs/guide/gauss-legendre-gauss-kronrod-quadrature.md, docs/guide/integrate-function-finite-interval.md, docs/guide/integrate-function-infinite-interval.md, docs/guide/integrate-sampled-data.md, docs/worker-notes/demand-65e7b9586a974af5b71f3ce51ff57aeb.md, tests/doc_examples.rs.
