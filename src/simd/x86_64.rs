@@ -1,11 +1,7 @@
 //! AVX2 arithmetic preserves the scalar operation order, including scalar tails.
 use core::arch::x86_64::*;
-macro_rules! kernels {
-    ($t:ident, $lanes:literal, $load:ident, $store:ident, $set:ident, $add:ident, $sub:ident, $mul:ident) => {
-        pub(super) mod $t {
-            use super::*;
-            macro_rules! kernel {
-                ($name:ident, ($($arg:ident: $argty:ty),*), ($($constant:ident),*),
+macro_rules! kernel {
+                ($t:ident, $lanes:literal, $load:ident, $store:ident, $set:ident, $add:ident, $sub:ident, $mul:ident, $name:ident, ($($arg:ident: $argty:ty),*), ($($constant:ident),*),
                  ($($v:ident: $input:ident),*), ($($s:ident: $output:ident = $expr:expr),+), ($($tail:ident),*)) => {
                     /// # Safety
                     /// The caller must ensure AVX2 is available on this CPU.
@@ -31,15 +27,20 @@ macro_rules! kernels {
                     }
                 };
             }
-            kernel!(gl_nodes, (centr: &[$t], hlgth: &[$t], x: $t, minus: &mut [$t], plus: &mut [$t]), (x),
+
+macro_rules! kernels {
+    ($t:ident, $lanes:literal, $load:ident, $store:ident, $set:ident, $add:ident, $sub:ident, $mul:ident) => {
+        pub(super) mod $t {
+            use super::*;
+            kernel!($t, $lanes, $load, $store, $set, $add, $sub, $mul, gl_nodes, (centr: &[$t], hlgth: &[$t], x: $t, minus: &mut [$t], plus: &mut [$t]), (x),
                 (c: centr, h: hlgth), (m: minus = $sub(c, $mul(h, x)), p: plus = $add(c, $mul(h, x))), (c, h, x, m, p));
-            kernel!(gl_add_pair, (sum: &mut [$t], w: $t, f1: &[$t], f2: &[$t]), (w),
+            kernel!($t, $lanes, $load, $store, $set, $add, $sub, $mul, gl_add_pair, (sum: &mut [$t], w: $t, f1: &[$t], f2: &[$t]), (w),
                 (a: f1, b: f2), (s: sum = $add(s, $mul(w, $add(a, b)))), (s, w, a, b));
-            kernel!(gl_add_centre, (sum: &mut [$t], w: $t, fc: &[$t]), (w),
+            kernel!($t, $lanes, $load, $store, $set, $add, $sub, $mul, gl_add_centre, (sum: &mut [$t], w: $t, fc: &[$t]), (w),
                 (v: fc), (s: sum = $add(s, $mul(w, v))), (s, w, v));
-            kernel!(trapezoid_add, (value: &mut [$t], dx: &[$t], y0: &[$t], y1: &[$t]), (),
+            kernel!($t, $lanes, $load, $store, $set, $add, $sub, $mul, trapezoid_add, (value: &mut [$t], dx: &[$t], y0: &[$t], y1: &[$t]), (),
                 (d: dx, a: y0, b: y1), (s: value = $add(s, $mul($mul(d, $add(a, b)), $set(<$t as crate::Float>::HALF)))), (s, d, a, b));
-            kernel!(simpson_add, (sum: &mut [$t], y0: &[$t], y1: &[$t], y2: &[$t]), (),
+            kernel!($t, $lanes, $load, $store, $set, $add, $sub, $mul, simpson_add, (sum: &mut [$t], y0: &[$t], y1: &[$t], y2: &[$t]), (),
                 (a: y0, b: y1, c: y2), (s: sum = $add(s, $add($add(a, $mul($set(<$t as crate::Float>::from_u32(4)), b)), c))), (s, a, b, c));
         }
     };

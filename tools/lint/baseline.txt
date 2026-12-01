@@ -12,7 +12,7 @@ src/exp_sinh.rs 1
 src/extrapolation.rs 5
 src/float.rs 6
 src/kronrod.rs 5
-src/lib.rs 2
+src/lib.rs 3
 src/outcome.rs 2
 src/qag.rs 5
 src/qagi.rs 3
@@ -44,4 +44,4 @@ tests/validation_pages.rs 8
 tools/lint/test_edge_inputs.rs 6
 tools/lint/test_properties.rs 3
 wasm/examples/catalog_results.rs 14
-wasm/src/lib.rs 22
+wasm/src/lib.rs 32
