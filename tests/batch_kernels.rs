@@ -1,0 +1,61 @@
+//! Bitwise equivalence across dispatch modes, tails, and extreme finite values.
+#[rustfmt::skip]
+mod cases {
+    use ricemath_quad::{batch::*, gauss_legendre, simpson, trapezoid, Error, Float};
+    trait Bits: Float { fn bits(self) -> u64; }
+    impl Bits for f64 { fn bits(self) -> u64 { self.to_bits() } }
+    impl Bits for f32 { fn bits(self) -> u64 { u64::from(self.to_bits()) } }
+    fn equal<T: Bits>(a: Result<T, Error<T>>, b: Result<T, Error<T>>) {
+        match (a, b) {
+            (Ok(x), Ok(y)) => assert_eq!(x.bits(), y.bits()),
+            (Err(Error::NonFiniteValue {x, value}), Err(Error::NonFiniteValue {x: y, value: v})) =>
+                assert_eq!((x.bits(), value.bits()), (y.bits(), v.bits())),
+            (x, y) => assert_eq!(x, y),
+        }
+    }
+    fn exercise<T: Bits>(len: usize, values: &[T]) {
+        let a: Vec<_> = (0..len).map(|i| values[i % values.len()]).collect();
+        let b: Vec<_> = a.iter().rev().copied().collect();
+        let mut out = vec![Ok(T::ZERO); len];
+        for order in [1, 2, 7, 20, 128] {
+            gauss_legendre_batch(|_, xs, vs| {
+                for (&x, v) in xs.iter().zip(vs) { *v = x * x + T::ONE; }
+            }, &a, &b, order, &mut out).unwrap();
+            for i in 0..len { equal(out[i], gauss_legendre(|x| x*x + T::ONE, a[i], b[i], order)); }
+        }
+        for n in 1..=17 {
+            let y: Vec<_> = (0..n*len).map(|i| values[i % values.len()]).collect();
+            for which in 0..2 {
+                let batch = if which == 0 { trapezoid_batch } else { simpson_batch };
+                let scalar = if which == 0 { trapezoid } else { simpson };
+                batch(&y, len, &b, &mut out).unwrap();
+                for (i, &result) in out.iter().enumerate() {
+                    let lane: Vec<_> = y.iter().skip(i).step_by(len).copied().collect();
+                    equal(result, scalar(&lane, b[i]));
+                }
+            }
+        }
+    }
+    #[test] fn dispatch_matches_scalar_rules() {
+        println!("{}", batch_kernel());
+        let expected = "scalar";
+        #[cfg(all(target_arch = "x86_64", feature = "std"))]
+        let expected = if std::env::var("RICEMATH_QUAD_BATCH_KERNEL").as_deref() != Ok("scalar")
+            && std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma") {
+            "x86-64-v3 avx2"
+        } else { expected };
+        assert_eq!(batch_kernel(), expected);
+        exercise(65, &[-1.0_f64, 0.25, 2.0]); exercise(65, &[-1.0_f32, 0.25, 2.0]);
+    }
+    #[test] fn odd_lane_counts() {
+        for len in 1..=17 {
+            exercise(len, &[-1.0_f64, 0.25, 2.0]); exercise(len, &[-1.0_f32, 0.25, 2.0]);
+        }
+    }
+    #[test] fn special_values() {
+        for len in 1..=17 {
+            exercise(len, &[-0.0_f64, f64::from_bits(1), -f64::from_bits(1), f64::MAX, -f64::MAX, 1.0, -1.0]);
+            exercise(len, &[-0.0_f32, f32::from_bits(1), -f32::from_bits(1), f32::MAX, -f32::MAX, 1.0, -1.0]);
+        }
+    }
+}

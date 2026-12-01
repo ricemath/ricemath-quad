@@ -53,6 +53,25 @@ impl<T: Float> Default for Options<T> {
 impl<T: Float> Options<T> {
     /// The tolerance on the error estimate at the value `v`: `max(epsabs, epsrel * |v|)`
     /// (QUADPACK `errbnd`).
+    ///
+    /// # Usage
+    ///
+    /// Use this to compare an absolute error estimate with the requested accuracy at `v`.
+    /// `v` and `epsabs` have integral units; `epsrel` is dimensionless.
+    /// Use finite `v` and validated options; this method does not validate the fields.
+    /// Near zero, use a positive absolute tolerance rather than relying on relative error.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_quad::Options;
+    /// let options = Options::<f64>::default();
+    /// assert_eq!(options.tolerance(-2.0), 2.0 * options.epsrel);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Options::validate`] checks the fields before they are used.
     #[inline]
     pub fn tolerance(&self, v: T) -> T {
         self.epsabs.max(self.epsrel * v.abs())
@@ -60,13 +79,33 @@ impl<T: Float> Options<T> {
 
     /// Checks the fields.
     ///
+    /// # Usage
+    ///
+    /// Check options after changing their fields; integration routines also check them.
+    /// `epsabs` has integral units and `epsrel` is dimensionless.
     /// The tolerances must be finite and at least 0, and `max_evaluations` at least 1. As in
     /// QUADPACK (`ier = 6`), `epsabs <= 0` together with `epsrel < max(50 * EPSILON, 0.5e-28)`
-    /// is not valid.
+    /// is not valid. The floor depends on the type: do not request f64 precision from f32.
     ///
     /// # Errors
     ///
-    /// [`Error::InvalidInput`] naming the first field that is wrong.
+    /// [`Error::InvalidInput`] for negative or non-finite tolerances, zero
+    /// `max_evaluations`, or zero `epsabs` with `epsrel` below the floor above.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_quad::Options;
+    /// let mut options = Options::<f64>::default();
+    /// options.epsabs = 0.0;
+    /// options.validate().unwrap();
+    /// options.max_evaluations = 0;
+    /// assert!(options.validate().is_err());
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Options::tolerance`] computes the stopping threshold from valid fields.
     pub fn validate(&self) -> Result<(), Error<T>> {
         let ok = |v: T| v.is_finite() && v >= T::ZERO;
         if !ok(self.epsabs) {

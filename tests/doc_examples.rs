@@ -1,0 +1,246 @@
+//! Runnable README examples and checks for the documentation and metadata contracts.
+
+#[test]
+fn readme_block_1() {
+    use ricemath_quad::{Options, Workspace, qags};
+    let options = Options::<f64>::default();
+    let mut workspace = Workspace::<f64, 50>::new();
+    let integral = qags(|x| x * x, 0.0, 1.0, &options, &mut workspace).unwrap();
+    assert!(integral.is_converged());
+    assert!((integral.value - 1.0 / 3.0).abs() <= integral.abserr);
+    assert!(integral.abserr <= options.tolerance(integral.value));
+    assert!(integral.evaluations <= options.max_evaluations);
+    assert!(integral.steps > 0);
+    assert_eq!(integral.status.ier(), 0);
+}
+
+#[test]
+fn readme_sections_and_root_function_index() {
+    // Given the public root exports, when reading the README, then every function has a row.
+    let readme = include_str!("../README.md");
+    let headings: Vec<_> = readme
+        .lines()
+        .filter(|line| line.starts_with("## "))
+        .collect();
+    assert_eq!(
+        headings,
+        [
+            "## What you can compute",
+            "## Install and integrate a function",
+            "## Find an integration function",
+            "## Handle errors and choose inputs",
+            "## Check accuracy and validation",
+            "## Use other languages",
+            "## Citations and licence",
+        ]
+    );
+    for line in include_str!("../src/lib.rs").lines() {
+        if let Some(export) = line.strip_prefix("pub use ") {
+            let names = export.rsplit_once("::").unwrap().1;
+            for name in names
+                .trim_matches(['{', '}', ';'])
+                .split(',')
+                .map(str::trim)
+            {
+                if name.chars().next().is_some_and(char::is_lowercase) {
+                    let prefix = format!("| `{name}` |");
+                    let row = readme.lines().find(|row| row.starts_with(&prefix)).unwrap();
+                    assert_eq!(row.split('|').count(), 6, "{name}: four columns required");
+                }
+            }
+        }
+    }
+    assert!(readme.contains("| `EpsilonTable::push` |"));
+    assert!(readme.contains("integrand units"));
+    assert!(readme.contains("coordinate units"));
+}
+
+#[test]
+fn readme_rust_blocks_match_runnable_tests() {
+    // Given each Rust block, when compared with its test, then their bodies are identical.
+    let readme = include_str!("../README.md");
+    let tests = include_str!("doc_examples.rs");
+    let mut count = 0;
+    for (index, block) in readme.split("```rust\n").skip(1).enumerate() {
+        count += 1;
+        let code = block.split_once("```").unwrap().0;
+        let signature = format!("fn readme_block_{}() {{\n", index + 1);
+        let body = tests
+            .split_once(&signature)
+            .unwrap()
+            .1
+            .split_once("\n}")
+            .unwrap()
+            .0;
+        let normalize = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert_eq!(normalize(code), normalize(body));
+    }
+    assert_eq!(count, 1);
+}
+
+#[test]
+fn package_and_repository_metadata_limits() {
+    // Given package and repository metadata, when inspected, then search fields meet limits.
+    let cargo = include_str!("../Cargo.toml");
+    let metadata = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/metadata.toml"),
+    )
+    .unwrap();
+    for (text, field, min, max) in [
+        (cargo, "description", 1, 200),
+        (metadata.as_str(), "description", 1, 350),
+    ] {
+        let line = text
+            .lines()
+            .find(|line| line.starts_with(&format!("{field} = ")))
+            .unwrap();
+        let value = line.split('"').nth(1).unwrap();
+        assert!((min..=max).contains(&value.chars().count()));
+    }
+    for (text, field, min, max) in [
+        (cargo, "keywords", 1, 5),
+        (cargo, "categories", 1, 5),
+        (metadata.as_str(), "topics", 1, 20),
+        (metadata.as_str(), "search_phrases", 10, 20),
+    ] {
+        let line = text
+            .lines()
+            .find(|line| line.starts_with(&format!("{field} = ")))
+            .unwrap();
+        let values: Vec<_> = line.split('"').skip(1).step_by(2).collect();
+        assert!((min..=max).contains(&values.len()));
+        for value in values {
+            if field == "categories" {
+                assert!(["science", "mathematics", "no-std"].contains(&value));
+            } else if field != "search_phrases" {
+                assert!(
+                    value
+                        .chars()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn guide_pages_and_runnable_blocks() {
+    // Given the first four README tasks, when opened, then each guide has a runnable example.
+    let tests = include_str!("doc_examples.rs");
+    for page in [
+        "integrate-function-finite-interval",
+        "integrate-function-infinite-interval",
+        "gauss-legendre-gauss-kronrod-quadrature",
+        "integrate-sampled-data",
+    ] {
+        let path =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("docs/guide/{page}.md"));
+        let guide = std::fs::read_to_string(path).unwrap();
+        assert!(guide.lines().count() <= 70, "{page}");
+        for section in [
+            "## Inputs",
+            "## Errors",
+            "## Accuracy",
+            "## Pitfalls",
+            "## Related",
+        ] {
+            assert!(guide.contains(section), "{page}: {section}");
+        }
+        let blocks: Vec<_> = guide.split("```rust\n").skip(1).collect();
+        assert!(!blocks.is_empty(), "{page}");
+        for (index, block) in blocks.iter().enumerate() {
+            // Given a guide block, when compared to its test, then the code stays identical.
+            let code = block.split_once("```").unwrap().0;
+            let signature = format!("fn {}_block_{}() {{\n", page.replace('-', "_"), index + 1);
+            let body = tests
+                .split_once(&signature)
+                .unwrap()
+                .1
+                .split_once("\n}")
+                .unwrap()
+                .0;
+            let normalize = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert_eq!(normalize(code), normalize(body), "{page}");
+        }
+    }
+}
+
+#[test]
+fn gauss_legendre_gauss_kronrod_quadrature_block_1() {
+    use ricemath_quad::{Pair, gauss_kronrod, gauss_legendre};
+    let energy = gauss_legendre(|t: f64| t * t, 0.0, 1.0, 2).unwrap();
+    let estimate = gauss_kronrod(|t: f64| t * t, 0.0, 1.0, Pair::Gk21).unwrap();
+    assert!((energy - estimate.result).abs() <= estimate.abserr);
+    assert_eq!(estimate.evaluations, 21);
+    println!(
+        "Gauss-Legendre = {energy} J; Gauss-Kronrod = {} J; estimated error = {} J",
+        estimate.result, estimate.abserr
+    );
+}
+
+#[test]
+fn integrate_function_finite_interval_block_1() {
+    use ricemath_quad::{Options, Workspace, qags};
+    let options = Options::<f64>::default();
+    let mut workspace = Workspace::<f64, 50>::new();
+    let energy = qags(|t| t * t, 0.0, 1.0, &options, &mut workspace).unwrap();
+    assert!(energy.is_converged());
+    assert!((energy.value - 1.0 / 3.0).abs() <= options.tolerance(energy.value));
+    println!(
+        "energy = {} J; estimated absolute error = {} J",
+        energy.value, energy.abserr
+    );
+}
+
+#[test]
+fn integrate_function_infinite_interval_block_1() {
+    use ricemath_quad::{Options, Workspace, qagi};
+    let options = Options::<f64>::default();
+    let mut workspace = Workspace::<f64, 50>::new();
+    let result = qagi(
+        |x| 1.0 / (1.0 + x) / (1.0 + x),
+        0.0,
+        f64::INFINITY,
+        &options,
+        &mut workspace,
+    )
+    .unwrap();
+    assert!(result.is_converged());
+    assert!((result.value - 1.0).abs() <= options.tolerance(result.value));
+    println!(
+        "integral = {}; estimated absolute error = {} (dimensionless)",
+        result.value, result.abserr
+    );
+}
+
+#[test]
+fn integrate_sampled_data_block_1() {
+    use ricemath_quad::{simpson, trapezoid, trapezoid_x};
+    let power = [0.0_f64, 1.0, 2.0]; // watts
+    let time = [0.0_f64, 1.0, 2.0]; // seconds
+    let dx = 1.0; // seconds between samples
+    let energy = trapezoid(&power, dx).unwrap();
+    assert_eq!(energy, 2.0);
+    assert_eq!(trapezoid_x(&time, &power).unwrap(), energy);
+    assert_eq!(simpson(&power, dx).unwrap(), energy);
+    println!("energy = {energy} J");
+}
+
+#[test]
+fn guide_edge_inputs() {
+    // Given documented edge inputs, when integrated, then orientation and zero cases hold.
+    use ricemath_quad::{Options, Workspace, qags, simpson, trapezoid_x};
+    let zero = qags(
+        |_| f64::NAN,
+        1.0,
+        1.0,
+        &Options::default(),
+        &mut Workspace::<f64, 50>::new(),
+    )
+    .unwrap();
+    assert_eq!(zero.value, 0.0);
+    assert_eq!(zero.evaluations, 0);
+    assert_eq!(simpson(&[2.0_f64], 1.0).unwrap(), 0.0);
+    assert_eq!(simpson(&[0.0_f64, 2.0], -1.0).unwrap(), -1.0);
+    assert_eq!(trapezoid_x(&[1.0_f64, 1.0], &[2.0, 3.0]).unwrap(), 0.0);
+}

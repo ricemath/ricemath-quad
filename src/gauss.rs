@@ -23,12 +23,20 @@ pub const GAUSS_LEGENDRE_ORDERS: &[u32] = &tables::GL_ORDERS;
 ///
 /// Evaluations: exactly `n` (0 when `a == b`).
 ///
+/// # Usage
+/// For smooth integrands at a fixed cost; use [`gauss_kronrod`](fn@crate::gauss_kronrod) for an
+/// error estimate and [`qag`](fn@crate::qag) to adapt to a tolerance.
+/// `a`, `b` are finite, in the units of `x`; the result has the units of `f` times `x`.
+/// `n` is one of [`GAUSS_LEGENDRE_ORDERS`]; `f32` and `f64` are accepted.
+/// A common mistake is to pass an unlisted order such as 21, or to trust one order for a
+/// peaked or singular `f` without comparing a higher one.
+///
 /// # Errors
 ///
 /// - [`Error::InvalidInput`]: `n` is not in [`GAUSS_LEGENDRE_ORDERS`], or a limit is not finite.
 /// - [`Error::NonFiniteValue`]: `f` returned NaN or an infinite value.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
 /// use ricemath_quad::gauss_legendre;
@@ -36,6 +44,12 @@ pub const GAUSS_LEGENDRE_ORDERS: &[u32] = &tables::GL_ORDERS;
 /// let v = gauss_legendre(|x: f64| x * x * x * x * x, 0.0, 1.0, 3).unwrap();
 /// assert!((v - 1.0 / 6.0).abs() < 1e-15);
 /// ```
+///
+/// # See also
+///
+/// - [`gauss_legendre_batch`](crate::batch::gauss_legendre_batch): many intervals at once.
+/// - [`gauss_kronrod`](fn@crate::gauss_kronrod): a pair of rules with an error estimate.
+/// - [`tanh_sinh`](fn@crate::tanh_sinh): adaptive levels, for endpoint singularities.
 pub fn gauss_legendre<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

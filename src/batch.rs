@@ -1,5 +1,5 @@
 //! Allocation-free batches with the arithmetic order of the scalar rules.
-mod kernel;
+pub(crate) mod kernel;
 use crate::{Error, Float, outcome::check_finite_limits, tables};
 use core::fmt;
 /// Maximum number of lanes in a stack chunk.
@@ -37,12 +37,23 @@ impl fmt::Display for BatchError {
 }
 impl core::error::Error for BatchError {}
 /// The lane kernel used by this build.
+///
+/// # Usage
+/// For diagnostics and logs of which kernel the batch routines use; it takes no input.
+/// The answer is `"scalar"` or `"x86-64-v3 avx2"`. Do not read it as a promise of SIMD speed.
+///
+/// # Examples
 /// ```
-/// assert_eq!(ricemath_quad::batch::batch_kernel(), "scalar");
+/// use ricemath_quad::batch::batch_kernel;
+/// assert!(matches!(batch_kernel(), "scalar" | "x86-64-v3 avx2"));
 /// ```
+///
+/// # See also
+/// - [`gauss_legendre_batch`]: the batched Gauss-Legendre rule.
+/// - [`trapezoid_batch`]: the batched trapezoid rule.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
-    "scalar"
+    crate::simd::kernel_name()
 }
 /// Integrates each interval with one fixed Gauss-Legendre rule.
 ///
@@ -51,8 +62,20 @@ pub fn batch_kernel() -> &'static str {
 /// `centr - absc`, then `centr + absc`, in scalar table order; the centre is called once.
 /// Finished lanes (error or equal limits) and lanes never started receive zero;
 /// their values are ignored.
+///
+/// # Usage
+/// For many intervals with one order; use [`gauss_legendre`](crate::gauss_legendre) for one.
+/// `a[k]`, `b[k]` are finite limits in the units of `x`; `n` is one of
+/// [`GAUSS_LEGENDRE_ORDERS`](crate::GAUSS_LEGENDRE_ORDERS); `f32` and `f64` both work.
+/// `f` must use `first + i` to pick lane parameters, not `i` alone.
+/// Check every `out[k]`: `Ok(())` from the call does not mean that every lane succeeded.
+///
 /// # Errors
-/// Unequal `b` or `out` lengths return [`BatchError::LengthMismatch`] before any call.
+/// - [`BatchError::LengthMismatch`]: `b` or `out` differs in length from `a`; no call is made.
+/// - Per lane, [`Error::InvalidInput`]: `n` has no rule, or a limit is not finite.
+/// - Per lane, [`Error::NonFiniteValue`]: `f` wrote NaN or an infinite value for the lane.
+///
+/// # Examples
 /// ```
 /// use ricemath_quad::batch::gauss_legendre_batch;
 /// let mut out = [Ok(0.0_f64)];
@@ -60,6 +83,11 @@ pub fn batch_kernel() -> &'static str {
 /// assert_eq!(out[0], Ok(2.0));
 /// # Ok::<(), ricemath_quad::batch::BatchError>(())
 /// ```
+///
+/// # See also
+/// - [`gauss_legendre`](crate::gauss_legendre): the scalar form, one interval.
+/// - [`trapezoid_batch`]: batched sampled data instead of a closure.
+/// - [`gauss_kronrod`](crate::gauss_kronrod): one interval with an error estimate.
 #[rustfmt::skip]
 pub fn gauss_legendre_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     mut f: F,
@@ -109,12 +137,12 @@ pub fn gauss_legendre_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
             if x == 0.0 {
                 minus.copy_from_slice(centr);
                 evaluate(&mut f, first, minus, f1, active, out);
-                kernel::gl_add_centre(sum, w, f1);
+                T::gl_add_centre(sum, w, f1);
             } else {
-                kernel::gl_nodes(centr, half, T::from_f64(x), minus, plus);
+                T::gl_nodes(centr, half, T::from_f64(x), minus, plus);
                 evaluate(&mut f, first, minus, f1, active, out);
                 evaluate(&mut f, first, plus, f2, active, out);
-                kernel::gl_add_pair(sum, w, f1, f2);
+                T::gl_add_pair(sum, w, f1, f2);
             }
         }
         for (((o, &on), &s), &h) in out.iter_mut().zip(active.iter()).zip(sum.iter()).zip(half) {
@@ -140,29 +168,65 @@ fn evaluate<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     }
 }
 /// Integrates sample-major series: `y[i * series + k]` is sample `i` of lane `k`.
+///
+/// # Usage
+/// For several evenly sampled series; use [`trapezoid`](fn@crate::trapezoid) for one.
+/// `dx[k]` is the sample spacing of lane `k` in the units of `x`, finite; one `dx` and one
+/// `out` per series, not per sample. `y.len()` must be a multiple of `series`.
+/// A common mistake is series-major data: `y` holds all lanes of sample 0 first.
+/// Check every `out[k]`; one sample per series gives 0.
+///
 /// # Errors
-/// Returns [`BatchError`] for an invalid layout or unequal `dx` or `out` lengths.
-/// Empty series and non-finite samples or spacing give per-lane scalar errors.
+/// - [`BatchError::SampleLayout`]: `y.len()` is not divisible by `series`, or `series` is 0
+///   with a non-empty `y`.
+/// - [`BatchError::LengthMismatch`]: `dx` or `out` does not have `series` elements.
+/// - Per lane, [`Error::InvalidInput`]: no samples, or a non-finite sample or spacing.
+///
+/// # Examples
 /// ```
+/// use ricemath_quad::batch::trapezoid_batch;
 /// let mut out = [Ok(0.0_f64)];
-/// ricemath_quad::batch::trapezoid_batch(&[0.0, 2.0], 1, &[1.0], &mut out)?;
+/// trapezoid_batch(&[0.0, 2.0], 1, &[1.0], &mut out)?;
 /// assert_eq!(out[0], Ok(1.0));
 /// # Ok::<(), ricemath_quad::batch::BatchError>(())
 /// ```
+///
+/// # See also
+/// - [`trapezoid`](fn@crate::trapezoid): the scalar form, one series.
+/// - [`simpson_batch`]: Simpson's rule on the same layout.
+/// - [`trapezoid_x`](fn@crate::trapezoid_x): one series with uneven abscissae.
 #[rustfmt::skip]
 pub fn trapezoid_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>])
     -> Result<(), BatchError> { sampled(y, series, dx, out, false) }
 /// Integrates sample-major series with the scalar Simpson rule and even-count correction.
 /// One sample gives zero; two use the trapezoid rule.
+///
+/// # Usage
+/// For several evenly sampled smooth series; use [`simpson`](fn@crate::simpson) for one.
+/// `dx[k]` is the sample spacing of lane `k` in the units of `x`, finite; one `dx` and one
+/// `out` per series, not per sample. `y.len()` must be a multiple of `series`.
+/// A common mistake is series-major data: `y` holds all lanes of sample 0 first.
+/// Check every `out[k]`.
+///
 /// # Errors
-/// Returns [`BatchError`] for an invalid layout or unequal `dx` or `out` lengths.
-/// Empty series and non-finite samples or spacing give per-lane scalar errors.
+/// - [`BatchError::SampleLayout`]: `y.len()` is not divisible by `series`, or `series` is 0
+///   with a non-empty `y`.
+/// - [`BatchError::LengthMismatch`]: `dx` or `out` does not have `series` elements.
+/// - Per lane, [`Error::InvalidInput`]: no samples, or a non-finite sample or spacing.
+///
+/// # Examples
 /// ```
+/// use ricemath_quad::batch::simpson_batch;
 /// let mut out = [Ok(0.0_f64)];
-/// ricemath_quad::batch::simpson_batch(&[1.0, 1.0, 1.0], 1, &[1.0], &mut out)?;
+/// simpson_batch(&[1.0, 1.0, 1.0], 1, &[1.0], &mut out)?;
 /// assert_eq!(out[0], Ok(2.0));
 /// # Ok::<(), ricemath_quad::batch::BatchError>(())
 /// ```
+///
+/// # See also
+/// - [`simpson`](fn@crate::simpson): the scalar form, one series.
+/// - [`trapezoid_batch`]: the trapezoid rule on the same layout.
+/// - [`adaptive_simpson`](fn@crate::adaptive_simpson): Simpson for a closure, adaptive.
 #[rustfmt::skip]
 pub fn simpson_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>])
     -> Result<(), BatchError> { sampled(y, series, dx, out, true) }
@@ -198,9 +262,9 @@ fn sampled<T: Float>(
         let mut rows = y.chunks(series).map(|r| r.get(first..first + dd.len()).unwrap_or(&[]));
         while let (Some(a), Some(b)) = (rows.next(), rows.clone().next()) {
             if step == 2 {
-                if let Some(c) = rows.clone().nth(1) { kernel::simpson_add(sum, a, b, c); }
+                if let Some(c) = rows.clone().nth(1) { T::simpson_add(sum, a, b, c); }
                 rows.next();
-            } else { kernel::trapezoid_add(sum, dd, a, b); }
+            } else { T::trapezoid_add(sum, dd, a, b); }
         }
         for (((o, &s), &d), k) in oo.iter_mut().zip(sum.iter()).zip(dd).zip(first..) {
             if o.is_err() { continue; }
