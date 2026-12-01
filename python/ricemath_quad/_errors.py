@@ -39,7 +39,5 @@ def check(code: int, detail: ct.Structure) -> None:
             raise NonFiniteValueError(detail.x, detail.value)
         case 3:
             raise InvalidInputError(detail.reason.decode())
-        case 0:
-            return
-        case _:
+        case _ if code:
             raise QuadError(code)
