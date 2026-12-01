@@ -66,7 +66,10 @@ def _defaults(suffix: str) -> Options:
 
 
 def _call(
-    name: str, suffix: str, f: Callable[[float], float], *args: object
+    name: str,
+    suffix: str,
+    f: Callable[[float], float],
+    *args: object,
 ) -> float | RuleEstimate | Integral:
     errors: list[BaseException] = []
 
@@ -92,7 +95,11 @@ def _call(
 
 
 def _call_native(
-    name: str, suffix: str, callback: object, ctx: object, *args: object
+    name: str,
+    suffix: str,
+    callback: object,
+    ctx: object,
+    *args: object,
 ) -> float | RuleEstimate | Integral:
     """Run a native callback with caller-owned context through the shared result handling."""
     arguments = list(args)
