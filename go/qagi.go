@@ -1,7 +1,9 @@
 package quad
 
 import (
+	"cmp"
 	"math"
+	"slices"
 
 	"github.com/ricemath/ricemath-quad-rust/go/internal/generated"
 )
@@ -42,7 +44,7 @@ func rule15i[T Float](f func(T) T, bound T, inf int, a, b T, calls uint32) (Rule
 		v, err := eval(f, bound+dinf*(1-t)/t)
 		if err == nil && inf == 2 {
 			var w T
-			if w, err = eval(f, -(bound + dinf*(1-t)/t)); err == nil {
+			if w, err = eval(f, -(bound+dinf*(1-t)/t)); err == nil {
 				v += w
 			}
 		}
@@ -52,39 +54,28 @@ func rule15i[T Float](f func(T) T, bound T, inf int, a, b T, calls uint32) (Rule
 	if err != nil {
 		return RuleEstimate[T]{}, err
 	}
-	resg, resk := T(table.WG[3])*fc, T(table.WGK[7])*fc
-	resabs := fabs(resk)
-	var fv1, fv2 [7]T
+	resg, resk, wk := T(table.WG[3])*fc, T(table.WGK[7])*fc, func(j int) T { return T(table.WGK[j]) }
+	resabs, fv := fabs(resk), [14]T{}
 	for j := range 7 {
-		absc := hlgth * T(table.XGK[j])
-		f1, e1 := mapped(centr - absc)
-		f2, e2 := mapped(centr + absc)
-		if e1 != nil || e2 != nil {
-			return RuleEstimate[T]{}, min2(e1, e2)
+		for k, x := range [2]T{centr - hlgth*T(table.XGK[j]), centr + hlgth*T(table.XGK[j])} {
+			if fv[2*j+k], err = mapped(x); err != nil {
+				return RuleEstimate[T]{}, err
+			}
 		}
-		fv1[j], fv2[j] = f1, f2
-		wg := T(0)
+		pair, wg := fv[2*j]+fv[2*j+1], T(0)
 		if j%2 == 1 {
 			wg = T(table.WG[j/2])
 		}
-		resg = T(wg*(f1+f2)) + resg
-		resk = T(T(table.WGK[j])*(f1+f2)) + resk
-		resabs = T(T(table.WGK[j])*(fabs(f1)+fabs(f2))) + resabs
+		resg, resk = T(wg*pair)+resg, T(wk(j)*pair)+resk
+		resabs = T(wk(j)*(fabs(fv[2*j])+fabs(fv[2*j+1]))) + resabs
 	}
 	reskh := resk * T(0.5)
-	resasc := T(table.WGK[7]) * fabs(fc-reskh)
+	resasc := wk(7) * fabs(fc-reskh)
 	for j := range 7 {
-		resasc = T(T(table.WGK[j])*(fabs(fv1[j]-reskh)+fabs(fv2[j]-reskh))) + resasc
+		resasc = T(wk(j)*(fabs(fv[2*j]-reskh)+fabs(fv[2*j+1]-reskh))) + resasc
 	}
 	resasc, resabs = resasc*hlgth, resabs*hlgth
 	return RuleEstimate[T]{resk * hlgth, ruleError(fabs((resk-resg)*hlgth), resabs, resasc), resabs, resasc, calls}, nil
-}
-
-func min2(a, b error) error {
-	if a != nil {
-		return a
-	}
-	return b
 }
 
 // run holds the state of the dqagse loop (adaptive bisection with epsilon extrapolation).
@@ -107,10 +98,7 @@ func adaptive[T Float](rl rule[T], points uint32, opts Options[T], work *Workspa
 	work.Clear()
 	out := Integral[T]{Abserr: T(math.Inf(1))}
 	if work.Capacity() == 0 || points > opts.MaxEvaluations {
-		out.Status = StatusEvaluationLimit
-		if work.Capacity() == 0 {
-			out.Status = StatusSubdivisionLimit
-		}
+		out.Status = cmp.Or(StatusSubdivisionLimit*Status(b2i(work.Capacity() == 0)), StatusEvaluationLimit)
 		return out, nil
 	}
 	first, err := rl(0, 1)
@@ -138,6 +126,13 @@ func adaptive[T Float](rl rule[T], points uint32, opts Options[T], work *Workspa
 	}
 	s.finish(fabs(first.Result) >= T(1-T(50)*epsilon[T]())*first.Resabs, first.Resabs)
 	return s.out, nil
+}
+
+func b2i(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 func (s *run[T]) loop() error {
@@ -208,11 +203,7 @@ func (s *run[T]) bisect() (old Segment[T], mid, erro12 T, err error) {
 	if fmax(fabs(old.A), fabs(old.B)) <= T(T(100)*epsilon[T]()+1)*(fabs(mid)+T(T(1000)*minPositive[T]())) {
 		s.out.Status = StatusBadIntegrand
 	}
-	for i := 1; i < w.Len(); i++ {
-		for j := i; j > 0 && w.segments[s.order[j]].Abserr > w.segments[s.order[j-1]].Abserr; j-- {
-			s.order[j], s.order[j-1] = s.order[j-1], s.order[j]
-		}
-	}
+	slices.SortStableFunc(s.order[:w.Len()], func(i, j int) int { return cmp.Compare(w.segments[j].Abserr, w.segments[i].Abserr) })
 	s.index = s.order[s.rank]
 	return old, mid, erro12, nil
 }
@@ -280,33 +271,33 @@ func (s *run[T]) nextLarge() bool {
 // finish chooses between the extrapolated and the direct sum, as dqagse labels 100 to 115.
 func (s *run[T]) finish(positive bool, resabs T) {
 	o, w := &s.out, s.work
+	o.Steps = uint32(w.Len()) //nolint:gosec // The partition length is at most the workspace capacity.
 	if s.direct || o.Abserr == maxValue[T]() {
 		o.Value, _ = w.Sums()
 		o.Abserr = s.errsum
-	} else {
-		if o.Status != StatusConverged || s.ierro {
-			if s.ierro {
-				o.Abserr += s.correc
-			}
-			if o.Status == StatusConverged {
-				o.Status = StatusRoundoff
-			}
-			useDirect := o.Abserr > s.errsum
-			if o.Value != 0 && s.area != 0 {
-				useDirect = o.Abserr/fabs(o.Value) > s.errsum/fabs(s.area)
-			}
-			if useDirect {
-				o.Value, _ = w.Sums()
-				o.Abserr, s.direct = s.errsum, true
-			} else if s.area == 0 {
-				s.direct = true
-			}
+		return
+	}
+	if o.Status != StatusConverged || s.ierro {
+		if s.ierro {
+			o.Abserr += s.correc
 		}
-		ratio := o.Value / s.area
-		if o.Status != StatusEvaluationLimit && !s.direct && (positive || fmax(fabs(o.Value), fabs(s.area)) > T(0.01)*resabs) &&
-			(ratio < T(0.01) || ratio > 100 || s.errsum > fabs(s.area)) {
-			o.Status = StatusDivergent
+		if o.Status == StatusConverged {
+			o.Status = StatusRoundoff
+		}
+		useDirect := o.Abserr > s.errsum
+		if o.Value != 0 && s.area != 0 {
+			useDirect = o.Abserr/fabs(o.Value) > s.errsum/fabs(s.area)
+		}
+		if useDirect {
+			o.Value, _ = w.Sums()
+			o.Abserr, s.direct = s.errsum, true
+		} else if s.area == 0 {
+			s.direct = true
 		}
 	}
-	o.Steps = uint32(w.Len()) //nolint:gosec // The partition length is at most the workspace capacity.
+	ratio := o.Value / s.area
+	if o.Status != StatusEvaluationLimit && !s.direct && (positive || fmax(fabs(o.Value), fabs(s.area)) > T(0.01)*resabs) &&
+		(ratio < T(0.01) || ratio > 100 || s.errsum > fabs(s.area)) {
+		o.Status = StatusDivergent
+	}
 }
