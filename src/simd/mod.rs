@@ -1,6 +1,8 @@
 //! Safe typed dispatch to scalar or AVX2 lane operations.
 #[cfg(target_arch = "x86_64")]
 mod x86_64;
+#[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+mod aarch64;
 fn enabled() -> bool {
     #[cfg(all(target_arch = "x86_64", feature = "std"))]
     {
