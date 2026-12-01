@@ -17,11 +17,7 @@ func adaptiveReplay[T Float](t *testing.T) {
 	r := replayRoutine(t, "qag", func(_ catalog.Problem, f func(T) T, a, b T, o Options[T]) (Integral[T], error) {
 		return QAG(f, a, b, PairGk21, o, NewWorkspace[T](DefaultCapacity))
 	})
-	converged := 33
-	if is32[T]() {
-		converged = 28
-	}
-	ruleCheck(t, r.rows == 58 && r.convergedRows >= converged && r.evaluations > 0, "QAG: %+v", r)
+	ruleCheck(t, r.rows == 58 && r.convergedRows >= 28 && (is32[T]() || r.convergedRows >= 33) && r.evaluations > 0, "QAG: %+v", r)
 	r = replayRoutine(t, "romberg", func(_ catalog.Problem, f func(T) T, a, b T, o Options[T]) (Integral[T], error) {
 		return Romberg(f, a, b, o)
 	})
@@ -47,11 +43,9 @@ func TestQAGRombergInputs(t *testing.T) {
 		return QAG(f, a, b, PairGk21, o, NewWorkspace[float64](4))
 	}} {
 		noCall := func(float64) float64 { t.Fatal("unexpected evaluation"); return 0 }
-		for _, bad := range []float64{math.Inf(1), math.Inf(-1), math.NaN()} {
-			for _, ab := range [][2]float64{{bad, 1}, {0, bad}} {
-				_, err := run(noCall, ab[0], ab[1], o)
-				ruleCheck(t, errors.Is(err, ErrInvalidInput), "limits: %v", err)
-			}
+		for _, ab := range [][2]float64{{math.Inf(1), 1}, {0, math.Inf(1)}, {math.Inf(-1), 1}, {0, math.Inf(-1)}, {math.NaN(), 1}, {0, math.NaN()}} {
+			_, err := run(noCall, ab[0], ab[1], o)
+			ruleCheck(t, errors.Is(err, ErrInvalidInput), "limits: %v", err)
 		}
 		z, err := run(noCall, 2, 2, o)
 		ruleCheck(t, err == nil && z == (Integral[float64]{}), "zero: %+v %v", z, err)

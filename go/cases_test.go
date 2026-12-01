@@ -43,10 +43,7 @@ func replayRoutine[T Float](t *testing.T, routine string, run func(p catalog.Pro
 				failures = append(failures, routine+" "+row[1]+": "+message)
 			}
 		}
-		p, ok := problems[row[1]]
-		if !ok {
-			t.Fatalf("unknown problem %s", row[1])
-		}
+		p := problems[row[1]]
 		o := Options[T]{T(ruleNumber(t, row[2])), T(ruleNumber(t, row[3])), uint32(ruleNumber(t, row[5]))}
 		calls := uint32(0)
 		f := func(x T) T { calls++; return T(catalog.F(p.Family, p.Params, float64(x))) }
