@@ -5,8 +5,8 @@ type Extrapolation[T Float] struct{ Value, Abserr T }
 
 // EpsilonTable is the condensed epsilon table of QUADPACK dqelg; the zero value is empty.
 type EpsilonTable[T Float] struct {
-	epstab [52]T
-	res3la [3]T
+	epstab  [52]T
+	res3la  [3]T
 	n, nres int
 }
 
