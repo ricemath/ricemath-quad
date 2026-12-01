@@ -147,6 +147,10 @@ fn rule15i<T: Float, F: FnMut(T) -> T>(
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::float_cmp,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod mutation_tests {
     use super::rule15i;
     use crate::{Pair, gauss_kronrod};

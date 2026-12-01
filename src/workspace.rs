@@ -117,6 +117,11 @@ impl<T: Float, const N: usize> Default for Workspace<T, N> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::cast_precision_loss,
+    clippy::assert_is_empty,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod tests {
     use super::{Segment, Workspace};
 

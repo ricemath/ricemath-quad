@@ -74,8 +74,9 @@ pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
 ///
 /// Odd sample counts use `dx / 3 * sum (y[i] + 4*y[i+1] + y[i+2])`
 /// over successive pairs of intervals. Even counts of at least four apply this
-/// to the first `n - 1` samples and add `5*dx/12*y[n-1] + 2*dx/3*y[n-2]
-/// - dx/12*y[n-3]`, the correction used by scipy 1.16.3.
+/// to the first `n - 1` samples and add
+/// `5*dx/12*y[n-1] + 2*dx/3*y[n-2] - dx/12*y[n-3]`,
+/// the correction used by scipy 1.16.3.
 /// Two samples use the trapezoid rule; one gives zero. Negative and zero spacing
 /// are allowed. Empty samples, nonfinite samples, or nonfinite `dx` give
 /// [`Error::InvalidInput`].

@@ -234,6 +234,7 @@ pub(crate) fn apply<T: Float, F: FnMut(T) -> T>(
 #[cfg(test)]
 #[expect(
     clippy::float_cmp,
+    clippy::cast_possible_truncation,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 mod tests {
