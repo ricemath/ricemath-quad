@@ -19,37 +19,34 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_public_stubs() -> None:
     """Given exports, when inspecting stubs, then names and parameter names match."""
     tree = ast.parse((ROOT / "python/ricemath_quad/__init__.pyi").read_text())
+    package = ROOT / "python/ricemath_quad"
+    for module in ("_errors", "_native", "_sampled"):
+        tree.body.extend(ast.parse((package / f"{module}.py").read_text()).body)
     declarations = {
         node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
     }
-    imported = {
-        alias.asname
-        for node in tree.body
-        if isinstance(node, ast.ImportFrom)
-        for alias in node.names
-    }
     for name in quad.__all__:
-        if name in imported:
-            continue
         node = declarations[name]
-        if isinstance(node, ast.FunctionDef):
-            expect(
-                list(inspect.signature(getattr(quad, name)).parameters)
-                == [argument.arg for argument in node.args.args],
-            )
+        if isinstance(node, ast.ClassDef):
+            constructors = [
+                item
+                for item in node.body
+                if isinstance(item, ast.FunctionDef) and item.name == "__init__"
+            ]
+            if not constructors:
+                continue
+            node = constructors[0]
+        parameters = [arg.arg for arg in node.args.args if arg.arg != "self"]
+        expect(list(inspect.signature(getattr(quad, name)).parameters) == parameters)
     expect((ROOT / "python/ricemath_quad/py.typed").is_file())
-    expect(
-        all("#" + " noqa" not in path.read_text() for path in (ROOT / "python").rglob("*.py")),
-    )
+    for path in (ROOT / "python").rglob("*.py"):
+        expect("#" + " noqa" not in path.read_text())
 
 
 def test_metadata() -> None:
     """Given native helpers, when queried, then documented orders and version agree."""
-    version = next(
-        line.split(chr(34))[1]
-        for line in (ROOT / "Cargo.toml").read_text().splitlines()
-        if line.startswith("version = ")
-    )
+    manifest = (ROOT / "Cargo.toml").read_text().splitlines()
+    version = next(line.split(chr(34))[1] for line in manifest if line.startswith("version = "))
     expect(quad.__version__ == version)
     expect(quad.gauss_legendre_orders() == (*range(1, 21), 24, 32, 40, 48, 64, 96, 128))
     expect([quad.pair_points(i) for i in range(7)] == [0, 15, 21, 31, 41, 51, 61])
@@ -67,9 +64,5 @@ def test_missing_library(tmp_path: Path) -> None:
         timeout=10,
     )
     expect(result.returncode != 0)
-    expect(
-        all(
-            text in result.stderr
-            for text in ("LibraryNotFoundError", str(missing), "target/release")
-        ),
-    )
+    for text in ("LibraryNotFoundError", str(missing), "target/release"):
+        expect(text in result.stderr)

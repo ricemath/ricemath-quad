@@ -41,14 +41,12 @@ def test_example_and_epsilon() -> None:
     """Given documented samples and sequence rows, when evaluated, then references agree."""
     document = (ROOT / "docs/c-api.md").read_text().splitlines()
     expected = next(line for line in document if line.startswith("simpson: "))
-    expect(
-        f"simpson: {quad.simpson([float(i * i) for i in range(1, 6)], 1):.12g}" == expected,
-    )
+    value = quad.simpson([float(i * i) for i in range(1, 6)], 1)
+    expect(f"simpson: {value:.12g}" == expected)
     for suffix in ("", "_f32"):
         for row in rows(f"sequences{suffix}.tsv"):
-            result = getattr(quad, "epsilon_limit" + suffix)(
-                list(map(float, row["terms"].split(","))),
-            )
+            function = getattr(quad, "epsilon_limit" + suffix)
+            result = function(list(map(float, row["terms"].split(","))))
             expect(abs(result.value - float(row["o"])) <= float(row["tol"]))
             expect(result.abserr >= 0)
 
@@ -69,10 +67,8 @@ def test_errors(suffix: str) -> None:
             expect((caught.value.reason, caught.value.code, caught.value.code_name) == expected)
         with pytest.raises(quad.InvalidInputError, match="samples and spacing must be finite"):
             function([1], [math.inf] if name == "trapezoid_x" else math.inf)
-    with pytest.raises(
-        quad.InvalidInputError,
-        match="coordinates and samples must have equal lengths",
-    ):
+    reason = "coordinates and samples must have equal lengths"
+    with pytest.raises(quad.InvalidInputError, match=reason):
         getattr(quad, "trapezoid_x" + suffix)([1], [])
     with pytest.raises(quad.InvalidInputError):
         getattr(quad, "epsilon_limit" + suffix)([])
