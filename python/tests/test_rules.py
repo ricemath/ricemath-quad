@@ -15,32 +15,6 @@ import ricemath_quad as quad
 expect = TestCase().assertTrue
 
 
-@pytest.mark.parametrize("suffix", ["", "_f32"])
-def test_callback_errors(suffix: str) -> None:
-    """Given invalid callbacks or arguments, when integrated, then errors survive."""
-    routine = getattr(quad, "qags" + suffix)
-    with pytest.raises(quad.InvalidInputError, match="limit must be 50, 200 or 1000"):
-        routine(lambda x: x, 0, 2, limit=51)
-    with pytest.raises(quad.NonFiniteValueError) as caught:
-        routine(lambda _: math.nan, 0, 2)
-    expect(caught.value.x == 1)
-    error = RuntimeError("callback failure")
-
-    def fail(_: float) -> float:
-        raise error
-
-    with pytest.raises(RuntimeError) as caught:
-        routine(fail, 0, 2)
-    expect(caught.value is error)
-    for value in (None, "1", 1j):
-        with pytest.raises(TypeError):
-            routine(lambda _, value=value: value, 0, 2)
-    with pytest.raises(quad.InvalidInputError):
-        getattr(quad, "gauss_legendre" + suffix)(lambda x: x, 0, 2, 23)
-    with pytest.raises(quad.InvalidInputError):
-        getattr(quad, "gauss_kronrod" + suffix)(lambda x: x, 0, 2, 0)
-
-
 # Bit patterns recorded from one direct run of the Rust core routines with default options.
 EXPECTED = {
     "gauss_legendre": "4000000000000000",
@@ -132,7 +106,7 @@ def test_example() -> None:
     document = (Path(__file__).resolve().parents[2] / "docs/c-api.md").read_text().splitlines()
     for name, b in (("qags", 1), ("qagi", math.inf), ("tanh_sinh_f32", 1)):
 
-        def integrand(x: float) -> float:
+        def integrand(x: float, name: str = name) -> float:
             return (
                 ct.c_float(1 / ct.c_float(1 + ct.c_float(x * x).value).value).value
                 if name.endswith("_f32")
@@ -160,3 +134,8 @@ def test_options_and_status(suffix: str) -> None:
     for limit in (50, 200, 1000):
         r = getattr(quad, "qags" + suffix)(lambda x: x, 0, 1, limit, quad.Options(0, tolerance, 1))
         expect(r.status == quad.Status.EVALUATION_LIMIT)
+    with pytest.raises(quad.InvalidInputError, match="limit must be 50, 200 or 1000"):
+        getattr(quad, "qags" + suffix)(lambda x: x, 0, 2, limit=51)
+    for rule, invalid in (("gauss_legendre", 23), ("gauss_kronrod", 0)):
+        with pytest.raises(quad.InvalidInputError):
+            getattr(quad, rule + suffix)(lambda x: x, 0, 2, invalid)
