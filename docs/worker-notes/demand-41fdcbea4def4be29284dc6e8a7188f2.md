@@ -9,3 +9,4 @@ All 36 Python tests pass; threaded replay takes 2.13 seconds. Ruff and checked e
 Full gate passed provenance/spec checks, formatting and clippy; C and Python lint completed. Rust tests are running; no lockfile changes.
 Workspace Rust tests and validation report passed; the full gate is compiling and testing no_std mode next.
 Full gate passed no_std tests/build, cargo docs, C smoke/examples and WebAssembly smoke; waiting for remaining replay, Go and Python checks.
+Gate stopped at Go because the default cache is read-only; rerunning the unchanged gate with build/linter caches under target/.
