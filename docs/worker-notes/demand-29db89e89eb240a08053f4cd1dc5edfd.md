@@ -11,3 +11,4 @@ The gate passed no_std host tests, documentation, the microcontroller build, C h
 WebAssembly smoke and equal-bit replay passed. Go could not write its default cache outside the writable checkout; rerunning the unchanged gate with GOCACHE under target/. This is an environment adjustment, not a repository configuration change.
 The rerun with a writable Go cache has passed workspace tests again; all implementation fixes remain limited to the C example and C smoke source. Waiting for the remaining gate stages.
 The restarted gate reached Go build/vet with the writable cache and has reported no new failure. The C changes and focused Python replay are verified; waiting for Go and the final Python suite.
+Go build/vet and formatting passed; staticcheck also needs a writable cache. Rerunning the gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/ as well as GOCACHE; no tracked configuration changes.
