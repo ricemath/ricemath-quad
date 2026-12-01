@@ -59,6 +59,16 @@ def _call(name: str, suffix: str, f: Callable[[float], float], *args: object) ->
             errors.append(TypeError("callback must return a real number"))
         return math.nan
 
+    wrapped = (native.rm_quad_fn_f32 if suffix else native.rm_quad_fn)(callback)
+    try:
+        return _call_native(name, suffix, wrapped, None, *args)
+    finally:
+        if errors:
+            raise errors[0]
+
+
+def _call_native(name: str, suffix: str, callback: object, ctx: object, *args: object) -> object:
+    """Run a native callback with caller-owned context through the shared result handling."""
     arguments = list(args)
     kind = "rule" if name == "gauss_kronrod" else "integral"
     scalar = ct.c_float if suffix else ct.c_double
@@ -69,11 +79,8 @@ def _call(name: str, suffix: str, f: Callable[[float], float], *args: object) ->
         options = options_type(options.epsabs, options.epsrel, options.max_evaluations)
         arguments.append(ct.byref(options))
     detail = getattr(native, "rm_quad_error" + suffix)()
-    wrapped = (native.rm_quad_fn_f32 if suffix else native.rm_quad_fn)(callback)
     function = getattr(native.lib, "rm_quad_" + name + suffix)
-    code = function(wrapped, None, *arguments, ct.byref(output), ct.byref(detail))
-    if errors:
-        raise errors[0]
+    code = function(callback, ctx, *arguments, ct.byref(output), ct.byref(detail))
     check(code, detail)
     if name == "gauss_legendre":
         return output.value
