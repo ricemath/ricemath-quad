@@ -44,7 +44,7 @@ func rule15i[T Float](f func(T) T, bound T, inf int, a, b T, calls uint32) (Rule
 		v, err := eval(f, bound+dinf*(1-t)/t)
 		if err == nil && inf == 2 {
 			var w T
-			if w, err = eval(f, -(bound+dinf*(1-t)/t)); err == nil {
+			if w, err = eval(f, -(bound + dinf*(1-t)/t)); err == nil {
 				v += w
 			}
 		}
@@ -57,8 +57,8 @@ func rule15i[T Float](f func(T) T, bound T, inf int, a, b T, calls uint32) (Rule
 	resg, resk, wk := T(table.WG[3])*fc, T(table.WGK[7])*fc, func(j int) T { return T(table.WGK[j]) }
 	resabs, fv := fabs(resk), [14]T{}
 	for j := range 7 {
-		for k, x := range [2]T{centr - hlgth*T(table.XGK[j]), centr + hlgth*T(table.XGK[j])} {
-			if fv[2*j+k], err = mapped(x); err != nil {
+		for k := range 2 {
+			if fv[2*j+k], err = mapped(centr + T(2*k-1)*hlgth*T(table.XGK[j])); err != nil {
 				return RuleEstimate[T]{}, err
 			}
 		}
@@ -66,7 +66,8 @@ func rule15i[T Float](f func(T) T, bound T, inf int, a, b T, calls uint32) (Rule
 		if j%2 == 1 {
 			wg = T(table.WG[j/2])
 		}
-		resg, resk = T(wg*pair)+resg, T(wk(j)*pair)+resk
+		resg = T(wg*pair) + resg
+		resk = T(wk(j)*pair) + resk
 		resabs = T(wk(j)*(fabs(fv[2*j])+fabs(fv[2*j+1]))) + resabs
 	}
 	reskh := resk * T(0.5)
