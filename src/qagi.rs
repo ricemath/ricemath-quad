@@ -1,3 +1,8 @@
+#![expect(
+    clippy::similar_names,
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! QUADPACK QAGI: integration over an infinite or a half-infinite range.
 
 use crate::kronrod::RuleEstimate;
