@@ -1,29 +1,13 @@
 # Copyright (c) 2026 Kevin J. Rice
 from collections.abc import Sequence
-from dataclasses import dataclass
+
+from ._errors import InvalidInputError as InvalidInputError
+from ._errors import NonFiniteValueError as NonFiniteValueError
+from ._errors import QuadError as QuadError
+from ._native import LibraryNotFoundError as LibraryNotFoundError
+from ._sampled import Extrapolation as Extrapolation
 
 __version__: str
-
-class LibraryNotFoundError(OSError): ...
-
-class QuadError(Exception):
-    code: int
-    code_name: str
-    def __init__(self, code: int) -> None: ...
-
-class InvalidInputError(QuadError):
-    reason: str
-    def __init__(self, reason: str) -> None: ...
-
-class NonFiniteValueError(QuadError):
-    x: float
-    value: float
-    def __init__(self, x: float, value: float) -> None: ...
-
-@dataclass(frozen=True)
-class Extrapolation:
-    value: float
-    abserr: float
 
 def trapezoid(y: Sequence[float], dx: float) -> float: ...
 def trapezoid_f32(y: Sequence[float], dx: float) -> float: ...
