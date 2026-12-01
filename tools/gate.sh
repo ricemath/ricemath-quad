@@ -207,4 +207,20 @@ else
   echo "SKIPPED: pytest is not installed; Python package tests"
 fi
 
+step "Python: example of docs/python.md, output as in the document"
+if command -v python3 >/dev/null 2>&1; then
+  mkdir -p target/python
+  PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" python3 python/examples/example.py > target/python/example.actual
+  awk '
+    $0 == "<!-- expected output of python/examples/example.py -->" { marker = 1; next }
+    marker && $0 == "```text" { block = 1; next }
+    block && $0 == "```" { exit }
+    block { print }
+  ' docs/python.md > target/python/example.expected
+  test -s target/python/example.expected
+  diff -u target/python/example.expected target/python/example.actual
+else
+  echo "SKIPPED: python3 is not installed; Python example"
+fi
+
 printf '\nGATE GREEN\n'

@@ -3,3 +3,4 @@ Read the existing binding and replay tests to preserve callback and bit comparis
 Run focused Python checks, then the declared repository gate; leave git writes to the launcher.
 Read binding and gate conventions; added thread comparisons and a document contract test before the document.
 - 2026-12-01T17:42:00Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-41fdcbea4def4be29284dc6e8a7188f2.md, python/tests/test_threads.py.
+Document contract failed as expected before docs/python.md existed; wrote the example, API document, README section and additive gate step.
