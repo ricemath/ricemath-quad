@@ -56,18 +56,11 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
     default = getattr(lib, f"rm_quad_options_default{suffix}")
     default.argtypes, default.restype = [options_pointer], ct.c_int32
     callback = rm_quad_fn_f32 if suffix else rm_quad_fn
-    for name in (
-        "gauss_legendre",
-        "gauss_kronrod",
-        "qag",
-        "qags",
-        "qagi",
-        "tanh_sinh",
-        "exp_sinh",
-        "sinh_sinh",
-        "romberg",
-        "adaptive_simpson",
-    ):
+    rule_names = (
+        "gauss_legendre gauss_kronrod qag qags qagi tanh_sinh "
+        "exp_sinh sinh_sinh romberg adaptive_simpson"
+    )
+    for name in rule_names.split():
         arguments = [callback, ct.c_void_p] + ([] if name == "sinh_sinh" else [scalar, scalar])
         if name in ("gauss_legendre", "gauss_kronrod", "qag"):
             arguments += [ct.c_uint32]
