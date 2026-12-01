@@ -98,19 +98,7 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 	var tol float64
 	switch kind {
 	case "cases":
-		o := q.Options[T]{Epsabs: num(2), Epsrel: num(3), MaxEvaluations: uint32(num(5))}
-
-		i := map[string]int{"qag": 1, "qags": 2, "qagi": 3, "tanh_sinh": 4, "exp_sinh": 5, "sinh_sinh": 6, "romberg": 7, "adaptive_simpson": 8}[name] - 1
-		require(t, i >= 0, name)
-		gx, ge := goCase(i, f, a, b, o)
-		cy, ce := integral(i+2, f, a, b, q.PairGk21.Key(), 50, o)
-		require(t, (ge == nil) == (ce == nil), row, ge, ce)
-		if row[6] != "converged" {
-			return gx.Value, cy.Value, -1
-		}
-		tol := float64(num(4))
-		require(t, ge == nil && gx.Status == q.StatusConverged && cy.Status == gx.Status && math.Abs(float64(gx.Value)-p.O) <= tol && math.Abs(float64(cy.Value)-p.O) <= tol, row, ge, ce, gx, cy)
-		return gx.Value, cy.Value, 2 * tol
+		return replayCase(t, row, p, f, a, b)
 	case "rules":
 		n := uint32(values[float64](t, name[2:])[0])
 		if name[:2] == "gl" {
@@ -148,8 +136,10 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 	return x, y, tol
 }
 
-func goCase[T q.Float](i int, f func(T) T, a, b T, o q.Options[T]) (q.Integral[T], error) {
-	w := q.NewWorkspace[T](50)
+func replayCase[T q.Float](t *testing.T, row []string, p catalog.Problem, f func(T) T, a, b T) (T, T, float64) {
+	name := row[0]
+	num := func(i int) T { return T(values[float64](t, row[i])[0]) }
+	o, w := q.Options[T]{Epsabs: num(2), Epsrel: num(3), MaxEvaluations: uint32(num(5))}, q.NewWorkspace[T](50)
 	runs := []func() (q.Integral[T], error){
 		func() (q.Integral[T], error) { return q.QAG(f, a, b, q.PairGk21, o, w) },
 		func() (q.Integral[T], error) { return q.QAGS(f, a, b, o, w) },
@@ -160,5 +150,15 @@ func goCase[T q.Float](i int, f func(T) T, a, b T, o q.Options[T]) (q.Integral[T
 		func() (q.Integral[T], error) { return q.Romberg(f, a, b, o) },
 		func() (q.Integral[T], error) { return q.AdaptiveSimpson(f, a, b, o) },
 	}
-	return runs[i]()
+	i := map[string]int{"qag": 1, "qags": 2, "qagi": 3, "tanh_sinh": 4, "exp_sinh": 5, "sinh_sinh": 6, "romberg": 7, "adaptive_simpson": 8}[name] - 1
+	require(t, i >= 0, name)
+	gx, ge := runs[i]()
+	cy, ce := integral(i+2, f, a, b, q.PairGk21.Key(), 50, o)
+	require(t, (ge == nil) == (ce == nil), row, ge, ce)
+	if row[6] != "converged" {
+		return gx.Value, cy.Value, -1
+	}
+	tol := float64(num(4))
+	require(t, ge == nil && gx.Status == q.StatusConverged && cy.Status == gx.Status && math.Abs(float64(gx.Value)-p.O) <= tol && math.Abs(float64(cy.Value)-p.O) <= tol, row, ge, ce, gx, cy)
+	return gx.Value, cy.Value, 2 * tol
 }
