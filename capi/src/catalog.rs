@@ -13,6 +13,13 @@
     unreachable_pub,
     reason = "shared fixture support includes helpers unused by catalog callbacks"
 )]
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::enum_glob_use,
+        reason = "shared catalog uses enum variants directly"
+    )
+)]
 mod common;
 use core::ffi::c_void;
 
