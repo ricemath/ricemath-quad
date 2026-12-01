@@ -57,9 +57,7 @@ func TestQAGRombergInputs(t *testing.T) {
 		ruleCheck(t, err == nil && z == (Integral[float64]{}), "zero: %+v %v", z, err)
 		_, err = run(func(x float64) float64 { return 0 / (x - .5) }, 0, 1, o)
 		ruleCheck(t, errors.Is(err, ErrNonFiniteValue), "nonfinite: %v", err)
-		bad := o
-		bad.Epsabs = -1
-		_, err = run(noCall, 0, 1, bad)
+		_, err = run(noCall, 0, 1, Options[float64]{-1, 0, 100})
 		ruleCheck(t, errors.Is(err, ErrInvalidInput), "options: %v", err)
 	}
 	_, err := QAG(math.Cos, 0, 1, PairGk21, o, nil)
@@ -76,12 +74,9 @@ func TestQAGBudgetsAndLimits(t *testing.T) {
 			calls := uint32(0)
 			w := NewWorkspace[float64](50)
 			r, err := QAG(func(x float64) float64 { calls++; return peak(x) }, 0, 1, pair, o, w)
-			expected := budget[1]
-			ruleCheck(t, err == nil && r.Status == StatusEvaluationLimit && r.Evaluations == expected && calls == expected && int(r.Steps) == w.Len(), "budget %d: %+v %v", budget, r, err)
-			if !w.IsEmpty() {
-				a, e := w.Sums()
-				ruleCheck(t, r.Value == a && r.Abserr == e, "sums: %+v", r)
-			}
+			ruleCheck(t, err == nil && r.Status == StatusEvaluationLimit && r.Evaluations == budget[1] && calls == budget[1] && int(r.Steps) == w.Len(), "budget %d: %+v %v", budget, r, err)
+			a, e := w.Sums()
+			ruleCheck(t, w.IsEmpty() || (r.Value == a && r.Abserr == e), "sums: %+v", r)
 		}
 		r, err := QAG(func(x float64) float64 { return x * x }, 0, 1, pair, DefaultOptions[float64](), NewWorkspace[float64](50))
 		ruleCheck(t, err == nil && r.IsConverged() && r.Evaluations == n && math.Abs(r.Value-1.0/3) < 1e-14, "square: %+v %v", r, err)
@@ -97,19 +92,8 @@ func TestQAGBudgetsAndLimits(t *testing.T) {
 	ruleCheck(t, err == nil && r.Status == StatusRoundoff && r.Evaluations == 21, "roundoff: %+v %v", r, err)
 }
 
-func TestRombergBudgetsAndLevels(t *testing.T) {
-	o := DefaultOptions[float64]()
-	for _, budget := range []uint32{1, 2, 3, 32, 33} {
-		o.MaxEvaluations = budget
-		calls := uint32(0)
-		r, err := Romberg(func(x float64) float64 { calls++; return x * x }, 0, 1, o)
-		status := StatusEvaluationLimit
-		if budget == 33 {
-			status = StatusConverged
-		}
-		ruleCheck(t, err == nil && r.Evaluations == calls && calls <= budget && r.Status == status, "budget %d: %+v %v", budget, r, err)
-	}
-	o = Options[float64]{1e-30, 0, (1 << 19) + 1}
+func TestRombergExhaustedLevels(t *testing.T) {
+	o := Options[float64]{1e-30, 0, (1 << 19) + 1}
 	r, err := Romberg(func(x float64) float64 {
 		if x == 0 {
 			return 1

@@ -59,8 +59,6 @@ func rombergExtrapolate[T Float](table *[20]T, k uint32, h, sum T) {
 	table[0] = T(T(.5)*table[0]) + T(h*sum)
 	for j := uint32(1); j <= k; j++ {
 		power *= 4
-		old := table[j]
-		table[j] = table[j-1] + (table[j-1]-previous)/(power-1)
-		previous = old
+		table[j], previous = table[j-1]+(table[j-1]-previous)/(power-1), table[j]
 	}
 }

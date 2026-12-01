@@ -37,8 +37,7 @@ func QAG[T Float](f func(T) T, a, b T, pair Pair, opts Options[T], work *Workspa
 }
 
 func qagRefine[T Float](f func(T) T, pair Pair, opts Options[T], work *Workspace[T], r Integral[T], first RuleEstimate[T], area, errsum T) (Integral[T], error) {
-	points := pair.KronrodPoints()
-	bound := opts.Tolerance(area)
+	points, bound := pair.KronrodPoints(), opts.Tolerance(area)
 	if first.Abserr <= T(T(50)*epsilon[T]())*first.Resabs && first.Abserr > bound {
 		r.Status = StatusRoundoff
 	}
@@ -80,8 +79,7 @@ func qagRefine[T Float](f func(T) T, pair Pair, opts Options[T], work *Workspace
 		if right.Abserr > left.Abserr {
 			s1, s2 = s2, s1
 		}
-		work.segments[index] = s1
-		work.segments = append(work.segments, s2)
+		work.segments[index], work.segments = s1, append(work.segments, s2)
 		if errsum > opts.Tolerance(area) {
 			r.Status = qagStop(old, mid, iroff1, iroff2, work.Len() == work.Capacity())
 		}
