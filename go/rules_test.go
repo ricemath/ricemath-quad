@@ -2,7 +2,6 @@ package quad
 
 import (
 	"errors"
-	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -84,7 +83,7 @@ func checkKronrodRow[T Float](t *testing.T, row []string, r RuleEstimate[T], exa
 func TestKronrod(t *testing.T) {
 	for i, p := range AllPairs() {
 		n := [6]uint32{7, 10, 15, 20, 25, 30}[i]
-		ruleCheck(t, p.Key() == uint32(i+1) && p.GaussPoints() == n && p.KronrodPoints() == 2*n+1 && p.Name() == fmt.Sprintf("gk%d", 2*n+1), "pair %d: %v", i, p)
+		ruleCheck(t, p.Key() == uint32(i+1) && p.GaussPoints() == n && p.KronrodPoints() == 2*n+1 && p.Name() == "gk"+strconv.FormatUint(uint64(2*n+1), 10), "pair %d: %v", i, p)
 		for k := uint32(0); k <= 3*n+1+n%2; k++ {
 			r, err := GaussKronrod(func(x float64) float64 { return math.Pow(x, float64(k)) }, 0, 1, p)
 			exact := 1 / float64(k+1)
