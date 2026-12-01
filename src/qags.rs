@@ -1,3 +1,9 @@
+#![expect(
+    clippy::indexing_slicing,
+    clippy::expect_used,
+    clippy::cast_possible_truncation,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! QUADPACK QAGS: adaptive integration with epsilon extrapolation.
 
 use crate::extrapolation::EpsilonTable;
@@ -316,6 +322,13 @@ pub(crate) fn adaptive<
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::float_cmp,
+    clippy::cast_lossless,
+    clippy::cast_precision_loss,
+    clippy::manual_midpoint,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod tests {
     use super::*;
     use Status::{BadIntegrand, Converged, Divergent, Roundoff, SubdivisionLimit};

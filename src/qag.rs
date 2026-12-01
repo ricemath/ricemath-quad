@@ -1,3 +1,7 @@
+#![expect(
+    clippy::cast_possible_truncation,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Global adaptive integration with a chosen Gauss-Kronrod pair (QUADPACK QAG).
 
 use crate::float::Float;

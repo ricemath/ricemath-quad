@@ -1,3 +1,7 @@
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Romberg integration: the trapezoid rule with Richardson extrapolation.
 //!
 //! Method: the trapezoid rule with `2^k` intervals, `k = 0, 1, ...` (each level adds the new
