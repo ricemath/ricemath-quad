@@ -65,7 +65,9 @@ def _defaults(suffix: str) -> Options:
     return Options(output.epsabs, output.epsrel, output.max_evaluations)
 
 
-def _call(name: str, suffix: str, f: Callable[[float], float], *args: object) -> object:
+def _call(
+    name: str, suffix: str, f: Callable[[float], float], *args: object
+) -> float | RuleEstimate | Integral:
     errors: list[BaseException] = []
 
     def callback(x: float, _ctx: object) -> float:
@@ -89,7 +91,9 @@ def _call(name: str, suffix: str, f: Callable[[float], float], *args: object) ->
             raise errors[0]
 
 
-def _call_native(name: str, suffix: str, callback: object, ctx: object, *args: object) -> object:
+def _call_native(
+    name: str, suffix: str, callback: object, ctx: object, *args: object
+) -> float | RuleEstimate | Integral:
     """Run a native callback with caller-owned context through the shared result handling."""
     arguments = list(args)
     kind = "rule" if name == "gauss_kronrod" else "integral"
@@ -106,7 +110,7 @@ def _call_native(name: str, suffix: str, callback: object, ctx: object, *args: o
     check(code, detail)
     if name == "gauss_legendre":
         return output.value
-    values = [getattr(output, key) for key, _ in cast("ct.Structure", output)._fields_]
+    values = [getattr(output, field[0]) for field in cast("ct.Structure", output)._fields_]
     if kind == "integral":
         values[-1] = Status(values[-1])
     return (RuleEstimate if kind == "rule" else Integral)(*values)
@@ -131,7 +135,7 @@ def _bind(name: str, suffix: str) -> Callable:
         ],
     )
 
-    def integrate(*args: object, **kwargs: object) -> object:
+    def integrate(*args: object, **kwargs: object) -> float | RuleEstimate | Integral:
         bound = signature.bind(*args, **kwargs)
         bound.apply_defaults()
         return _call(name, suffix, *bound.arguments.values())
