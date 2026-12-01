@@ -5,6 +5,7 @@ import "github.com/ricemath/ricemath-quad-rust/go/internal/generated"
 // Pair selects a QUADPACK Gauss-Kronrod pair; values match RM_QUAD_PAIR_*.
 type Pair int
 
+// The six QUADPACK pairs, ordered by key.
 const (
 	PairGk15 Pair = iota + 1
 	PairGk21
@@ -18,7 +19,12 @@ const (
 func AllPairs() [6]Pair { return [6]Pair{PairGk15, PairGk21, PairGk31, PairGk41, PairGk51, PairGk61} }
 
 // Key returns the QUADPACK key.
-func (p Pair) Key() uint32 { return uint32(p) }
+func (p Pair) Key() uint32 {
+	if p < PairGk15 || p > PairGk61 {
+		return 0
+	}
+	return uint32(p)
+}
 
 // GaussPoints returns the number of Gauss nodes.
 func (p Pair) GaussPoints() uint32 {
@@ -103,7 +109,10 @@ func apply[T Float](f func(T) T, a, b T, pair Pair) (RuleEstimate[T], error) {
 	result := resk * hlgth
 	resabs *= fabs(hlgth)
 	resasc *= fabs(hlgth)
-	abserr := fabs((resk - resg) * hlgth)
+	return RuleEstimate[T]{result, ruleError(fabs((resk-resg)*hlgth), resabs, resasc), resabs, resasc, pair.KronrodPoints()}, nil
+}
+
+func ruleError[T Float](abserr, resabs, resasc T) T {
 	if resasc != 0 && abserr != 0 {
 		abserr = resasc * fmin(T(1), powf(T(200)*abserr/resasc, T(1.5)))
 	}
@@ -111,5 +120,5 @@ func apply[T Float](f func(T) T, a, b T, pair Pair) (RuleEstimate[T], error) {
 	if resabs > minPositive[T]()/epmach50 {
 		abserr = fmax(epmach50*resabs, abserr)
 	}
-	return RuleEstimate[T]{result, abserr, resabs, resasc, pair.KronrodPoints()}, nil
+	return abserr
 }
