@@ -48,6 +48,7 @@ var routines = map[string][]any{
 	"trapezoid":        {quad.Trapezoid[float64], Trapezoid, quad.Trapezoid[float32], TrapezoidF32},
 	"trapezoid_x":      {quad.TrapezoidX[float64], TrapezoidX, quad.TrapezoidX[float32], TrapezoidXF32},
 	"simpson":          {quad.Simpson[float64], Simpson, quad.Simpson[float32], SimpsonF32},
+	"epsilon":          {extrapolate[float64], EpsilonLimit, extrapolate[float32], EpsilonLimitF32},
 }
 
 func require(t *testing.T, ok bool, detail ...any) {
@@ -65,15 +66,22 @@ func number(t *testing.T, s string) float64 {
 }
 
 func values[T quad.Float](t *testing.T, s string) []T {
-	if s == "-" {
-		return nil
-	}
-	parts := strings.Split(s, ",")
-	result := make([]T, len(parts))
-	for i, v := range parts {
-		result[i] = T(number(t, v))
+	v, err := fixture.Floats(s)
+	require(t, err == nil, err)
+	result := make([]T, len(v))
+	for i := range v {
+		result[i] = T(v[i])
 	}
 	return result
+}
+
+func extrapolate[T quad.Float](terms []T) (quad.Extrapolation[T], error) {
+	tab := quad.NewEpsilonTable[T]()
+	var r quad.Extrapolation[T]
+	for _, v := range terms {
+		r = tab.Push(v)
+	}
+	return r, nil
 }
 
 func closeTo(t *testing.T, a, b, tol float64) {
@@ -141,48 +149,29 @@ func agreement[T quad.Float](t *testing.T) {
 func replay[T quad.Float](t *testing.T, kind string, row []string, ps map[string]catalog.Problem) (T, T) {
 	t.Helper()
 	name := row[0]
-	var a, b T
-	var tol, o float64
-	if kind == "sequences" {
-		terms, tab := values[T](t, row[1]), quad.NewEpsilonTable[T]()
-		var x quad.Extrapolation[T]
-		for _, v := range terms {
-			x = tab.Push(v)
-		}
-		var y quad.Extrapolation[T]
-		var err error
-		if terms32, ok := any(terms).([]float32); ok {
-			r, e := EpsilonLimitF32(terms32)
-			y, err = quad.Extrapolation[T]{Value: T(r.Value), Abserr: T(r.Abserr)}, e
-		} else {
-			r, e := EpsilonLimit(any(terms).([]float64))
-			y, err = quad.Extrapolation[T]{Value: T(r.Value), Abserr: T(r.Abserr)}, e
-		}
-		require(t, err == nil, err)
-		a, b, o, tol = x.Value, y.Value, number(t, row[2]), number(t, row[5])
-	} else {
-		args, cg, oracle, tolerance := arguments[T](t, kind, row, ps)
-		if kind == "rules" {
-			name = name[:2]
-		}
-		x, sx, okx := invoke[T](name, false, args)
-		y, sy, oky := invoke[T](name, true, cg)
-		require(t, okx == oky, kind, row[0], row[1], "success mismatch")
-		if !okx {
-			require(t, kind == "cases" && row[6] != "converged", row)
-			return T(math.NaN()), T(math.NaN())
-		}
-		a, b, o, tol = x, y, oracle, tolerance
-		if kind == "cases" {
-			if row[6] != "converged" {
-				return a, b
-			}
-			require(t, sx == quad.StatusConverged && sy == quad.StatusConverged, row, sx, sy)
-			closeTo(t, float64(a), float64(b), 2*tol)
-		} else {
-			closeTo(t, float64(a), float64(b), tol)
-		}
+	args, cg, o, tol := arguments[T](t, kind, row, ps)
+	switch kind {
+	case "rules":
+		name = name[:2]
+	case "sequences":
+		name = "epsilon"
 	}
+	a, sx, okx := invoke[T](name, false, args)
+	b, sy, oky := invoke[T](name, true, cg)
+	require(t, okx == oky, kind, row, "success mismatch")
+	if !okx {
+		require(t, kind == "cases" && row[6] != "converged", row)
+		return T(math.NaN()), T(math.NaN())
+	}
+	if kind == "cases" && row[6] != "converged" {
+		return a, b
+	}
+	factor := 1.0
+	if kind == "cases" {
+		require(t, sx == quad.StatusConverged && sy == quad.StatusConverged, row, sx, sy)
+		factor = 2
+	}
+	closeTo(t, float64(a), float64(b), factor*tol)
 	closeTo(t, float64(a), o, tol)
 	closeTo(t, float64(b), o, tol)
 	return a, b
@@ -195,6 +184,9 @@ func arguments[T quad.Float](t *testing.T, kind string, row []string, ps map[str
 	args := []any{f, T(p.A), T(p.B)}
 	o := p.O
 	switch kind {
+	case "sequences":
+		args = []any{values[T](t, row[1])}
+		return args, args, number(t, row[2]), number(t, row[5])
 	case "samples":
 		args = append(make([]any, 0, 3), values[T](t, row[5]), T(0))
 		if name == "trapezoid_x" {
