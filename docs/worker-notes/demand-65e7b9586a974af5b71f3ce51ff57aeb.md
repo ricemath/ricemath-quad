@@ -5,3 +5,4 @@ I will run focused tests and the declared gate before handing in the work.
 Read the plan, README, specs, validation report, and gate; selected the first four README topics and will test page presence and example parity before writing them.
 - 2026-12-01T19:01:46Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-65e7b9586a974af5b71f3ce51ff57aeb.md, tests/doc_examples.rs.
 Confirmed the new guide contract test fails when pages are absent; wrote four pages with repository-sourced validation counts and copied their Rust blocks into tests. Checking formatting and example parity next.
+All four numerical examples pass; parity checks exposed rustfmt differences, then the infinite guide exceeded the page-length check after synchronization. Shortening prose spacing while the gate runs.
