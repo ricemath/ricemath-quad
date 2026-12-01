@@ -1,3 +1,8 @@
+#![expect(
+    clippy::float_cmp,
+    clippy::unreadable_literal,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Boundary and observable-state checks for mutation survivors.
 use ricemath_quad::{Options, Pair, Status, Workspace, gauss_kronrod};
 use ricemath_quad::{adaptive_simpson::adaptive_simpson, exp_sinh::exp_sinh};

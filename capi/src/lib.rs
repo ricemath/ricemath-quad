@@ -396,6 +396,15 @@ pub extern "C" fn rm_quad_version() -> *const c_char {
     VERSION.as_ptr().cast()
 }
 #[cfg(test)]
+#[expect(
+    clippy::borrow_as_ptr,
+    clippy::cast_precision_loss,
+    clippy::cognitive_complexity,
+    clippy::too_many_lines,
+    trivial_casts,
+    trivial_numeric_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod tests {
     use super::*;
     use core::{

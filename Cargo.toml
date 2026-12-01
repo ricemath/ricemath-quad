@@ -60,3 +60,11 @@ undocumented_unsafe_blocks = "deny"
 unimplemented = "deny"
 unreachable = "deny"
 unwrap_used = "deny"
+
+[[test]]
+name = "properties"
+path = "tools/lint/test_properties.rs"
+
+[[test]]
+name = "edge_inputs"
+path = "tools/lint/test_edge_inputs.rs"
