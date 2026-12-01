@@ -56,7 +56,7 @@ func call[T q.Float](op int, f func(T) T, a, b T, n, limit uint32, o q.Options[T
 	} else {
 		r = C.dispatch(C.int(op), ctx, C.double(a), C.double(b), C.uint32_t(n), C.uint32_t(limit), C.double(o.Epsabs), C.double(o.Epsrel), C.uint32_t(o.MaxEvaluations), (*C.double)(xp), (*C.double)(yp), count)
 	}
-	if state.panicked {
+	if state.panicValue != nil {
 		panic(state.panicValue)
 	}
 	switch r.code {

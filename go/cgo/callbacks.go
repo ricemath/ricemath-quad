@@ -18,17 +18,13 @@ import (
 type callback[T quad.Float] struct {
 	f          func(T) T
 	panicValue any
-	panicked   bool
 }
 
 func evaluate[T quad.Float](x T, ctx unsafe.Pointer) (value T) {
 	state := (*cgo.Handle)(ctx).Value().(*callback[T])
-	if state.panicked {
-		return T(math.NaN())
-	}
 	defer func() {
 		if v := recover(); v != nil {
-			state.panicValue, state.panicked, value = v, true, T(math.NaN())
+			state.panicValue, value = v, T(math.NaN())
 		}
 	}()
 	return state.f(x)
