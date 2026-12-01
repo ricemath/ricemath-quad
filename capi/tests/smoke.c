@@ -30,9 +30,12 @@ static void precision##S(void) { \
     rm_quad_error##S detail; \
     rm_quad_rule##S rule = {0}; \
     rm_quad_extrapolation##S extrapolation = {0}; \
-    T value = 0, y[] = {1, 4, 9, 16, 25}, x[] = {0, 1, 2, 3, 4}; \
+    T value = 0; \
+    const T y[] = {1, 4, 9, 16, 25}; \
+    const T x[] = {0, 1, 2, 3, 4}; \
     T terms[10], sum = 0; \
-    unsigned count = 0, i; \
+    unsigned count = 0; \
+    unsigned i; \
     int code; \
     CHECK(rm_quad_options_default##S(&options) == 0); \
     FINITE(S, rm_quad_qag##S(callback##S, &count, 0, 1, 2, 50, &options, &out, &detail), bound); \
@@ -89,7 +92,7 @@ static void precision##S(void) { \
 #define FINITE(S, call, bound) do { \
     count = 0; \
     check((call) == 0, #call); \
-    check(fabs((double)out.value - 0.7853981633974483) <= bound, #call " value"); \
+    check(fabs((double)out.value - 0.7853981633974483) <= (bound), #call " value"); \
     check(out.status >= 0 && out.status <= 6, #call " status"); \
     check(count == out.evaluations, #call " evaluations"); \
 } while (0)
