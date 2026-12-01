@@ -54,7 +54,7 @@ func epsilonTableChecks[T Float](t *testing.T) {
 	ruleCheck(t, e.Value == 1 && e.Abserr == T(5)*epsilon[T](), "constant: %+v", e)
 	for range 200 {
 		e = c.Push(1)
-		ruleCheck(t, e.Value == 1 && e.Abserr == e.Abserr && c.Len() <= 50, "constant tail: %+v", e)
+		ruleCheck(t, e.Value == 1 && !math.IsNaN(float64(e.Abserr)) && c.Len() <= 50, "constant tail: %+v", e)
 	}
 }
 
