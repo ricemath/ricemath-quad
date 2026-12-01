@@ -16,8 +16,8 @@ expect = TestCase().assertTrue
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_public_stubs() -> None:
-    """Given exports, when inspecting stubs, then names and parameter names match."""
+def test_package(tmp_path: Path) -> None:
+    """Given the package, when inspecting it, then signatures, metadata and loader agree."""
     tree = ast.parse((ROOT / "python/ricemath_quad/__init__.pyi").read_text())
     package = ROOT / "python/ricemath_quad"
     for module in ("_errors", "_native", "_sampled"):
@@ -41,19 +41,11 @@ def test_public_stubs() -> None:
     expect((ROOT / "python/ricemath_quad/py.typed").is_file())
     for path in (ROOT / "python").rglob("*.py"):
         expect("#" + " noqa" not in path.read_text())
-
-
-def test_metadata() -> None:
-    """Given native helpers, when queried, then documented orders and version agree."""
     manifest = (ROOT / "Cargo.toml").read_text().splitlines()
     version = next(line.split(chr(34))[1] for line in manifest if line.startswith("version = "))
     expect(quad.__version__ == version)
     expect(quad.gauss_legendre_orders() == (*range(1, 21), 24, 32, 40, 48, 64, 96, 128))
     expect([quad.pair_points(i) for i in range(7)] == [0, 15, 21, 31, 41, 51, 61])
-
-
-def test_missing_library(tmp_path: Path) -> None:
-    """Given an absent override, when importing, then a useful loader error appears."""
     missing = tmp_path / "missing.so"
     result = subprocess.run(
         [sys.executable, "-c", "import ricemath_quad"],
