@@ -33,7 +33,7 @@ replace github.com/ricemath/ricemath-quad-rust/go => /path/to/clone/go
 Import it with:
 
 ```go
-import "github.com/ricemath/ricemath-quad-rust/go"
+import quad "github.com/ricemath/ricemath-quad-rust/go"
 ```
 
 Callbacks have type `func(T) T`. Type inference normally selects `T` from the
