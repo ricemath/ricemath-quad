@@ -9,33 +9,34 @@ import "math"
 func is32[T Float]() bool { return T(math.Nextafter(1, 2)) == 1 }
 
 func epsilon[T Float]() T {
-	v := math.Nextafter(1, 2) - 1
 	if is32[T]() {
-		v = float64(math.Nextafter32(1, 2) - 1)
+		return 0x1p-23
 	}
-	return T(v)
+	return 0x1p-52
 }
 
 func minPositive[T Float]() T {
-	v := math.Float64frombits(0x0010000000000000)
 	if is32[T]() {
-		v = float64(math.Float32frombits(0x00800000))
+		return 0x1p-126
 	}
-	return T(v)
+	return 0x1p-1022
 }
+
 func maxValue[T Float]() T {
-	v := math.MaxFloat64
 	if is32[T]() {
-		v = math.MaxFloat32
+		return math.MaxFloat32
 	}
+	v := math.MaxFloat64
 	return T(v)
 }
+
 func fmin[T Float](x, y T) T {
 	if x < y || math.IsNaN(float64(y)) {
 		return x
 	}
 	return y
 }
+
 func fmax[T Float](x, y T) T {
 	if x > y || math.IsNaN(float64(y)) {
 		return x
