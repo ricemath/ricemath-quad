@@ -109,92 +109,64 @@ type (
 	e32  = q.Extrapolation[float32]
 )
 
-// GaussLegendre applies the Rust Gauss-Legendre rule.
 func GaussLegendre(f fn64, a, b f64, n uint32) (f64, error) { return scalar(0, f, a, b, n, nil, nil) }
 
-// GaussKronrod applies the Rust Gauss-Kronrod rule.
-func GaussKronrod(f fn64, a, b f64, p q.Pair) (r64, error) { return kronrod(f, a, b, pair) }
+func GaussKronrod(f fn64, a, b f64, p q.Pair) (r64, error) { return kronrod(f, a, b, p) }
 
-// QAG integrates through Rust; limit must be 50, 200 or 1000.
 func QAG(f fn64, a, b f64, p q.Pair, o o64, l uint32) (i64, error) {
 	return integral(2, f, a, b, p.Key(), l, o)
 }
 
-// QAGS integrates through Rust; limit must be 50, 200 or 1000.
 func QAGS(f fn64, a, b f64, o o64, l uint32) (i64, error) { return integral(3, f, a, b, 0, l, o) }
 
-// QAGI integrates through Rust; limit must be 50, 200 or 1000.
 func QAGI(f fn64, a, b f64, o o64, l uint32) (i64, error) { return integral(4, f, a, b, 0, l, o) }
 
-// TanhSinh integrates through Rust.
 func TanhSinh(f fn64, a, b f64, o o64) (i64, error) { return integral(5, f, a, b, 0, 0, o) }
 
-// ExpSinh integrates through Rust.
 func ExpSinh(f fn64, a, b f64, o o64) (i64, error) { return integral(6, f, a, b, 0, 0, o) }
 
-// SinhSinh integrates through Rust.
 func SinhSinh(f fn64, o o64) (i64, error) { return integral(7, f, 0, 0, 0, 0, o) }
 
-// Romberg integrates through Rust.
 func Romberg(f fn64, a, b f64, o o64) (i64, error) { return integral(8, f, a, b, 0, 0, o) }
 
-// AdaptiveSimpson integrates through Rust.
 func AdaptiveSimpson(f fn64, a, b f64, o o64) (i64, error) { return integral(9, f, a, b, 0, 0, o) }
 
-// Trapezoid integrates sampled data through Rust.
 func Trapezoid(y []f64, dx f64) (f64, error) { return scalar(10, nil, dx, f64(0), 0, nil, y) }
 
-// TrapezoidX integrates sampled data through Rust.
 func TrapezoidX(x, y []f64) (f64, error) { return scalar(11, nil, f64(0), f64(0), 0, x, y) }
 
-// Simpson integrates sampled data through Rust.
 func Simpson(y []f64, dx f64) (f64, error) { return scalar(12, nil, dx, f64(0), 0, nil, y) }
 
-// EpsilonLimit returns the Rust extrapolation after the last term.
 func EpsilonLimit(terms []f64) (e64, error) { return epsilon(terms) }
 
-// GaussLegendreF32 applies the Rust Gauss-Legendre rule.
 func GaussLegendreF32(f fn32, a, b f32, n uint32) (f32, error) {
 	return scalar(0, f, a, b, n, nil, nil)
 }
 
-// GaussKronrodF32 applies the Rust Gauss-Kronrod rule.
-func GaussKronrodF32(f fn32, a, b f32, p q.Pair) (r32, error) { return kronrod(f, a, b, pair) }
+func GaussKronrodF32(f fn32, a, b f32, p q.Pair) (r32, error) { return kronrod(f, a, b, p) }
 
-// QAGF32 integrates through Rust; limit must be 50, 200 or 1000.
 func QAGF32(f fn32, a, b f32, p q.Pair, o o32, l uint32) (i32, error) {
 	return integral(2, f, a, b, p.Key(), l, o)
 }
 
-// QAGSF32 integrates through Rust; limit must be 50, 200 or 1000.
 func QAGSF32(f fn32, a, b f32, o o32, l uint32) (i32, error) { return integral(3, f, a, b, 0, l, o) }
 
-// QAGIF32 integrates through Rust; limit must be 50, 200 or 1000.
 func QAGIF32(f fn32, a, b f32, o o32, l uint32) (i32, error) { return integral(4, f, a, b, 0, l, o) }
 
-// TanhSinhF32 integrates through Rust.
 func TanhSinhF32(f fn32, a, b f32, o o32) (i32, error) { return integral(5, f, a, b, 0, 0, o) }
 
-// ExpSinhF32 integrates through Rust.
 func ExpSinhF32(f fn32, a, b f32, o o32) (i32, error) { return integral(6, f, a, b, 0, 0, o) }
 
-// SinhSinhF32 integrates through Rust.
 func SinhSinhF32(f fn32, o o32) (i32, error) { return integral(7, f, 0, 0, 0, 0, o) }
 
-// RombergF32 integrates through Rust.
 func RombergF32(f fn32, a, b f32, o o32) (i32, error) { return integral(8, f, a, b, 0, 0, o) }
 
-// AdaptiveSimpsonF32 integrates through Rust.
 func AdaptiveSimpsonF32(f fn32, a, b f32, o o32) (i32, error) { return integral(9, f, a, b, 0, 0, o) }
 
-// TrapezoidF32 integrates sampled data through Rust.
 func TrapezoidF32(y []f32, dx f32) (f32, error) { return scalar(10, nil, dx, f32(0), 0, nil, y) }
 
-// TrapezoidXF32 integrates sampled data through Rust.
 func TrapezoidXF32(x, y []f32) (f32, error) { return scalar(11, nil, f32(0), f32(0), 0, x, y) }
 
-// SimpsonF32 integrates sampled data through Rust.
 func SimpsonF32(y []f32, dx f32) (f32, error) { return scalar(12, nil, dx, f32(0), 0, nil, y) }
 
-// EpsilonLimitF32 returns the Rust extrapolation after the last term.
 func EpsilonLimitF32(terms []f32) (e32, error) { return epsilon(terms) }
