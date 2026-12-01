@@ -7,3 +7,4 @@ Document contract failed as expected before docs/python.md existed; wrote the ex
 Focused pytest exposed fixture registration across test modules; reused the catalog fixture explicitly and reran all Python tests.
 All 36 Python tests pass; threaded replay takes 2.13 seconds. Ruff and checked example output pass; running the full gate.
 Full gate passed provenance/spec checks, formatting and clippy; C and Python lint completed. Rust tests are running; no lockfile changes.
+Workspace Rust tests and validation report passed; the full gate is compiling and testing no_std mode next.
