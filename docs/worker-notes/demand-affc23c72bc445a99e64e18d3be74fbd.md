@@ -2,3 +2,4 @@ Implement the Go workspace, QAG, Romberg, and adaptive fixture replay in the fiv
 Read the plan and Rust references, then write failing tests before implementation.
 Preserve Rust numerical operation order and validate with focused Go tests and the project gate.
 The launcher manages commits; no git writes will be performed.
+Read Rust algorithms and replay contracts; wrote the adaptive and workspace tests first. The default Go cache is read-only, so focused tests use a writable cache under /tmp.
