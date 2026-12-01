@@ -63,17 +63,21 @@ func replayRoutine[T Float](t *testing.T, routine string, run func(p catalog.Pro
 			continue
 		}
 		report.convergedRows++
-		tol, v := ruleNumber(t, row[4]), float64(r.Value)
-		check(r.IsConverged(), "status: "+r.Status.String())
-		check(math.Abs(v-p.O) <= tol, fmt.Sprintf("O: value %g, want %g, tolerance %g", v, p.O, tol))
-		check(r.Abserr <= o.Tolerance(r.Value), "error estimate exceeds tolerance")
-		if row[7] != "-" {
-			x := ruleNumber(t, row[7])
-			check(math.Abs(v-x) <= tol+math.Abs(x-p.O), "X: scipy mismatch")
-		}
+		checkCase(check, row, p, r, o, ruleNumber(t, row[4]), t)
 	}
 	if len(failures) != 0 {
 		t.Errorf("%s replay failures:\n%s", routine, strings.Join(failures, "\n"))
 	}
 	return report
+}
+
+func checkCase[T Float](check func(bool, string), row []string, p catalog.Problem, r Integral[T], o Options[T], tol float64, t *testing.T) {
+	v := float64(r.Value)
+	check(r.IsConverged(), "status: "+r.Status.String())
+	check(math.Abs(v-p.O) <= tol, fmt.Sprintf("O: value %g, want %g, tolerance %g", v, p.O, tol))
+	check(r.Abserr <= o.Tolerance(r.Value), "error estimate exceeds tolerance")
+	if row[7] != "-" {
+		x := ruleNumber(t, row[7])
+		check(math.Abs(v-x) <= tol+math.Abs(x-p.O), "X: scipy mismatch")
+	}
 }
