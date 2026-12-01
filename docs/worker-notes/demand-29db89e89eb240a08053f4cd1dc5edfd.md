@@ -6,3 +6,4 @@ The gate reproduction is running; fixture integrity and default workspace clippy
 Reproduced C clang-tidy failure before the Python checks. Added braces, parenthesized macro tolerance arguments, and split macro declarations without changing test values or behavior; catalog-feature clippy passed.
 Focused clang-tidy now passes for all three C files; Python ruff passes. The full gate has restarted and the catalog-enabled library is building for the focused replay tests.
 Focused Python fixture replay passed: 4 tests in 1.58 seconds, including native f64/f32 bit comparisons, Python arithmetic callbacks, and invalid contexts. The complete gate remains in its Rust test build.
+C smoke passed all 159 checks and the C example ran successfully. Full workspace Rust tests, C equal-bit replay, thread checks, and validation-report comparison passed; the gate is now checking no_std mode.
