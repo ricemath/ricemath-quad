@@ -18,17 +18,15 @@ def integrand_f32(x: float) -> float:
     return ct.c_float(1 / ct.c_float(1 + ct.c_float(x * x).value).value).value
 
 
-def write_integral(name: str, result: quad.Integral, digits: int = 12) -> None:
-    """Write the integral using the C example's general formats."""
+for name, result, digits in (
+    ("qags", quad.qags(integrand, 0, 1, limit=50), 12),
+    ("qagi", quad.qagi(integrand, 0, float("inf"), limit=50), 12),
+    ("tanh_sinh_f32", quad.tanh_sinh_f32(integrand_f32, 0, 1), 5),
+):
     sys.stdout.write(
         f"{name}: {result.value:.{digits}g} error {result.abserr:.3g} "
         f"evaluations {result.evaluations} {result.status.name.lower()}\n",
     )
-
-
-write_integral("qags", quad.qags(integrand, 0, 1, limit=50))
-write_integral("qagi", quad.qagi(integrand, 0, float("inf"), limit=50))
-write_integral("tanh_sinh_f32", quad.tanh_sinh_f32(integrand_f32, 0, 1), digits=5)
 sys.stdout.write(f"simpson: {quad.simpson([1, 4, 9, 16, 25], 1):.12g}\n")
 try:
     quad.qags(integrand, 0, 1, limit=51)
