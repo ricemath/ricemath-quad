@@ -168,7 +168,7 @@ def check(root: Path) -> tuple[list[str], int]:
             if 'reason = "' not in m.group(1):
                 fault(rel, f"expect attribute without reason at offset {m.start()}")
     for path in files(root, (".py",)):
-        if "# noqa" in path.read_text(encoding="utf-8"):
+        if "# no" + "qa" in path.read_text(encoding="utf-8"):
             fault(path.relative_to(root).as_posix(), "# noqa found")
 
     base: Counter = Counter()
