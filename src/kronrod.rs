@@ -50,6 +50,20 @@ impl Pair {
     ];
 
     /// The QUADPACK `key` of the pair (1 to 6).
+    ///
+    /// # Usage
+    /// To map a pair to QUADPACK or `dqag` settings; use [`name`](Pair::name) for a label.
+    /// The key is not a number of points.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_quad::Pair;
+    /// assert_eq!(Pair::Gk21.key(), 2);
+    /// ```
+    ///
+    /// # See also
+    /// - [`kronrod_points`](Pair::kronrod_points): the number of integrand calls.
+    /// - [`name`](Pair::name): the text name.
     pub fn key(self) -> u32 {
         match self {
             Pair::Gk15 => 1,
@@ -62,17 +76,59 @@ impl Pair {
     }
 
     /// The number of points of the Gauss rule (7, 10, 15, 20, 25 or 30).
+    ///
+    /// # Usage
+    /// To know the order of the embedded Gauss rule; for the cost of the pair use
+    /// [`kronrod_points`](Pair::kronrod_points). The pair names are not Gauss orders.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_quad::Pair;
+    /// assert_eq!(Pair::Gk21.gauss_points(), 10);
+    /// ```
+    ///
+    /// # See also
+    /// - [`kronrod_points`](Pair::kronrod_points): `2n + 1` points.
+    /// - [`gauss_legendre`](fn@crate::gauss_legendre): the Gauss rule alone.
     pub fn gauss_points(self) -> u32 {
         5 * self.key() + if self == Pair::Gk15 { 2 } else { 0 }
     }
 
     /// The number of points of the Kronrod rule (15 to 61), which is the number of calls of
     /// the integrand.
+    ///
+    /// # Usage
+    /// To budget integrand calls per interval; use [`gauss_points`](Pair::gauss_points) for
+    /// the embedded rule. An empty interval (`a == b`) makes no call at all.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_quad::Pair;
+    /// assert_eq!(Pair::Gk21.kronrod_points(), 21);
+    /// ```
+    ///
+    /// # See also
+    /// - [`gauss_points`](Pair::gauss_points): the Gauss order.
+    /// - [`gauss_kronrod`](fn@crate::gauss_kronrod): applies the pair.
     pub fn kronrod_points(self) -> u32 {
         2 * self.gauss_points() + 1
     }
 
     /// The name of the pair in the fixtures (`"gk15"` to `"gk61"`).
+    ///
+    /// # Usage
+    /// For labels and reports; use [`key`](Pair::key) for the QUADPACK number.
+    /// The name is lower case (`"gk21"`), unlike the variant `Gk21`.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_quad::Pair;
+    /// assert_eq!(Pair::Gk21.name(), "gk21");
+    /// ```
+    ///
+    /// # See also
+    /// - [`key`](Pair::key): the QUADPACK number.
+    /// - [`kronrod_points`](Pair::kronrod_points): the number in the name.
     pub fn name(self) -> &'static str {
         match self {
             Pair::Gk15 => "gk15",
@@ -128,12 +184,19 @@ pub struct RuleEstimate<T> {
 /// `b < a` is allowed and gives the negative `result` (the same bits; `resabs`, `resasc` and
 /// `abserr` do not change). `a == b` gives zeros and does not call `f` (QUADPACK calls `f`).
 ///
+/// # Usage
+/// For one interval with an error estimate; use [`qag`](fn@crate::qag) to subdivide until a
+/// tolerance is met and [`gauss_legendre`](fn@crate::gauss_legendre) when no estimate is needed.
+/// `a`, `b` are finite, in the units of `x`; `result` and `abserr` have the units of `f`
+/// times `x`. `f32` and `f64` work; the roundoff floor is `50 * EPSILON * resabs`.
+/// A common mistake is to ignore `abserr`: this call applies no tolerance.
+///
 /// # Errors
 ///
 /// - [`Error::InvalidInput`]: a limit is not finite.
 /// - [`Error::NonFiniteValue`]: `f` returned NaN or an infinite value.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
 /// use ricemath_quad::{Pair, gauss_kronrod};
@@ -141,6 +204,12 @@ pub struct RuleEstimate<T> {
 /// assert!((r.result - 1.0_f64.sin()).abs() <= r.abserr);
 /// assert_eq!(r.evaluations, 21);
 /// ```
+///
+/// # See also
+///
+/// - [`qag`](fn@crate::qag): adaptive subdivision with these pairs.
+/// - [`gauss_legendre`](fn@crate::gauss_legendre): a fixed Gauss rule, no estimate.
+/// - [`Pair::kronrod_points`]: the integrand calls of each pair.
 pub fn gauss_kronrod<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
