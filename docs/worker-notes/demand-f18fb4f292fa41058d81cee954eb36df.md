@@ -7,3 +7,4 @@ Default-library replay tests fail on missing catalog symbols as intended. Implem
 Feature clippy found one unused shared-helper lint expectation; removed it. Ruff requires executable test convention and trailing commas; corrected both. Focused Python step running.
 Focused step passes: 32 Python tests in 0.73 s; build/generator/tests total 7.300 s. All 986 replay calls match, including both precisions and arithmetic callbacks.
 Ruff and catalog clippy now pass. Verified unset RICEMATH_QUAD_CATALOG fails by name; nm confirms no default catalog exports; header and lockfile unchanged. Full gate is running.
+Full gate passed workspace clippy, lint checks, Rust tests and direct C replay. Continuing no_std, C/wasm/Go, and final Python checks. No protected files changed.
