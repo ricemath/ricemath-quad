@@ -13,7 +13,7 @@ PUB_FN = re.compile(r"^(\s*)pub(?:\(crate\))?\s+(?:const\s+)?(?:unsafe\s+)?fn\s+
 SKIP_VIS = re.compile(r"^\s*pub\(crate\)")
 
 
-def doc_block(lines, idx):
+def doc_block(lines: list[str], idx: int) -> str:
     """Return the text of the /// block above line idx (attributes are skipped)."""
     i = idx - 1
     while i >= 0 and lines[i].lstrip().startswith("#["):
@@ -25,7 +25,7 @@ def doc_block(lines, idx):
     return "\n".join(reversed(block))
 
 
-def signature(lines, idx):
+def signature(lines: list[str], idx: int) -> str:
     """Return the signature text from idx up to the opening brace or semicolon."""
     out = []
     for line in lines[idx : idx + 40]:
@@ -35,12 +35,14 @@ def signature(lines, idx):
     return " ".join(out)
 
 
-def returns_result(sig):
-    head = sig.split("{")[0]
+def returns_result(sig: str) -> bool:
+    """Return True when the signature returns a Result."""
+    head = sig.split("{", maxsplit=1)[0]
     return "->" in head and "Result" in head.split("->", 1)[1]
 
 
-def check(path):
+def check(path: Path) -> list[tuple[int, str, list[str]]]:
+    """Return (line, name, missing sections) for each undocumented public function."""
     lines = path.read_text(encoding="utf-8").splitlines()
     bad = []
     in_tests = False
@@ -54,13 +56,18 @@ def check(path):
         need = ["# Usage", "# Examples", "# See also"]
         if returns_result(signature(lines, n)):
             need.append("# Errors")
-        missing = [s for s in need if not re.search(r"^\s*" + re.escape(s) + r"\s*$", doc, re.M)]
+        missing = [
+            s
+            for s in need
+            if not re.search(r"^\s*" + re.escape(s) + r"\s*$", doc, re.MULTILINE)
+        ]
         if missing:
             bad.append((n + 1, m.group(2), missing))
     return bad
 
 
-def main():
+def main() -> int:
+    """Scan src and return the exit code."""
     root = Path(__file__).resolve().parents[2]
     failed = False
     for path in sorted((root / "src").rglob("*.rs")):
