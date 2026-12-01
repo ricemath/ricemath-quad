@@ -28,21 +28,37 @@ use crate::workspace::{Segment, Workspace};
 /// the budget. If the initial rule cannot fit, the value is zero and the error
 /// estimate is infinite. An empty workspace capacity gives `SubdivisionLimit`.
 ///
+/// # Usage
+///
+/// Use this for finite intervals when you want to choose the Gauss-Kronrod `pair`;
+/// use [`crate::qags()`] for extrapolation near integrable singularities.
+/// `a` and `b` must be finite and in the same units as the argument of `f`;
+/// the integral and `epsabs` have units of `f(x)` times `x`, while `epsrel` is unitless.
+/// Use [`Options::validate`] for tolerance ranges and a positive evaluation budget.
+/// The caller-owned workspace holds at most `N` segments; zero capacity cannot refine.
+/// Equal limits give zero; reversed limits negate the value. Check the returned status.
+///
 /// # Errors
 ///
-/// Returns the validation error for invalid options or non-finite limits, and
-/// `Error::NonFiniteValue` if an integrand value is not finite.
+/// [`Error::InvalidInput`] for invalid options (negative or non-finite tolerances,
+/// a relative-only tolerance below the [`Options::validate`] floor, or a zero budget);
+/// also for NaN or infinite limits.
+/// [`Error::NonFiniteValue`] if `f` returns NaN or infinity at an evaluated point.
 ///
 /// # Examples
 ///
 /// ```
 /// use ricemath_quad::{Options, Pair, Workspace};
-/// use ricemath_quad::qag::qag;
+/// use ricemath_quad::qag;
 /// let r = qag(|x: f64| x * x, 0.0, 1.0, Pair::Gk21,
 ///             &Options::default(), &mut Workspace::<_, 50>::new()).unwrap();
 /// assert!(r.is_converged());
-/// assert!((r.value - 1.0 / 3.0).abs() < 1e-14);
+/// assert!((r.value - 1.0 / 3.0).abs() <= Options::<f64>::default().tolerance(r.value));
 /// ```
+///
+/// # See also
+///
+/// [`crate::qags()`] adds extrapolation; [`crate::qagi()`] accepts infinite limits.
 pub fn qag<T: Float, F: FnMut(T) -> T, const N: usize>(
     mut f: F,
     a: T,

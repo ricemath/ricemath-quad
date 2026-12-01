@@ -33,6 +33,21 @@ pub struct EpsilonTable<T> {
 
 impl<T: Float> EpsilonTable<T> {
     /// Creates an empty `dqelg` table, ready for the sequence of areas computed by `qags`.
+    ///
+    /// # Usage
+    /// To accelerate your own slowly converging sequence; use [`qags`](fn@crate::qags) if the
+    /// sequence comes from an integral. It takes no input; use one table per sequence.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_quad::EpsilonTable;
+    /// let table = EpsilonTable::<f64>::new();
+    /// assert!(table.is_empty());
+    /// ```
+    ///
+    /// # See also
+    /// - [`push`](Self::push): adds a term and extrapolates.
+    /// - [`append`](Self::append): adds a term only.
     pub fn new() -> Self {
         Self {
             epstab: [T::ZERO; 52],
@@ -43,11 +58,44 @@ impl<T: Float> EpsilonTable<T> {
     }
 
     /// Returns QUADPACK's current `n`, which `dqelg` may reduce during `qags` extrapolation.
+    ///
+    /// # Usage
+    /// To inspect the table size; use [`is_empty`](Self::is_empty) to test for no terms.
+    /// It is not the count of calls: [`push`](Self::push) can shrink it.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_quad::EpsilonTable;
+    /// let mut table = EpsilonTable::<f64>::new();
+    /// table.append(1.5);
+    /// table.append(1.25);
+    /// assert_eq!(table.len(), 2);
+    /// ```
+    ///
+    /// # See also
+    /// - [`is_empty`](Self::is_empty): whether the size is 0.
+    /// - [`append`](Self::append): grows the table by one term.
     pub fn len(&self) -> usize {
         self.n
     }
 
     /// Reports whether the `dqelg` table has no sequence terms yet.
+    ///
+    /// # Usage
+    /// To tell a fresh table from a used one; use [`len`](Self::len) for the number of terms.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_quad::EpsilonTable;
+    /// let mut table = EpsilonTable::<f64>::new();
+    /// assert!(table.is_empty());
+    /// table.append(1.0);
+    /// assert!(!table.is_empty());
+    /// ```
+    ///
+    /// # See also
+    /// - [`len`](Self::len): the current size.
+    /// - [`new`](Self::new): creates an empty table.
     pub fn is_empty(&self) -> bool {
         self.n == 0
     }
@@ -56,6 +104,23 @@ impl<T: Float> EpsilonTable<T> {
     ///
     /// If the 50-element `dqelg` limit is reached, discards the oldest two entries
     /// to preserve the parity of the condensed table before storing the term.
+    ///
+    /// # Usage
+    /// For a term that needs no estimate yet; use [`push`](Self::push) to get one.
+    /// `value` is a term in the units of the sequence limit; give finite terms in order.
+    /// A common mistake is to expect a result from this call, or to push the same term again.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_quad::EpsilonTable;
+    /// let mut table = EpsilonTable::<f64>::new();
+    /// table.append(1.5);
+    /// assert_eq!(table.len(), 1);
+    /// ```
+    ///
+    /// # See also
+    /// - [`push`](Self::push): appends and extrapolates.
+    /// - [`len`](Self::len): the size after the call.
     pub fn append(&mut self, value: T) {
         if self.n == 50 {
             self.epstab.copy_within(2..50, 0);
@@ -71,14 +136,27 @@ impl<T: Float> EpsilonTable<T> {
     /// three results, unless `dqelg` detects convergence directly in the table.
     /// After convergence the table is compacted so subsequent terms can be pushed.
     ///
+    /// # Usage
+    /// To estimate the limit of a sequence as terms arrive; use [`qags`](fn@crate::qags) for
+    /// integrals with endpoint singularities. `value` is the next finite term, in the units of
+    /// the limit; both `f32` and `f64` work, with rounding at the type's epsilon.
+    /// Do not read `abserr == T::MAX` as an error size: it means unknown.
+    /// Do not also [`append`](Self::append) the same term.
+    ///
+    /// # Examples
     /// ```
-    /// use ricemath_quad::extrapolation::EpsilonTable;
+    /// use ricemath_quad::EpsilonTable;
     /// let mut table = EpsilonTable::<f64>::new();
     /// table.push(1.5);
     /// table.push(1.25);
     /// let estimate = table.push(1.125);
     /// assert!((estimate.value - 1.0).abs() < 1e-14);
     /// ```
+    ///
+    /// # See also
+    /// - [`append`](Self::append): stores a term without extrapolation.
+    /// - [`qags`](fn@crate::qags): integration that uses this table.
+    /// - [`romberg`](fn@crate::romberg): Richardson extrapolation of trapezoid sums.
     pub fn push(&mut self, value: T) -> Extrapolation<T> {
         self.append(value);
         self.nres += 1;
