@@ -38,11 +38,8 @@ def _call(
         arguments = [(scalar * len(x))(*x), array, len(y)]
     elif name != "epsilon_limit":
         arguments.append(dx)
-    code = getattr(native.lib, "rm_quad_" + name + suffix)(
-        *arguments,
-        ct.byref(output),
-        ct.byref(detail),
-    )
+    function = getattr(native.lib, "rm_quad_" + name + suffix)
+    code = function(*arguments, ct.byref(output), ct.byref(detail))
     check(code, detail)
     return output.value, output.abserr if name == "epsilon_limit" else 0.0
 
