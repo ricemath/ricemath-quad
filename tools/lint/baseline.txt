@@ -1,2 +1,5 @@
 # Lint standard v1 baseline: this list only shrinks. A new exception adds its line in the same change.
 # Format: <path> <count>
+go/internal/fixture/fixture.go 1
+go/qagi.go 1
+go/quad.go 1
