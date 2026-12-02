@@ -25,6 +25,7 @@ libm = "0.2"
 workspace = true
 
 [workspace]
+exclude = ["python/pyo3"]
 members = ["capi", "wasm"]
 resolver = "3"
 
