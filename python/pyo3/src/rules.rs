@@ -6,11 +6,9 @@ use crate::{
 use pyo3::{exceptions::PyTypeError, prelude::*};
 use ricemath_quad::{Error, Float, Pair, Workspace};
 #[rustfmt::skip]
-fn call<T: Float, R>(f: &Bound<'_, PyAny>, run: impl FnOnce(&mut dyn FnMut(T) -> T) -> Result<R, Error<T>>) -> PyResult<R> {
-    let mut error = None; let real = f.py().import("numbers")?.getattr("Real")?;
+fn call<T: Float, R>(f: &Bound<'_, PyAny>, run: impl FnOnce(&mut dyn FnMut(T) -> T) -> Result<R, Error<T>>) -> PyResult<R> { let mut error = None; let real = f.py().import("numbers")?.getattr("Real")?;
     let result = run(&mut |x: T| {
-        if error.is_some() { return T::from_f64(f64::NAN); }
-        let value = f.call1((x.to_f64(),)).and_then(|v| { if !v.is_instance(&real)? { return Err(PyTypeError::new_err("callback must return a real number")); }
+        if error.is_some() { return T::from_f64(f64::NAN); } let value = f.call1((x.to_f64(),)).and_then(|v| { if !v.is_instance(&real)? { return Err(PyTypeError::new_err("callback must return a real number")); }
             v.extract::<f64>() });
         match value { Ok(v) => T::from_f64(v), Err(e) => { error = Some(e); T::from_f64(f64::NAN) } }
     }); if let Some(e) = error { Err(e) } else { result.map_err(convert) } }
@@ -28,8 +26,7 @@ macro_rules! work { ($t:ty, $limit:expr, $w:ident, $run:expr) => { match $limit 
 macro_rules! export { ($t:ty, $name:ident, ($($arg:ident: $ty:ty),*), $sig:tt, $options:expr, $ret:ty, |$f:ident, $o:ident| $run:expr) => {
         #[pyfunction(signature = $sig)]
         pub(crate) fn $name(f: &Bound<'_, PyAny>, $($arg: $ty),*) -> PyResult<$ret> {
-            let $o = $options.map_or_else(ricemath_quad::Options::<$t>::default, Options::core);
-            call(f, |$f| $run).map(Into::into)
+            let $o = $options.map_or_else(ricemath_quad::Options::<$t>::default, Options::core); call(f, |$f| $run).map(Into::into)
         } }; }
 #[rustfmt::skip]
 macro_rules! precision { ($t:ty, $default:ident, $gl:ident, $gk:ident, $qag:ident, $qags:ident, $qagi:ident, $ts:ident, $es:ident, $ss:ident, $rb:ident, $as:ident) => {
