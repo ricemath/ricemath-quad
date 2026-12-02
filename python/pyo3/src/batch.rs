@@ -12,17 +12,13 @@ fn buffer<T: Element>(obj: &Bound<'_, PyAny>, write: bool) -> PyResult<PyBuffer<
 }
 #[rustfmt::skip]
 fn length(argument: &'static str, expected: usize, found: usize) -> PyResult<()> {
-    if expected != found {
-        return Err(errors::batch(BatchError::LengthMismatch { argument, expected, found, }));
-    }
+    if expected != found { return Err(errors::batch(BatchError::LengthMismatch { argument, expected, found })); }
     Ok(())
 }
 #[rustfmt::skip]
 fn outputs<T: Element>( value: &Bound<'_, PyAny>, code: &Bound<'_, PyAny>, n: usize, ) -> PyResult<(PyBuffer<T>, PyBuffer<i32>)> {
-    let v = buffer(value, true)?;
-    let c = buffer(code, true)?;
-    length("out_value", n, v.item_count())?;
-    length("out_code", n, c.item_count())?;
+    let v = buffer(value, true)?; let c = buffer(code, true)?;
+    length("out_value", n, v.item_count())?; length("out_code", n, c.item_count())?;
     Ok((v, c))
 }
 #[rustfmt::skip]
@@ -39,23 +35,19 @@ macro_rules! precision {
         #[pyfunction]
         pub(crate) fn $gl( f: &Bound<'_, PyAny>, a: &Bound<'_, PyAny>, b: &Bound<'_, PyAny>, n: u32, out_value: &Bound<'_, PyAny>, out_code: &Bound<'_, PyAny>, ) -> PyResult<()> {
             let py = f.py();
-            let a = buffer::<$t>(a, false)?.to_vec(py)?;
-            let b = buffer::<$t>(b, false)?.to_vec(py)?;
+            let a = buffer::<$t>(a, false)?.to_vec(py)?; let b = buffer::<$t>(b, false)?.to_vec(py)?;
             length("b", a.len(), b.len())?;
             let buffers = outputs::<$t>(out_value, out_code, a.len())?;
-            let mut out = vec![Ok(0.0); a.len()];
-            let mut error = None;
+            let mut out = vec![Ok(0.0); a.len()]; let mut error = None;
             let result = batch::gauss_legendre_batch(|first, xs, values| {
                 if error.is_some() { values.fill(<$t>::NAN); return; }
                 let result = f.call1((first, xs.iter().map(|x| f64::from(*x)).collect::<Vec<_>>())).and_then(|v| v.extract::<Vec<$t>>()).and_then(|v| {
                     if v.len() != values.len() { return Err(PyValueError::new_err("callback result length must equal xs length")); }
-                    values.copy_from_slice(&v); Ok(())
-                });
+                    values.copy_from_slice(&v); Ok(()) });
                 if let Err(e) = result { error = Some(e); values.fill(<$t>::NAN); }
             }, &a, &b, n, &mut out);
             if let Some(e) = error { return Err(e); }
-            result.map_err(errors::batch)?;
-            write(py, &buffers, out)
+            result.map_err(errors::batch)?; write(py, &buffers, out)
         }
         sampled!($t, $tr, trapezoid_batch);
         sampled!($t, $si, simpson_batch);
@@ -66,12 +58,10 @@ macro_rules! sampled {
     ($t:ty, $name:ident, $rule:ident) => {
         #[pyfunction]
         pub(crate) fn $name( py: Python<'_>, y: &Bound<'_, PyAny>, series: usize, dx: &Bound<'_, PyAny>, out_value: &Bound<'_, PyAny>, out_code: &Bound<'_, PyAny>, ) -> PyResult<()> {
-            let y = buffer::<$t>(y, false)?.to_vec(py)?;
-            let dx = buffer::<$t>(dx, false)?.to_vec(py)?;
+            let y = buffer::<$t>(y, false)?.to_vec(py)?; let dx = buffer::<$t>(dx, false)?.to_vec(py)?;
             let buffers = outputs::<$t>(out_value, out_code, series)?;
             let out = py.detach(move || {
-                let mut out = vec![Ok(0.0); series];
-                batch::$rule(&y, series, &dx, &mut out).map(|()| out)
+                let mut out = vec![Ok(0.0); series]; batch::$rule(&y, series, &dx, &mut out).map(|()| out)
             }).map_err(errors::batch)?;
             write(py, &buffers, out)
         }
