@@ -226,8 +226,9 @@ impl<T: Float, const N: usize> Workspace<T, N> {
     /// [`Self::segments`] exposes the selected entry; [`Self::sums`] totals all errors.
     pub fn largest_error(&self) -> Option<usize> {
         let mut best: Option<usize> = None;
-        for (i, s) in self.segments().iter().enumerate() {
-            if best.is_none_or(|j| s.abserr > self.segments[j].abserr) {
+        let all = self.segments();
+        for (i, s) in all.iter().enumerate() {
+            if best.is_none_or(|j| all.get(j).is_none_or(|b| s.abserr > b.abserr)) {
                 best = Some(i);
             }
         }
