@@ -206,10 +206,6 @@ mod tests {
 
     #[cfg(feature = "std")]
     #[test]
-    #[expect(
-        unused_extern_crates,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )]
     fn errors_display() {
         extern crate std;
         use std::string::ToString;
