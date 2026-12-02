@@ -14,3 +14,4 @@ Aarch64 tests under emulation, C smoke/link examples, and WebAssembly fixture pa
 The final diff is limited to the requested notes and python/pyo3/tests/test_package.py; whitespace checks pass. Go static analysis is still running with no reported failures.
 Go static analysis reported zero issues, and the main Go race tests passed. I am waiting for the remaining Go and Python gate stages before handing in.
 All Go race tests and one-pass benchmarks passed. Cross builds are running; no further source changes are needed.
+Finished: full tools/gate.sh exited 0 with GATE GREEN, including 36 ctypes tests and eight pyo3 tests. The separate measured pyo3 step took 97.14 seconds; root Cargo.lock is unchanged and no production-code fix was needed.
