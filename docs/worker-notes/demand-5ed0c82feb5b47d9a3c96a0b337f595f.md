@@ -10,3 +10,4 @@ Workspace compilation completed and core tests are running. New qagp tests take 
 Gate continues through the remaining platform checks; no failures reported. Waiting for its required final status.
 The gate passed Rust/no_std/docs, aarch64 execution, C and WASM checks, then staticcheck failed writing its read-only external cache. Rerunning unchanged gate with XDG_CACHE_HOME in target/.
 The gate rerun is active using a writable cache; continuing to monitor its final checks.
+The gate rerun is active using a writable cache; continuing to monitor its final checks.
