@@ -1,7 +1,3 @@
-#![expect(
-    clippy::must_use_candidate,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! The result, status and error types of every routine, and the shared input checks.
 
 use core::fmt;
@@ -55,6 +51,7 @@ impl Status {
     /// # See also
     ///
     /// [`Integral::is_converged`] tests success without converting to a numeric code.
+    #[must_use]
     pub fn ier(self) -> u32 {
         match self {
             Self::Converged => 0,

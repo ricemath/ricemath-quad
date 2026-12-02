@@ -1,9 +1,3 @@
-#![expect(
-    clippy::indexing_slicing,
-    clippy::cast_possible_truncation,
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Tanh-sinh (double exponential) integration over a finite range.
 
 use crate::outcome::{check_finite_limits, eval};

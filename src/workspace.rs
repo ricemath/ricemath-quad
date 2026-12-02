@@ -1,8 +1,3 @@
-#![expect(
-    clippy::must_use_candidate,
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! The work area of the adaptive QUADPACK routines: a fixed number of subintervals.
 
 use crate::float::Float;
@@ -73,6 +68,7 @@ impl<T: Float, const N: usize> Workspace<T, N> {
     ///
     /// # See also
     /// [`Self::clear`] empties existing storage; [`Self::capacity`] reports its limit.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             segments: [Self::EMPTY; N],
