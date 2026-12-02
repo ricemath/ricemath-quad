@@ -11,3 +11,4 @@ Workspace Clippy and generator analyzers pass; full gate running with a writable
 Focused QAGP and validation-page tests pass. Fixed one strict Ruff string-concatenation finding from the first gate attempt; rerunning the full gate after final code reductions.
 Reused adaptive output initialization and removed redundant spec metadata to bring the change toward the line budget; numerical paths and fixture values remain unchanged.
 All workspace tests and report comparison passed in the gate; awaiting platform checks. Final code/spec/documentation delta is 399 net lines, excluding generated TSV data and mandated worker notes.
+Gate has passed no_std, docs, microcontroller, aarch64/QEMU and C checks; remaining WebAssembly, Go and Python checks are in progress.
