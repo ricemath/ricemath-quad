@@ -39,17 +39,12 @@ fn replay_row<T: Float>(line: &str, report: &mut (usize, usize, u32, f64)) -> Op
     options.epsrel = er;
     options.max_evaluations = budget.parse().ok()?;
     let mut calls = 0;
-    let r = qagp(
-        |x| {
-            calls += 1;
-            integrand(kind, x, c, p)
-        },
-        T::ZERO,
-        T::ONE,
-        &points,
-        &options,
-        &mut Workspace::<_, 50>::new(),
-    );
+    let mut w = Workspace::<_, 50>::new();
+    let mut f = |x| {
+        calls += 1;
+        integrand(kind, x, c, p)
+    };
+    let r = qagp(&mut f, T::ZERO, T::ONE, &points, &options, &mut w);
     report.0 += 1;
     if expect != "converged" {
         assert!(match expect {
@@ -66,17 +61,13 @@ fn replay_row<T: Float>(line: &str, report: &mut (usize, usize, u32, f64)) -> Op
     assert!(r.abserr <= options.tolerance(r.value));
     assert_eq!(r.evaluations, calls);
     assert_eq!(calls % 21, 0);
+    if kind == "smooth" {
+        assert_eq!(calls, 42);
+    }
     assert!(calls <= options.max_evaluations);
     let reverse: Vec<_> = points.iter().rev().copied().collect();
-    let back = qagp(
-        |x| integrand(kind, x, c, p),
-        T::ONE,
-        T::ZERO,
-        &reverse,
-        &options,
-        &mut Workspace::<_, 50>::new(),
-    )
-    .ok()?;
+    let f = |x| integrand(kind, x, c, p);
+    let back = qagp(f, T::ONE, T::ZERO, &reverse, &options, &mut w).ok()?;
     assert_eq!(back.status, Status::Converged);
     assert!((r.value + back.value).abs() <= tol);
     report.1 += 1;
@@ -107,11 +98,6 @@ fn input_and_budget_contracts() -> Result<(), Error<f64>> {
     let r = qagp(|_| f64::NAN, 1.0, 1.0, &[], &o, &mut w)?;
     assert_eq!(r.evaluations, 0);
     assert!(qagp(|x| x, 1.0, 1.0, &[0.5], &o, &mut w).is_err());
-    let partition = qagp(|x| x * x, 0.0, 1.0, &[0.25], &o, &mut w)?;
-    assert_eq!(
-        (partition.status, partition.evaluations),
-        (Status::Converged, 42)
-    );
     let f = |x: f64| 1.0 / Float::sqrt(x);
     let plain = ricemath_quad::qags::qags(f, 0.0, 1.0, &o, &mut w)?;
     let empty = qagp(f, 0.0, 1.0, &[], &o, &mut w)?;

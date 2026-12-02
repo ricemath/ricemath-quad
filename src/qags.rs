@@ -180,18 +180,17 @@ pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(
 
 fn validate_points<T: Float, const N: usize>(a: T, b: T, points: &[T]) -> Result<(), Error<T>> {
     let mut previous = a;
-    for &point in points {
-        let ordered = if a < b {
-            previous < point && point < b
-        } else {
-            previous > point && point > b
-        };
-        if !point.is_finite() || !ordered {
-            return Err(Error::InvalidInput { reason: "points" });
-        }
-        previous = point;
-    }
-    if points.len() >= N {
+    if points.len() >= N
+        || points.iter().any(|&point| {
+            let ordered = if a < b {
+                previous < point && point < b
+            } else {
+                previous > point && point > b
+            };
+            previous = point;
+            !point.is_finite() || !ordered
+        })
+    {
         return Err(Error::InvalidInput { reason: "points" });
     }
     Ok(())
