@@ -1,5 +1,9 @@
 //! Structured Python exceptions for core errors.
-use pyo3::{create_exception, exceptions::PyException, prelude::*};
+use pyo3::{
+    create_exception,
+    exceptions::{PyException, PyValueError},
+    prelude::*,
+};
 use ricemath_quad::{Error, Float};
 macro_rules! exception {
     ($name:ident, $base:ident) => {
@@ -28,6 +32,36 @@ pub(crate) fn convert<T: Float>(error: Error<T>) -> PyErr {
             };
             e.value(py).setattr("code", code)?;
             e.value(py).setattr("code_name", name)?;
+            Ok(e)
+        })();
+        result.unwrap_or_else(|e| e)
+    })
+}
+exception!(LengthMismatchError, PyValueError);
+exception!(SampleLayoutError, PyValueError);
+pub(crate) fn batch(error: ricemath_quad::batch::BatchError) -> PyErr {
+    Python::attach(|py| {
+        let result = (|| -> PyResult<PyErr> {
+            let e = match error {
+                ricemath_quad::batch::BatchError::LengthMismatch {
+                    argument,
+                    expected,
+                    found,
+                } => {
+                    let e = LengthMismatchError::new_err(error.to_string());
+                    e.value(py).setattr("argument", argument)?;
+                    e.value(py).setattr("expected", expected)?;
+                    e.value(py).setattr("found", found)?;
+                    e
+                }
+                ricemath_quad::batch::BatchError::SampleLayout { len, series } => {
+                    let e = SampleLayoutError::new_err(error.to_string());
+                    e.value(py).setattr("len", len)?;
+                    e.value(py).setattr("series", series)?;
+                    e
+                }
+                _ => return Err(QuadError::new_err("unknown batch error")),
+            };
             Ok(e)
         })();
         result.unwrap_or_else(|e| e)

@@ -58,11 +58,21 @@ impl<T: ricemath_quad::Float> From<ricemath_quad::Integral<T>> for Integral {
     fn from(r: ricemath_quad::Integral<T>) -> Self {
         use ricemath_quad::Status as S;
         let status = match r.status {
-            S::Converged => Status::Converged, S::SubdivisionLimit => Status::SubdivisionLimit,
-            S::Roundoff => Status::Roundoff, S::BadIntegrand => Status::BadIntegrand,
-            S::NoConvergence => Status::NoConvergence, S::Divergent => Status::Divergent,
-            S::EvaluationLimit => Status::EvaluationLimit, _ => Status::Unknown,
+            S::Converged => Status::Converged,
+            S::SubdivisionLimit => Status::SubdivisionLimit,
+            S::Roundoff => Status::Roundoff,
+            S::BadIntegrand => Status::BadIntegrand,
+            S::NoConvergence => Status::NoConvergence,
+            S::Divergent => Status::Divergent,
+            S::EvaluationLimit => Status::EvaluationLimit,
+            _ => Status::Unknown,
         };
-        Self::new(r.value.to_f64(), r.abserr.to_f64(), r.evaluations, r.steps, status)
+        Self::new(
+            r.value.to_f64(),
+            r.abserr.to_f64(),
+            r.evaluations,
+            r.steps,
+            status,
+        )
     }
 }
