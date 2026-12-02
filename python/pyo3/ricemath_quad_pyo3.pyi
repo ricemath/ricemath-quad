@@ -2,7 +2,7 @@
 from collections.abc import Callable, Sequence
 from enum import IntEnum
 from types import ModuleType
-from typing import Any
+from typing import TypeAlias
 
 __version__: str
 ricemath_quad_pyo3: ModuleType
@@ -84,7 +84,12 @@ class Integral:
     @property
     def status(self) -> Status: ...
     def __init__(
-        self, value: float, abserr: float, evaluations: int, steps: int, status: Status
+        self,
+        value: float,
+        abserr: float,
+        evaluations: int,
+        steps: int,
+        status: Status,
     ) -> None: ...
 
 class RuleEstimate:
@@ -99,105 +104,148 @@ class RuleEstimate:
     @property
     def evaluations(self) -> int: ...
     def __init__(
-        self, result: float, abserr: float, resabs: float, resasc: float, evaluations: int
+        self,
+        result: float,
+        abserr: float,
+        resabs: float,
+        resasc: float,
+        evaluations: int,
     ) -> None: ...
 
+_F: TypeAlias = Callable[[float], float]
+_O: TypeAlias = Options | None
+
 def default_options() -> Options: ...
-def gauss_legendre(f: Callable[[float], float], a: float, b: float, n: int) -> float: ...
-def gauss_kronrod(f: Callable[[float], float], a: float, b: float, pair: int) -> RuleEstimate: ...
+def gauss_legendre(f: _F, a: float, b: float, n: int) -> float: ...
+def gauss_kronrod(f: _F, a: float, b: float, pair: int) -> RuleEstimate: ...
 def qag(
-    f: Callable[[float], float],
+    f: _F,
     a: float,
     b: float,
     pair: int = ...,
     limit: int = 200,
-    options: Options | None = None,
+    options: _O = None,
 ) -> Integral: ...
 def qags(
-    f: Callable[[float], float],
+    f: _F,
     a: float,
     b: float,
     limit: int = 200,
-    options: Options | None = None,
+    options: _O = None,
 ) -> Integral: ...
 def qagi(
-    f: Callable[[float], float],
+    f: _F,
     a: float,
     b: float,
     limit: int = 200,
-    options: Options | None = None,
+    options: _O = None,
 ) -> Integral: ...
 def tanh_sinh(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: _F,
+    a: float,
+    b: float,
+    options: _O = None,
 ) -> Integral: ...
 def exp_sinh(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: _F,
+    a: float,
+    b: float,
+    options: _O = None,
 ) -> Integral: ...
-def sinh_sinh(f: Callable[[float], float], options: Options | None = None) -> Integral: ...
+def sinh_sinh(f: _F, options: _O = None) -> Integral: ...
 def romberg(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: _F,
+    a: float,
+    b: float,
+    options: _O = None,
 ) -> Integral: ...
 def adaptive_simpson(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: _F,
+    a: float,
+    b: float,
+    options: _O = None,
 ) -> Integral: ...
 def gauss_legendre_batch(
     f: Callable[[int, list[float]], Sequence[float]],
-    a: Any,
-    b: Any,
+    a: object,
+    b: object,
     n: int,
-    out_value: Any,
-    out_code: Any,
+    out_value: object,
+    out_code: object,
 ) -> None: ...
-def trapezoid_batch(y: Any, series: int, dx: Any, out_value: Any, out_code: Any) -> None: ...
-def simpson_batch(y: Any, series: int, dx: Any, out_value: Any, out_code: Any) -> None: ...
+def trapezoid_batch(
+    y: object, series: int, dx: object, out_value: object, out_code: object
+) -> None: ...
+def simpson_batch(
+    y: object, series: int, dx: object, out_value: object, out_code: object
+) -> None: ...
 def default_options_f32() -> Options: ...
-def gauss_legendre_f32(f: Callable[[float], float], a: float, b: float, n: int) -> float: ...
+def gauss_legendre_f32(f: _F, a: float, b: float, n: int) -> float: ...
 def gauss_kronrod_f32(
-    f: Callable[[float], float], a: float, b: float, pair: int
+    f: _F,
+    a: float,
+    b: float,
+    pair: int,
 ) -> RuleEstimate: ...
 def qag_f32(
-    f: Callable[[float], float],
+    f: _F,
     a: float,
     b: float,
     pair: int = ...,
     limit: int = 200,
-    options: Options | None = None,
+    options: _O = None,
 ) -> Integral: ...
 def qags_f32(
-    f: Callable[[float], float],
+    f: _F,
     a: float,
     b: float,
     limit: int = 200,
-    options: Options | None = None,
+    options: _O = None,
 ) -> Integral: ...
 def qagi_f32(
-    f: Callable[[float], float],
+    f: _F,
     a: float,
     b: float,
     limit: int = 200,
-    options: Options | None = None,
+    options: _O = None,
 ) -> Integral: ...
 def tanh_sinh_f32(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: _F,
+    a: float,
+    b: float,
+    options: _O = None,
 ) -> Integral: ...
 def exp_sinh_f32(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: _F,
+    a: float,
+    b: float,
+    options: _O = None,
 ) -> Integral: ...
-def sinh_sinh_f32(f: Callable[[float], float], options: Options | None = None) -> Integral: ...
+def sinh_sinh_f32(f: _F, options: _O = None) -> Integral: ...
 def romberg_f32(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: _F,
+    a: float,
+    b: float,
+    options: _O = None,
 ) -> Integral: ...
 def adaptive_simpson_f32(
-    f: Callable[[float], float], a: float, b: float, options: Options | None = None
+    f: _F,
+    a: float,
+    b: float,
+    options: _O = None,
 ) -> Integral: ...
 def gauss_legendre_batch_f32(
     f: Callable[[int, list[float]], Sequence[float]],
-    a: Any,
-    b: Any,
+    a: object,
+    b: object,
     n: int,
-    out_value: Any,
-    out_code: Any,
+    out_value: object,
+    out_code: object,
 ) -> None: ...
-def trapezoid_batch_f32(y: Any, series: int, dx: Any, out_value: Any, out_code: Any) -> None: ...
-def simpson_batch_f32(y: Any, series: int, dx: Any, out_value: Any, out_code: Any) -> None: ...
+def trapezoid_batch_f32(
+    y: object, series: int, dx: object, out_value: object, out_code: object
+) -> None: ...
+def simpson_batch_f32(
+    y: object, series: int, dx: object, out_value: object, out_code: object
+) -> None: ...
 def batch_kernel() -> str: ...

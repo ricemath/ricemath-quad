@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given callable rules, when invoked, then native bits and errors agree."""
 
@@ -68,7 +69,7 @@ def test_errors(suffix: str) -> None:
         expect(math.isnan(error.value.value) and error.value.x == 1)
         marker = RuntimeError("callback")
 
-        def fail(_x: float) -> float:
+        def fail(_x: float, marker: RuntimeError = marker) -> float:
             raise marker
 
         with pytest.raises(RuntimeError) as caught:
