@@ -172,17 +172,13 @@ pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(
 }
 
 fn validate_points<T: Float, const N: usize>(a: T, b: T, points: &[T]) -> Result<(), Error<T>> {
-    let mut previous = a;
     if points.len() >= N
-        || points.iter().any(|&point| {
-            let ordered = if a < b {
-                previous < point && point < b
-            } else {
-                previous > point && point > b
-            };
-            previous = point;
-            !point.is_finite() || !ordered
-        })
+        || points
+            .iter()
+            .try_fold(a, |lo, &hi| {
+                ((a < b && lo < hi && hi < b) || (a > b && lo > hi && hi > b)).then_some(hi)
+            })
+            .is_none()
     {
         return Err(Error::InvalidInput { reason: "points" });
     }
