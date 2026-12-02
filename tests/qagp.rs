@@ -28,11 +28,15 @@ fn replay_row<T: Float>(line: &str, report: &mut (usize, usize, u32, f64)) -> Op
     let [_, kind, c, p, points, o, x, tol, ea, er, budget, expect]: [&str; 12] =
         line.split('\t').collect::<Vec<_>>().try_into().ok()?;
     let number = |s: &str| s.parse::<f64>().ok().map(T::from_f64);
-    let (c, p) = (number(c)?, number(p)?);
+    let numbers = [c, p, o, x, tol, ea, er]
+        .into_iter()
+        .map(number)
+        .collect::<Option<Vec<_>>>()?;
+    let [c, p, o, x, tol, ea, er]: [T; 7] = numbers.try_into().ok()?;
     let points = points.split(',').map(number).collect::<Option<Vec<_>>>()?;
     let mut options = Options::default();
-    options.epsabs = number(ea)?;
-    options.epsrel = number(er)?;
+    options.epsabs = ea;
+    options.epsrel = er;
     options.max_evaluations = budget.parse().ok()?;
     let mut calls = 0;
     let r = qagp(
@@ -56,7 +60,6 @@ fn replay_row<T: Float>(line: &str, report: &mut (usize, usize, u32, f64)) -> Op
         return Some(());
     }
     let r = r.ok()?;
-    let (o, x, tol) = (number(o)?, number(x)?, number(tol)?);
     assert_eq!(r.status, Status::Converged, "{line}: {r:?}");
     assert!((r.value - o).abs() <= tol, "{line}: {r:?}");
     assert!((r.value - x).abs() <= tol + (x - o).abs());
