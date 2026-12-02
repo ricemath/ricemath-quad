@@ -14,3 +14,4 @@ All workspace tests and report comparison passed in the gate; awaiting platform 
 Gate has passed no_std, docs, microcontroller, aarch64/QEMU and C checks; remaining WebAssembly, Go and Python checks are in progress.
 Final diff caught f32 tolerance formatting changed by Python float promotion; restored Num-based NumPy epsilon arithmetic and regenerated the original oracle bytes.
 Final focused tests: 2 QAGP and 6 validation-page tests pass; oracle fixtures match the original files. Gate is on final Python checks.
+Finished: full tools/gate.sh ended GATE GREEN; all four generator analyzers and 8 focused Rust tests pass. Code/spec/report/docs net delta is 400 lines; original oracle files are unchanged.
