@@ -1,7 +1,3 @@
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Integration of sampled data with even or uneven spacing.
 //!
 //! Simpson's rule uses the even-sample correction specified by
