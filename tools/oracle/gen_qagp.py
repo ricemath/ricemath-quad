@@ -41,7 +41,8 @@ def generate(kind: str, date: str) -> str:
         }[family]
         check = mp.quad(f, [0, c, 1])
         assert abs(check - exact) < mp.mpf("1e-28")
-        reference = scipy.integrate.quad(lambda x, f=f: float(f(mp.mpf(x))), 0, 1, points=[float(c)],
+        reference = scipy.integrate.quad(
+            lambda x, f=f: float(f(mp.mpf(x))), 0, 1, points=[float(c)],
                          epsabs=ea, epsrel=er, limit=50, full_output=1)
         assert len(reference) == 3
         tol = 4 * max(ea, er * abs(float(exact))) + 64 * oracle.EPS[kind] * max(
