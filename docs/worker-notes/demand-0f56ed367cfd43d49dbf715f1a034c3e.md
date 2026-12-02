@@ -9,3 +9,4 @@ All three missing-prerequisite branches emit exactly one expected SKIPPED line. 
 The full std Rust suite and doctests passed. The gate is checking no_std mode; I am also timing the exact pyo3 gate block with all prerequisites present.
 The timed pyo3 block passed fmt and clippy and is building the release library; no_std test compilation is still progressing without failures.
 Executed the complete pyo3 gate step successfully in 97.14 seconds, including offline fmt/clippy/build/wheel and eight tests.
+The pyo3 step completed within its 120-second limit (97.14 seconds). Full-gate no_std tests, documentation, and the microcontroller build passed; platform and language checks remain.
