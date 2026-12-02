@@ -1,11 +1,3 @@
-#![expect(
-    trivial_numeric_casts,
-    clippy::return_self_not_must_use,
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_lossless,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! The float trait of the crate: the constants and operations that the rules need, for `f32`
 //! and `f64`.
 //!
@@ -94,44 +86,63 @@ pub trait Float:
     const MANTISSA_DIGITS: u32;
 
     /// The value nearest to `v`.
+    #[must_use]
     fn from_f64(v: f64) -> Self;
     /// The value nearest to `v`.
+    #[must_use]
     fn from_u32(v: u32) -> Self;
     /// The value as `f64` (exact).
     fn to_f64(self) -> f64;
     /// The absolute value.
+    #[must_use]
     fn abs(self) -> Self;
     /// The smaller of two values (the other one when one is NaN).
+    #[must_use]
     fn min(self, other: Self) -> Self;
     /// The larger of two values (the other one when one is NaN).
+    #[must_use]
     fn max(self, other: Self) -> Self;
     /// The largest integer value not above `self` (libm).
+    #[must_use]
     fn floor(self) -> Self;
     /// The smallest integer value not below `self` (libm).
+    #[must_use]
     fn ceil(self) -> Self;
     /// The magnitude of `self` with the sign of `sign` (libm).
+    #[must_use]
     fn copysign(self, sign: Self) -> Self;
     /// The square root (libm).
+    #[must_use]
     fn sqrt(self) -> Self;
     /// `e` raised to the power `self` (libm).
+    #[must_use]
     fn exp(self) -> Self;
     /// `exp(self) - 1`, exact also for small `self` (libm).
+    #[must_use]
     fn exp_m1(self) -> Self;
     /// The natural logarithm (libm).
+    #[must_use]
     fn ln(self) -> Self;
     /// `ln(1 + self)`, exact also for small `self` (libm).
+    #[must_use]
     fn ln_1p(self) -> Self;
     /// `self` raised to the power `e` (libm).
+    #[must_use]
     fn powf(self, e: Self) -> Self;
     /// The sine (libm).
+    #[must_use]
     fn sin(self) -> Self;
     /// The cosine (libm).
+    #[must_use]
     fn cos(self) -> Self;
     /// The hyperbolic sine (libm).
+    #[must_use]
     fn sinh(self) -> Self;
     /// The hyperbolic cosine (libm).
+    #[must_use]
     fn cosh(self) -> Self;
     /// The hyperbolic tangent (libm).
+    #[must_use]
     fn tanh(self) -> Self;
     /// True for NaN.
     fn is_nan(self) -> bool;
@@ -139,8 +150,16 @@ pub trait Float:
     fn is_finite(self) -> bool;
 }
 
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "Float::from_f64 rounds to the nearest f32, including overflow and subnormal values"
+)]
+fn narrow_f64(v: f64) -> f32 {
+    v as f32
+}
+
 macro_rules! impl_float {
-    ($t:ty, $bits:ty, $m:ident { $($name:ident = $f:path),* $(,)? }) => {
+    ($t:ty, $bits:ty, $m:ident, $v:ident => $from:expr, $u:ident => $uint:expr, { $($name:ident = $f:path),* $(,)? }) => {
         impl Float for $t {
             const ZERO: Self = 0.0;
             const ONE: Self = 1.0;
@@ -152,16 +171,16 @@ macro_rules! impl_float {
             const MANTISSA_DIGITS: u32 = <$t>::MANTISSA_DIGITS;
 
             #[inline]
-            fn from_f64(v: f64) -> Self {
-                v as $t
+            fn from_f64($v: f64) -> Self {
+                $from
             }
             #[inline]
-            fn from_u32(v: u32) -> Self {
-                v as $t
+            fn from_u32($u: u32) -> Self {
+                $uint
             }
             #[inline]
             fn to_f64(self) -> f64 {
-                self as f64
+                f64::from(self)
             }
             #[inline]
             fn abs(self) -> Self {
@@ -209,7 +228,7 @@ mod f64m {
     pub(super) use libm::{copysign, pow};
 }
 
-impl_float!(f32, u32, f32m {
+impl_float!(f32, u32, f32m, v => narrow_f64(v), u => narrow_f64(f64::from(u)), {
     floor = libm::floorf,
     ceil = libm::ceilf,
     sqrt = libm::sqrtf,
@@ -223,7 +242,7 @@ impl_float!(f32, u32, f32m {
     cosh = libm::coshf,
     tanh = libm::tanhf,
 });
-impl_float!(f64, u64, f64m {
+impl_float!(f64, u64, f64m, v => v, u => f64::from(u), {
     floor = libm::floor,
     ceil = libm::ceil,
     sqrt = libm::sqrt,
@@ -239,10 +258,6 @@ impl_float!(f64, u64, f64m {
 });
 
 #[cfg(test)]
-#[expect(
-    clippy::float_cmp_const,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod tests {
     use super::Float;
 
@@ -278,8 +293,11 @@ mod tests {
         assert!(Float::is_nan(f64::NAN));
         assert!(!Float::is_finite(<f32 as Float>::INFINITY));
         assert_eq!(<f64 as Float>::MANTISSA_DIGITS, 53);
-        assert_eq!(<f32 as Float>::HALF, 0.5);
-        assert_eq!(<f64 as Float>::MIN_POSITIVE, f64::MIN_POSITIVE);
-        assert_eq!(<f32 as Float>::MAX, f32::MAX);
+        assert_eq!(<f32 as Float>::HALF.to_bits(), 0.5_f32.to_bits());
+        assert_eq!(
+            <f64 as Float>::MIN_POSITIVE.to_bits(),
+            f64::MIN_POSITIVE.to_bits()
+        );
+        assert_eq!(<f32 as Float>::MAX.to_bits(), f32::MAX.to_bits());
     }
 }
