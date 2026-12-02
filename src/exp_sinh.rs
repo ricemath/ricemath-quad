@@ -41,11 +41,7 @@ pub fn exp_sinh<T: Float, F: FnMut(T) -> T>(
     options: &Options<T>,
 ) -> Result<Integral<T>, Error<T>> {
     options.validate()?;
-    if a.is_nan() || b.is_nan() || a.is_finite() == b.is_finite() {
-        return Err(Error::InvalidInput {
-            reason: "exactly one limit must be infinite",
-        });
-    }
+    check_one_infinite(a, b)?;
     let sign = if b < a { -T::ONE } else { T::ONE };
     let endpoint = if a.is_finite() { a } else { b };
     let infinite = if a.is_finite() { b } else { a };
@@ -71,7 +67,7 @@ pub fn exp_sinh<T: Float, F: FnMut(T) -> T>(
         // Count every representable new node before starting a level. Tail stopping
         // can reduce this bound, but cannot make the level exceed the budget.
         let stride = if result.steps == 0 { 1 } else { 2 };
-        let Some(needed) = count_nodes(
+        let Some(_) = count_nodes(
             &node,
             h,
             (stride, result.steps == 0),
@@ -79,15 +75,12 @@ pub fn exp_sinh<T: Float, F: FnMut(T) -> T>(
         ) else {
             return Ok(result);
         };
-        if needed > options.max_evaluations - result.evaluations {
-            return Ok(result);
-        }
-        let mut sum = if result.steps == 0 {
-            T::ZERO
-        } else {
-            result.value * T::HALF
-        };
-        sum *= sign;
+        let mut sum = sign
+            * if result.steps == 0 {
+                T::ZERO
+            } else {
+                result.value * T::HALF
+            };
         if result.steps == 0 {
             if let Some((x, weight)) = node(T::ZERO) {
                 sum = weight * eval(&mut f, x)?;
@@ -158,5 +151,15 @@ fn count_nodes<T: Float>(
             i += stride;
         }
     }
-    Some(needed)
+    (needed <= budget).then_some(needed)
+}
+
+/// Rejects limits unless exactly one of them is infinite.
+fn check_one_infinite<T: Float>(a: T, b: T) -> Result<(), Error<T>> {
+    if a.is_nan() || b.is_nan() || a.is_finite() == b.is_finite() {
+        return Err(Error::InvalidInput {
+            reason: "exactly one limit must be infinite",
+        });
+    }
+    Ok(())
 }
