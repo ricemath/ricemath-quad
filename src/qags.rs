@@ -146,6 +146,11 @@ pub(crate) fn adaptive<
     state.finish(first, work)
 }
 
+// Keep the QUADPACK addition followed by multiplication, including its rounding.
+fn split_point<T: Float>(a: T, b: T) -> T {
+    (a + b) * T::HALF
+}
+
 fn partition_error<T>() -> Error<T> {
     Error::InvalidInput {
         reason: "invalid adaptive partition index or count",
@@ -241,7 +246,7 @@ impl<T: Float, const N: usize> Adaptive<T, N> {
         work: &mut Workspace<T, N>,
     ) -> Result<(Segment<T>, T, T), Error<T>> {
         let old = segment(work, self.index)?;
-        let mid = (old.a + old.b) * T::HALF;
+        let mid = split_point(old.a, old.b);
         let left = rule(old.a, mid)?;
         let right = rule(mid, old.b)?;
         self.output.evaluations += 2 * points;
@@ -560,12 +565,7 @@ mod tests {
             (0.0, 1.0, 0.25, SubdivisionLimit),
             (0.0, 1.0, 0.5, SubdivisionLimit),
             (0.0, f64::MIN_POSITIVE, 0.25, BadIntegrand),
-            (
-                1.0,
-                1.0 + 1.0 / (f64::from(1_u32 << 22) * f64::from(1_u32 << 23)),
-                0.25,
-                BadIntegrand,
-            ),
+            (1.0, 1.0 + 1.0 / (35_184_372_088_832.0), 0.25, BadIntegrand),
         ] {
             let mut w = Workspace::<_, 2>::new();
             let r = adaptive(
@@ -596,7 +596,7 @@ mod tests {
             assert_eq!(
                 w.segments[0].a,
                 if right_error > 0.25 {
-                    Float::to_f64((start + end) * 0.5)
+                    split_point(start, end)
                 } else {
                     start
                 }
