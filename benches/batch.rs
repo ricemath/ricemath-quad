@@ -1,10 +1,10 @@
 //! Benchmark of the batch API: scalar loop, batch with the scalar kernel, batch with the SIMD kernel.
 //! Standard library only. The batch ways run in a child process of this binary because the
 //! kernel choice is read once per process.
-use ricemath_quad::batch::{batch_kernel, gauss_legendre_batch, simpson_batch, trapezoid_batch};
-use ricemath_quad::{Error, Float, gauss_legendre, simpson, trapezoid};
 use core::fmt::Write as _;
 use core::hint::black_box;
+use ricemath_quad::batch::{batch_kernel, gauss_legendre_batch, simpson_batch, trapezoid_batch};
+use ricemath_quad::{Error, Float, gauss_legendre, simpson, trapezoid};
 use std::io::Write as _;
 use std::process::Command;
 use std::time::Instant;
@@ -44,7 +44,9 @@ fn small(x: usize) -> Result<u16, String> {
 }
 
 fn as_f64(x: usize) -> Result<f64, String> {
-    u32::try_from(x).map(f64::from).map_err(|_| format!("{x} is too large"))
+    u32::try_from(x)
+        .map(f64::from)
+        .map_err(|_| format!("{x} is too large"))
 }
 
 fn prepare<T: Num>(lanes: usize) -> Result<Data<T>, String> {
@@ -70,7 +72,13 @@ fn prepare<T: Num>(lanes: usize) -> Result<Data<T>, String> {
             series_major.push(value(i, k)?);
         }
     }
-    Ok(Data { a, b, sample_major, series_major, dx: vec![T::from(0.001_f32); lanes] })
+    Ok(Data {
+        a,
+        b,
+        sample_major,
+        series_major,
+        dx: vec![T::from(0.001_f32); lanes],
+    })
 }
 
 fn fresh<T: Num>(lanes: usize) -> Out<T> {
@@ -88,8 +96,16 @@ fn run_loop<T: Num>(case: &str, d: &Data<T>, out: &mut Out<T>) {
         }
         return;
     }
-    for ((o, series), &dx) in out.iter_mut().zip(d.series_major.chunks(SAMPLES)).zip(&d.dx) {
-        *o = if case == CASES[1] { trapezoid(series, dx) } else { simpson(series, dx) };
+    for ((o, series), &dx) in out
+        .iter_mut()
+        .zip(d.series_major.chunks(SAMPLES))
+        .zip(&d.dx)
+    {
+        *o = if case == CASES[1] {
+            trapezoid(series, dx)
+        } else {
+            simpson(series, dx)
+        };
     }
 }
 
@@ -127,22 +143,35 @@ fn median(runs: usize, reps: usize, lanes: usize, mut f: impl FnMut()) -> Result
         times.push(start.elapsed().as_secs_f64() * 1e9 / (as_f64(reps)? * as_f64(lanes)?));
     }
     times.sort_by(f64::total_cmp);
-    times.get(times.len() / 2).copied().ok_or_else(|| String::from("no runs"))
+    times
+        .get(times.len() / 2)
+        .copied()
+        .ok_or_else(|| String::from("no runs"))
 }
 
 /// Measures one case; writes `row` lines for the loop and the batch way.
-fn measure<T: Num>(ty: &str, case: &str, lanes: usize, runs: usize, w: &mut impl std::io::Write) -> Result<(), String> {
+fn measure<T: Num>(
+    ty: &str,
+    case: &str,
+    lanes: usize,
+    runs: usize,
+    w: &mut impl std::io::Write,
+) -> Result<(), String> {
     let d = prepare::<T>(lanes)?;
     let (mut expected, mut got) = (fresh::<T>(lanes), fresh::<T>(lanes));
     run_loop(case, &d, &mut expected);
     run_batch(case, &d, &mut got)?;
     for (k, (x, y)) in expected.iter().zip(&got).enumerate() {
         if !same(x, y) {
-            return Err(format!("{case} {ty} lanes {lanes}: lane {k} differs from the scalar loop"));
+            return Err(format!(
+                "{case} {ty} lanes {lanes}: lane {k} differs from the scalar loop"
+            ));
         }
     }
     let reps = (20_000 / lanes).max(1);
-    let looped = median(runs, reps, lanes, || run_loop(case, black_box(&d), black_box(&mut expected)))?;
+    let looped = median(runs, reps, lanes, || {
+        run_loop(case, black_box(&d), black_box(&mut expected));
+    })?;
     let mut failure = None;
     let batched = median(runs, reps, lanes, || {
         if let Err(e) = run_batch(case, black_box(&d), black_box(&mut got)) {
@@ -158,7 +187,11 @@ fn measure<T: Num>(ty: &str, case: &str, lanes: usize, runs: usize, w: &mut impl
 fn child(quick: bool) -> Result<(), String> {
     let mut out = std::io::stdout().lock();
     writeln!(out, "kernel {}", batch_kernel()).map_err(|e| e.to_string())?;
-    let (runs, lane_counts) = if quick { (3, vec![64]) } else { (7, vec![64, 4096]) };
+    let (runs, lane_counts) = if quick {
+        (3, vec![64])
+    } else {
+        (7, vec![64, 4096])
+    };
     for case in CASES {
         for ty in TYPES {
             for &lanes in &lane_counts {
@@ -193,7 +226,10 @@ fn spawn(quick: bool, scalar: bool) -> Result<(String, Vec<Row>), String> {
     }
     let output = cmd.output().map_err(|e| e.to_string())?;
     if !output.status.success() {
-        return Err(format!("child failed: {}", String::from_utf8_lossy(&output.stderr).trim()));
+        return Err(format!(
+            "child failed: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
     }
     let text = String::from_utf8_lossy(&output.stdout).into_owned();
     let (mut kernel, mut rows) = (String::new(), Vec::new());
@@ -204,7 +240,11 @@ fn spawn(quick: bool, scalar: bool) -> Result<(String, Vec<Row>), String> {
             let f: Vec<&str> = rest.split_whitespace().collect();
             if let [case, ty, lanes, looped, batched] = f[..] {
                 let parse = |s: &str| s.parse::<f64>().map_err(|e| e.to_string());
-                rows.push(Row { key: format!("{case} | {ty} | {lanes}"), looped: parse(looped)?, batched: parse(batched)? });
+                rows.push(Row {
+                    key: format!("{case} | {ty} | {lanes}"),
+                    looped: parse(looped)?,
+                    batched: parse(batched)?,
+                });
             }
         }
     }
@@ -228,7 +268,11 @@ fn features() -> String {
             list.push("neon");
         }
     }
-    if list.is_empty() { String::from("none") } else { list.join(" ") }
+    if list.is_empty() {
+        String::from("none")
+    } else {
+        list.join(" ")
+    }
 }
 
 fn report(quick: bool, note: &str) -> Result<String, String> {
@@ -239,7 +283,10 @@ fn report(quick: bool, note: &str) -> Result<String, String> {
     let mut slower = Vec::new();
     let mut table = String::new();
     for simd in &simd_rows {
-        let scalar = scalar_rows.iter().find(|r| r.key == simd.key).ok_or("missing row")?;
+        let scalar = scalar_rows
+            .iter()
+            .find(|r| r.key == simd.key)
+            .ok_or("missing row")?;
         let speed = scalar.batched / simd.batched;
         if speed < 1.0 {
             slower.push(simd.key.replace(" | ", " "));
@@ -271,7 +318,11 @@ fn report(quick: bool, note: &str) -> Result<String, String> {
     ))?;
     doc.push_str(&table);
     if !slower.is_empty() {
-        e(write!(doc, "\nThe SIMD kernel is slower than the scalar kernel for: {}.\n", slower.join("; ")))?;
+        e(write!(
+            doc,
+            "\nThe SIMD kernel is slower than the scalar kernel for: {}.\n",
+            slower.join("; ")
+        ))?;
     }
     doc.push_str(
         "\nThe numbers vary per machine. The gate does not compare them. Every batch result equals the \
@@ -286,10 +337,18 @@ fn main() -> Result<(), String> {
     if args.iter().any(|a| a == "--child") {
         return child(quick);
     }
-    let value = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
+    let value = |name: &str| {
+        args.iter()
+            .position(|a| a == name)
+            .and_then(|i| args.get(i + 1))
+            .cloned()
+    };
     let doc = report(quick, &value("--note").unwrap_or_default())?;
     if let Some(path) = value("--write") {
         std::fs::write(&path, &doc).map_err(|e| format!("{path}: {e}"))?;
     }
-    std::io::stdout().lock().write_all(doc.as_bytes()).map_err(|e| e.to_string())
+    std::io::stdout()
+        .lock()
+        .write_all(doc.as_bytes())
+        .map_err(|e| e.to_string())
 }
