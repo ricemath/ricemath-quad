@@ -1,7 +1,3 @@
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Romberg integration: the trapezoid rule with Richardson extrapolation.
 //!
 //! Method: the trapezoid rule with `2^k` intervals, `k = 0, 1, ...` (each level adds the new
@@ -70,9 +66,10 @@ pub fn romberg<T: Float, F: FnMut(T) -> T>(
         return Ok(result);
     }
     let mut table = [T::ZERO; 20];
+    let [first, rest @ ..] = &mut table;
     let width = b - a;
-    table[0] = width * T::HALF * (eval(&mut f, a)? + eval(&mut f, b)?);
-    result.value = table[0];
+    *first = width * T::HALF * (eval(&mut f, a)? + eval(&mut f, b)?);
+    result.value = *first;
     result.evaluations = 2;
     result.steps = 1;
     for k in 1..20 {
@@ -85,17 +82,19 @@ pub fn romberg<T: Float, F: FnMut(T) -> T>(
         for i in 0..new_points {
             sum += eval(&mut f, a + T::from_u32(2 * i + 1) * h)?;
         }
-        let mut previous = table[0];
-        table[0] = T::HALF * table[0] + h * sum;
+        let mut previous = *first;
+        *first = T::HALF * *first + h * sum;
+        let mut newest = *first;
         let mut power = T::ONE;
-        for j in 1..=k {
+        for slot in rest.iter_mut().take(k) {
             power *= T::from_u32(4);
-            let old = table[j];
-            table[j] = table[j - 1] + (table[j - 1] - previous) / (power - T::ONE);
+            let old = *slot;
+            *slot = newest + (newest - previous) / (power - T::ONE);
             previous = old;
+            newest = *slot;
         }
-        result.abserr = (table[k] - result.value).abs();
-        result.value = table[k];
+        result.abserr = (newest - result.value).abs();
+        result.value = newest;
         result.evaluations += new_points;
         result.steps += 1;
         if k >= 5 && result.abserr <= options.tolerance(result.value) {
