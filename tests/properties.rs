@@ -246,52 +246,51 @@ property!(affine_change_of_variable, 0x6701_9a23, |rng, T| {
     }
 });
 
-fn check_sampled_exact<T: Float>(p: &[T], a: T, dx: T, x: &[T], y: &[T]) {
-    let sample_tol =
-        T::from_u32(16) * T::EPSILON * y.iter().fold(T::ZERO, |s, v| s + v.abs()) * dx.abs();
-    // spec/simpson.yaml and spec/trapezoid.yaml validate "the rule in exact
-    // arithmetic at the float samples". Comparing to the polynomial integral
-    // also needs Horner sampling and antiderivative rounding error. Near roots,
-    // sum |y| misses cancellation in both; |x/4| <= 1 makes bound conservative.
-    let tol = sample_tol + T::from_u32(16) * T::EPSILON * bound(p, a, x[x.len() - 1]);
-    let v = if p.len() == 2 {
-        trapezoid(y, dx)
-    } else {
-        simpson(y, dx)
-    }
-    .unwrap();
-    close(v, exact(p, a, x[x.len() - 1]), tol);
-    if p.len() == 2 {
-        close(trapezoid_x(x, y).unwrap(), v, sample_tol);
-    }
+fn sampled_exact_tol<T: Float>(p: &[T], a: T, b: T, y: &[T], dx: T) -> T {
+    // spec/simpson.yaml (route O): "the rule in exact arithmetic at the float samples".
+    // Horner evaluation can cancel large terms before those samples are rounded.
+    // For |x/4| <= 1, bound also covers evaluation and antiderivative roundoff.
+    let sample_bound = y.iter().fold(T::ZERO, |s, v| s + v.abs()) * dx.abs();
+    T::from_u32(16) * T::EPSILON * (sample_bound + bound(p, a, b))
 }
 
+// Given the cancelling cubic from the extended run, when sampled on its dyadic
+// grid, then Simpson agrees with its integral within evaluation roundoff.
 #[test]
-fn sampled_cubic_near_root() {
-    // Given the cubic and dyadic grid from the failing property case,
-    // when Simpson integrates its rounded samples, then sampling error is allowed.
+fn sampled_rules_exact_cancellation_regression() {
+    let a = f64::from_bits(0x3fec_e000_0000_0000);
+    let dx = f64::from_bits(0x3fa2_0000_0000_0000);
     let p = [
         f64::from_bits(0xbfca_8525_9155_8d90),
         f64::from_bits(0x3fef_0d8a_f332_00cc),
         f64::from_bits(0xbfcd_90bd_44b7_56c8),
         f64::from_bits(0xbfe0_c870_c377_e91e),
     ];
-    let a = f64::from_bits(0x3fec_e000_0000_0000);
-    let dx = f64::from_bits(0x3fa2_0000_0000_0000);
-    let x = [a, a + dx, a + 2.0 * dx];
-    let y = x.map(|x| polynomial(&p, x));
-    // The original tolerance measures rule arithmetic alone. It cannot bound
-    // the combined sampling and antiderivative rounding near this cubic's root.
-    let sample_tol = 16.0 * f64::EPSILON * y.iter().map(|v| v.abs()).sum::<f64>() * dx;
-    assert!((simpson(&y, dx).unwrap() - exact(&p, a, x[2])).abs() > sample_tol);
-    check_sampled_exact(&p, a, dx, &x, &y);
-    let reversed_x = [x[2], x[1], x[0]];
-    let reversed_y = [y[2], y[1], y[0]];
-    check_sampled_exact(&p, reversed_x[0], -dx, &reversed_x, &reversed_y);
-    let p = p.map(|c| c as f32);
-    let x = x.map(|x| x as f32);
-    let y = x.map(|x| polynomial(&p, x));
-    check_sampled_exact(&p, x[0], dx as f32, &x, &y);
+    let b = a + 2.0 * dx;
+    let y = [polynomial(&p, a), polynomial(&p, a + dx), polynomial(&p, b)];
+    // Here dx = 9/256, so the exact sample rule has dyadic weights.
+    // These samples also make all products and sums below exactly representable.
+    let sample_integral = (3.0 * y[0] + 12.0 * y[1] + 3.0 * y[2]) / 256.0;
+    assert_eq!(
+        simpson(&y, dx).unwrap().to_bits(),
+        sample_integral.to_bits()
+    );
+    for (start, end, spacing, samples) in [(a, b, dx, y), (b, a, -dx, [y[2], y[1], y[0]])] {
+        close(
+            simpson(&samples, spacing).unwrap(),
+            exact(&p, start, end),
+            sampled_exact_tol(&p, start, end, &samples, spacing),
+        );
+    }
+    // The f32 rounding of the same cubic must stay within the same tolerance.
+    let p32 = p.map(|c| c as f32);
+    let x32 = [a as f32, (a + dx) as f32, b as f32];
+    let y32 = x32.map(|x| polynomial(&p32, x));
+    close(
+        simpson(&y32, dx as f32).unwrap(),
+        exact(&p32, x32[0], x32[2]),
+        sampled_exact_tol(&p32, x32[0], x32[2], &y32, dx as f32),
+    );
 }
 
 // Sampled exactness: trapezoids integrate lines, Simpson panels integrate cubics.
@@ -306,7 +305,17 @@ property!(sampled_rules_exact, 0x7812_ab34, |rng, T| {
         for degree in [1, 3] {
             let p = rng.polynomial::<T>(degree);
             let y: Vec<T> = x.iter().map(|&x| polynomial(&p, x)).collect();
-            check_sampled_exact(&p, a, dx, &x, &y);
+            let tol = sampled_exact_tol(&p, a, x[n - 1], &y, dx);
+            let v = if degree == 1 {
+                trapezoid(&y, dx)
+            } else {
+                simpson(&y, dx)
+            }
+            .unwrap();
+            close(v, exact(&p, a, x[n - 1]), tol);
+            if degree == 1 {
+                close(trapezoid_x(&x, &y).unwrap(), v, tol);
+            }
         }
     }
 });
