@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given Rust fixture calls, when the pyo3 package replays them, then all result bits agree."""
 
@@ -172,7 +173,7 @@ def gauss_lanes(precision: str, problems: dict, lib: ct.CDLL) -> list[str]:
             got = (code[k], None if code[k] else bits(out[k], precision))
             if got != want:
                 failures.append(
-                    f"{problems[i][0]} gauss_legendre n={n} {precision}: {got} != {want}"
+                    f"{problems[i][0]} gauss_legendre n={n} {precision}: {got} != {want}",
                 )
     return failures
 
@@ -186,7 +187,7 @@ def sample_lanes(precision: str, calls: list) -> list[str]:
             _, rule, dx, _, ys, code, *expected = fields
             y = numbers(ys, precision)
             groups.setdefault((rule, len(y)), []).append(
-                (y, number(dx, precision), int(code), expected)
+                (y, number(dx, precision), int(code), expected),
             )
     for (rule, size), group in groups.items():
         y = array(fmt, [v for ys, _, _, _ in group for v in ys])
