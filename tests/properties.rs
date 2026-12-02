@@ -8,7 +8,7 @@ use ricemath_quad::{
     sampled::{simpson, trapezoid, trapezoid_x},
 };
 
-const CASES: usize = 200000;
+const CASES: usize = 2000;
 struct XorShift64(u64);
 impl XorShift64 {
     fn next_u64(&mut self) -> u64 {
@@ -247,10 +247,15 @@ property!(affine_change_of_variable, 0x6701_9a23, |rng, T| {
 });
 
 fn check_sampled_exact<T: Float>(p: &[T], a: T, dx: T, x: &[T], y: &[T]) {
-    let tol = T::from_u32(16)
+    let sample_tol = T::from_u32(16)
         * T::EPSILON
         * y.iter().fold(T::ZERO, |s, v| s + v.abs())
         * dx.abs();
+    // spec/simpson.yaml and spec/trapezoid.yaml validate "the rule in exact
+    // arithmetic at the float samples". Comparing to the polynomial integral
+    // also needs Horner sampling and antiderivative rounding error. Near roots,
+    // sum |y| misses cancellation in both; |x/4| <= 1 makes bound conservative.
+    let tol = sample_tol + T::from_u32(16) * T::EPSILON * bound(p, a, x[x.len() - 1]);
     let v = if p.len() == 2 {
         trapezoid(y, dx)
     } else {
@@ -259,7 +264,7 @@ fn check_sampled_exact<T: Float>(p: &[T], a: T, dx: T, x: &[T], y: &[T]) {
     .unwrap();
     close(v, exact(p, a, x[x.len() - 1]), tol);
     if p.len() == 2 {
-        close(trapezoid_x(x, y).unwrap(), v, tol);
+        close(trapezoid_x(x, y).unwrap(), v, sample_tol);
     }
 }
 
@@ -278,6 +283,13 @@ fn sampled_cubic_near_root() {
     let x = [a, a + dx, a + 2.0 * dx];
     let y = x.map(|x| polynomial(&p, x));
     check_sampled_exact(&p, a, dx, &x, &y);
+    let reversed_x = [x[2], x[1], x[0]];
+    let reversed_y = [y[2], y[1], y[0]];
+    check_sampled_exact(&p, reversed_x[0], -dx, &reversed_x, &reversed_y);
+    let p = p.map(|c| c as f32);
+    let x = x.map(|x| x as f32);
+    let y = x.map(|x| polynomial(&p, x));
+    check_sampled_exact(&p, x[0], dx as f32, &x, &y);
 }
 
 // Sampled exactness: trapezoids integrate lines, Simpson panels integrate cubics.

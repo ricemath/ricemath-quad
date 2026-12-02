@@ -3,3 +3,4 @@ Add a normal-suite regression, then fix the smallest demonstrated cause.
 Restore the original case count and seeds; preserve fixture and generated files.
 Run focused Rust tests and the declared tools/gate.sh gate.
 Raised CASES temporarily and added bit-level failure diagnostics; focused reproduction is running. CodeGraph has no indexed Rust symbols, so inspected the named files directly.
+Captured case 7160 as exact float bits and confirmed its new regression fails before the fix. Rational arithmetic shows zero Simpson accumulation error; rounded sampling and the analytic reference contribute the discrepancy. Adding a coefficient-based rounding allowance only to the polynomial comparison.
