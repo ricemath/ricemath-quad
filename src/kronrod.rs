@@ -237,7 +237,9 @@ pub(crate) fn apply<T: Float, F: FnMut(T) -> T>(
 ) -> Result<RuleEstimate<T>, Error<T>> {
     let t = pair.table();
     let m = t.xgk.len();
-    let invalid = || Error::InvalidInput { reason: "invalid Gauss-Kronrod table index" };
+    let invalid = || Error::InvalidInput {
+        reason: "invalid Gauss-Kronrod table index",
+    };
     let wgk = |j: usize| t.wgk.get(j).copied().map(T::from_f64).ok_or_else(invalid);
     let centr = T::HALF * (a + b);
     let hlgth = T::HALF * (b - a);
@@ -276,7 +278,9 @@ pub(crate) fn apply<T: Float, F: FnMut(T) -> T>(
     let reskh = kronrod_sum * T::HALF;
     let mut resasc = wgk(m - 1)? * (fc - reskh).abs();
     for j in 0..m - 1 {
-        resasc += wgk(j)? * ((*fv1.get(j).ok_or_else(invalid)? - reskh).abs() + (*fv2.get(j).ok_or_else(invalid)? - reskh).abs());
+        resasc += wgk(j)?
+            * ((*fv1.get(j).ok_or_else(invalid)? - reskh).abs()
+                + (*fv2.get(j).ok_or_else(invalid)? - reskh).abs());
     }
     let result = kronrod_sum * hlgth;
     resabs *= dhlgth;

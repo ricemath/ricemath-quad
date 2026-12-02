@@ -93,7 +93,9 @@ fn rule15i<T: Float, F: FnMut(T) -> T>(
     // Its eight wg entries have zeros at Fortran positions 1, 3, 5, 7;
     // GK15.wg stores only the positive Gauss weights and the center weight.
     let table = &crate::tables::GK15;
-    let invalid = || Error::InvalidInput { reason: "invalid infinite-rule table index" };
+    let invalid = || Error::InvalidInput {
+        reason: "invalid infinite-rule table index",
+    };
     let centr = T::HALF * (a + b);
     let hlgth = T::HALF * (b - a);
     let dinf = T::from_f64(f64::from(inf.min(1)));
@@ -137,7 +139,9 @@ fn rule15i<T: Float, F: FnMut(T) -> T>(
     let reskh = kronrod_sum * T::HALF;
     let mut resasc = T::from_f64(*table.wgk.get(7).ok_or_else(invalid)?) * (fc - reskh).abs();
     for j in 0..7 {
-        resasc += T::from_f64(*table.wgk.get(j).ok_or_else(invalid)?) * ((*fv1.get(j).ok_or_else(invalid)? - reskh).abs() + (*fv2.get(j).ok_or_else(invalid)? - reskh).abs());
+        resasc += T::from_f64(*table.wgk.get(j).ok_or_else(invalid)?)
+            * ((*fv1.get(j).ok_or_else(invalid)? - reskh).abs()
+                + (*fv2.get(j).ok_or_else(invalid)? - reskh).abs());
     }
     let result = kronrod_sum * hlgth;
     resabs *= hlgth;

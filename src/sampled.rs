@@ -167,8 +167,7 @@ pub fn simpson<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
     let mut value = sum * (dx / three);
     if n % 2 == 0 {
         if let [.., third, second, last] = y {
-            value += T::from_u32(5) * dx / twelve * *last
-                + T::from_u32(2) * dx / three * *second
+            value += T::from_u32(5) * dx / twelve * *last + T::from_u32(2) * dx / three * *second
                 - dx / twelve * *third;
         }
     }
