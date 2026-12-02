@@ -1,6 +1,7 @@
 [
   {"name":"qag","type":"f64","rows":58,"converged_rows":33,"converged_extra":15,"evaluations":40425,"max_o_ratio":9.622e-4},
   {"name":"qags","type":"f64","rows":58,"converged_rows":57,"converged_extra":0,"evaluations":16884,"max_o_ratio":9.622e-4},
+  {"name":"qagp","type":"f64","rows":13,"converged_rows":10,"converged_extra":0,"evaluations":3108,"max_o_ratio":5.770e-5},
   {"name":"qagi","type":"f64","rows":24,"converged_rows":23,"converged_extra":0,"evaluations":6135,"max_o_ratio":4.506e-4},
   {"name":"tanh_sinh","type":"f64","rows":58,"converged_rows":34,"converged_extra":8,"evaluations":47814,"max_o_ratio":2.349e-3},
   {"name":"exp_sinh","type":"f64","rows":19,"converged_rows":18,"converged_extra":0,"evaluations":5143,"max_o_ratio":1.929e-5},
@@ -46,6 +47,7 @@
   {"name":"sequences","type":"f64","rows":7},
   {"name":"qag","type":"f32","rows":58,"converged_rows":28,"converged_extra":20,"evaluations":24654,"max_o_ratio":4.435e-4},
   {"name":"qags","type":"f32","rows":58,"converged_rows":28,"converged_extra":29,"evaluations":15624,"max_o_ratio":4.435e-4},
+  {"name":"qagp","type":"f32","rows":13,"converged_rows":10,"converged_extra":0,"evaluations":3192,"max_o_ratio":3.083e-2},
   {"name":"qagi","type":"f32","rows":24,"converged_rows":18,"converged_extra":4,"evaluations":3885,"max_o_ratio":2.512e-4},
   {"name":"tanh_sinh","type":"f32","rows":58,"converged_rows":22,"converged_extra":28,"evaluations":41361,"max_o_ratio":8.639e-2},
   {"name":"exp_sinh","type":"f32","rows":19,"converged_rows":13,"converged_extra":5,"evaluations":4481,"max_o_ratio":1.520e-3},
