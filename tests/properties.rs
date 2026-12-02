@@ -246,6 +246,44 @@ property!(affine_change_of_variable, 0x6701_9a23, |rng, T| {
     }
 });
 
+fn sampled_exact_tol<T: Float>(p: &[T], a: T, b: T, y: &[T], dx: T) -> T {
+    // spec/simpson.yaml (route O): "the rule in exact arithmetic at the float samples".
+    // Horner evaluation can cancel large terms before those samples are rounded.
+    // For |x/4| <= 1, bound also covers evaluation and antiderivative roundoff.
+    let sample_bound = y.iter().fold(T::ZERO, |s, v| s + v.abs()) * dx.abs();
+    T::from_u32(16) * T::EPSILON * (sample_bound + bound(p, a, b))
+}
+
+// Given the cancelling cubic from the extended run, when sampled on its dyadic
+// grid, then Simpson agrees with its integral within evaluation roundoff.
+#[test]
+fn sampled_rules_exact_cancellation_regression() {
+    let a = f64::from_bits(0x3fec_e000_0000_0000);
+    let dx = f64::from_bits(0x3fa2_0000_0000_0000);
+    let p = [
+        f64::from_bits(0xbfca_8525_9155_8d90),
+        f64::from_bits(0x3fef_0d8a_f332_00cc),
+        f64::from_bits(0xbfcd_90bd_44b7_56c8),
+        f64::from_bits(0xbfe0_c870_c377_e91e),
+    ];
+    let b = a + 2.0 * dx;
+    let y = [
+        polynomial(&p, a),
+        polynomial(&p, a + dx),
+        polynomial(&p, b),
+    ];
+    for (start, end, spacing, samples) in [
+        (a, b, dx, y),
+        (b, a, -dx, [y[2], y[1], y[0]]),
+    ] {
+        close(
+            simpson(&samples, spacing).unwrap(),
+            exact(&p, start, end),
+            sampled_exact_tol(&p, start, end, &samples, spacing),
+        );
+    }
+}
+
 // Sampled exactness: trapezoids integrate lines, Simpson panels integrate cubics.
 property!(sampled_rules_exact, 0x7812_ab34, |rng, T| {
     for case in 0..CASES {
@@ -258,22 +296,14 @@ property!(sampled_rules_exact, 0x7812_ab34, |rng, T| {
         for degree in [1, 3] {
             let p = rng.polynomial::<T>(degree);
             let y: Vec<T> = x.iter().map(|&x| polynomial(&p, x)).collect();
-            let tol = T::from_u32(16)
-                * T::EPSILON
-                * y.iter().fold(T::ZERO, |s, v| s + v.abs())
-                * dx.abs();
+            let tol = sampled_exact_tol(&p, a, x[n - 1], &y, dx);
             let v = if degree == 1 {
                 trapezoid(&y, dx)
             } else {
                 simpson(&y, dx)
             }
             .unwrap();
-            let expected = exact(&p, a, x[n - 1]);
-            assert!((v - expected).abs() <= tol,
-                "case={case} degree={degree} a={:#018x} dx={:#018x} p={:x?} y={:x?} actual={v:?} expected={expected:?} tol={tol:?}",
-                a.to_f64().to_bits(), dx.to_f64().to_bits(),
-                p.iter().map(|v| v.to_f64().to_bits()).collect::<Vec<_>>(),
-                y.iter().map(|v| v.to_f64().to_bits()).collect::<Vec<_>>());
+            close(v, exact(&p, a, x[n - 1]), tol);
             if degree == 1 {
                 close(trapezoid_x(&x, &y).unwrap(), v, tol);
             }
