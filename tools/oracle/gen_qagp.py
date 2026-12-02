@@ -43,10 +43,9 @@ def generate(kind: str, date: str) -> str:
             lambda x, f=f: float(f(mp.mpf(x))), 0, 1, points=[float(c)],
                          epsabs=ea, epsrel=er, limit=50, full_output=1)
         assert len(reference) == 3
-        tol = 4 * max(ea, er * abs(float(exact))) + 64 * oracle.EPS[kind] * max(
-            abs(float(exact)), 1
-        )
-        fields = ("qagp", family, centre, power, centre, float(exact), reference[0],
+        value = float(exact)
+        tol = 4 * max(ea, er * abs(value)) + 64 * oracle.EPS[kind] * max(abs(value), 1)
+        fields = ("qagp", family, centre, power, centre, value, reference[0],
                   tol, ea, er, 2079, "converged")
         lines.append("\t".join(map(str, fields)))
     for family, points, expect in (

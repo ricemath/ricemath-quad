@@ -76,8 +76,7 @@ pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(
 /// extrapolation; points must be strictly ordered from `a` toward `b`.
 ///
 /// # Usage
-/// Supply known jumps or singularities. Pieces share one workspace and error budget.
-/// Check the returned status.
+/// Supply known jumps or singularities. Pieces share one error budget; check the returned status.
 ///
 /// # Errors
 /// Invalid options, limits or points give invalid input; nonfinite function values fail.
