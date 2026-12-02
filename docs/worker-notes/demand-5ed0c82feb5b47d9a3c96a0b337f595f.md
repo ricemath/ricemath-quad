@@ -4,3 +4,4 @@ Preserve numerical behavior and generated fixture provenance; run focused tests 
 Reproduced pyright, refurb, and vulture findings; simplifying generator and replay without changing oracle data.
 Focused Rust tests pass after replay simplification; pyright, refurb and vulture findings are cleared. Checking strict Ruff annotations and total added lines next.
 Strict generator lint checks pass after binding loop captures; oracle regeneration is running to verify unchanged reference rows.
+Regenerated both oracle files successfully with no fixture changes. Reviewing the final diff size and shared initialization before the full gate.
