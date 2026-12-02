@@ -1,22 +1,6 @@
 //! Independent oracle replay and partition contracts for QAGP.
 use ricemath_quad::{Error, Float, Options, Status, Workspace, qags::qagp};
 
-#[test]
-fn break_point_partition() -> Result<(), Error<f64>> {
-    let r = qagp(
-        |x: f64| (x - 0.25).abs(),
-        0.0,
-        1.0,
-        &[0.25],
-        &Options::default(),
-        &mut Workspace::<_, 50>::new(),
-    )?;
-    assert!(r.is_converged());
-    assert!((r.value - 0.3125).abs() < 1e-12);
-    assert_eq!(r.evaluations, 42);
-    Ok(())
-}
-
 fn integrand<T: Float>(kind: &str, x: T, c: T, p: T) -> T {
     match kind {
         "power" => (x - c).abs().powf(p),
@@ -39,41 +23,23 @@ pub(crate) fn replay<T: Float>() -> Option<(usize, usize, u32, f64)> {
     } else {
         include_str!("data/qagp.tsv")
     };
-    data.lines()
-        .filter(|s| !s.starts_with('#'))
-        .skip(1)
-        .try_fold((0, 0, 0, 0.0_f64), |total, line| {
-            let r = replay_row::<T>(line)?;
-            Some((
-                total.0 + r.0,
-                total.1 + r.1,
-                total.2 + r.2,
-                total.3.max(r.3),
-            ))
-        })
-}
-
-fn parse_options<T: Float>(fields: &[&str]) -> Option<(Options<T>, Vec<T>)> {
-    let field = |i: usize| -> Option<&str> { fields.get(i).copied() };
-    let number = |i| field(i)?.parse::<f64>().ok().map(T::from_f64);
-    let points: Vec<T> = field(4)?
-        .split(',')
-        .map(|v| v.parse::<f64>().ok().map(T::from_f64))
-        .collect::<Option<_>>()?;
-    let mut options = Options::default();
-    options.epsabs = number(8)?;
-    options.epsrel = number(9)?;
-    options.max_evaluations = field(10)?.parse().ok()?;
-    Some((options, points))
-}
-
-fn replay_row<T: Float>(line: &str) -> Option<(usize, usize, u32, f64)> {
     let mut report = (0, 0, 0, 0.0_f64);
-    let fields: Vec<_> = line.split('\t').collect();
-    let field = |i: usize| -> Option<&str> { fields.get(i).copied() };
-    let number = |i| field(i)?.parse::<f64>().ok().map(T::from_f64);
-    let (kind, c, p) = (field(1)?, number(2)?, number(3)?);
-    let (options, points) = parse_options::<T>(&fields)?;
+    for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
+        replay_row::<T>(line, &mut report)?;
+    }
+    Some(report)
+}
+
+fn replay_row<T: Float>(line: &str, report: &mut (usize, usize, u32, f64)) -> Option<()> {
+    let [_, kind, c, p, points, o, x, tol, ea, er, budget, expect]: [&str; 12] =
+        line.split('\t').collect::<Vec<_>>().try_into().ok()?;
+    let number = |s: &str| s.parse::<f64>().ok().map(T::from_f64);
+    let (c, p) = (number(c)?, number(p)?);
+    let points = points.split(',').map(number).collect::<Option<Vec<_>>>()?;
+    let mut options = Options::default();
+    options.epsabs = number(ea)?;
+    options.epsrel = number(er)?;
+    options.max_evaluations = budget.parse().ok()?;
     let mut calls = 0;
     let r = qagp(
         |x| {
@@ -87,7 +53,7 @@ fn replay_row<T: Float>(line: &str) -> Option<(usize, usize, u32, f64)> {
         &mut Workspace::<_, 50>::new(),
     );
     report.0 += 1;
-    match field(11)? {
+    match expect {
         "points" => {
             assert!(matches!(r, Err(Error::InvalidInput { reason: "points" })));
         }
@@ -96,7 +62,7 @@ fn replay_row<T: Float>(line: &str) -> Option<(usize, usize, u32, f64)> {
         }
         _ => {
             let r = r.ok()?;
-            let (o, x, tol) = (number(5)?, number(6)?, number(7)?);
+            let (o, x, tol) = (number(o)?, number(x)?, number(tol)?);
             assert_eq!(r.status, Status::Converged, "{line}: {r:?}");
             assert!((r.value - o).abs() <= tol, "{line}: {r:?}");
             assert!((r.value - x).abs() <= tol + (x - o).abs());
@@ -121,7 +87,7 @@ fn replay_row<T: Float>(line: &str) -> Option<(usize, usize, u32, f64)> {
             report.3 = report.3.max(((r.value - o).abs() / tol).to_f64());
         }
     }
-    Some(report)
+    Some(())
 }
 
 #[test]
@@ -146,6 +112,10 @@ fn input_and_budget_contracts() -> Result<(), Error<f64>> {
     let r = qagp(|_| f64::NAN, 1.0, 1.0, &[], &o, &mut w)?;
     assert_eq!(r.evaluations, 0);
     assert!(qagp(|x| x, 1.0, 1.0, &[0.5], &o, &mut w).is_err());
+    let partition = qagp(|x| x * x, 0.0, 1.0, &[0.25], &o, &mut w)?;
+    assert!(partition.is_converged());
+    assert!((partition.value - 1.0 / 3.0).abs() <= o.tolerance(partition.value));
+    assert_eq!(partition.evaluations, 42);
     let f = |x: f64| 1.0 / Float::sqrt(x);
     let plain = ricemath_quad::qags::qags(f, 0.0, 1.0, &o, &mut w)?;
     let empty = qagp(f, 0.0, 1.0, &[], &o, &mut w)?;
