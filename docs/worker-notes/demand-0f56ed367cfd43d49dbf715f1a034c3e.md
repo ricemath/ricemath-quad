@@ -7,3 +7,4 @@ The abi3 wheel built offline successfully. I added a package test for the exact 
 All eight focused tests and strict Python lint now pass. I am checking each pyo3 skip branch and confirming the root lockfile is unchanged while the full gate proceeds.
 All three missing-prerequisite branches emit exactly one expected SKIPPED line. The root Cargo.lock matches the checkout base byte for byte; no production-code defect has appeared in the existing implementation.
 The full std Rust suite and doctests passed. The gate is checking no_std mode; I am also timing the exact pyo3 gate block with all prerequisites present.
+The timed pyo3 block passed fmt and clippy and is building the release library; no_std test compilation is still progressing without failures.
