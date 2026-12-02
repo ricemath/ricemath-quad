@@ -7,9 +7,17 @@ use ricemath_quad::{Error, Float, batch::{self, BatchError}};
 /// A buffer; `None` stands for an empty export that CPython gives with a null data pointer.
 struct Buf<T>(Option<PyBuffer<T>>);
 impl<T: Element> Buf<T> {
-    fn item_count(&self) -> usize { self.0.as_ref().map_or(0, PyBuffer::item_count) }
-    fn to_vec(&self, py: Python<'_>) -> PyResult<Vec<T>> { self.0.as_ref().map_or_else(|| Ok(Vec::new()), |b| b.to_vec(py)) }
-    fn copy_from_slice(&self, py: Python<'_>, v: &[T]) -> PyResult<()> { self.0.as_ref().map_or(Ok(()), |b| b.copy_from_slice(py, v)) }
+    fn item_count(&self) -> usize {
+        self.0.as_ref().map_or(0, PyBuffer::item_count)
+    }
+    fn to_vec(&self, py: Python<'_>) -> PyResult<Vec<T>> {
+        self.0
+            .as_ref()
+            .map_or_else(|| Ok(Vec::new()), |b| b.to_vec(py))
+    }
+    fn copy_from_slice(&self, py: Python<'_>, v: &[T]) -> PyResult<()> {
+        self.0.as_ref().map_or(Ok(()), |b| b.copy_from_slice(py, v))
+    }
 }
 #[rustfmt::skip]
 fn buffer<T: Element>(obj: &Bound<'_, PyAny>, write: bool) -> PyResult<Buf<T>> {
