@@ -15,11 +15,11 @@ validation:
   - route: O
     what: "Closed forms at 60 digits checked by mpmath.quad over pieces; tests/data/qagp.tsv and qagp_f32.tsv: converged rows meet |value - o| <= tol; error rows give their errors."
     test: tests/qagp.rs
-evaluations: "21 * (points.len() + 1) initially, then 42 per bisection; at most 21 * (2 N - points.len() - 1), within max_evaluations"
-types: [f32, f64]
   - route: X
     what: "scipy.integrate.quad with points and limit=50; |value - x| <= tol + |x - o|."
     test: tests/qagp.rs
   - route: P
     what: "Reversed limits negate the value; empty points agree with qags; evaluations match calls, are multiples of 21 and stay within budget; invalid inputs and zero-length intervals are checked."
     test: tests/qagp.rs
+evaluations: "21 * (points.len() + 1) initially, then 42 per bisection; at most 21 * (2 N - points.len() - 1), within max_evaluations"
+types: [f32, f64]
