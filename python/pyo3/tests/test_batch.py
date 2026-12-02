@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given buffer batches, when integrated, then scalar bits and faults agree."""
 
@@ -11,9 +12,10 @@ import pytest
 import ricemath_quad_pyo3 as quad
 
 expect = TestCase().assertTrue
+CHUNK, SENTINEL, NONFINITE = 64, 42, 2
 
 
-@pytest.mark.parametrize("fmt,suffix", [("d", ""), ("f", "_f32")])
+@pytest.mark.parametrize(("fmt", "suffix"), [("d", ""), ("f", "_f32")])
 @pytest.mark.parametrize("lanes", [0, 1, 63, 64, 65, 200])
 @pytest.mark.parametrize("order", [5, 20])
 def test_gauss(fmt: str, suffix: str, lanes: int, order: int) -> None:
@@ -22,7 +24,7 @@ def test_gauss(fmt: str, suffix: str, lanes: int, order: int) -> None:
     out, codes = array(fmt, [0] * lanes), array("i", [0] * lanes)
 
     def f(first: int, xs: list[float]) -> list[float]:
-        expect(first % 64 == 0 and len(xs) <= 64)
+        expect(first % CHUNK == 0 and len(xs) <= CHUNK)
         return [x * x * x - x for x in xs]
 
     getattr(quad, "gauss_legendre_batch" + suffix)(f, memoryview(a), b, order, out, codes)
@@ -33,13 +35,14 @@ def test_gauss(fmt: str, suffix: str, lanes: int, order: int) -> None:
     expect(out.tobytes() == expected.tobytes() and not any(codes))
 
 
-@pytest.mark.parametrize("fmt,suffix", [("d", ""), ("f", "_f32")])
+@pytest.mark.parametrize(("fmt", "suffix"), [("d", ""), ("f", "_f32")])
 def test_samples(fmt: str, suffix: str) -> None:
     """Given sampled fixtures grouped by length, when batched, then scalar bits agree."""
     path = Path(__file__).resolve().parents[3] / f"tests/fixtures/samples{suffix}.tsv"
     groups = {}
     for row in csv.DictReader(
-        (s for s in path.read_text().splitlines() if not s.startswith("#")), delimiter="\t"
+        (s for s in path.read_text().splitlines() if not s.startswith("#")),
+        delimiter="\t",
     ):
         if row["rule"] != "trapezoid_x":
             ys = list(map(float, row["ys"].split(",")))
@@ -55,7 +58,7 @@ def test_samples(fmt: str, suffix: str) -> None:
 
 def test_faults() -> None:
     """Given malformed buffers or callbacks, when called, then outputs stay untouched."""
-    a, out, code = array("d", [0]), array("d", [42]), array("i", [42])
+    a, out, code = array("d", [0]), array("d", [SENTINEL]), array("i", [SENTINEL])
 
     def fail(*_args: object) -> list[float]:
         pytest.fail("shape fault called callback")
@@ -68,7 +71,7 @@ def test_faults() -> None:
         with pytest.raises(quad.LengthMismatchError) as caught:
             quad.gauss_legendre_batch(fail, args[0], args[1], 5, args[2], args[3])
         expect(
-            (caught.value.argument, caught.value.expected, caught.value.found) == (argument, 1, 0)
+            (caught.value.argument, caught.value.expected, caught.value.found) == (argument, 1, 0),
         )
     for y, series in [(a, 0), (a, 2)]:
         with pytest.raises(quad.SampleLayoutError) as caught:
@@ -90,6 +93,6 @@ def test_faults() -> None:
     for callback, exception in [(lambda *_: [], ValueError), (lambda *_: ["bad"], TypeError)]:
         with pytest.raises(exception):
             quad.gauss_legendre_batch(callback, a, array("d", [1]), 5, out, code)
-    expect(out[0] == 42 and code[0] == 42)
+    expect(out[0] == SENTINEL and code[0] == SENTINEL)
     quad.gauss_legendre_batch(lambda *_: [math.nan], a, array("d", [1]), 5, out, code)
-    expect(math.isnan(out[0]) and code[0] == 2 and isinstance(quad.batch_kernel(), str))
+    expect(math.isnan(out[0]) and code[0] == NONFINITE and isinstance(quad.batch_kernel(), str))
