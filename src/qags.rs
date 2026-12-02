@@ -483,7 +483,7 @@ impl<T: Float, const N: usize> Adaptive<T, N> {
                 self.output.status = Status::Divergent;
             }
         }
-        // Cancellation in the running error sum can lose its self.selection.positive remainder.
+        // Cancellation in the running error sum can lose its positive remainder.
         if self.output.abserr < T::ZERO {
             self.output.abserr = work.sums().1;
         }
