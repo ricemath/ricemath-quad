@@ -8,15 +8,8 @@ examples/validation_report.rs 15
 go/internal/fixture/fixture.go 1
 go/qagi.go 1
 go/quad.go 1
-src/adaptive_simpson.rs 2
-src/exp_sinh.rs 1
 src/float.rs 1
 src/lib.rs 3
-src/outcome.rs 2
-src/qag.rs 5
-src/romberg.rs 1
-src/tanh_sinh.rs 3
-src/workspace.rs 4
 tests/adaptive_simpson.rs 9
 tests/batch.rs 7
 tests/catalog.rs 8
