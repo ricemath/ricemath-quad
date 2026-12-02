@@ -1,7 +1,3 @@
-#![expect(
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Double exponential integration over a half-infinite range.
 
 use crate::outcome::eval;
@@ -45,11 +41,7 @@ pub fn exp_sinh<T: Float, F: FnMut(T) -> T>(
     options: &Options<T>,
 ) -> Result<Integral<T>, Error<T>> {
     options.validate()?;
-    if a.is_nan() || b.is_nan() || a.is_finite() == b.is_finite() {
-        return Err(Error::InvalidInput {
-            reason: "exactly one limit must be infinite",
-        });
-    }
+    check_one_infinite(a, b)?;
     let sign = if b < a { -T::ONE } else { T::ONE };
     let endpoint = if a.is_finite() { a } else { b };
     let infinite = if a.is_finite() { b } else { a };
@@ -66,37 +58,29 @@ pub fn exp_sinh<T: Float, F: FnMut(T) -> T>(
         Some((x, weight))
     };
     let mut result = Integral {
-        value: T::ZERO,
         abserr: T::MAX,
-        evaluations: 0,
-        steps: 0,
         status: Status::EvaluationLimit,
+        ..blank()
     };
     let mut h = T::ONE;
     loop {
         // Count every representable new node before starting a level. Tail stopping
         // can reduce this bound, but cannot make the level exceed the budget.
         let stride = if result.steps == 0 { 1 } else { 2 };
-        let mut needed = u32::from(result.steps == 0 && node(T::ZERO).is_some());
-        for side in [-T::ONE, T::ONE] {
-            let mut i = 1_u32;
-            while node(side * T::from_u32(i) * h).is_some() {
-                if needed >= options.max_evaluations - result.evaluations {
-                    return Ok(result);
-                }
-                needed += 1;
-                i += stride;
-            }
-        }
-        if needed > options.max_evaluations - result.evaluations {
+        let Some(_) = count_nodes(
+            &node,
+            h,
+            (stride, result.steps == 0),
+            options.max_evaluations - result.evaluations,
+        ) else {
             return Ok(result);
-        }
-        let mut sum = if result.steps == 0 {
-            T::ZERO
-        } else {
-            result.value * T::HALF
         };
-        sum *= sign;
+        let mut sum = sign
+            * if result.steps == 0 {
+                T::ZERO
+            } else {
+                result.value * T::HALF
+            };
         if result.steps == 0 {
             if let Some((x, weight)) = node(T::ZERO) {
                 sum = weight * eval(&mut f, x)?;
@@ -136,4 +120,46 @@ pub fn exp_sinh<T: Float, F: FnMut(T) -> T>(
         }
         h *= T::HALF;
     }
+}
+
+/// The result with no value and no work done.
+fn blank<T: Float>() -> Integral<T> {
+    Integral {
+        value: T::ZERO,
+        abserr: T::ZERO,
+        evaluations: 0,
+        steps: 0,
+        status: Status::Converged,
+    }
+}
+
+/// Counts the new nodes of a level; `None` when the count reaches `budget` while counting.
+fn count_nodes<T: Float>(
+    node: &impl Fn(T) -> Option<(T, T)>,
+    h: T,
+    (stride, first): (u32, bool),
+    budget: u32,
+) -> Option<u32> {
+    let mut needed = u32::from(first && node(T::ZERO).is_some());
+    for side in [-T::ONE, T::ONE] {
+        let mut i = 1_u32;
+        while node(side * T::from_u32(i) * h).is_some() {
+            if needed >= budget {
+                return None;
+            }
+            needed += 1;
+            i += stride;
+        }
+    }
+    (needed <= budget).then_some(needed)
+}
+
+/// Rejects limits unless exactly one of them is infinite.
+fn check_one_infinite<T: Float>(a: T, b: T) -> Result<(), Error<T>> {
+    if a.is_nan() || b.is_nan() || a.is_finite() == b.is_finite() {
+        return Err(Error::InvalidInput {
+            reason: "exactly one limit must be infinite",
+        });
+    }
+    Ok(())
 }

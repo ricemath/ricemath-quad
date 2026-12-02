@@ -1,8 +1,3 @@
-#![expect(
-    clippy::must_use_candidate,
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! The work area of the adaptive QUADPACK routines: a fixed number of subintervals.
 
 use crate::float::Float;
@@ -73,6 +68,7 @@ impl<T: Float, const N: usize> Workspace<T, N> {
     ///
     /// # See also
     /// [`Self::clear`] empties existing storage; [`Self::capacity`] reports its limit.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             segments: [Self::EMPTY; N],
@@ -230,8 +226,9 @@ impl<T: Float, const N: usize> Workspace<T, N> {
     /// [`Self::segments`] exposes the selected entry; [`Self::sums`] totals all errors.
     pub fn largest_error(&self) -> Option<usize> {
         let mut best: Option<usize> = None;
-        for (i, s) in self.segments().iter().enumerate() {
-            if best.is_none_or(|j| s.abserr > self.segments[j].abserr) {
+        let all = self.segments();
+        for (i, s) in all.iter().enumerate() {
+            if best.is_none_or(|j| all.get(j).is_none_or(|b| s.abserr > b.abserr)) {
                 best = Some(i);
             }
         }
@@ -282,11 +279,6 @@ impl<T: Float, const N: usize> Default for Workspace<T, N> {
 }
 
 #[cfg(test)]
-#[expect(
-    clippy::cast_precision_loss,
-    clippy::assert_is_empty,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod tests {
     use super::{Segment, Workspace};
 
@@ -296,10 +288,14 @@ mod tests {
         assert!(w.is_empty());
         assert_eq!(w.largest_error(), None);
         assert_eq!(w.sums(), (0.0, 0.0));
-        for (i, e) in [0.5, 2.0, 2.0, 1.0].into_iter().enumerate() {
-            w.segments[i] = Segment {
-                a: i as f64,
-                b: i as f64 + 1.0,
+        for (slot, (i, e)) in
+            w.segments
+                .iter_mut()
+                .zip([(0.0, 0.5), (1.0, 2.0), (2.0, 2.0), (3.0, 1.0)])
+        {
+            *slot = Segment {
+                a: i,
+                b: i + 1.0,
                 result: 1.0,
                 abserr: e,
                 level: 1,
@@ -311,7 +307,7 @@ mod tests {
         assert_eq!(w.sums(), (4.0, 5.5));
         assert_eq!(w.segments()[3].a, 3.0);
         w.clear();
-        assert!(w.segments().is_empty());
+        assert_eq!(w.segments().len(), 0);
         let d: Workspace<f32> = Workspace::default();
         assert_eq!(d.capacity(), 50);
     }
