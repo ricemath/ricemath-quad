@@ -29,8 +29,7 @@ enumeration!(Status, Converged = 0; SubdivisionLimit = 1; Roundoff = 2; BadInteg
     NoConvergence = 4; Divergent = 5; EvaluationLimit = 6; Unknown = 7);
 enumeration!(Pair, Gk15 = 1; Gk21 = 2; Gk31 = 3; Gk41 = 4; Gk51 = 5; Gk61 = 6);
 #[rustfmt::skip]
-macro_rules! record {
-    ($name:ident, $($field:ident: $t:ty),+) => {
+macro_rules! record { ($name:ident, $($field:ident: $t:ty),+) => {
         #[doc = stringify!($name)] #[pyclass(frozen, eq, get_all, module = "ricemath_quad_pyo3")]
         #[derive(Clone, Debug, PartialEq)] pub(crate) struct $name { $(pub(crate) $field: $t),+ }
         #[pymethods] impl $name { #[new] fn new($($field: $t),+) -> Self { Self { $($field),+ } } }
