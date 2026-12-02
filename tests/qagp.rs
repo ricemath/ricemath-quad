@@ -28,12 +28,11 @@ fn replay_row<T: Float>(line: &str, report: &mut (usize, usize, u32, f64)) -> Op
     let [_, kind, c, p, points, o, x, tol, ea, er, budget, expect]: [&str; 12] =
         line.split('\t').collect::<Vec<_>>().try_into().ok()?;
     let number = |s: &str| s.parse::<f64>().ok().map(T::from_f64);
-    let [c, p, o, x, tol, ea, er]: [T; 7] = [c, p, o, x, tol, ea, er]
-        .map(number)
-        .into_iter()
-        .collect::<Option<Vec<_>>>()?
-        .try_into()
-        .ok()?;
+    let [Some(c), Some(p), Some(o), Some(x), Some(tol), Some(ea), Some(er)] =
+        [c, p, o, x, tol, ea, er].map(number)
+    else {
+        return None;
+    };
     let points = points.split(',').map(number).collect::<Option<Vec<_>>>()?;
     let mut options = Options::default();
     options.epsabs = ea;
