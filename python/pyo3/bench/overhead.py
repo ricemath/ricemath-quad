@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Measure call overhead of the ctypes package against the pyo3 package.
 
@@ -65,7 +66,7 @@ def main() -> int:
                 name,
                 nanoseconds(make(c), number, repeat),
                 nanoseconds(make(p), number, repeat),
-            )
+            ),
         )
     loop_calls = quick_lanes
     per_loop = nanoseconds(
@@ -83,15 +84,15 @@ def main() -> int:
             f"gauss_legendre_batch {quick_lanes} lanes (loop vs batch, both pyo3)",
             per_loop / loop_calls,
             per_batch / loop_calls,
-        )
+        ),
     )
-    print("| function | ctypes ns/call | pyo3 ns/call | ratio |")
-    print("|---|---|---|---|")
+    sys.stdout.write("| function | ctypes ns/call | pyo3 ns/call | ratio |" + "\n")
+    sys.stdout.write("|---|---|---|---|" + "\n")
     for name, first, second in table:
-        print(f"| {name} | {first:.0f} | {second:.0f} | {first / second:.2f} |")
-    print(
+        sys.stdout.write(f"| {name} | {first:.0f} | {second:.0f} | {first / second:.2f} |\n")
+    sys.stdout.write(
         f"Machine: {platform.machine()}, Python {platform.python_version()}, "
-        f"batch_kernel {p.batch_kernel()}"
+        f"batch_kernel {p.batch_kernel()}\n",
     )
     return 0
 

@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the overhead benchmark, when run with --quick, then it prints a valid table."""
 
