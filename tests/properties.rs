@@ -268,6 +268,13 @@ fn sampled_rules_exact_cancellation_regression() {
     ];
     let b = a + 2.0 * dx;
     let y = [polynomial(&p, a), polynomial(&p, a + dx), polynomial(&p, b)];
+    // Here dx = 9/256, so the exact sample rule has dyadic weights.
+    // These samples also make all products and sums below exactly representable.
+    let sample_integral = (3.0 * y[0] + 12.0 * y[1] + 3.0 * y[2]) / 256.0;
+    assert_eq!(
+        simpson(&y, dx).unwrap().to_bits(),
+        sample_integral.to_bits()
+    );
     for (start, end, spacing, samples) in [(a, b, dx, y), (b, a, -dx, [y[2], y[1], y[0]])] {
         close(
             simpson(&samples, spacing).unwrap(),
