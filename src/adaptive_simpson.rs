@@ -65,13 +65,7 @@ pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(
 ) -> Result<Integral<T>, Error<T>> {
     options.validate()?;
     check_finite_limits(a, b)?;
-    let mut result = Integral {
-        value: T::ZERO,
-        abserr: T::ZERO,
-        evaluations: 0,
-        steps: 0,
-        status: Status::Converged,
-    };
+    let mut result = blank();
     if a == b {
         return Ok(result);
     }
@@ -101,18 +95,10 @@ pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(
     result.evaluations = 3;
     loop {
         if options.max_evaluations - result.evaluations < 2 {
-            if let Some(mut previous) = previous_pass {
-                previous.evaluations = result.evaluations;
-                previous.status = Status::EvaluationLimit;
-                return Ok(previous);
-            }
-            result.value += panel.value;
-            for p in &stack[..pending] {
-                result.value += p.value;
-            }
-            result.abserr = T::MAX;
-            result.status = Status::EvaluationLimit;
-            return Ok(result);
+            let open = stack.get(..pending).ok_or(Error::InvalidInput {
+                reason: "stack depth",
+            })?;
+            return Ok(evaluation_limit(result, previous_pass, panel, open));
         }
         let p = panel;
         let m = T::HALF * p.a + T::HALF * p.b;
@@ -146,29 +132,79 @@ pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(
                 continue;
             }
             pending -= 1;
-            panel = stack[pending];
+            panel = *stack.get(pending).ok_or(Error::InvalidInput {
+                reason: "stack depth",
+            })?;
         } else {
-            stack[pending] = Panel {
-                a: m,
-                b: p.b,
-                fa: p.fm,
-                fm: fr,
-                fb: p.fb,
-                value: right,
-                tol: p.tol * T::HALF,
-                depth: p.depth + 1,
-            };
+            let (upper, lower) = halves(&p, m, (fl, fr), (left, right));
+            *stack.get_mut(pending).ok_or(Error::InvalidInput {
+                reason: "stack depth",
+            })? = upper;
             pending += 1;
-            panel = Panel {
-                a: p.a,
-                b: m,
-                fa: p.fa,
-                fm: fl,
-                fb: p.fm,
-                value: left,
-                tol: p.tol * T::HALF,
-                depth: p.depth + 1,
-            };
+            panel = lower;
         }
+    }
+}
+
+/// The result when the evaluation budget ends the run: the previous pass if there is one,
+/// else the sum of the open panels with the largest error.
+fn evaluation_limit<T: Float>(
+    mut result: Integral<T>,
+    previous_pass: Option<Integral<T>>,
+    panel: Panel<T>,
+    open: &[Panel<T>],
+) -> Integral<T> {
+    if let Some(mut previous) = previous_pass {
+        previous.evaluations = result.evaluations;
+        previous.status = Status::EvaluationLimit;
+        return previous;
+    }
+    result.value += panel.value;
+    for p in open {
+        result.value += p.value;
+    }
+    result.abserr = T::MAX;
+    result.status = Status::EvaluationLimit;
+    result
+}
+
+/// The right and left half panels of `p`, split at `m`, with tolerance halved.
+fn halves<T: Float>(
+    p: &Panel<T>,
+    m: T,
+    (fl, fr): (T, T),
+    (left, right): (T, T),
+) -> (Panel<T>, Panel<T>) {
+    let upper = Panel {
+        a: m,
+        b: p.b,
+        fa: p.fm,
+        fm: fr,
+        fb: p.fb,
+        value: right,
+        tol: p.tol * T::HALF,
+        depth: p.depth + 1,
+    };
+    let lower = Panel {
+        a: p.a,
+        b: m,
+        fa: p.fa,
+        fm: fl,
+        fb: p.fm,
+        value: left,
+        tol: p.tol * T::HALF,
+        depth: p.depth + 1,
+    };
+    (upper, lower)
+}
+
+/// The empty result: zero value, zero error, converged.
+fn blank<T: Float>() -> Integral<T> {
+    Integral {
+        value: T::ZERO,
+        abserr: T::ZERO,
+        evaluations: 0,
+        steps: 0,
+        status: Status::Converged,
     }
 }
