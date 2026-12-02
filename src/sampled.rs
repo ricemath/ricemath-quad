@@ -1,7 +1,3 @@
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Integration of sampled data with even or uneven spacing.
 //!
 //! Simpson's rule uses the even-sample correction specified by
@@ -60,7 +56,9 @@ pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
     validate(&[dx])?;
     let mut value = T::ZERO;
     for pair in y.windows(2) {
-        value += dx * (pair[0] + pair[1]) * T::HALF;
+        if let [left, right] = pair {
+            value += dx * (*left + *right) * T::HALF;
+        }
     }
     Ok(value)
 }
@@ -109,7 +107,9 @@ pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
     validate(y)?;
     let mut value = T::ZERO;
     for (xs, ys) in x.windows(2).zip(y.windows(2)) {
-        value += (xs[1] - xs[0]) * (ys[0] + ys[1]) * T::HALF;
+        if let ([x0, x1], [y0, y1]) = (xs, ys) {
+            value += (*x1 - *x0) * (*y0 + *y1) * T::HALF;
+        }
     }
     Ok(value)
 }
@@ -172,13 +172,17 @@ pub fn simpson<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
     let four = T::from_u32(4);
     let twelve = T::from_u32(12);
     let mut sum = T::ZERO;
-    for i in (0..n - 2).step_by(2) {
-        sum += y[i] + four * y[i + 1] + y[i + 2];
+    for panel in y.windows(3).step_by(2) {
+        if let [left, middle, right] = panel {
+            sum += *left + four * *middle + *right;
+        }
     }
     let mut value = sum * (dx / three);
     if n % 2 == 0 {
-        value += T::from_u32(5) * dx / twelve * y[n - 1] + T::from_u32(2) * dx / three * y[n - 2]
-            - dx / twelve * y[n - 3];
+        if let [.., third, second, last] = y {
+            value += T::from_u32(5) * dx / twelve * *last + T::from_u32(2) * dx / three * *second
+                - dx / twelve * *third;
+        }
     }
     Ok(value)
 }
