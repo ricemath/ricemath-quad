@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the overhead benchmark, when run with --quick, then it prints a valid table."""
 
@@ -17,11 +16,12 @@ def test_quick_run() -> None:
     """Given --quick, then the run ends in time with header, 4 positive rows and Machine line."""
     start = time.monotonic()
     done = subprocess.run(
-        [sys.executable, str(SCRIPT), "--quick"],
+        [sys.executable, "overhead.py", "--quick"],
         capture_output=True,
         text=True,
         check=True,
         timeout=60,
+        cwd=SCRIPT.parent,
     )
     expect(time.monotonic() - start < QUICK_LIMIT_SECONDS)
     lines = done.stdout.splitlines()
