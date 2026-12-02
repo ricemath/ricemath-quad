@@ -127,7 +127,7 @@ pub(crate) fn adaptive<
     {
         return Ok(output);
     }
-    let mut state = Adaptive::new(first, output, options, a, b);
+    let mut state = Adaptive::new(first, output, errbnd, a, b);
     while work.len < N {
         if points.saturating_mul(2) > options.max_evaluations - state.output.evaluations {
             state.output.status = Status::EvaluationLimit;
@@ -206,7 +206,6 @@ impl<T: Float, const N: usize> Adaptive<T, N> {
         let mut table = EpsilonTable::new();
         let area = first.result;
         let errsum = first.abserr;
-        let errbnd = options.tolerance(area);
         table.append(area);
         let mut output = output;
         output.abserr = T::MAX;
