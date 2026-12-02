@@ -158,14 +158,6 @@ fn narrow_f64(v: f64) -> f32 {
     v as f32
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "Float::from_u32 rounds to the nearest f32 when the integer needs more than 24 significand bits"
-)]
-fn narrow_u32(v: u32) -> f32 {
-    v as f32
-}
-
 macro_rules! impl_float {
     ($t:ty, $bits:ty, $m:ident, $v:ident => $from:expr, $u:ident => $uint:expr, { $($name:ident = $f:path),* $(,)? }) => {
         impl Float for $t {
@@ -236,7 +228,7 @@ mod f64m {
     pub(super) use libm::{copysign, pow};
 }
 
-impl_float!(f32, u32, f32m, v => narrow_f64(v), u => narrow_u32(u), {
+impl_float!(f32, u32, f32m, v => narrow_f64(v), u => narrow_f64(f64::from(u)), {
     floor = libm::floorf,
     ceil = libm::ceilf,
     sqrt = libm::sqrtf,
