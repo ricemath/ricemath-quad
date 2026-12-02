@@ -109,13 +109,7 @@ pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(
     let mut rule = |lo, hi| crate::kronrod::apply(&mut f, lo, hi, Pair::Gk21);
     work.clear();
     let count = u32::try_from(points.len() + 1).map_err(|_| partition_error())?;
-    let mut output = Integral {
-        value: T::ZERO,
-        abserr: T::INFINITY,
-        evaluations: 0,
-        steps: 0,
-        status: Status::EvaluationLimit,
-    };
+    let mut output = initial_output(Status::EvaluationLimit);
     if count > options.max_evaluations / 21 {
         return Ok(output);
     }
@@ -209,13 +203,7 @@ pub(crate) fn adaptive<
     work: &mut Workspace<T, N>,
 ) -> Result<Integral<T>, Error<T>> {
     work.clear();
-    let mut output = Integral {
-        value: T::ZERO,
-        abserr: T::INFINITY,
-        evaluations: 0,
-        steps: 0,
-        status: Status::Converged,
-    };
+    let mut output = initial_output(Status::Converged);
     if N == 0 || points > options.max_evaluations {
         output.status = if N == 0 {
             Status::SubdivisionLimit
@@ -252,6 +240,16 @@ pub(crate) fn adaptive<
         return Ok(output);
     }
     Adaptive::new(first, output, errbnd, a, b).run(&mut rule, points, options, first, work)
+}
+
+fn initial_output<T: Float>(status: Status) -> Integral<T> {
+    Integral {
+        value: T::ZERO,
+        abserr: T::INFINITY,
+        evaluations: 0,
+        steps: 0,
+        status,
+    }
 }
 
 // Keep the QUADPACK addition followed by multiplication, including its rounding.

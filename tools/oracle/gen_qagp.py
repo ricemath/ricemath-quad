@@ -38,8 +38,7 @@ def generate(kind: str, date: str) -> str:
             "jump": (lambda x, c=c: mp.mpf(1 if x < c else 3), 3 - 2 * c),
             "smooth": (lambda x: x * x, mp.mpf(1) / 3),
         }[family]
-        check = mp.quad(f, [0, c, 1])
-        assert abs(check - exact) < mp.mpf("1e-28")
+        assert abs(mp.quad(f, [0, c, 1]) - exact) < mp.mpf("1e-28")
         reference = scipy.integrate.quad(
             lambda x, f=f: float(f(mp.mpf(x))), 0, 1, points=[float(c)],
                          epsabs=ea, epsrel=er, limit=50, full_output=1)

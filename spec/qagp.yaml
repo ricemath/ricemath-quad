@@ -1,11 +1,9 @@
 name: qagp
 module: qags
 status: implemented
-row: QUAD-QAGP-BREAK-POINTS
 signature: "pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(f: F, a: T, b: T, points: &[T], options: &Options<T>, work: &mut Workspace<T, N>) -> Result<Integral<T>, Error<T>>"
 summary: "Adaptive finite integration with supplied interior break points."
-method: "Gk21 on each piece, global bisection and level-based epsilon extrapolation using the shared qags loop."
-quadpack: "dqagpe.f, dqelg.f"
+method: "Gk21 (21 calls per piece, 42 per bisection), global bisection and level-based epsilon extrapolation using the shared qags loop."
 fixture: problems/all
 citations:
   - source: "QUADPACK dqagpe (netlib, public domain)"
@@ -21,5 +19,3 @@ validation:
   - route: P
     what: "Reversed limits negate the value; empty points agree with qags; evaluations match calls, are multiples of 21 and stay within budget; invalid inputs and zero-length intervals are checked."
     test: tests/qagp.rs
-evaluations: "21 per initial piece, 42 per bisection, within max_evaluations."
-types: [f32, f64]
