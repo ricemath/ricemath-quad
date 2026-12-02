@@ -7,3 +7,4 @@ Captured case 7160 as exact float bits and confirmed its new regression fails be
 All three sampled tests pass at 200000 cases (1.81 seconds). Restored CASES=2000 with original seeds, formatted the regression, and started tools/gate.sh; library and fixture files remain unchanged.
 Gate passed fixture integrity, specification checks, formatting, Clippy, and language lint checks; workspace test compilation is still running. Regression also covers reversed spacing and f32.
 First gate reached Go staticcheck after Rust, no_std, ARM emulation, C, and WebAssembly checks passed; staticcheck failed writing its default cache on a read-only filesystem. Rerunning the unchanged gate with XDG_CACHE_HOME inside target/.
+Writable cache resolved staticcheck; Go static analysis reports zero issues. The repeated gate has passed Rust, C, ARM, and WebAssembly checks and is now running Go race tests and remaining checks.
