@@ -33,6 +33,7 @@ fn buffer<T: Element>(obj: &Bound<'_, PyAny>, write: bool) -> PyResult<Buf<T>> {
         }
     };
     if !b.is_c_contiguous() || (write && b.readonly()) { return Err(PyBufferError::new_err("buffer must be C-contiguous and outputs writable")); }
+    if b.item_count() == 0 { return Ok(Buf(None)); }
     Ok(Buf(Some(b))) }
 #[rustfmt::skip]
 fn length(argument: &'static str, expected: usize, found: usize) -> PyResult<()> {

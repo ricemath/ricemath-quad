@@ -1,9 +1,3 @@
-#![expect(
-    clippy::similar_names,
-    clippy::must_use_candidate,
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! The six Gauss-Kronrod pairs of QUADPACK with the QUADPACK error estimate.
 //!
 //! Method: the rules `dqk15`, `dqk21`, `dqk31`, `dqk41`, `dqk51` and `dqk61` of QUADPACK
@@ -64,6 +58,7 @@ impl Pair {
     /// # See also
     /// - [`kronrod_points`](Pair::kronrod_points): the number of integrand calls.
     /// - [`name`](Pair::name): the text name.
+    #[must_use]
     pub fn key(self) -> u32 {
         match self {
             Pair::Gk15 => 1,
@@ -90,6 +85,7 @@ impl Pair {
     /// # See also
     /// - [`kronrod_points`](Pair::kronrod_points): `2n + 1` points.
     /// - [`gauss_legendre`](fn@crate::gauss_legendre): the Gauss rule alone.
+    #[must_use]
     pub fn gauss_points(self) -> u32 {
         5 * self.key() + if self == Pair::Gk15 { 2 } else { 0 }
     }
@@ -110,6 +106,7 @@ impl Pair {
     /// # See also
     /// - [`gauss_points`](Pair::gauss_points): the Gauss order.
     /// - [`gauss_kronrod`](fn@crate::gauss_kronrod): applies the pair.
+    #[must_use]
     pub fn kronrod_points(self) -> u32 {
         2 * self.gauss_points() + 1
     }
@@ -129,6 +126,7 @@ impl Pair {
     /// # See also
     /// - [`key`](Pair::key): the QUADPACK number.
     /// - [`kronrod_points`](Pair::kronrod_points): the number in the name.
+    #[must_use]
     pub fn name(self) -> &'static str {
         match self {
             Pair::Gk15 => "gk15",
@@ -175,7 +173,7 @@ pub struct RuleEstimate<T> {
 /// Gauss nodes `x`, then for the other Kronrod nodes. The error estimate is
 ///
 /// ```text
-/// abserr = |(resk - resg) * hlgth|
+/// abserr = |(kronrod_sum - gauss_sum) * hlgth|
 /// if resasc != 0 and abserr != 0: abserr = resasc * min(1, (200 * abserr / resasc)^1.5)
 /// if resabs > uflow / (50 * epmach): abserr = max(50 * epmach * resabs, abserr)
 /// ```
@@ -239,50 +237,55 @@ pub(crate) fn apply<T: Float, F: FnMut(T) -> T>(
 ) -> Result<RuleEstimate<T>, Error<T>> {
     let t = pair.table();
     let m = t.xgk.len();
-    let wgk = |j: usize| T::from_f64(t.wgk[j]);
+    let invalid = || Error::InvalidInput {
+        reason: "invalid Gauss-Kronrod table index",
+    };
+    let wgk = |j: usize| t.wgk.get(j).copied().map(T::from_f64).ok_or_else(invalid);
     let centr = T::HALF * (a + b);
     let hlgth = T::HALF * (b - a);
     let dhlgth = hlgth.abs();
     let mut fv1 = [T::ZERO; 31];
     let mut fv2 = [T::ZERO; 31];
     let fc = eval(f, centr)?;
-    let mut resg = if pair.gauss_points() % 2 == 1 {
-        T::from_f64(t.wg[t.wg.len() - 1]) * fc
+    let mut gauss_sum = if pair.gauss_points() % 2 == 1 {
+        T::from_f64(*t.wg.last().ok_or_else(invalid)?) * fc
     } else {
         T::ZERO
     };
-    let mut resk = wgk(m - 1) * fc;
-    let mut resabs = resk.abs();
+    let mut kronrod_sum = wgk(m - 1)? * fc;
+    let mut resabs = kronrod_sum.abs();
     for j in (1..m - 1).step_by(2) {
-        let absc = hlgth * T::from_f64(t.xgk[j]);
+        let absc = hlgth * T::from_f64(*t.xgk.get(j).ok_or_else(invalid)?);
         let fval1 = eval(f, centr - absc)?;
         let fval2 = eval(f, centr + absc)?;
-        fv1[j] = fval1;
-        fv2[j] = fval2;
+        *fv1.get_mut(j).ok_or_else(invalid)? = fval1;
+        *fv2.get_mut(j).ok_or_else(invalid)? = fval2;
         let fsum = fval1 + fval2;
-        resg += T::from_f64(t.wg[j / 2]) * fsum;
-        resk += wgk(j) * fsum;
-        resabs += wgk(j) * (fval1.abs() + fval2.abs());
+        gauss_sum += T::from_f64(*t.wg.get(j / 2).ok_or_else(invalid)?) * fsum;
+        kronrod_sum += wgk(j)? * fsum;
+        resabs += wgk(j)? * (fval1.abs() + fval2.abs());
     }
     for j in (0..m - 1).step_by(2) {
-        let absc = hlgth * T::from_f64(t.xgk[j]);
+        let absc = hlgth * T::from_f64(*t.xgk.get(j).ok_or_else(invalid)?);
         let fval1 = eval(f, centr - absc)?;
         let fval2 = eval(f, centr + absc)?;
-        fv1[j] = fval1;
-        fv2[j] = fval2;
+        *fv1.get_mut(j).ok_or_else(invalid)? = fval1;
+        *fv2.get_mut(j).ok_or_else(invalid)? = fval2;
         let fsum = fval1 + fval2;
-        resk += wgk(j) * fsum;
-        resabs += wgk(j) * (fval1.abs() + fval2.abs());
+        kronrod_sum += wgk(j)? * fsum;
+        resabs += wgk(j)? * (fval1.abs() + fval2.abs());
     }
-    let reskh = resk * T::HALF;
-    let mut resasc = wgk(m - 1) * (fc - reskh).abs();
+    let reskh = kronrod_sum * T::HALF;
+    let mut resasc = wgk(m - 1)? * (fc - reskh).abs();
     for j in 0..m - 1 {
-        resasc += wgk(j) * ((fv1[j] - reskh).abs() + (fv2[j] - reskh).abs());
+        resasc += wgk(j)?
+            * ((*fv1.get(j).ok_or_else(invalid)? - reskh).abs()
+                + (*fv2.get(j).ok_or_else(invalid)? - reskh).abs());
     }
-    let result = resk * hlgth;
+    let result = kronrod_sum * hlgth;
     resabs *= dhlgth;
     resasc *= dhlgth;
-    let mut abserr = ((resk - resg) * hlgth).abs();
+    let mut abserr = ((kronrod_sum - gauss_sum) * hlgth).abs();
     if resasc != T::ZERO && abserr != T::ZERO {
         let ratio = T::from_u32(200) * abserr / resasc;
         abserr = resasc * T::ONE.min(ratio.powf(T::from_f64(1.5)));
@@ -301,11 +304,6 @@ pub(crate) fn apply<T: Float, F: FnMut(T) -> T>(
 }
 
 #[cfg(test)]
-#[expect(
-    clippy::float_cmp,
-    clippy::cast_possible_truncation,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod tests {
     use super::{Pair, gauss_kronrod};
     use crate::outcome::Error;
@@ -326,7 +324,7 @@ mod tests {
             ]
         );
         for p in Pair::ALL {
-            assert_eq!(p.table().xgk.len() as u32, p.gauss_points() + 1);
+            assert_eq!(u32::try_from(p.table().xgk.len()), Ok(p.gauss_points() + 1));
             assert_eq!(p.name()[2..].parse::<u32>(), Ok(p.kronrod_points()));
         }
     }
@@ -352,8 +350,8 @@ mod tests {
             let s = gauss_kronrod(|x: f32| 1.0 / (1.0 + x * x), 3.0, -1.0, p).unwrap();
             assert_eq!(s.result.to_bits(), (-r.result).to_bits());
             assert_eq!(
-                (s.abserr, s.resabs, s.resasc),
-                (r.abserr, r.resabs, r.resasc)
+                (s.abserr.to_bits(), s.resabs.to_bits(), s.resasc.to_bits()),
+                (r.abserr.to_bits(), r.resabs.to_bits(), r.resasc.to_bits())
             );
         }
         assert!(matches!(
@@ -361,10 +359,10 @@ mod tests {
             Err(Error::InvalidInput { .. })
         ));
         let z = gauss_kronrod(|_: f64| panic!("called"), 2.0, 2.0, Pair::Gk61).unwrap();
-        assert_eq!((z.result, z.evaluations), (0.0, 0));
+        assert_eq!((z.result.to_bits(), z.evaluations), (0.0_f64.to_bits(), 0));
         assert!(matches!(
-            gauss_kronrod(|x: f64| if x == 0.5 { f64::NAN } else { x }, 0.0, 1.0, Pair::Gk21),
-            Err(Error::NonFiniteValue { x, .. }) if x == 0.5
+            gauss_kronrod(|x: f64| if x.to_bits() == 0.5_f64.to_bits() { f64::NAN } else { x }, 0.0, 1.0, Pair::Gk21),
+            Err(Error::NonFiniteValue { x, .. }) if x.to_bits() == 0.5_f64.to_bits()
         ));
     }
 }
