@@ -1,20 +1,13 @@
 //! Buffer protocol batches with transactional output on callback errors.
 use crate::errors;
-use pyo3::{
-    buffer::{Element, PyBuffer},
-    exceptions::{PyBufferError, PyValueError},
-    prelude::*,
-};
-use ricemath_quad::{
-    Error, Float,
-    batch::{self, BatchError},
-};
+#[rustfmt::skip]
+use pyo3::{buffer::{Element, PyBuffer}, exceptions::{PyBufferError, PyValueError}, prelude::*};
+#[rustfmt::skip]
+use ricemath_quad::{Error, Float, batch::{self, BatchError}};
 #[rustfmt::skip]
 fn buffer<T: Element>(obj: &Bound<'_, PyAny>, write: bool) -> PyResult<PyBuffer<T>> {
     let b = PyBuffer::get(obj).map_err(|e| PyBufferError::new_err(e.to_string()))?;
-    if !b.is_c_contiguous() || (write && b.readonly()) {
-        return Err(PyBufferError::new_err( "buffer must be C-contiguous and outputs writable", ));
-    }
+    if !b.is_c_contiguous() || (write && b.readonly()) { return Err(PyBufferError::new_err("buffer must be C-contiguous and outputs writable")); }
     Ok(b)
 }
 #[rustfmt::skip]
@@ -84,13 +77,10 @@ macro_rules! sampled {
         }
     };
 }
+#[rustfmt::skip]
 precision!(f64, gauss_legendre_batch, trapezoid_batch, simpson_batch);
-precision!(
-    f32,
-    gauss_legendre_batch_f32,
-    trapezoid_batch_f32,
-    simpson_batch_f32
-);
+#[rustfmt::skip]
+precision!( f32, gauss_legendre_batch_f32, trapezoid_batch_f32, simpson_batch_f32 );
 #[pyfunction]
 pub(crate) fn batch_kernel() -> &'static str {
     batch::batch_kernel()
