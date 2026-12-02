@@ -1,9 +1,11 @@
 name: qagp
 module: qags
 status: implemented
+row: QUAD-QAGP-BREAK-POINTS
 signature: "pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(f: F, a: T, b: T, points: &[T], options: &Options<T>, work: &mut Workspace<T, N>) -> Result<Integral<T>, Error<T>>"
 summary: "Adaptive finite integration with supplied interior break points."
 method: "Gk21 (21 calls per piece, 42 per bisection), global bisection and level-based epsilon extrapolation using the shared qags loop."
+quadpack: "dqagpe.f, dqk21.f, dqpsrt.f, dqelg.f"
 fixture: problems/all
 citations:
   - source: "QUADPACK dqagpe (netlib, public domain)"
@@ -13,6 +15,8 @@ validation:
   - route: O
     what: "Closed forms at 60 digits checked by mpmath.quad over pieces; tests/data/qagp.tsv and qagp_f32.tsv: converged rows meet |value - o| <= tol; error rows give their errors."
     test: tests/qagp.rs
+evaluations: "21 * (points.len() + 1) initially, then 42 per bisection; at most 21 * (2 N - points.len() - 1), within max_evaluations"
+types: [f32, f64]
   - route: X
     what: "scipy.integrate.quad with points and limit=50; |value - x| <= tol + |x - o|."
     test: tests/qagp.rs
