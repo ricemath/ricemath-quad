@@ -17,3 +17,4 @@ The gate rerun is active using a writable cache; continuing to monitor its final
 The gate rerun is active using a writable cache; continuing to monitor its final checks.
 The gate rerun is active using a writable cache; continuing to monitor its final checks.
 The gate rerun is active using a writable cache; continuing to monitor its final checks.
+Complete: qagp implementation, generated f64/f32 O/X/P tests, specification, validation page and report are finished. XDG_CACHE_HOME="$PWD/target/qagp-cache" nice -n 10 tools/gate.sh exited 0 with final line GATE GREEN, including all wrapper and platform checks.
