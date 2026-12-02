@@ -18,13 +18,14 @@ def test_public_stubs() -> None:
     """Given public names, when signatures are inspected, then stubs cover each name."""
     tree = ast.parse((ROOT / "ricemath_quad_pyo3.pyi").read_text())
     nodes = {n.name: n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+    annotated = {n.target.id for n in tree.body if isinstance(n, ast.AnnAssign)}
     for name in (n for n in dir(quad) if not n.startswith("_")):
-        expect(name in nodes)
+        expect(name in nodes or name in annotated)
         value = getattr(quad, name)
         if inspect.isbuiltin(value):
             args = [a.arg for a in nodes[name].args.args]
             expect(list(inspect.signature(value).parameters) == args)
-    expect("__version__" in {n.target.id for n in tree.body if isinstance(n, ast.AnnAssign)})
+    expect("__version__" in annotated)
 
 
 def test_version() -> None:

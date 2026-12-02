@@ -1,8 +1,10 @@
 # Copyright (c) 2026 Kevin J. Rice
 from collections.abc import Sequence
 from enum import IntEnum
+from types import ModuleType
 
 __version__: str
+ricemath_quad_pyo3: ModuleType
 
 class QuadError(Exception):
     code: int
