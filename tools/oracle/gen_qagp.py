@@ -1,5 +1,6 @@
 """Generate independent closed-form and scipy break-point reference rows."""
 
+import argparse
 import platform
 import sys
 from importlib import import_module
@@ -57,7 +58,7 @@ def generate(kind: str, date: str) -> str:
 
 
 if __name__ == "__main__":
-    parser = oracle.argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
