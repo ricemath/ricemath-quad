@@ -1,13 +1,17 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Given generated inputs, when pyo3 runs, then ctypes bits and errors agree."""
+
 import csv
 import math
 import struct
 from pathlib import Path
+from unittest import TestCase
 
 import pytest
 import ricemath_quad as ctypes
 import ricemath_quad_pyo3 as quad
 
+expect = TestCase().assertTrue
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -23,13 +27,20 @@ def test_fixture_parity(suffix: str) -> None:
             else:
                 y = list(map(float, row["ys"].split(",")))
                 name = row["rule"]
-                args = ([list(map(float, row["xs"].split(","))), y]
-                        if name == "trapezoid_x" else [y, float(row["dx"])])
+                args = (
+                    [list(map(float, row["xs"].split(","))), y]
+                    if name == "trapezoid_x"
+                    else [y, float(row["dx"])]
+                )
             actual = getattr(quad, name + suffix)(*args)
             expected = getattr(ctypes, name + suffix)(*args)
-            values = ((actual.value, expected.value), (actual.abserr, expected.abserr)) if stem == "sequences" else [(actual, expected)]
+            values = (
+                ((actual.value, expected.value), (actual.abserr, expected.abserr))
+                if stem == "sequences"
+                else [(actual, expected)]
+            )
             for a, b in values:
-                assert struct.pack("d", a) == struct.pack("d", b)
+                expect(struct.pack("d", a) == struct.pack("d", b))
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
@@ -46,16 +57,16 @@ def test_error_parity(suffix: str) -> None:
                 getattr(ctypes, name + suffix)(*args)
             with pytest.raises(quad.InvalidInputError) as actual:
                 getattr(quad, name + suffix)(*args)
-            assert isinstance(actual.value, quad.QuadError)
+            expect(isinstance(actual.value, quad.QuadError))
             for attr in ("reason", "code", "code_name"):
-                assert getattr(actual.value, attr) == getattr(expected.value, attr)
+                expect(getattr(actual.value, attr) == getattr(expected.value, attr))
 
 
 def test_metadata() -> None:
     """Given rule metadata, when queried, then ctypes and pyo3 agree."""
-    assert quad.gauss_legendre_orders() == ctypes.gauss_legendre_orders()
+    expect(quad.gauss_legendre_orders() == ctypes.gauss_legendre_orders())
     for value in range(8):
-        assert quad.pair_points(value) == ctypes.pair_points(value)
+        expect(quad.pair_points(value) == ctypes.pair_points(value))
     for name in ("Status", "Pair"):
         for member in getattr(ctypes, name):
-            assert int(getattr(getattr(quad, name), member.name)) == int(member)
+            expect(int(getattr(getattr(quad, name), member.name)) == int(member))
