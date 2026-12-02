@@ -2,26 +2,16 @@
 
 import argparse
 import platform
-from functools import partial
 from importlib import import_module
 from pathlib import Path
 
-# Oracle dependencies are loaded only when this standalone generator runs.
+import numpy as np
+
+# Optional oracle packages need not be installed for static checks.
 mp = import_module("mpmath")
-np = import_module("numpy")
 scipy = import_module("scipy")
 quad = import_module("scipy.integrate").quad
 
-
-def evaluate(kind: str, c: mp.mpf, p: mp.mpf, x: mp.mpf) -> mp.mpf:
-    """Evaluate the independent high-precision test integrand."""
-    if kind == "power":
-        return abs(x - c) ** p
-    if kind == "log":
-        return mp.log(abs(x - c))
-    if kind == "jump":
-        return mp.mpf(1 if x < c else 3)
-    return x * x
 
 
 @mp.workdps(60)
@@ -52,7 +42,12 @@ def generate(dtype: type[np.float64] | type[np.float32], date: str) -> str:
             exact = 3 - 2 * c
         else:
             exact = mp.mpf(1) / 3
-        f = partial(evaluate, kind, c, p)
+        f = {
+            "power": lambda x, c=c, p=p: abs(x - c) ** p,
+            "log": lambda x, c=c: mp.log(abs(x - c)),
+            "jump": lambda x, c=c: mp.mpf(1 if x < c else 3),
+            "smooth": lambda x: x * x,
+        }[kind]
         check = mp.quad(f, [0, c, 1])
         assert abs(check - exact) < mp.mpf("1e-28")
         reference = quad(lambda x, f=f: float(f(mp.mpf(x))), 0, 1, points=[float(c)],
