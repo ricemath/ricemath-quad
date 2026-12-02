@@ -282,6 +282,15 @@ fn sampled_rules_exact_cancellation_regression() {
             sampled_exact_tol(&p, start, end, &samples, spacing),
         );
     }
+    // The f32 rounding of the same cubic must stay within the same tolerance.
+    let p32 = p.map(|c| c as f32);
+    let x32 = [a as f32, (a + dx) as f32, b as f32];
+    let y32 = x32.map(|x| polynomial(&p32, x));
+    close(
+        simpson(&y32, dx as f32).unwrap(),
+        exact(&p32, x32[0], x32[2]),
+        sampled_exact_tol(&p32, x32[0], x32[2], &y32, dx as f32),
+    );
 }
 
 // Sampled exactness: trapezoids integrate lines, Simpson panels integrate cubics.
