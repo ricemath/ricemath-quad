@@ -1,8 +1,7 @@
 # qagp
 Signature: pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(f: F, a: T, b: T, points: &[T], options: &Options<T>, work: &mut Workspace<T, N>) -> Result<Integral<T>, Error<T>>
 
-Adaptive finite integration with supplied interior break points.
-Gk21 (21 calls per piece, 42 per bisection), global bisection and level-based epsilon extrapolation using the shared qags loop.
+Adaptive finite integration with supplied interior break points. Gk21 (21 calls per piece, 42 per bisection), global bisection and level-based epsilon extrapolation using the shared qags loop.
 
 ## Sources
 - QUADPACK dqagpe (netlib, public domain); locator: missing; read: none

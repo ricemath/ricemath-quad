@@ -61,7 +61,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
-    root = Path(__file__).resolve().parents[2]
     for kind, suffix in (("f64", ""), ("f32", "_f32")):
-        (root / f"tests/data/qagp{suffix}.tsv").write_text(generate(kind, args.date))
+        (Path(__file__).resolve().parents[2] / f"tests/data/qagp{suffix}.tsv").write_text(generate(kind, args.date))
 
