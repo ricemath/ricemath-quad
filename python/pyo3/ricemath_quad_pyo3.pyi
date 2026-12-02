@@ -84,12 +84,7 @@ class Integral:
     @property
     def status(self) -> Status: ...
     def __init__(
-        self,
-        value: float,
-        abserr: float,
-        evaluations: int,
-        steps: int,
-        status: Status,
+        self, value: float, abserr: float, evaluations: int, steps: int, status: Status,
     ) -> None: ...
 
 class RuleEstimate:
@@ -104,12 +99,7 @@ class RuleEstimate:
     @property
     def evaluations(self) -> int: ...
     def __init__(
-        self,
-        result: float,
-        abserr: float,
-        resabs: float,
-        resasc: float,
-        evaluations: int,
+        self, result: float, abserr: float, resabs: float, resasc: float, evaluations: int,
     ) -> None: ...
 
 _F: TypeAlias = Callable[[float], float]
@@ -119,52 +109,15 @@ def default_options() -> Options: ...
 def gauss_legendre(f: _F, a: float, b: float, n: int) -> float: ...
 def gauss_kronrod(f: _F, a: float, b: float, pair: int) -> RuleEstimate: ...
 def qag(
-    f: _F,
-    a: float,
-    b: float,
-    pair: int = ...,
-    limit: int = 200,
-    options: _O = None,
+    f: _F, a: float, b: float, pair: int = ..., limit: int = 200, options: _O = None,
 ) -> Integral: ...
-def qags(
-    f: _F,
-    a: float,
-    b: float,
-    limit: int = 200,
-    options: _O = None,
-) -> Integral: ...
-def qagi(
-    f: _F,
-    a: float,
-    b: float,
-    limit: int = 200,
-    options: _O = None,
-) -> Integral: ...
-def tanh_sinh(
-    f: _F,
-    a: float,
-    b: float,
-    options: _O = None,
-) -> Integral: ...
-def exp_sinh(
-    f: _F,
-    a: float,
-    b: float,
-    options: _O = None,
-) -> Integral: ...
+def qags(f: _F, a: float, b: float, limit: int = 200, options: _O = None) -> Integral: ...
+def qagi(f: _F, a: float, b: float, limit: int = 200, options: _O = None) -> Integral: ...
+def tanh_sinh(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
+def exp_sinh(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
 def sinh_sinh(f: _F, options: _O = None) -> Integral: ...
-def romberg(
-    f: _F,
-    a: float,
-    b: float,
-    options: _O = None,
-) -> Integral: ...
-def adaptive_simpson(
-    f: _F,
-    a: float,
-    b: float,
-    options: _O = None,
-) -> Integral: ...
+def romberg(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
+def adaptive_simpson(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
 def gauss_legendre_batch(
     f: Callable[[int, list[float]], Sequence[float]],
     a: object,
@@ -174,66 +127,24 @@ def gauss_legendre_batch(
     out_code: object,
 ) -> None: ...
 def trapezoid_batch(
-    y: object, series: int, dx: object, out_value: object, out_code: object
+    y: object, series: int, dx: object, out_value: object, out_code: object,
 ) -> None: ...
 def simpson_batch(
-    y: object, series: int, dx: object, out_value: object, out_code: object
+    y: object, series: int, dx: object, out_value: object, out_code: object,
 ) -> None: ...
 def default_options_f32() -> Options: ...
 def gauss_legendre_f32(f: _F, a: float, b: float, n: int) -> float: ...
-def gauss_kronrod_f32(
-    f: _F,
-    a: float,
-    b: float,
-    pair: int,
-) -> RuleEstimate: ...
+def gauss_kronrod_f32(f: _F, a: float, b: float, pair: int) -> RuleEstimate: ...
 def qag_f32(
-    f: _F,
-    a: float,
-    b: float,
-    pair: int = ...,
-    limit: int = 200,
-    options: _O = None,
+    f: _F, a: float, b: float, pair: int = ..., limit: int = 200, options: _O = None,
 ) -> Integral: ...
-def qags_f32(
-    f: _F,
-    a: float,
-    b: float,
-    limit: int = 200,
-    options: _O = None,
-) -> Integral: ...
-def qagi_f32(
-    f: _F,
-    a: float,
-    b: float,
-    limit: int = 200,
-    options: _O = None,
-) -> Integral: ...
-def tanh_sinh_f32(
-    f: _F,
-    a: float,
-    b: float,
-    options: _O = None,
-) -> Integral: ...
-def exp_sinh_f32(
-    f: _F,
-    a: float,
-    b: float,
-    options: _O = None,
-) -> Integral: ...
+def qags_f32(f: _F, a: float, b: float, limit: int = 200, options: _O = None) -> Integral: ...
+def qagi_f32(f: _F, a: float, b: float, limit: int = 200, options: _O = None) -> Integral: ...
+def tanh_sinh_f32(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
+def exp_sinh_f32(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
 def sinh_sinh_f32(f: _F, options: _O = None) -> Integral: ...
-def romberg_f32(
-    f: _F,
-    a: float,
-    b: float,
-    options: _O = None,
-) -> Integral: ...
-def adaptive_simpson_f32(
-    f: _F,
-    a: float,
-    b: float,
-    options: _O = None,
-) -> Integral: ...
+def romberg_f32(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
+def adaptive_simpson_f32(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
 def gauss_legendre_batch_f32(
     f: Callable[[int, list[float]], Sequence[float]],
     a: object,
@@ -243,9 +154,9 @@ def gauss_legendre_batch_f32(
     out_code: object,
 ) -> None: ...
 def trapezoid_batch_f32(
-    y: object, series: int, dx: object, out_value: object, out_code: object
+    y: object, series: int, dx: object, out_value: object, out_code: object,
 ) -> None: ...
 def simpson_batch_f32(
-    y: object, series: int, dx: object, out_value: object, out_code: object
+    y: object, series: int, dx: object, out_value: object, out_code: object,
 ) -> None: ...
 def batch_kernel() -> str: ...
