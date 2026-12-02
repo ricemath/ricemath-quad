@@ -202,7 +202,7 @@ struct Adaptive<T: Float, const N: usize> {
 }
 
 impl<T: Float, const N: usize> Adaptive<T, N> {
-    fn new(first: RuleEstimate<T>, output: Integral<T>, options: &Options<T>, a: T, b: T) -> Self {
+    fn new(first: RuleEstimate<T>, output: Integral<T>, errbnd: T, a: T, b: T) -> Self {
         let mut table = EpsilonTable::new();
         let area = first.result;
         let errsum = first.abserr;
