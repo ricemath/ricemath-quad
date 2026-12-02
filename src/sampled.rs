@@ -21,6 +21,10 @@ fn validate<T: Float>(values: &[T]) -> Result<(), Error<T>> {
 
 /// Integrates equally spaced samples using `sum dx * (y[i] + y[i+1]) / 2`.
 ///
+/// The rule integrates the supplied floating-point samples. Exactness for linear
+/// data assumes exact sample values; rounding while producing `y` adds sampling
+/// error, which can dominate near a zero of the sampled function.
+///
 /// Negative and zero spacing are allowed. One sample gives zero. Empty samples,
 /// nonfinite samples, or nonfinite `dx` give [`Error::InvalidInput`].
 ///
@@ -60,6 +64,10 @@ pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
 }
 
 /// Integrates samples using `sum (x[i+1] - x[i]) * (y[i] + y[i+1]) / 2`.
+///
+/// The rule uses the supplied floating-point coordinates and samples. Rounding
+/// while producing either slice adds error to the integral of the original
+/// function, in addition to arithmetic rounding within this rule.
 ///
 /// Coordinates are used in their supplied order, including repeated or decreasing
 /// coordinates. One sample gives zero. Empty or unequal-length slices and any
@@ -107,6 +115,11 @@ pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
 }
 
 /// Integrates equally spaced samples with Simpson's rule.
+///
+/// With an odd sample count, cubic exactness assumes exact sample values.
+/// The rule uses the supplied floating-point samples, so rounding while
+/// producing `y` adds sampling error. Near a root, this error can exceed a
+/// rounding bound based only on the magnitudes of the supplied samples.
 ///
 /// Odd sample counts use `dx / 3 * sum (y[i] + 4*y[i+1] + y[i+2])`
 /// over successive pairs of intervals. Even counts of at least four apply this

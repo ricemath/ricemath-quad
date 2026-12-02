@@ -1,0 +1,67 @@
+"""Generate independent closed-form and scipy break-point reference rows."""
+
+import argparse
+import platform
+import sys
+from importlib import import_module
+from pathlib import Path
+
+# Share oracle arithmetic and tolerances; these packages are optional for the gate.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+oracle = import_module("gen_fixtures")
+mp, np, scipy = oracle.mpmath, oracle.numpy, oracle.scipy
+
+
+@mp.workdps(60)
+def generate(kind: str, date: str) -> str:
+    """Cross-check closed forms at 60 digits and emit one precision's rows."""
+    ea, er = oracle.TOLS[kind]
+    eps = oracle.Num(kind).t(oracle.EPS[kind])
+    lines = [
+        (f"# generator: tools/oracle/gen_qagp.py 1.0; python {platform.python_version()}; "
+        f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; "
+        f"date {date}; 60 digits"),
+        "# O: closed forms checked by mpmath.quad over pieces; X: scipy quad(points, limit=50)",
+        "# tol: 4 * max(epsabs, epsrel * |o|) + 64 * eps * max(l1, nf); l1=|o|, nf=1",
+        "# expect: converged requires status and O/X tolerance; other rows name input errors",
+        "routine\tkind\tc\tp\tpoints\to\tx\ttol\tepsabs\tepsrel\tmax_evals\texpect",
+    ]
+    cases = [("power", c, p) for c, p in (
+        (0.25, -0.5), (0.5, -0.5), (0.75, -0.5), (0.25, 0.5), (0.75, 0.5), (0.25, 1)
+    )] + [("log", 0.25, 0), ("log", 0.5, 0), ("jump", 0.25, 0), ("smooth", 0.5, 0)]
+    for family, centre, power in cases:
+        c, p = map(oracle.mpf_of, (centre, power))
+        f, exact = {
+            "power": (lambda x, c=c, p=p: abs(x - c) ** p,
+                      (c ** (p + 1) + (1 - c) ** (p + 1)) / (p + 1)),
+            "log": (lambda x, c=c: mp.log(abs(x - c)),
+                    c * mp.log(c) + (1 - c) * mp.log(1 - c) - 1),
+            "jump": (lambda x, c=c: mp.mpf(1 if x < c else 3), 3 - 2 * c),
+            "smooth": (lambda x: x * x, mp.mpf(1) / 3),
+        }[family]
+        assert abs(mp.quad(f, [0, c, 1]) - exact) < mp.mpf("1e-28")
+        reference = scipy.integrate.quad(
+            lambda x, f=f: float(f(mp.mpf(x))), 0, 1, points=[float(c)],
+                         epsabs=ea, epsrel=er, limit=50, full_output=1)
+        assert len(reference) == 3
+        value = float(exact)
+        tol = 4 * max(ea, er * abs(value)) + 64 * eps * max(abs(value), 1)
+        fields = ("qagp", family, centre, power, centre, value, reference[0],
+                  tol, ea, er, 2079, "converged")
+        lines.append("\t".join(map(str, fields)))
+    lines.extend(
+        f"qagp\t{family}\t0.25\t1\t{points}\t0\t0\t0\t{ea}\t{er}\t2079\t{expect}"
+        for family, points, expect in (("power", "0.25,0.25", "points"),
+                                       ("power", "nan", "points"),
+                                       ("nonfinite", "0.25", "nonfinite"))
+    )
+    return "\n".join(lines) + "\n"
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--date", required=True)
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[2]
+    for kind, suffix in (("f64", ""), ("f32", "_f32")):
+        (root / f"tests/data/qagp{suffix}.tsv").write_text(generate(kind, args.date))
