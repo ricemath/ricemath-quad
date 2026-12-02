@@ -19,7 +19,9 @@ def test_wheel_content() -> None:
     expect("-cp311-abi3-" in wheel.name, wheel.name)
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
-    module = [n for n in names if n.startswith("ricemath_quad_pyo3") and n.endswith((".so", ".pyd"))]
+    module = [
+        n for n in names if n.startswith("ricemath_quad_pyo3") and n.endswith((".so", ".pyd"))
+    ]
     expect(len(module) == 1, f"extension module missing in {names}")
     expect("ricemath_quad_pyo3.pyi" in names or "ricemath_quad_pyo3/__init__.pyi" in names)
     expect("py.typed" in names or "ricemath_quad_pyo3/py.typed" in names, str(names))

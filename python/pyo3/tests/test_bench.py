@@ -10,7 +10,7 @@ from unittest import TestCase
 
 expect = TestCase().assertTrue
 SCRIPT = Path(__file__).resolve().parents[1] / "bench/overhead.py"
-QUICK_LIMIT_SECONDS = 10
+QUICK_LIMIT_SECONDS, ROWS = 10, 4
 
 
 def test_quick_run() -> None:
@@ -27,7 +27,7 @@ def test_quick_run() -> None:
     lines = done.stdout.splitlines()
     expect("| function | ctypes ns/call | pyo3 ns/call | ratio |" in lines)
     rows = [ln for ln in lines if ln.startswith("|") and ln[2].isalpha() and "function" not in ln]
-    expect(len(rows) == 4, done.stdout)  # noqa: PLR2004
+    expect(len(rows) == ROWS, done.stdout)
     for row in rows:
         cells = [c.strip() for c in row.strip("|").split("|")]
         expect(all(float(c) > 0 for c in cells[1:]), row)
