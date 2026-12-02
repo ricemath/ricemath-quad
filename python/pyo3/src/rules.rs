@@ -13,13 +13,11 @@ fn call<T: Float, R>(f: &Bound<'_, PyAny>, run: impl FnOnce(&mut dyn FnMut(T) ->
         let value = f.call1((x.to_f64(),)).and_then(|v| { if !v.is_instance(&real)? { return Err(PyTypeError::new_err("callback must return a real number")); }
             v.extract::<f64>() });
         match value { Ok(v) => T::from_f64(v), Err(e) => { error = Some(e); T::from_f64(f64::NAN) } }
-    }); if let Some(e) = error { Err(e) } else { result.map_err(convert) }
-}
+    }); if let Some(e) = error { Err(e) } else { result.map_err(convert) } }
 #[rustfmt::skip]
 fn pair<T: Float>(key: u32) -> Result<Pair, Error<T>> { Pair::ALL.iter().copied().find(|p| p.key() == key).ok_or(Error::InvalidInput { reason: "pair must be 1 to 6" }) }
 #[rustfmt::skip]
-macro_rules! work {
-    ($t:ty, $limit:expr, $w:ident, $run:expr) => { match $limit {
+macro_rules! work { ($t:ty, $limit:expr, $w:ident, $run:expr) => { match $limit {
         50 => { let mut $w = Workspace::<$t, 50>::new(); $run },
         200 => { let mut $w = Workspace::<$t, 200>::new(); $run },
         1000 => { let mut $w = Workspace::<$t, 1000>::new(); $run },
@@ -27,8 +25,7 @@ macro_rules! work {
     } };
 }
 #[rustfmt::skip]
-macro_rules! export {
-    ($t:ty, $name:ident, ($($arg:ident: $ty:ty),*), $sig:tt, $options:expr, $ret:ty, |$f:ident, $o:ident| $run:expr) => {
+macro_rules! export { ($t:ty, $name:ident, ($($arg:ident: $ty:ty),*), $sig:tt, $options:expr, $ret:ty, |$f:ident, $o:ident| $run:expr) => {
         #[pyfunction(signature = $sig)]
         pub(crate) fn $name(f: &Bound<'_, PyAny>, $($arg: $ty),*) -> PyResult<$ret> {
             let $o = $options.map_or_else(ricemath_quad::Options::<$t>::default, Options::core);
@@ -37,11 +34,8 @@ macro_rules! export {
     };
 }
 #[rustfmt::skip]
-macro_rules! precision {
-    ($t:ty, $default:ident, $gl:ident, $gk:ident, $qag:ident, $qags:ident, $qagi:ident, $ts:ident, $es:ident, $ss:ident, $rb:ident, $as:ident) => {
-        #[pyfunction] pub(crate) fn $default() -> Options {
-            let o = ricemath_quad::Options::<$t>::default(); Options { epsabs: o.epsabs.to_f64(), epsrel: o.epsrel.to_f64(), max_evaluations: o.max_evaluations }
-        }
+macro_rules! precision { ($t:ty, $default:ident, $gl:ident, $gk:ident, $qag:ident, $qags:ident, $qagi:ident, $ts:ident, $es:ident, $ss:ident, $rb:ident, $as:ident) => {
+        #[pyfunction] pub(crate) fn $default() -> Options { let o = ricemath_quad::Options::<$t>::default(); Options { epsabs: o.epsabs.to_f64(), epsrel: o.epsrel.to_f64(), max_evaluations: o.max_evaluations } }
         #[pyfunction] pub(crate) fn $gl(f: &Bound<'_, PyAny>, a: $t, b: $t, n: u32) -> PyResult<f64> {
             call(f, |f| ricemath_quad::gauss_legendre(f, a, b, n)).map(f64::from) }
         #[pyfunction] pub(crate) fn $gk(f: &Bound<'_, PyAny>, a: $t, b: $t, pair: u32) -> PyResult<RuleEstimate> {
