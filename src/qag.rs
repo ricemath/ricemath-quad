@@ -64,38 +64,23 @@ pub fn qag<T: Float, F: FnMut(T) -> T, const N: usize>(
     work.clear();
     let mut evaluations = 0;
     let mut status = Status::Converged;
-    if a == b {
-        return Ok(Integral {
-            value: T::ZERO,
-            abserr: T::ZERO,
-            evaluations,
-            steps: 0,
-            status,
-        });
-    }
     let points = pair.kronrod_points();
-    if N == 0 || points > options.max_evaluations {
-        return Ok(Integral {
-            value: T::ZERO,
-            abserr: T::INFINITY,
-            evaluations,
-            steps: 0,
-            status: if N == 0 {
-                Status::SubdivisionLimit
-            } else {
-                Status::EvaluationLimit
-            },
-        });
+    if let Some(done) = early_exit::<T, N>(a, b, points, options.max_evaluations) {
+        return Ok(done);
     }
     let first = apply(&mut f, a, b, pair)?;
     evaluations += first.evaluations;
-    work.segments[0] = Segment {
-        a,
-        b,
-        result: first.result,
-        abserr: first.abserr,
-        level: 0,
-    };
+    store_segment(
+        work,
+        0,
+        Segment {
+            a,
+            b,
+            result: first.result,
+            abserr: first.abserr,
+            level: 0,
+        },
+    )?;
     work.len = 1;
     let mut area = first.result;
     let mut errsum = first.abserr;
@@ -117,8 +102,13 @@ pub fn qag<T: Float, F: FnMut(T) -> T, const N: usize>(
             break;
         }
         // The first maximum matches the workspace order used by dqage/dqpsrt.
-        let index = work.largest_error().expect("initial segment exists");
-        let old = work.segments[index];
+        let index = work
+            .largest_error()
+            .ok_or(Error::InvalidInput { reason: "empty work area" })?;
+        let old = *work
+            .segments
+            .get(index)
+            .ok_or(Error::InvalidInput { reason: "segment index" })?;
         let mid = (old.a + old.b) * T::HALF;
         let left = apply(&mut f, old.a, mid, pair)?;
         let right = apply(&mut f, mid, old.b, pair)?;
@@ -127,52 +117,14 @@ pub fn qag<T: Float, F: FnMut(T) -> T, const N: usize>(
         let erro12 = left.abserr + right.abserr;
         errsum += erro12 - old.abserr;
         area += area12 - old.result;
-        if left.resasc != left.abserr && right.resasc != right.abserr {
-            if (old.result - area12).abs() <= T::from_f64(1e-5) * area12.abs()
-                && erro12 >= T::from_f64(0.99) * old.abserr
-            {
-                iroff1 += 1;
-            }
-            if work.len + 1 > 10 && erro12 > old.abserr {
-                iroff2 += 1;
-            }
-        }
-        let s1 = Segment {
-            a: old.a,
-            b: mid,
-            result: left.result,
-            abserr: left.abserr,
-            level: old.level + 1,
-        };
-        let s2 = Segment {
-            a: mid,
-            b: old.b,
-            result: right.result,
-            abserr: right.abserr,
-            level: old.level + 1,
-        };
-        if right.abserr > left.abserr {
-            work.segments[index] = s2;
-            work.segments[work.len] = s1;
-        } else {
-            work.segments[index] = s1;
-            work.segments[work.len] = s2;
-        }
+        let (r1, r2) = roundoff_counts(&old, (&left, &right), work.len + 1);
+        iroff1 += r1;
+        iroff2 += r2;
+        store_halves(work, index, old, mid, &left, &right)?;
         work.len += 1;
         errbnd = options.tolerance(area);
         if errsum > errbnd {
-            if iroff1 >= 6 || iroff2 >= 20 {
-                status = Status::Roundoff;
-            }
-            if work.len == N {
-                status = Status::SubdivisionLimit;
-            }
-            if old.a.abs().max(old.b.abs())
-                <= (T::ONE + T::from_u32(100) * T::EPSILON)
-                    * (mid.abs() + T::from_u32(1000) * T::MIN_POSITIVE)
-            {
-                status = Status::BadIntegrand;
-            }
+            status = refine_status(status, (old.a, old.b, mid), (iroff1, iroff2), work.len == N);
         }
         done = status != Status::Converged || errsum <= errbnd;
     }
@@ -181,7 +133,131 @@ pub fn qag<T: Float, F: FnMut(T) -> T, const N: usize>(
         value,
         abserr,
         evaluations,
-        steps: work.len() as u32,
+        steps: u32::try_from(work.len()).unwrap_or(u32::MAX),
         status,
     })
+}
+
+/// Writes `segment` at `index`, or reports an index outside the work area.
+fn store_segment<T: Float, const N: usize>(
+    work: &mut Workspace<T, N>,
+    index: usize,
+    segment: Segment<T>,
+) -> Result<(), Error<T>> {
+    let slot = work
+        .segments
+        .get_mut(index)
+        .ok_or(Error::InvalidInput { reason: "segment index" })?;
+    *slot = segment;
+    Ok(())
+}
+
+/// Replaces the bisected segment `index` by its two halves; the half with the
+/// larger error goes to the end of the list (QUADPACK order).
+fn store_halves<T: Float, const N: usize>(
+    work: &mut Workspace<T, N>,
+    index: usize,
+    old: Segment<T>,
+    mid: T,
+    left: &crate::kronrod::RuleEstimate<T>,
+    right: &crate::kronrod::RuleEstimate<T>,
+) -> Result<(), Error<T>> {
+    let s1 = Segment {
+        a: old.a,
+        b: mid,
+        result: left.result,
+        abserr: left.abserr,
+        level: old.level + 1,
+    };
+    let s2 = Segment {
+        a: mid,
+        b: old.b,
+        result: right.result,
+        abserr: right.abserr,
+        level: old.level + 1,
+    };
+    let (first, second) = if right.abserr > left.abserr {
+        (s2, s1)
+    } else {
+        (s1, s2)
+    };
+    let end = work.len;
+    store_segment(work, index, first)?;
+    store_segment(work, end, second)
+}
+
+/// The status after a bisection that has not yet met the tolerance.
+fn refine_status<T: Float>(
+    mut status: Status,
+    (old_a, old_b, mid): (T, T, T),
+    (iroff1, iroff2): (u32, u32),
+    full: bool,
+) -> Status {
+    if iroff1 >= 6 || iroff2 >= 20 {
+        status = Status::Roundoff;
+    }
+    if full {
+        status = Status::SubdivisionLimit;
+    }
+    if old_a.abs().max(old_b.abs())
+        <= (T::ONE + T::from_u32(100) * T::EPSILON)
+            * (mid.abs() + T::from_u32(1000) * T::MIN_POSITIVE)
+    {
+        status = Status::BadIntegrand;
+    }
+    status
+}
+
+/// The result for equal limits or a work area that cannot start, else `None`.
+fn early_exit<T: Float, const N: usize>(
+    a: T,
+    b: T,
+    points: u32,
+    max_evaluations: u32,
+) -> Option<Integral<T>> {
+    if a == b {
+        return Some(Integral {
+            value: T::ZERO,
+            abserr: T::ZERO,
+            evaluations: 0,
+            steps: 0,
+            status: Status::Converged,
+        });
+    }
+    if N == 0 || points > max_evaluations {
+        return Some(Integral {
+            value: T::ZERO,
+            abserr: T::INFINITY,
+            evaluations: 0,
+            steps: 0,
+            status: if N == 0 {
+                Status::SubdivisionLimit
+            } else {
+                Status::EvaluationLimit
+            },
+        });
+    }
+    None
+}
+
+/// The roundoff counters `(iroff1, iroff2)` that one bisection adds.
+fn roundoff_counts<T: Float>(
+    old: &Segment<T>,
+    (left, right): (&crate::kronrod::RuleEstimate<T>, &crate::kronrod::RuleEstimate<T>),
+    segments: usize,
+) -> (u32, u32) {
+    let area12 = left.result + right.result;
+    let erro12 = left.abserr + right.abserr;
+    let mut counts = (0, 0);
+    if left.resasc != left.abserr && right.resasc != right.abserr {
+        if (old.result - area12).abs() <= T::from_f64(1e-5) * area12.abs()
+            && erro12 >= T::from_f64(0.99) * old.abserr
+        {
+            counts.0 = 1;
+        }
+        if segments > 10 && erro12 > old.abserr {
+            counts.1 = 1;
+        }
+    }
+    counts
 }
