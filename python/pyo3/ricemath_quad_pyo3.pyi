@@ -84,7 +84,12 @@ class RuleEstimate:
     resasc: Final[float]
     evaluations: Final[int]
     def __init__(
-        self, result: _T, abserr: _T, resabs: _T, resasc: _T, evaluations: int
+        self,
+        result: _T,
+        abserr: _T,
+        resabs: _T,
+        resasc: _T,
+        evaluations: int,
     ) -> None: ...
 
 _S: TypeAlias = Status

@@ -23,15 +23,8 @@ def test_rules(suffix: str) -> None:
         args = [] if name == "sinh_sinh" else [0, math.inf if infinite else 2]
         args += [5 if name == "gauss_legendre" else 2] if name.startswith("gauss_") else []
         a, b = [getattr(m, name + suffix)(f, *args) for m in (quad, ctypes)]
-        fields = (
-            "result abserr resabs resasc evaluations"
-            if name == "gauss_kronrod"
-            else "value abserr evaluations steps status"
-        )
         pairs = (
-            [(a, b)]
-            if name == "gauss_legendre"
-            else [(getattr(a, k), getattr(b, k)) for k in fields.split()]
+            [(a, b)] if isinstance(b, float) else [(getattr(a, k), v) for k, v in vars(b).items()]
         )
         expect(all(struct.pack("d", float(x)) == struct.pack("d", float(y)) for x, y in pairs))
 
