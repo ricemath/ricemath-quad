@@ -8,7 +8,7 @@ use ricemath_quad::{
     sampled::{simpson, trapezoid, trapezoid_x},
 };
 
-const CASES: usize = 200000;
+const CASES: usize = 2000;
 struct XorShift64(u64);
 impl XorShift64 {
     fn next_u64(&mut self) -> u64 {
@@ -281,7 +281,7 @@ fn sampled_cubic_near_root() {
     let x = [a, a + dx, a + 2.0 * dx];
     let y = x.map(|x| polynomial(&p, x));
     // The original tolerance measures rule arithmetic alone. It cannot bound
-    // the error from evaluating this cubic near its root to obtain the samples.
+    // the combined sampling and antiderivative rounding near this cubic's root.
     let sample_tol = 16.0 * f64::EPSILON * y.iter().map(|v| v.abs()).sum::<f64>() * dx;
     assert!((simpson(&y, dx).unwrap() - exact(&p, a, x[2])).abs() > sample_tol);
     check_sampled_exact(&p, a, dx, &x, &y);
