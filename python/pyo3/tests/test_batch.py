@@ -46,8 +46,8 @@ def test_samples(fmt: str, suffix: str, lanes: int) -> None:
         if row["rule"] != "trapezoid_x":
             ys = list(map(float, row["ys"].split(",")))
             groups.setdefault((row["rule"], len(ys)), []).append((ys, float(row["dx"])))
-    for (rule, size), rows in groups.items():
-        rows = [rows[i % len(rows)] for i in range(lanes)]
+    for (rule, size), group in groups.items():
+        rows = [group[i % len(group)] for i in range(lanes)]
         y = array(fmt, [ys[i] for i in range(size) for ys, _ in rows])
         dx = array(fmt, [d for _, d in rows])
         out, code = array(fmt, [0] * len(rows)), array("i", [0] * len(rows))
@@ -64,8 +64,10 @@ def test_faults(fmt: str, suffix: str) -> None:
     ]
     a, out, code = array(fmt, [0]), array(fmt, [SENTINEL]), array("i", [SENTINEL])
 
+    marker = RuntimeError("callback")
+
     def fail(*_args: object) -> list[float]:
-        raise RuntimeError("callback")
+        raise marker
 
     for i, argument in enumerate(("b", "out_value", "out_code")):
         args = [a, a, out, code]
@@ -74,7 +76,7 @@ def test_faults(fmt: str, suffix: str) -> None:
             gl(fail, args[0], args[1], 5, args[2], args[3])
         expect(vars(caught.value) == {"argument": argument, "expected": 1, "found": 0})
     for y, series in [(a, 0), (a, 2)]:
-        buffers = [array(t, [0] * series) for t in ("d", "i")]
+        buffers = [array(t, [0] * series) for t in (fmt, "i")]
         with pytest.raises(quad.SampleLayoutError) as caught:
             sample(y, series, array(fmt, [1] * series), *buffers)
         expect((caught.value.len, caught.value.series) == (1, series))

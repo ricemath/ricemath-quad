@@ -38,8 +38,7 @@ macro_rules! precision {
         }
         sampled!($t, $tr, trapezoid_batch);
         sampled!($t, $si, simpson_batch);
-    };
-}
+    }; }
 #[rustfmt::skip]
 macro_rules! sampled {
     ($t:ty, $name:ident, $rule:ident) => {
@@ -49,9 +48,7 @@ macro_rules! sampled {
             let out = py.detach(move || {
                 let mut out = vec![Ok(0.0); series]; batch::$rule(&y, series, &dx, &mut out).map(|()| out)
             }).map_err(errors::batch)?; write(py, &buffers, out)
-        }
-    };
-}
+        } }; }
 #[rustfmt::skip]
 precision!(f64, gauss_legendre_batch, trapezoid_batch, simpson_batch);
 #[rustfmt::skip]

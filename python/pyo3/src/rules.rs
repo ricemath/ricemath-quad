@@ -30,9 +30,7 @@ macro_rules! export { ($t:ty, $name:ident, ($($arg:ident: $ty:ty),*), $sig:tt, $
         pub(crate) fn $name(f: &Bound<'_, PyAny>, $($arg: $ty),*) -> PyResult<$ret> {
             let $o = $options.map_or_else(ricemath_quad::Options::<$t>::default, Options::core);
             call(f, |$f| $run).map(Into::into)
-        }
-    };
-}
+        } }; }
 #[rustfmt::skip]
 macro_rules! precision { ($t:ty, $default:ident, $gl:ident, $gk:ident, $qag:ident, $qags:ident, $qagi:ident, $ts:ident, $es:ident, $ss:ident, $rb:ident, $as:ident) => {
         #[pyfunction] pub(crate) fn $default() -> Options { let o = ricemath_quad::Options::<$t>::default(); Options { epsabs: o.epsabs.to_f64(), epsrel: o.epsrel.to_f64(), max_evaluations: o.max_evaluations } }
@@ -51,8 +49,7 @@ macro_rules! precision { ($t:ty, $default:ident, $gl:ident, $gk:ident, $qag:iden
         export!($t, $ss, (options: Option<&Options>), (f, options=None), options, Integral, |f, o| ricemath_quad::sinh_sinh(f, &o));
         export!($t, $rb, (a: $t, b: $t, options: Option<&Options>), (f, a, b, options=None), options, Integral, |f, o| ricemath_quad::romberg(f, a, b, &o));
         export!($t, $as, (a: $t, b: $t, options: Option<&Options>), (f, a, b, options=None), options, Integral, |f, o| ricemath_quad::adaptive_simpson(f, a, b, &o));
-    };
-}
+    }; }
 #[rustfmt::skip]
 precision!(f64, default_options, gauss_legendre, gauss_kronrod, qag, qags, qagi, tanh_sinh, exp_sinh, sinh_sinh, romberg, adaptive_simpson);
 #[rustfmt::skip]
