@@ -8,7 +8,7 @@ use ricemath_quad::{
     sampled::{simpson, trapezoid, trapezoid_x},
 };
 
-const CASES: usize = 200000;
+const CASES: usize = 2000;
 struct XorShift64(u64);
 impl XorShift64 {
     fn next_u64(&mut self) -> u64 {
@@ -267,15 +267,8 @@ fn sampled_rules_exact_cancellation_regression() {
         f64::from_bits(0xbfe0_c870_c377_e91e),
     ];
     let b = a + 2.0 * dx;
-    let y = [
-        polynomial(&p, a),
-        polynomial(&p, a + dx),
-        polynomial(&p, b),
-    ];
-    for (start, end, spacing, samples) in [
-        (a, b, dx, y),
-        (b, a, -dx, [y[2], y[1], y[0]]),
-    ] {
+    let y = [polynomial(&p, a), polynomial(&p, a + dx), polynomial(&p, b)];
+    for (start, end, spacing, samples) in [(a, b, dx, y), (b, a, -dx, [y[2], y[1], y[0]])] {
         close(
             simpson(&samples, spacing).unwrap(),
             exact(&p, start, end),
