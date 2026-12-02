@@ -121,6 +121,33 @@ The native catalog uses the core's arithmetic and transcendental functions;
 the Python arithmetic callback checks do not claim equal bits for Python
 transcendental functions or for arbitrary rearrangements of arithmetic.
 
+## pyo3 package
+
+`python/pyo3/` holds a second binding, the module `ricemath_quad_pyo3`, written with
+pyo3. It has its own `Cargo.lock` and is not in the workspace.
+
+Build the wheel with `maturin build --offline --release -m python/pyo3/Cargo.toml`. The wheel
+is abi3: one wheel serves Python 3.11 and newer.
+
+The package has the same names, parameters and exception classes as the ctypes package.
+Each routine exists in f64 and in f32 (suffix `_f32`).
+
+The batch functions `gauss_legendre_batch`, `trapezoid_batch` and `simpson_batch` (and their
+`_f32` forms) take the buffer protocol. The formats are `d` (f64), `f` (f32) and `i` (codes).
+The sample layout is sample-major: `y[i * series + lane]`. numpy arrays work through the
+buffer protocol; numpy is not needed. `batch_kernel()` names the SIMD kernel in use.
+
+Equal bits: `python/pyo3/tests/test_replay.py` replays the catalog calls of `target/python/catalog_results.tsv`
+through the pyo3 functions. The Python callable calls the catalog callback of the C library
+through ctypes, so the integrand values are the Rust `libm` bits. Codes and result bits
+equal the Rust core. The batch functions replay the sample lines and the finite catalog
+problems.
+
+Call overhead: `python/pyo3/bench/overhead.py` measures nanoseconds per call (median of
+5 repeats). The numbers vary per machine, and the gate does not compare them.
+
+BENCH_TABLE
+
 ## Example
 
 [python/examples/example.py](../python/examples/example.py) uses default options
