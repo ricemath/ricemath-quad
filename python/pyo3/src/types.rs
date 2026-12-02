@@ -17,7 +17,7 @@ impl Extrapolation {
 macro_rules! enumeration {
     ($name:ident, $($variant:ident = $value:literal);+ $(;)?) => {
         #[doc = stringify!($name)]
-        #[pyclass(eq, eq_int, rename_all = "SCREAMING_SNAKE_CASE", module = "ricemath_quad_pyo3")]
+        #[pyclass(eq, eq_int, from_py_object, rename_all = "SCREAMING_SNAKE_CASE", module = "ricemath_quad_pyo3")]
         #[derive(Clone, Debug, PartialEq)]
         pub(crate) enum $name { $($variant = $value),+ }
         #[pymethods]
