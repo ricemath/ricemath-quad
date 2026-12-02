@@ -18,16 +18,14 @@ macro_rules! enumeration {
     ($name:ident, $($variant:ident = $value:literal);+ $(;)?) => {
         #[doc = stringify!($name)]
         #[pyclass(eq, eq_int, rename_all = "SCREAMING_SNAKE_CASE", module = "ricemath_quad_pyo3")]
-        #[derive(Clone, Copy, Debug, PartialEq)]
+        #[derive(Clone, Debug, PartialEq)]
         pub(crate) enum $name { $($variant = $value),+ }
+        #[pymethods]
+        impl $name {
+            fn __index__(&self) -> u32 { self.clone() as u32 }
+        }
     };
 }
 enumeration!(Status, Converged = 0; SubdivisionLimit = 1; Roundoff = 2; BadIntegrand = 3;
     NoConvergence = 4; Divergent = 5; EvaluationLimit = 6; Unknown = 7);
 enumeration!(Pair, Gk15 = 1; Gk21 = 2; Gk31 = 3; Gk41 = 4; Gk51 = 5; Gk61 = 6);
-#[pymethods]
-impl Pair {
-    fn __index__(slf: PyRef<'_, Self>) -> u32 {
-        *slf as u32
-    }
-}
