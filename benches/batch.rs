@@ -1,6 +1,5 @@
 //! Benchmark of the batch API: scalar loop, batch with the scalar kernel, batch with the SIMD kernel.
-//! Standard library only. The batch ways run in a child process of this binary because the
-//! kernel choice is read once per process.
+//! Standard library only. Batch ways use child processes because kernel choice is cached.
 use core::fmt::Write as _;
 use core::hint::black_box;
 use ricemath_quad::batch::{batch_kernel, gauss_legendre_batch, simpson_batch, trapezoid_batch};
