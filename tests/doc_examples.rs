@@ -25,6 +25,7 @@ fn readme_sections_and_root_function_index() {
     assert_eq!(
         headings,
         [
+            "## Factory progress",
             "## What you can compute",
             "## Install and integrate a function",
             "## Find an integration function",
