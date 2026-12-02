@@ -63,11 +63,11 @@ def test_faults() -> None:
     def fail(*_args: object) -> list[float]:
         pytest.fail("shape fault called callback")
 
-    for argument, args in [
-        ("b", (a, array("d"), out, code)),
-        ("out_value", (a, a, array("d"), code)),
-        ("out_code", (a, a, out, array("i"))),
-    ]:
+    for argument, args in zip(
+        ("b", "out_value", "out_code"),
+        [(a, array("d"), out, code), (a, a, array("d"), code), (a, a, out, array("i"))],
+        strict=True,
+    ):
         with pytest.raises(quad.LengthMismatchError) as caught:
             quad.gauss_legendre_batch(fail, args[0], args[1], 5, args[2], args[3])
         expect(
@@ -79,8 +79,7 @@ def test_faults() -> None:
                 y,
                 series,
                 array("d", [1] * series),
-                array("d", [0] * series),
-                array("i", [0] * series),
+                *[array(t, [0] * series) for t in ("d", "i")],
             )
         expect((caught.value.len, caught.value.series) == (1, series))
     for bad in (
