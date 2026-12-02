@@ -12,3 +12,4 @@ Executed the complete pyo3 gate step successfully in 97.14 seconds, including of
 The pyo3 step completed within its 120-second limit (97.14 seconds). Full-gate no_std tests, documentation, and the microcontroller build passed; platform and language checks remain.
 Aarch64 tests under emulation, C smoke/link examples, and WebAssembly fixture parity all passed. The gate has reached the Go checks, followed by the Python checks.
 The final diff is limited to the requested notes and python/pyo3/tests/test_package.py; whitespace checks pass. Go static analysis is still running with no reported failures.
+Go static analysis reported zero issues, and the main Go race tests passed. I am waiting for the remaining Go and Python gate stages before handing in.
