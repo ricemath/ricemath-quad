@@ -4,7 +4,7 @@ use crate::errors;
 use pyo3::{buffer::{Element, PyBuffer}, exceptions::{PyBufferError, PyValueError}, prelude::*};
 #[rustfmt::skip]
 use ricemath_quad::{Error, Float, batch::{self, BatchError}};
-/// A buffer; `None` stands for an empty export that CPython gives with a null data pointer.
+/// A buffer; `None` stands for an empty export that `CPython` gives with a null data pointer.
 struct Buf<T>(Option<PyBuffer<T>>);
 impl<T: Element> Buf<T> {
     fn item_count(&self) -> usize {
@@ -27,7 +27,7 @@ fn buffer<T: Element>(obj: &Bound<'_, PyAny>, write: bool) -> PyResult<Buf<T>> {
             let view = obj.py().import("builtins")?.getattr("memoryview")?.call1((obj,)).map_err(|_| PyBufferError::new_err(e.to_string()))?;
             let empty = view.getattr("nbytes")?.extract::<usize>()? == 0 && view.getattr("ndim")?.extract::<usize>()? == 1;
             let fmt = view.getattr("format")?.extract::<String>()?;
-            let ok_fmt = if size_of::<T>() == 8 && std::any::type_name::<T>() == "f64" { fmt == "d" } else if std::any::type_name::<T>() == "f32" { fmt == "f" } else { fmt == "i" };
+            let ok_fmt = if size_of::<T>() == 8 && core::any::type_name::<T>() == "f64" { fmt == "d" } else if core::any::type_name::<T>() == "f32" { fmt == "f" } else { fmt == "i" };
             if !empty || !ok_fmt || (write && view.getattr("readonly")?.extract::<bool>()?) { return Err(PyBufferError::new_err(e.to_string())); }
             return Ok(Buf(None));
         }
