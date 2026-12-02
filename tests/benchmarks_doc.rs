@@ -16,7 +16,9 @@ fn document_has_heading_command_and_machine_line() {
     assert!(doc.contains(
         "cargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note \"$(rustc -V)\""
     ));
-    assert!(doc.lines().any(|l| l.starts_with("Machine: ") && l.contains(" logical CPUs, features: ") && l.contains(", kernel: ")));
+    assert!(doc.lines().any(|l| l.starts_with("Machine: ")
+        && l.contains(" logical CPUs, features: ")
+        && l.contains(", kernel: ")));
     assert!(doc.contains(
         "| function | type | lanes | scalar loop ns/lane | batch scalar kernel ns/lane | batch SIMD kernel ns/lane | SIMD speed-up |"
     ));
@@ -35,10 +37,15 @@ fn document_has_one_positive_row_per_case() {
     for function in FUNCTIONS {
         for ty in ["f64", "f32"] {
             for lanes in ["64", "4096"] {
-                let found: Vec<_> = rows.iter().filter(|r| r[..3] == [function, ty, lanes]).collect();
+                let found: Vec<_> = rows
+                    .iter()
+                    .filter(|r| r[..3] == [function, ty, lanes])
+                    .collect();
                 assert_eq!(found.len(), 1, "{function} {ty} {lanes}");
                 for cell in &found[0][3..] {
-                    let value: f64 = cell.parse().unwrap_or_else(|_| panic!("not a number: {cell}"));
+                    let value: f64 = cell
+                        .parse()
+                        .unwrap_or_else(|_| panic!("not a number: {cell}"));
                     assert!(value > 0.0, "{function} {ty} {lanes}: {cell}");
                 }
             }
