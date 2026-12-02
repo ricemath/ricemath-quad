@@ -10,7 +10,18 @@ import ricemath_quad as ctypes
 import ricemath_quad_pyo3 as quad
 
 expect = TestCase().assertTrue
-NAMES = "gauss_legendre gauss_kronrod qag qags qagi tanh_sinh exp_sinh sinh_sinh romberg adaptive_simpson".split()
+NAMES = [
+    "gauss_legendre",
+    "gauss_kronrod",
+    "qag",
+    "qags",
+    "qagi",
+    "tanh_sinh",
+    "exp_sinh",
+    "sinh_sinh",
+    "romberg",
+    "adaptive_simpson",
+]
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
@@ -24,8 +35,16 @@ def test_rules(name: str, suffix: str) -> None:
         args += [5 if name == "gauss_legendre" else 2]
     actual = getattr(quad, name + suffix)(f, *args)
     expected = getattr(ctypes, name + suffix)(f, *args)
-    fields = ["result", "abserr", "resabs", "resasc", "evaluations"] if name == "gauss_kronrod" else ["value", "abserr", "evaluations", "steps", "status"]
-    pairs = [(actual, expected)] if name == "gauss_legendre" else [(getattr(actual, k), getattr(expected, k)) for k in fields]
+    fields = (
+        ["result", "abserr", "resabs", "resasc", "evaluations"]
+        if name == "gauss_kronrod"
+        else ["value", "abserr", "evaluations", "steps", "status"]
+    )
+    pairs = (
+        [(actual, expected)]
+        if name == "gauss_legendre"
+        else [(getattr(actual, k), getattr(expected, k)) for k in fields]
+    )
     for a, b in pairs:
         expect(struct.pack("d", float(a)) == struct.pack("d", float(b)))
 
@@ -33,7 +52,11 @@ def test_rules(name: str, suffix: str) -> None:
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_errors(suffix: str) -> None:
     """Given bad inputs or callbacks, when invoked, then typed errors preserve details."""
-    for name, kwargs in [("qag", {"limit": 51}), ("gauss_legendre", {"n": 21}), ("gauss_kronrod", {"pair": 0})]:
+    for name, kwargs in [
+        ("qag", {"limit": 51}),
+        ("gauss_legendre", {"n": 21}),
+        ("gauss_kronrod", {"pair": 0}),
+    ]:
         with pytest.raises(ctypes.InvalidInputError) as expected:
             getattr(ctypes, name + suffix)(lambda x: x, 0, 2, **kwargs)
         with pytest.raises(quad.InvalidInputError) as actual:
