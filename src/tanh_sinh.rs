@@ -79,34 +79,28 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
     let pi = T::from_f64(core::f64::consts::PI);
     let radius = half * T::EPSILON.sqrt();
     let mut tails = [Tail::default(); 2];
-    let anchors = [(lo, T::ONE), (hi, -T::ONE)].map(|(endpoint, sign)| {
-        let x = endpoint + sign * radius;
-        let y = endpoint + sign * radius * T::from_u32(2);
-        let z = endpoint + (y - endpoint) * T::from_u32(2);
-        (x, y, z)
-    });
+    let anchors = probe_points(lo, hi, radius);
     let probes: u32 = anchors
         .iter()
         .zip([lo, hi])
         .filter(|&(&anchor, endpoint)| anchor_usable(anchor, endpoint, lo, hi))
         .map(|_| 3_u32)
         .sum();
-    let mut step = T::ONE;
+    let mut grid = Grid {
+        lo,
+        hi,
+        half,
+        pi,
+        step: T::ONE,
+        stride: 1,
+    };
     loop {
         let first = result.steps == 0;
-        let stride = if first { 1 } else { 2 };
+        grid.stride = if first { 1 } else { 2 };
         // Count the entire level before calling f, so a budget stop always
         // returns a completed level without spending calls on a partial sum.
         let needed =
             u32::from(first && center > lo && center < hi) + if first { probes } else { 0 };
-        let grid = Grid {
-            lo,
-            hi,
-            half,
-            pi,
-            step,
-            stride,
-        };
         let Some(needed) = level_needed(
             &grid,
             tails,
@@ -120,24 +114,18 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
         }
         let mut calls = 0;
         if first {
-            for ((tail, &anchor), endpoint) in tails.iter_mut().zip(&anchors).zip([lo, hi]) {
-                if anchor_usable(anchor, endpoint, lo, hi) {
-                    let (x, y, z) = anchor;
-                    *tail = Tail::fit(&mut f, x, y, z, endpoint)?;
-                    calls += 3;
-                }
-            }
+            fit_tails(&mut f, &mut tails, &anchors, (lo, hi), &mut calls)?;
         }
         let mut sum = T::ZERO;
         if first && center > lo && center < hi {
             sum = eval(&mut f, center)? * half * (pi * T::HALF);
             calls += 1;
         }
-        sum += level_sum(&mut f, &grid, tails, &mut calls)?;
+        let sum = level_sum(&mut f, &grid, tails, sum, &mut calls)?;
         let value = if first {
             sum
         } else {
-            result.value * sign * T::HALF + step * sum
+            result.value * sign * T::HALF + grid.step * sum
         };
         let abserr = if first {
             T::MAX
@@ -152,8 +140,36 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
             result.status = Status::Converged;
             return Ok(result);
         }
-        step *= T::HALF;
+        grid.step *= T::HALF;
     }
+}
+
+/// The three probe points near each end of the range.
+fn probe_points<T: Float>(lo: T, hi: T, radius: T) -> [(T, T, T); 2] {
+    [(lo, T::ONE), (hi, -T::ONE)].map(|(endpoint, sign)| {
+        let x = endpoint + sign * radius;
+        let y = endpoint + sign * radius * T::from_u32(2);
+        let z = endpoint + (y - endpoint) * T::from_u32(2);
+        (x, y, z)
+    })
+}
+
+/// Fits the endpoint tails whose probe points are usable; adds three calls for each fit.
+fn fit_tails<T: Float, F: FnMut(T) -> T>(
+    f: &mut F,
+    tails: &mut [Tail<T>; 2],
+    anchors: &[(T, T, T); 2],
+    (lo, hi): (T, T),
+    calls: &mut u32,
+) -> Result<(), Error<T>> {
+    for ((tail, &anchor), endpoint) in tails.iter_mut().zip(anchors).zip([lo, hi]) {
+        if anchor_usable(anchor, endpoint, lo, hi) {
+            let (x, y, z) = anchor;
+            *tail = Tail::fit(&mut *f, x, y, z, endpoint)?;
+            *calls += 3;
+        }
+    }
+    Ok(())
 }
 
 /// The geometry of one trapezoid level.
@@ -203,9 +219,9 @@ fn level_sum<T: Float, F: FnMut(T) -> T>(
     f: &mut F,
     grid: &Grid<T>,
     tails: [Tail<T>; 2],
+    mut sum: T,
     calls: &mut u32,
 ) -> Result<T, Error<T>> {
-    let mut sum = T::ZERO;
     let mut j = 1;
     while let Some((left, right, weight, distance)) = node(
         grid.lo,
