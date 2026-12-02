@@ -1,0 +1,3 @@
+Implement qagp from the existing qags loop and the permitted QUADPACK algorithm.
+Start with failing tests, generate independent oracle data, and retain qags behavior.
+Update the named specification and validation pages, then run focused tests and the gate.
