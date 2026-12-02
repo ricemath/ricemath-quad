@@ -85,55 +85,45 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
         let z = endpoint + (y - endpoint) * T::from_u32(2);
         (x, y, z)
     });
-    let probes = anchors
+    let probes: u32 = anchors
         .iter()
-        .enumerate()
-        .filter(|&(i, &(x, y, z))| {
-            (if i == 0 { lo } else { hi }) != T::ZERO
-                && x > lo
-                && x < hi
-                && y > lo
-                && y < hi
-                && z > lo
-                && z < hi
-                && x != y
-        })
-        .count() as u32
-        * 3;
+        .zip([lo, hi])
+        .filter(|&(&anchor, endpoint)| anchor_usable(anchor, endpoint, lo, hi))
+        .map(|_| 3_u32)
+        .sum();
     let mut step = T::ONE;
     loop {
         let first = result.steps == 0;
         let stride = if first { 1 } else { 2 };
         // Count the entire level before calling f, so a budget stop always
         // returns a completed level without spending calls on a partial sum.
-        let mut needed =
+        let needed =
             u32::from(first && center > lo && center < hi) + if first { probes } else { 0 };
-        let mut j = 1;
-        while let Some((left, right, _, distance)) = node(lo, hi, half, pi, T::from_u32(j) * step) {
-            needed += u32::from(!tails[0].covers(distance) && left > lo && left < hi);
-            needed += u32::from(!tails[1].covers(distance) && right > lo && right < hi);
-            if needed > options.max_evaluations - result.evaluations {
-                return Ok(result);
-            }
-            j += stride;
-        }
+        let grid = Grid {
+            lo,
+            hi,
+            half,
+            pi,
+            step,
+            stride,
+        };
+        let Some(needed) = level_needed(
+            &grid,
+            tails,
+            needed,
+            options.max_evaluations - result.evaluations,
+        ) else {
+            return Ok(result);
+        };
         if needed > options.max_evaluations - result.evaluations {
             return Ok(result);
         }
         let mut calls = 0;
         if first {
-            for (i, &(x, y, z)) in anchors.iter().enumerate() {
-                let endpoint = if i == 0 { lo } else { hi };
-                if endpoint != T::ZERO
-                    && x > lo
-                    && x < hi
-                    && y > lo
-                    && y < hi
-                    && z > lo
-                    && z < hi
-                    && x != y
-                {
-                    tails[i] = Tail::fit(&mut f, x, y, z, endpoint)?;
+            for ((tail, &anchor), endpoint) in tails.iter_mut().zip(&anchors).zip([lo, hi]) {
+                if anchor_usable(anchor, endpoint, lo, hi) {
+                    let (x, y, z) = anchor;
+                    *tail = Tail::fit(&mut f, x, y, z, endpoint)?;
                     calls += 3;
                 }
             }
@@ -143,24 +133,7 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
             sum = eval(&mut f, center)? * half * (pi * T::HALF);
             calls += 1;
         }
-        let mut j = 1;
-        while let Some((left, right, weight, distance)) =
-            node(lo, hi, half, pi, T::from_u32(j) * step)
-        {
-            for (i, x) in [left, right].into_iter().enumerate() {
-                if tails[i].covers(distance) {
-                    // Combine the power and weight in logarithms, avoiding an
-                    // overflowing extrapolated f at extremely small distances.
-                    let tail = tails[i];
-                    sum += tail.value
-                        * (tail.power * (distance.ln() - tail.radius.ln()) + weight.ln()).exp();
-                } else if x > lo && x < hi {
-                    sum += eval(&mut f, x)? * weight;
-                    calls += 1;
-                }
-            }
-            j += stride;
-        }
+        sum += level_sum(&mut f, &grid, tails, &mut calls)?;
         let value = if first {
             sum
         } else {
@@ -181,6 +154,80 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
         }
         step *= T::HALF;
     }
+}
+
+/// The geometry of one trapezoid level.
+struct Grid<T> {
+    lo: T,
+    hi: T,
+    half: T,
+    pi: T,
+    step: T,
+    stride: u32,
+}
+
+/// True when the three probe points of an endpoint are inside the range and the fit applies.
+fn anchor_usable<T: Float>((x, y, z): (T, T, T), endpoint: T, lo: T, hi: T) -> bool {
+    endpoint != T::ZERO && x > lo && x < hi && y > lo && y < hi && z > lo && z < hi && x != y
+}
+
+/// Counts the calls of a level before any is made; `None` when `budget` is exceeded.
+fn level_needed<T: Float>(
+    grid: &Grid<T>,
+    tails: [Tail<T>; 2],
+    start: u32,
+    budget: u32,
+) -> Option<u32> {
+    let [t0, t1] = tails;
+    let mut needed = start;
+    let mut j = 1;
+    while let Some((left, right, _, distance)) = node(
+        grid.lo,
+        grid.hi,
+        grid.half,
+        grid.pi,
+        T::from_u32(j) * grid.step,
+    ) {
+        needed += u32::from(!t0.covers(distance) && left > grid.lo && left < grid.hi);
+        needed += u32::from(!t1.covers(distance) && right > grid.lo && right < grid.hi);
+        if needed > budget {
+            return None;
+        }
+        j += grid.stride;
+    }
+    Some(needed)
+}
+
+/// The weighted sum of the new nodes of a level; adds the calls made to `calls`.
+fn level_sum<T: Float, F: FnMut(T) -> T>(
+    f: &mut F,
+    grid: &Grid<T>,
+    tails: [Tail<T>; 2],
+    calls: &mut u32,
+) -> Result<T, Error<T>> {
+    let mut sum = T::ZERO;
+    let mut j = 1;
+    while let Some((left, right, weight, distance)) = node(
+        grid.lo,
+        grid.hi,
+        grid.half,
+        grid.pi,
+        T::from_u32(j) * grid.step,
+    ) {
+        for (tail, x) in tails.into_iter().zip([left, right]) {
+            if tail.covers(distance) {
+                // Combine the power and weight in logarithms, avoiding an
+                // overflowing extrapolated f at extremely small distances.
+                sum += tail.value
+                    * (tail.power * (distance.ln() - tail.radius.ln()) + weight.ln()).exp();
+            } else if x > grid.lo && x < grid.hi {
+                sum += eval(&mut *f, x)? * weight;
+                *calls += 1;
+            }
+        }
+        j += grid.stride;
+    }
+    Ok(sum)
 }
 
 // Use exp(-2u) to avoid the overflow in exp(u) * cosh(u).

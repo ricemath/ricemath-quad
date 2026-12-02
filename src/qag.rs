@@ -102,13 +102,12 @@ pub fn qag<T: Float, F: FnMut(T) -> T, const N: usize>(
             break;
         }
         // The first maximum matches the workspace order used by dqage/dqpsrt.
-        let index = work
-            .largest_error()
-            .ok_or(Error::InvalidInput { reason: "empty work area" })?;
-        let old = *work
-            .segments
-            .get(index)
-            .ok_or(Error::InvalidInput { reason: "segment index" })?;
+        let index = work.largest_error().ok_or(Error::InvalidInput {
+            reason: "empty work area",
+        })?;
+        let old = *work.segments.get(index).ok_or(Error::InvalidInput {
+            reason: "segment index",
+        })?;
         let mid = (old.a + old.b) * T::HALF;
         let left = apply(&mut f, old.a, mid, pair)?;
         let right = apply(&mut f, mid, old.b, pair)?;
@@ -144,10 +143,9 @@ fn store_segment<T: Float, const N: usize>(
     index: usize,
     segment: Segment<T>,
 ) -> Result<(), Error<T>> {
-    let slot = work
-        .segments
-        .get_mut(index)
-        .ok_or(Error::InvalidInput { reason: "segment index" })?;
+    let slot = work.segments.get_mut(index).ok_or(Error::InvalidInput {
+        reason: "segment index",
+    })?;
     *slot = segment;
     Ok(())
 }
@@ -243,7 +241,10 @@ fn early_exit<T: Float, const N: usize>(
 /// The roundoff counters `(iroff1, iroff2)` that one bisection adds.
 fn roundoff_counts<T: Float>(
     old: &Segment<T>,
-    (left, right): (&crate::kronrod::RuleEstimate<T>, &crate::kronrod::RuleEstimate<T>),
+    (left, right): (
+        &crate::kronrod::RuleEstimate<T>,
+        &crate::kronrod::RuleEstimate<T>,
+    ),
     segments: usize,
 ) -> (u32, u32) {
     let area12 = left.result + right.result;
