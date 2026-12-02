@@ -27,13 +27,9 @@ pub(crate) fn replay<T: Float>() -> Option<(usize, usize, u32, f64)> {
 fn replay_row<T: Float>(line: &str, report: &mut (usize, usize, u32, f64)) -> Option<()> {
     let [_, kind, c, p, points, o, x, tol, ea, er, budget, expect]: [&str; 12] =
         line.split('\t').collect::<Vec<_>>().try_into().ok()?;
-    let number = |s: &str| s.parse::<f64>().ok().map(T::from_f64);
-    let numbers = [c, p, o, x, tol, ea, er]
-        .into_iter()
-        .map(number)
-        .collect::<Option<Vec<_>>>()?;
-    let [c, p, o, x, tol, ea, er]: [T; 7] = numbers.try_into().ok()?;
-    let points = points.split(',').map(number).collect::<Option<Vec<_>>>()?;
+    let number = |s: &str| T::from_f64(s.parse::<f64>().expect("fixture number"));
+    let [c, p, o, x, tol, ea, er] = [c, p, o, x, tol, ea, er].map(number);
+    let points: Vec<_> = points.split(',').map(number).collect();
     let mut options = Options::default();
     options.epsabs = ea;
     options.epsrel = er;
