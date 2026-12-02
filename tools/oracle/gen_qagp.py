@@ -49,14 +49,12 @@ def generate(kind: str, date: str) -> str:
         fields = ("qagp", family, centre, power, centre, value, reference[0],
                   tol, ea, er, 2079, "converged")
         lines.append("\t".join(map(str, fields)))
-    for family, points, expect in (
-        ("power", "0.25,0.25", "points"),
-        ("power", "nan", "points"),
-        ("nonfinite", "0.25", "nonfinite"),
-    ):
-        lines.append(
-            f"qagp\t{family}\t0.25\t1\t{points}\t0\t0\t0\t{ea}\t{er}\t2079\t{expect}"
-        )
+    lines.extend(
+        f"qagp\t{family}\t0.25\t1\t{points}\t0\t0\t0\t{ea}\t{er}\t2079\t{expect}"
+        for family, points, expect in (("power", "0.25,0.25", "points"),
+                                       ("power", "nan", "points"),
+                                       ("nonfinite", "0.25", "nonfinite"))
+    )
     return "\n".join(lines) + "\n"
 
 
