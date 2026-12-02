@@ -9,3 +9,4 @@ Workspace compilation completed and core tests are running. New qagp tests take 
 - 2026-12-02T06:37:47Z launcher: no commit for 60 s; 422 s elapsed. Files changed so far: docs/validation-report.json, docs/validation/qagp.md, docs/worker-notes/demand-5ed0c82feb5b47d9a3c96a0b337f595f.md, examples/validation_report.rs, spec/qagp.yaml, src/qags.rs, tests/data/qagp.tsv, tests/data/qagp_f32.tsv, tests/qagp.rs, tests/validation_pages.rs, tools/oracle/gen_qagp.py.
 Gate continues through the remaining platform checks; no failures reported. Waiting for its required final status.
 The gate passed Rust/no_std/docs, aarch64 execution, C and WASM checks, then staticcheck failed writing its read-only external cache. Rerunning unchanged gate with XDG_CACHE_HOME in target/.
+The gate rerun is active using a writable cache; continuing to monitor its final checks.
