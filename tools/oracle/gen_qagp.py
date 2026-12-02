@@ -18,9 +18,9 @@ def generate(kind: str, date: str) -> str:
     """Cross-check closed forms at 60 digits and emit one precision's rows."""
     ea, er = oracle.TOLS[kind]
     lines = [
-        f"# generator: tools/oracle/gen_qagp.py 1.0; python {platform.python_version()}; "
+        (f"# generator: tools/oracle/gen_qagp.py 1.0; python {platform.python_version()}; "
         f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; "
-        f"date {date}; 60 digits",
+        f"date {date}; 60 digits"),
         "# O: closed forms checked by mpmath.quad over pieces; X: scipy quad(points, limit=50)",
         "# tol: 4 * max(epsabs, epsrel * |o|) + 64 * eps * max(l1, nf); l1=|o|, nf=1",
         "# expect: converged requires status and O/X tolerance; other rows name input errors",
