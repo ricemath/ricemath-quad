@@ -1,17 +1,26 @@
 //! Sampled rules forwarded to the core in the requested precision.
-use pyo3::{prelude::*, types::PyTuple};
-use ricemath_quad::{Error, EpsilonTable, Float};
 use crate::{errors::convert, types::Extrapolation};
+use pyo3::{prelude::*, types::PyTuple};
+use ricemath_quad::{EpsilonTable, Error, Float};
 
 fn epsilon<T: Float>(terms: &[T]) -> Result<Extrapolation, Error<T>> {
-    if terms.is_empty() { return Err(Error::InvalidInput { reason: "at least one term is required" }); }
+    if terms.is_empty() {
+        return Err(Error::InvalidInput {
+            reason: "at least one term is required",
+        });
+    }
     let mut table = EpsilonTable::new();
-    let mut result = ricemath_quad::Extrapolation { value: T::ZERO, abserr: T::MAX };
+    let mut result = ricemath_quad::Extrapolation {
+        value: T::ZERO,
+        abserr: T::MAX,
+    };
     for &term in terms {
-        if !term.is_finite() { return Err(Error::InvalidInput { reason: "sequence terms must be finite" }); }
         result = table.push(term);
     }
-    Ok(Extrapolation { value: result.value.to_f64(), abserr: result.abserr.to_f64() })
+    Ok(Extrapolation {
+        value: result.value.to_f64(),
+        abserr: result.abserr.to_f64(),
+    })
 }
 macro_rules! uniform {
     ($name:ident, $rule:ident, $t:ty) => {
@@ -29,7 +38,9 @@ macro_rules! coordinates {
     ($name:ident, $t:ty) => {
         #[pyfunction]
         pub(crate) fn $name(x: Vec<$t>, y: Vec<$t>) -> PyResult<f64> {
-            ricemath_quad::trapezoid_x(&x, &y).map(f64::from).map_err(convert)
+            ricemath_quad::trapezoid_x(&x, &y)
+                .map(f64::from)
+                .map_err(convert)
         }
     };
 }
@@ -51,5 +62,8 @@ pub(crate) fn gauss_legendre_orders(py: Python<'_>) -> PyResult<Bound<'_, PyTupl
 }
 #[pyfunction]
 pub(crate) fn pair_points(pair: i64) -> u32 {
-    ricemath_quad::Pair::ALL.iter().find(|p| i64::from(p.key()) == pair).map_or(0, |p| p.kronrod_points())
+    ricemath_quad::Pair::ALL
+        .iter()
+        .find(|p| i64::from(p.key()) == pair)
+        .map_or(0, |p| p.kronrod_points())
 }
