@@ -34,6 +34,7 @@ fn document_has_one_positive_row_per_case() {
         .map(|l| l.trim_matches('|').split('|').map(str::trim).collect())
         .collect();
     assert_eq!(rows.len(), 12);
+    assert!(rows.iter().all(|row| row.len() == 7));
     for function in FUNCTIONS {
         for ty in ["f64", "f32"] {
             for lanes in ["64", "4096"] {
@@ -46,7 +47,10 @@ fn document_has_one_positive_row_per_case() {
                     let value: f64 = cell
                         .parse()
                         .unwrap_or_else(|_| panic!("not a number: {cell}"));
-                    assert!(value > 0.0, "{function} {ty} {lanes}: {cell}");
+                    assert!(
+                        value.is_finite() && value > 0.0,
+                        "{function} {ty} {lanes}: {cell}"
+                    );
                 }
             }
         }

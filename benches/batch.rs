@@ -14,9 +14,7 @@ const ORDER: u32 = 20;
 const CASES: [&str; 3] = ["gauss_legendre_batch", "trapezoid_batch", "simpson_batch"];
 const TYPES: [&str; 2] = ["f64", "f32"];
 const KERNEL_ENV: &str = "RICEMATH_QUAD_BATCH_KERNEL";
-
 type Out<T> = Vec<Result<T, Error<T>>>;
-
 trait Num: Float + From<f32> {
     fn bits(self) -> u64;
 }
@@ -30,7 +28,6 @@ impl Num for f32 {
         u64::from(self.to_bits())
     }
 }
-
 struct Data<T> {
     a: Vec<T>,
     b: Vec<T>,
@@ -38,17 +35,14 @@ struct Data<T> {
     series_major: Vec<T>,
     dx: Vec<T>,
 }
-
 fn small(x: usize) -> Result<u16, String> {
     u16::try_from(x).map_err(|_| format!("{x} is too large"))
 }
-
 fn as_f64(x: usize) -> Result<f64, String> {
     u32::try_from(x)
         .map(f64::from)
         .map_err(|_| format!("{x} is too large"))
 }
-
 fn prepare<T: Num>(lanes: usize) -> Result<Data<T>, String> {
     let lane_count = f32::from(small(lanes)?);
     let (mut a, mut b) = (Vec::new(), Vec::new());
@@ -77,18 +71,15 @@ fn prepare<T: Num>(lanes: usize) -> Result<Data<T>, String> {
         b,
         sample_major,
         series_major,
-        dx: vec![T::from(0.001_f32); lanes],
+        dx: vec![T::from_f64(0.001); lanes],
     })
 }
-
 fn fresh<T: Num>(lanes: usize) -> Out<T> {
     (0..lanes).map(|_| Ok(T::ZERO)).collect()
 }
-
 fn cubic<T: Num>(x: T) -> T {
     x * x * x - x
 }
-
 fn run_loop<T: Num>(case: &str, d: &Data<T>, out: &mut Out<T>) {
     if case == CASES[0] {
         for ((o, &a), &b) in out.iter_mut().zip(&d.a).zip(&d.b) {
@@ -108,7 +99,6 @@ fn run_loop<T: Num>(case: &str, d: &Data<T>, out: &mut Out<T>) {
         };
     }
 }
-
 fn run_batch<T: Num>(case: &str, d: &Data<T>, out: &mut Out<T>) -> Result<(), String> {
     let result = if case == CASES[0] {
         let f = |_: usize, xs: &[T], vs: &mut [T]| {
@@ -124,15 +114,12 @@ fn run_batch<T: Num>(case: &str, d: &Data<T>, out: &mut Out<T>) -> Result<(), St
     };
     result.map_err(|e| e.to_string())
 }
-
 fn same<T: Num>(x: &Result<T, Error<T>>, y: &Result<T, Error<T>>) -> bool {
     match (x, y) {
         (Ok(p), Ok(q)) => p.bits() == q.bits(),
-        (Err(_), Err(_)) => true,
         _ => false,
     }
 }
-
 fn median(runs: usize, reps: usize, lanes: usize, mut f: impl FnMut()) -> Result<f64, String> {
     let mut times = Vec::new();
     for _ in 0..runs {
@@ -148,7 +135,6 @@ fn median(runs: usize, reps: usize, lanes: usize, mut f: impl FnMut()) -> Result
         .copied()
         .ok_or_else(|| String::from("no runs"))
 }
-
 /// Measures one case; writes `row` lines for the loop and the batch way.
 fn measure<T: Num>(
     ty: &str,
@@ -183,7 +169,6 @@ fn measure<T: Num>(
     }
     writeln!(w, "row {case} {ty} {lanes} {looped} {batched}").map_err(|e| e.to_string())
 }
-
 fn child(quick: bool) -> Result<(), String> {
     let mut out = std::io::stdout().lock();
     writeln!(out, "kernel {}", batch_kernel()).map_err(|e| e.to_string())?;
@@ -205,13 +190,11 @@ fn child(quick: bool) -> Result<(), String> {
     }
     Ok(())
 }
-
 struct Row {
     key: String,
     looped: f64,
     batched: f64,
 }
-
 fn spawn(quick: bool, scalar: bool) -> Result<(String, Vec<Row>), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let mut cmd = Command::new(exe);
@@ -250,7 +233,6 @@ fn spawn(quick: bool, scalar: bool) -> Result<(String, Vec<Row>), String> {
     }
     Ok((kernel, rows))
 }
-
 fn features() -> String {
     let mut list: Vec<&str> = Vec::new();
     #[cfg(target_arch = "x86_64")]
@@ -274,7 +256,6 @@ fn features() -> String {
         list.join(" ")
     }
 }
-
 fn report(quick: bool, note: &str) -> Result<String, String> {
     let (_, scalar_rows) = spawn(quick, true)?;
     let (kernel, simd_rows) = spawn(quick, false)?;
@@ -306,7 +287,8 @@ fn report(quick: bool, note: &str) -> Result<String, String> {
          ## What is measured\n\n\
          - `gauss_legendre_batch`: order 20 over `lanes` intervals `[0, 1 + k / lanes]` of `f(x) = x * x * x - x`, a cheap callback.\n\
          - `trapezoid_batch` and `simpson_batch`: `lanes` series of 1 001 samples, `(i * 7 + k) % 13` as floats, `dx = 0.001`.\n\
-         - Types f64 and f32; 64 and 4 096 lanes; median of 7 runs, in nanoseconds per lane.\n\
+         - Types f64 and f32; 64 and 4 096 lanes; median of 7 runs, in nanoseconds per lane \
+         (`--quick`: 64 lanes only, 3 runs).\n\
          - Ways: `scalar loop` (the scalar rule per lane), `batch scalar kernel` and `batch SIMD kernel` \
          (`{KERNEL_ENV}=scalar` or unset, each in a child process of the same binary).\n\
          - Before timing, each way checks that its results equal the scalar loop bit for bit.\n\n\
@@ -330,7 +312,6 @@ fn report(quick: bool, note: &str) -> Result<String, String> {
     );
     Ok(doc)
 }
-
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let quick = args.iter().any(|a| a == "--quick");
