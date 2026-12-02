@@ -6,8 +6,7 @@ use pyo3::{buffer::{Element, PyBuffer}, exceptions::{PyBufferError, PyValueError
 use ricemath_quad::{Error, Float, batch::{self, BatchError}};
 #[rustfmt::skip]
 fn buffer<T: Element>(obj: &Bound<'_, PyAny>, write: bool) -> PyResult<PyBuffer<T>> {
-    let b = PyBuffer::get(obj).map_err(|e| PyBufferError::new_err(e.to_string()))?;
-    if !b.is_c_contiguous() || (write && b.readonly()) { return Err(PyBufferError::new_err("buffer must be C-contiguous and outputs writable")); }
+    let b = PyBuffer::get(obj).map_err(|e| PyBufferError::new_err(e.to_string()))?; if !b.is_c_contiguous() || (write && b.readonly()) { return Err(PyBufferError::new_err("buffer must be C-contiguous and outputs writable")); }
     Ok(b) }
 #[rustfmt::skip]
 fn length(argument: &'static str, expected: usize, found: usize) -> PyResult<()> {
@@ -16,16 +15,13 @@ fn length(argument: &'static str, expected: usize, found: usize) -> PyResult<()>
 #[rustfmt::skip]
 fn outputs<T: Element>( value: &Bound<'_, PyAny>, code: &Bound<'_, PyAny>, n: usize, ) -> PyResult<(PyBuffer<T>, PyBuffer<i32>)> {
     let v = buffer(value, true)?; let c = buffer(code, true)?;
-    length("out_value", n, v.item_count())?; length("out_code", n, c.item_count())?;
-    Ok((v, c)) }
+    length("out_value", n, v.item_count())?; length("out_code", n, c.item_count())?; Ok((v, c)) }
 #[rustfmt::skip]
 fn write<T: Float + Element>( py: Python<'_>, buffers: &(PyBuffer<T>, PyBuffer<i32>), out: Vec<Result<T, Error<T>>>, ) -> PyResult<()> {
     let (values, codes): (Vec<_>, Vec<_>) = out.into_iter().map(|v| match v {
         Ok(v) => (v, 0), Err(e) => (T::from_f64(f64::NAN), match e { Error::InvalidInput { .. } => 3, Error::NonFiniteValue { .. } => 2, _ => 7 }),
     }).unzip();
-    buffers.0.copy_from_slice(py, &values)?;
-    buffers.1.copy_from_slice(py, &codes)
-}
+    buffers.0.copy_from_slice(py, &values)?; buffers.1.copy_from_slice(py, &codes) }
 #[rustfmt::skip]
 macro_rules! precision {
     ($t:ty, $gl:ident, $tr:ident, $si:ident) => {
