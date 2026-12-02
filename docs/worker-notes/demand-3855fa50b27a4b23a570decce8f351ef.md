@@ -9,3 +9,4 @@ I will run the project gate and check the final diff.
 - 2026-12-02T19:04:13Z launcher: no commit for 61 s; 339 s elapsed. Files changed so far: AGENTS.md, docs/worker-notes/demand-3855fa50b27a4b23a570decce8f351ef.md.
 The full gate passed Rust, C, WebAssembly, and earlier checks, then stopped in Go staticcheck because its cache path is read-only.
 Next I will rerun the gate with its Go cache redirected to a writable temporary directory, then check only the intended diff.
+- 2026-12-02T19:05:47Z launcher: no commit for 60 s; 433 s elapsed. Files changed so far: AGENTS.md, docs/worker-notes/demand-3855fa50b27a4b23a570decce8f351ef.md.
