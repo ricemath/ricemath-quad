@@ -146,7 +146,7 @@ problems.
 Call overhead: `python/pyo3/bench/overhead.py` measures nanoseconds per call (median of
 5 repeats). The numbers vary per machine, and the gate does not compare them.
 
-BENCH_TABLE
+The table of a full run is not yet in this document: run `python/pyo3/bench/overhead.py` and paste its table and `Machine:` line here.
 
 ## Example
 
