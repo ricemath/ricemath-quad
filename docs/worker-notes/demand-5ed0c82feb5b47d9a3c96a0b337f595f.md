@@ -6,3 +6,4 @@ Focused Rust tests pass after replay simplification; pyright, refurb and vulture
 Strict generator lint checks pass after binding loop captures; oracle regeneration is running to verify unchanged reference rows.
 Regenerated both oracle files successfully with no fixture changes. Reviewing the final diff size and shared initialization before the full gate.
 Reused shared oracle tolerance and numeric conversion helpers. Clippy exposed replay complexity; separated error-row handling and retained both precision replays.
+Workspace Clippy and generator analyzers pass; full gate running with a writable XDG cache. Oracle regeneration and focused validation are running.
