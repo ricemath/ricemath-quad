@@ -56,9 +56,14 @@ pub(crate) fn gauss_legendre_orders(py: Python<'_>) -> PyResult<Bound<'_, PyTupl
     PyTuple::new(py, ricemath_quad::GAUSS_LEGENDRE_ORDERS.iter().copied())
 }
 #[pyfunction]
-pub(crate) fn pair_points(pair: i64) -> u32 {
-    ricemath_quad::Pair::ALL
+pub(crate) fn pair_points(pair: &Bound<'_, PyAny>) -> PyResult<u32> {
+    let pair = match pair.extract::<u32>() {
+        Ok(value) => value,
+        Err(e) if e.is_instance_of::<pyo3::exceptions::PyOverflowError>(pair.py()) => return Ok(0),
+        Err(e) => return Err(e),
+    };
+    Ok(ricemath_quad::Pair::ALL
         .iter()
-        .find(|p| i64::from(p.key()) == pair)
-        .map_or(0, |p| p.kronrod_points())
+        .find(|p| p.key() == pair)
+        .map_or(0, |p| p.kronrod_points()))
 }
