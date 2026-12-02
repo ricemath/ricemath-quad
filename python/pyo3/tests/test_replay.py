@@ -190,7 +190,7 @@ def sample_lanes(precision: str, calls: list) -> list[str]:
                 (y, number(dx, precision), int(code), expected),
             )
     for (rule, size), group in groups.items():
-        y = array(fmt, [v for ys, _, _, _ in group for v in ys])
+        y = array(fmt, [g[0][i] for i in range(size) for g in group])
         dx = array(fmt, [d for _, d, _, _ in group])
         out, code = array(fmt, [0] * len(group)), array("i", [0] * len(group))
         try:
