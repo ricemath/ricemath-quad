@@ -104,6 +104,15 @@ The Rust crate allocates nothing and forbids unsafe code. Transcendental math us
 - The [validation report](docs/validation-report.json) records each type separately: 58 rows per fixed rule and per QAG/QAGS/tanh-sinh, 24 QAGI, 19 exp-sinh, 5 sinh-sinh, 48 Romberg/adaptive Simpson, 64 trapezoid/Simpson, 40 uneven trapezoid, and 7 sequences.
 - For example, QAGS converges on 57/58 rows for each type: f64 has 57 required and 0 extra; f32 has 28 required and 29 extra. `max_o_ratio` is error divided by the route tolerance on the rows that route checks, not relative error or a promised accuracy.
 
+## Batch API and SIMD
+
+- `gauss_legendre_batch` applies one rule to many intervals; the callback evaluates up to 64 lanes at once.
+- `trapezoid_batch` and `simpson_batch` integrate many series of equal length in sample-major layout.
+- Shape errors are the typed `BatchError`, found before any lane is evaluated.
+- Results are the same bits as the scalar rules.
+- Kernels: x86-64-v3 AVX2 chosen at run time, aarch64 NEON, scalar elsewhere. Set `RICEMATH_QUAD_BATCH_KERNEL=scalar` to force the scalar kernel.
+- Measured speed-ups are in [docs/benchmarks.md](docs/benchmarks.md).
+
 ## Use other languages
 
 - [C library](docs/c-api.md): static and shared libraries in `capi/`.
