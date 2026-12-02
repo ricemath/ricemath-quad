@@ -5,6 +5,14 @@
 /** @typedef {(x: number) => number} Integrand */
 /** @typedef {number[] | Float64Array | Float32Array | Int32Array | Uint32Array | Int16Array | Uint16Array | Int8Array | Uint8Array | Uint8ClampedArray} Samples */
 
+/** @typedef {import('./quad.js').Integrators} Integrators */
+/** @typedef {{failed: boolean, error: unknown}} CallbackFrame */
+/** @typedef {(...args: number[]) => number} WasmFunction */
+/** @typedef {WebAssembly.Exports & {memory: WebAssembly.Memory,
+ * rm_quad_wasm_code_name: WasmFunction, rm_quad_wasm_status_name: WasmFunction,
+ * rm_quad_wasm_alloc: WasmFunction, rm_quad_wasm_free: WasmFunction,
+ * rm_quad_wasm_gauss_legendre_order: WasmFunction, rm_quad_wasm_version: WasmFunction}} WasmExports */
+
 /** ABI return codes. @type {Readonly<Record<string, number>>} */
 export const CODE = Object.freeze({ OK: 0, NON_FINITE_VALUE: 2, INVALID_INPUT: 3, NULL_POINTER: 5, PANIC: 6, UNKNOWN_ERROR: 7, UNKNOWN_ROUTINE: 100 });
 /** Integrator status codes. @type {Readonly<Record<string, number>>} */
@@ -27,35 +35,44 @@ export class QuadError extends Error {
 
 /** Instantiate caller-supplied bytes or a compiled module; performs no I/O.
  * @param {BufferSource | WebAssembly.Module} source
- * @returns {Promise<{version: string, exports: WebAssembly.Exports, gaussLegendreOrders: readonly number[], f64: object, f32: object}>} */
+ * @returns {Promise<{version: string, exports: WebAssembly.Exports, gaussLegendreOrders: readonly number[], f64: Integrators, f32: Integrators}>} */
 export async function load(source) {
+  /** @type {Map<number, Integrand>} */
   const callbacks = new Map();
+  /** @type {CallbackFrame[]} */
   const frames = [];
   let nextHandle = 1;
+  /** @param {number} handle @param {number} x */
   function rm_quad_host(handle, x) {
     const frame = frames[frames.length - 1];
     try {
-      return Number(callbacks.get(handle)(x));
+      return Number((/** @type {Integrand} */ (callbacks.get(handle)))(x));
     } catch (error) {
       if (!frame.failed) { frame.failed = true; frame.error = error; }
       return NaN;
     }
   }
   const loaded = await WebAssembly.instantiate(source, { env: { rm_quad_host } });
-  const exports = (loaded.instance ?? loaded).exports;
+  // The instantiate overload depends on whether source is bytes or a module.
+  const exports = /** @type {WasmExports} */ (
+    (/** @type {{instance?: WebAssembly.Instance}} */ (loaded).instance ?? loaded).exports);
   const decoder = new TextDecoder();
+  /** @param {number} ptr @param {number} [length] */
   function string(ptr, length) {
     const bytes = new Uint8Array(exports.memory.buffer, ptr, length);
     const end = bytes.indexOf(0);
     return decoder.decode(end < 0 ? bytes : bytes.subarray(0, end));
   }
+  /** @param {string} reason */
   function invalid(reason) { return new QuadError(CODE.INVALID_INPUT, 'invalid_input', reason); }
+  /** @param {number} value */
   function uint(value) {
     if (!Number.isInteger(value) || value < 0 || value > 4294967295) {
       throw invalid('not an unsigned 32-bit integer');
     }
     return value;
   }
+  /** @param {boolean} single @returns {Integrators} */
   function precision(single) {
     const suffix = single ? '_f32' : '';
     const Floats = single ? Float32Array : Float64Array;
@@ -63,10 +80,14 @@ export async function load(source) {
     const ruleOffset = single ? 20 : 32;
     const scalarOffset = single ? 40 : 72;
     const errorOffset = single ? 48 : 88;
-    const fn = name => exports['rm_quad_wasm_' + name + suffix];
+    /** @param {string} name */
+    const fn = name => /** @type {WasmFunction} */ (exports['rm_quad_wasm_' + name + suffix]);
     const base = fn('buffers')();
+    /** @param {number} offset @param {number} n */
     const floats = (offset, n) => new Floats(exports.memory.buffer, base + offset, n);
+    /** @param {number} offset @param {number} n */
     const counts = (offset, n) => new Uint32Array(exports.memory.buffer, base + offset, n);
+    /** @param {number} code */
     function check(code) {
       if (code === CODE.OK) return;
       const offset = errorOffset + (single ? 4 : 8);
@@ -74,8 +95,12 @@ export async function load(source) {
       const reason = string(base + offset + 2 * width, 96);
       throw new QuadError(code, string(exports.rm_quad_wasm_code_name(code)), reason, x, value);
     }
+    /** @template T
+     * @param {Integrand} f @param {(handle: number) => number} call
+     * @param {() => T} read @returns {T} */
     function callback(f, call, read) {
       const handle = uint(nextHandle++);
+      /** @type {CallbackFrame} */
       const frame = { failed: false, error: undefined };
       callbacks.set(handle, f);
       frames.push(frame);
@@ -100,6 +125,8 @@ export async function load(source) {
       const statusCode = new Int32Array(exports.memory.buffer, base + 2 * width + 8, 1)[0];
       return { value, abserr, evaluations, steps, status: string(exports.rm_quad_wasm_status_name(statusCode)) };
     }
+    /** @param {number} routine @param {Integrand} f
+     * @param {number} a @param {number} b @param {Options} [options] */
     function integrate(routine, f, a, b, options = {}) {
       // Validate before defaults(), which is itself a module call.
       const pair = uint(options.pair === undefined ? 2 : options.pair);
@@ -111,6 +138,9 @@ export async function load(source) {
         options.epsrel === undefined ? fallback.epsrel : options.epsrel,
         options.maxEvaluations === undefined ? fallback.maxEvaluations : options.maxEvaluations), integral);
     }
+    /** @template T
+     * @param {Samples[]} inputs @param {(...pointersAndLength: number[]) => number} call
+     * @param {() => T} read @returns {T} */
     function arrays(inputs, call, read) {
       // Snapshot before any allocation can detach a view of module memory.
       const copies = inputs.map(input => {
@@ -121,6 +151,7 @@ export async function load(source) {
         if (copy.some(value => typeof value !== 'number')) throw new TypeError('expected numbers');
         return copy;
       });
+      /** @type {[number, number][]} */
       const allocations = [];
       try {
         const pointers = copies.map(input => {
