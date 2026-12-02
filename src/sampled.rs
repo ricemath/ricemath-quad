@@ -130,6 +130,13 @@ pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
 /// are allowed. Empty samples, nonfinite samples, or nonfinite `dx` give
 /// [`Error::InvalidInput`].
 ///
+/// With an odd sample count, cubic exactness holds in exact arithmetic. The rule
+/// operates on the supplied floating-point samples; rounding while evaluating a
+/// polynomial is already part of those samples. When polynomial terms cancel,
+/// comparison with an analytic integral must account for that evaluation error
+/// and roundoff in the analytic integral, as well as arithmetic in this rule.
+/// A tolerance based only on the magnitudes of the samples can be too small.
+///
 /// # Usage
 ///
 /// Use this for smooth sampled data on a uniform grid; use [`crate::trapezoid_x()`]
