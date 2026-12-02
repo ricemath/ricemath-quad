@@ -13,3 +13,4 @@ Reused adaptive output initialization and removed redundant spec metadata to bri
 All workspace tests and report comparison passed in the gate; awaiting platform checks. Final code/spec/documentation delta is 399 net lines, excluding generated TSV data and mandated worker notes.
 Gate has passed no_std, docs, microcontroller, aarch64/QEMU and C checks; remaining WebAssembly, Go and Python checks are in progress.
 Final diff caught f32 tolerance formatting changed by Python float promotion; restored Num-based NumPy epsilon arithmetic and regenerated the original oracle bytes.
+Final focused tests: 2 QAGP and 6 validation-page tests pass; oracle fixtures match the original files. Gate is on final Python checks.
