@@ -67,7 +67,7 @@ def test_metadata() -> None:
     """Given rule metadata, when queried, then ctypes and pyo3 agree."""
     expect(quad.gauss_legendre_orders() == ctypes.gauss_legendre_orders())
     expect(quad.pair_points(quad.Pair.GK15) == ctypes.pair_points(ctypes.Pair.GK15))
-    for value in range(8):
+    for value in (*range(8), -1, 2**32, -(2**64), 2**64):
         expect(quad.pair_points(value) == ctypes.pair_points(value))
     for name in ("Status", "Pair"):
         for member in getattr(ctypes, name):
