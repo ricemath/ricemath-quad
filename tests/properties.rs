@@ -8,7 +8,7 @@ use ricemath_quad::{
     sampled::{simpson, trapezoid, trapezoid_x},
 };
 
-const CASES: usize = 2000;
+const CASES: usize = 200000;
 struct XorShift64(u64);
 impl XorShift64 {
     fn next_u64(&mut self) -> u64 {
@@ -253,7 +253,10 @@ fn check_sampled_exact<T: Float>(p: &[T], a: T, dx: T, x: &[T], y: &[T]) {
     // arithmetic at the float samples". Comparing to the polynomial integral
     // also needs Horner sampling and antiderivative rounding error. Near roots,
     // sum |y| misses cancellation in both; |x/4| <= 1 makes bound conservative.
-    let tol = sample_tol + T::from_u32(16) * T::EPSILON * bound(p, a, x[x.len() - 1]);
+    let tol = sample_tol;
+    if p.len() == 4 && (simpson(y, dx).unwrap() - exact(p, a, x[x.len()-1])).abs() > tol {
+        eprintln!("p bits={:x?}, a={:x}, dx={:x}", p.iter().map(|v| v.to_f64().to_bits()).collect::<Vec<_>>(), a.to_f64().to_bits(), dx.to_f64().to_bits());
+    }
     let v = if p.len() == 2 {
         trapezoid(y, dx)
     } else {
