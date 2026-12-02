@@ -40,12 +40,12 @@ impl core::error::Error for BatchError {}
 ///
 /// # Usage
 /// For diagnostics and logs of which kernel the batch routines use; it takes no input.
-/// The answer is `"scalar"` or `"x86-64-v3 avx2"`. Do not read it as a promise of SIMD speed.
+/// The answer is `"scalar"`, `"x86-64-v3 avx2"` or `"aarch64 neon"`. Do not read it as a promise of SIMD speed.
 ///
 /// # Examples
 /// ```
 /// use ricemath_quad::batch::batch_kernel;
-/// assert!(matches!(batch_kernel(), "scalar" | "x86-64-v3 avx2"));
+/// assert!(matches!(batch_kernel(), "scalar" | "x86-64-v3 avx2" | "aarch64 neon"));
 /// ```
 ///
 /// # See also
