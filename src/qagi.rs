@@ -93,6 +93,7 @@ fn rule15i<T: Float, F: FnMut(T) -> T>(
     // Its eight wg entries have zeros at Fortran positions 1, 3, 5, 7;
     // GK15.wg stores only the positive Gauss weights and the center weight.
     let table = &crate::tables::GK15;
+    let invalid = || Error::InvalidInput { reason: "invalid infinite-rule table index" };
     let centr = T::HALF * (a + b);
     let hlgth = T::HALF * (b - a);
     let dinf = T::from_f64(f64::from(inf.min(1)));
@@ -102,13 +103,13 @@ fn rule15i<T: Float, F: FnMut(T) -> T>(
         fval += eval(f, -tabsc)?;
     }
     let fc = (fval / centr) / centr;
-    let mut resg = T::from_f64(table.wg[3]) * fc;
-    let mut resk = T::from_f64(table.wgk[7]) * fc;
-    let mut resabs = resk.abs();
+    let mut gauss_sum = T::from_f64(*table.wg.get(3).ok_or_else(invalid)?) * fc;
+    let mut kronrod_sum = T::from_f64(*table.wgk.get(7).ok_or_else(invalid)?) * fc;
+    let mut resabs = kronrod_sum.abs();
     let mut fv1 = [T::ZERO; 7];
     let mut fv2 = [T::ZERO; 7];
     for j in 0..7 {
-        let absc = hlgth * T::from_f64(table.xgk[j]);
+        let absc = hlgth * T::from_f64(*table.xgk.get(j).ok_or_else(invalid)?);
         let absc1 = centr - absc;
         let absc2 = centr + absc;
         let tabsc1 = bound + dinf * (T::ONE - absc1) / absc1;
@@ -121,27 +122,27 @@ fn rule15i<T: Float, F: FnMut(T) -> T>(
         }
         fval1 = (fval1 / absc1) / absc1;
         fval2 = (fval2 / absc2) / absc2;
-        fv1[j] = fval1;
-        fv2[j] = fval2;
+        *fv1.get_mut(j).ok_or_else(invalid)? = fval1;
+        *fv2.get_mut(j).ok_or_else(invalid)? = fval2;
         let fsum = fval1 + fval2;
         let wg = if j % 2 == 1 {
-            T::from_f64(table.wg[j / 2])
+            T::from_f64(*table.wg.get(j / 2).ok_or_else(invalid)?)
         } else {
             T::ZERO
         };
-        resg += wg * fsum;
-        resk += T::from_f64(table.wgk[j]) * fsum;
-        resabs += T::from_f64(table.wgk[j]) * (fval1.abs() + fval2.abs());
+        gauss_sum += wg * fsum;
+        kronrod_sum += T::from_f64(*table.wgk.get(j).ok_or_else(invalid)?) * fsum;
+        resabs += T::from_f64(*table.wgk.get(j).ok_or_else(invalid)?) * (fval1.abs() + fval2.abs());
     }
-    let reskh = resk * T::HALF;
-    let mut resasc = T::from_f64(table.wgk[7]) * (fc - reskh).abs();
+    let reskh = kronrod_sum * T::HALF;
+    let mut resasc = T::from_f64(*table.wgk.get(7).ok_or_else(invalid)?) * (fc - reskh).abs();
     for j in 0..7 {
-        resasc += T::from_f64(table.wgk[j]) * ((fv1[j] - reskh).abs() + (fv2[j] - reskh).abs());
+        resasc += T::from_f64(*table.wgk.get(j).ok_or_else(invalid)?) * ((*fv1.get(j).ok_or_else(invalid)? - reskh).abs() + (*fv2.get(j).ok_or_else(invalid)? - reskh).abs());
     }
-    let result = resk * hlgth;
+    let result = kronrod_sum * hlgth;
     resabs *= hlgth;
     resasc *= hlgth;
-    let mut abserr = ((resk - resg) * hlgth).abs();
+    let mut abserr = ((kronrod_sum - gauss_sum) * hlgth).abs();
     if resasc != T::ZERO && abserr != T::ZERO {
         abserr = resasc * T::ONE.min((T::from_u32(200) * abserr / resasc).powf(T::from_f64(1.5)));
     }
@@ -219,7 +220,7 @@ mod mutation_tests {
                 1.0,
             )
             .unwrap();
-            if r.resabs == threshold {
+            if r.resabs.to_bits() == threshold.to_bits() {
                 assert!(r.abserr < f32::MIN_POSITIVE);
                 found = true;
             }
