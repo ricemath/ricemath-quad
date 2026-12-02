@@ -4,8 +4,8 @@
 
 Parts 1 to 4 are done: the standard-library ctypes package, every routine in
 both precisions, fixture replay with equal bits, thread checks and this checked
-example. The package is not published. There is no wheel yet; packaging waits
-for an owner decision.
+example. The pyo3 package (`python/pyo3/`) is also done; see "pyo3 package".
+Nothing is published. The pyo3 wheel is built by the gate only.
 
 ## Why ctypes
 
