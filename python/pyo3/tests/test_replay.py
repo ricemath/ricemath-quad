@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given Rust fixture calls, when the pyo3 package replays them, then all result bits agree."""
 

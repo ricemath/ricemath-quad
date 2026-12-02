@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Measure call overhead of the ctypes package against the pyo3 package.
 
@@ -91,7 +90,8 @@ def main() -> int:
     for name, first, second in table:
         print(f"| {name} | {first:.0f} | {second:.0f} | {first / second:.2f} |")
     print(
-        f"Machine: {platform.machine()}, Python {platform.python_version()}, batch_kernel {p.batch_kernel()}"
+        f"Machine: {platform.machine()}, Python {platform.python_version()}, "
+        f"batch_kernel {p.batch_kernel()}"
     )
     return 0
 

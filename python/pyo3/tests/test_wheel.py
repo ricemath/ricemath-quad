@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the wheel built by the gate, when inspected, then tag, files and version agree."""
 
