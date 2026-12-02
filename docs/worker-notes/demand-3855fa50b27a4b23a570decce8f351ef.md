@@ -2,3 +2,4 @@ I will change the documented row line cap from 400 to 800.
 I checked PLAN.md first and located the single matching rule in AGENTS.md.
 I will leave the new-file limit and all other rule text unchanged.
 I will run the project gate and check the final diff.
+- 2026-12-02T19:00:04Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: AGENTS.md, docs/worker-notes/demand-3855fa50b27a4b23a570decce8f351ef.md.
