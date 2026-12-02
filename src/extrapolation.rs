@@ -1,11 +1,3 @@
-#![expect(
-    clippy::must_use_candidate,
-    clippy::indexing_slicing,
-    clippy::too_many_lines,
-    clippy::bool_to_int_with_if,
-    clippy::unused_self,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Wynn's epsilon algorithm in the form of QUADPACK `dqelg`, used by `qags`.
 //!
 //! The condensed table needs no allocation. Its length can decrease when nearly equal
