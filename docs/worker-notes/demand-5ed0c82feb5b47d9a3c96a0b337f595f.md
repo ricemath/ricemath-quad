@@ -8,3 +8,4 @@ Regenerated both oracle files successfully with no fixture changes. Reviewing th
 Reused shared oracle tolerance and numeric conversion helpers. Clippy exposed replay complexity; separated error-row handling and retained both precision replays.
 Workspace Clippy and generator analyzers pass; full gate running with a writable XDG cache. Oracle regeneration and focused validation are running.
 - 2026-12-02T06:51:42Z launcher: no commit for 60 s; 455 s elapsed. Files changed so far: docs/validation-report.json, docs/validation/qagp.md, docs/worker-notes/demand-5ed0c82feb5b47d9a3c96a0b337f595f.md, examples/validation_report.rs, spec/qagp.yaml, src/qags.rs, tests/data/qagp.tsv, tests/data/qagp_f32.tsv, tests/qagp.rs, tests/validation_pages.rs, tools/oracle/gen_qagp.py.
+Focused QAGP and validation-page tests pass. Fixed one strict Ruff string-concatenation finding from the first gate attempt; rerunning the full gate after final code reductions.
