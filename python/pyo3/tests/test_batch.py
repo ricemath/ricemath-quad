@@ -66,10 +66,10 @@ def test_faults() -> None:
         args[i + 1] = array("i" if i == NONFINITE else "d")
         with pytest.raises(quad.LengthMismatchError) as caught:
             quad.gauss_legendre_batch(fail, args[0], args[1], 5, args[2], args[3])
-        expect(vars(caught.value) == dict(argument=argument, expected=1, found=0))
+        expect(vars(caught.value) == {"argument": argument, "expected": 1, "found": 0})
     for y, series in [(a, 0), (a, 2)]:
+        buffers = [array(t, [0] * series) for t in ("d", "i")]
         with pytest.raises(quad.SampleLayoutError) as caught:
-            buffers = [array(t, [0] * series) for t in ("d", "i")]
             quad.simpson_batch(y, series, array("d", [1] * series), *buffers)
         expect((caught.value.len, caught.value.series) == (1, series))
     strided = memoryview(array("d", range(4)))[::2]
