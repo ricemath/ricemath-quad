@@ -10,7 +10,9 @@ pub(crate) struct Extrapolation {
 #[pymethods]
 impl Extrapolation {
     #[new]
-    fn new(value: f64, abserr: f64) -> Self { Self { value, abserr } }
+    fn new(value: f64, abserr: f64) -> Self {
+        Self { value, abserr }
+    }
 }
 macro_rules! enumeration {
     ($name:ident, $($variant:ident = $value:literal),+ $(,)?) => {
@@ -20,6 +22,23 @@ macro_rules! enumeration {
         pub(crate) enum $name { $($variant = $value),+ }
     };
 }
-enumeration!(Status, Converged = 0, SubdivisionLimit = 1, Roundoff = 2,
-    BadIntegrand = 3, NoConvergence = 4, Divergent = 5, EvaluationLimit = 6, Unknown = 7);
-enumeration!(Pair, Gk15 = 1, Gk21 = 2, Gk31 = 3, Gk41 = 4, Gk51 = 5, Gk61 = 6);
+enumeration!(
+    Status,
+    Converged = 0,
+    SubdivisionLimit = 1,
+    Roundoff = 2,
+    BadIntegrand = 3,
+    NoConvergence = 4,
+    Divergent = 5,
+    EvaluationLimit = 6,
+    Unknown = 7
+);
+enumeration!(
+    Pair,
+    Gk15 = 1,
+    Gk21 = 2,
+    Gk31 = 3,
+    Gk41 = 4,
+    Gk51 = 5,
+    Gk61 = 6
+);
