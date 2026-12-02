@@ -8,7 +8,7 @@ use ricemath_quad::{
     sampled::{simpson, trapezoid, trapezoid_x},
 };
 
-const CASES: usize = 2000;
+const CASES: usize = 200000;
 struct XorShift64(u64);
 impl XorShift64 {
     fn next_u64(&mut self) -> u64 {
@@ -289,14 +289,18 @@ property!(sampled_rules_exact, 0x7812_ab34, |rng, T| {
         for degree in [1, 3] {
             let p = rng.polynomial::<T>(degree);
             let y: Vec<T> = x.iter().map(|&x| polynomial(&p, x)).collect();
-            let tol = sampled_exact_tol(&p, a, x[n - 1], &y, dx);
+            let tol = T::from_u32(16) * T::EPSILON * y.iter().fold(T::ZERO, |s, v| s + v.abs()) * dx.abs();
             let v = if degree == 1 {
                 trapezoid(&y, dx)
             } else {
                 simpson(&y, dx)
             }
             .unwrap();
-            close(v, exact(&p, a, x[n - 1]), tol);
+            assert!((v - exact(&p, a, x[n - 1])).abs() <= tol,
+                "case={case}, degree={degree}, a={:#018x}, dx={:#018x}, p={:x?}, y={:x?}, actual={v:?}, expected={:?}, tol={tol:?}",
+                a.to_f64().to_bits(), dx.to_f64().to_bits(),
+                p.iter().map(|v| v.to_f64().to_bits()).collect::<Vec<_>>(),
+                y.iter().map(|v| v.to_f64().to_bits()).collect::<Vec<_>>(), exact(&p, a, x[n - 1]));
             if degree == 1 {
                 close(trapezoid_x(&x, &y).unwrap(), v, tol);
             }
