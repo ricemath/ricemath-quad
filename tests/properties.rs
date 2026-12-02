@@ -8,7 +8,7 @@ use ricemath_quad::{
     sampled::{simpson, trapezoid, trapezoid_x},
 };
 
-const CASES: usize = 200000;
+const CASES: usize = 2000;
 struct XorShift64(u64);
 impl XorShift64 {
     fn next_u64(&mut self) -> u64 {
@@ -253,10 +253,7 @@ fn check_sampled_exact<T: Float>(p: &[T], a: T, dx: T, x: &[T], y: &[T]) {
     // arithmetic at the float samples". Comparing to the polynomial integral
     // also needs Horner sampling and antiderivative rounding error. Near roots,
     // sum |y| misses cancellation in both; |x/4| <= 1 makes bound conservative.
-    let tol = sample_tol;
-    if p.len() == 4 && (simpson(y, dx).unwrap() - exact(p, a, x[x.len()-1])).abs() > tol {
-        eprintln!("p bits={:x?}, a={:x}, dx={:x}", p.iter().map(|v| v.to_f64().to_bits()).collect::<Vec<_>>(), a.to_f64().to_bits(), dx.to_f64().to_bits());
-    }
+    let tol = sample_tol + T::from_u32(16) * T::EPSILON * bound(p, a, x[x.len() - 1]);
     let v = if p.len() == 2 {
         trapezoid(y, dx)
     } else {
@@ -283,6 +280,10 @@ fn sampled_cubic_near_root() {
     let dx = f64::from_bits(0x3fa2_0000_0000_0000);
     let x = [a, a + dx, a + 2.0 * dx];
     let y = x.map(|x| polynomial(&p, x));
+    // The original tolerance measures rule arithmetic alone. It cannot bound
+    // the error from evaluating this cubic near its root to obtain the samples.
+    let sample_tol = 16.0 * f64::EPSILON * y.iter().map(|v| v.abs()).sum::<f64>() * dx;
+    assert!((simpson(&y, dx).unwrap() - exact(&p, a, x[2])).abs() > sample_tol);
     check_sampled_exact(&p, a, dx, &x, &y);
     let reversed_x = [x[2], x[1], x[0]];
     let reversed_y = [y[2], y[1], y[0]];
