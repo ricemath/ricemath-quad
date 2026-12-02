@@ -75,14 +75,7 @@ class Integral:
     evaluations: Final[int]
     steps: Final[int]
     status: Final[Status]
-    def __init__(
-        self,
-        value: _T,
-        abserr: _T,
-        evaluations: int,
-        steps: int,
-        status: Status,
-    ) -> None: ...
+    def __init__(self, value: _T, abserr: _T, evaluations: int, steps: int, status: _S) -> None: ...
 
 class RuleEstimate:
     result: Final[float]
@@ -91,14 +84,10 @@ class RuleEstimate:
     resasc: Final[float]
     evaluations: Final[int]
     def __init__(
-        self,
-        result: _T,
-        abserr: _T,
-        resabs: _T,
-        resasc: _T,
-        evaluations: int,
+        self, result: _T, abserr: _T, resabs: _T, resasc: _T, evaluations: int
     ) -> None: ...
 
+_S: TypeAlias = Status
 _T: TypeAlias = float
 _I: TypeAlias = Integral
 _F: TypeAlias = Callable[[float], float]

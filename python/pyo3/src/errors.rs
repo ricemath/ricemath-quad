@@ -42,19 +42,14 @@ exception!(SampleLayoutError, PyValueError);
 #[rustfmt::skip]
 pub(crate) fn batch(error: ricemath_quad::batch::BatchError) -> PyErr {
     Python::attach(|py| {
-        let result = (|| -> PyResult<PyErr> {
-            let e = match error {
+        let result = (|| -> PyResult<PyErr> { let e = match error {
                 ricemath_quad::batch::BatchError::LengthMismatch { argument, expected, found } => {
-                    let e = LengthMismatchError::new_err(error.to_string());
-                    e.value(py).setattr("argument", argument)?; e.value(py).setattr("expected", expected)?; e.value(py).setattr("found", found)?; e
+                    let e = LengthMismatchError::new_err(error.to_string()); e.value(py).setattr("argument", argument)?; e.value(py).setattr("expected", expected)?; e.value(py).setattr("found", found)?; e
                 }
                 ricemath_quad::batch::BatchError::SampleLayout { len, series } => {
-                    let e = SampleLayoutError::new_err(error.to_string());
-                    e.value(py).setattr("len", len)?; e.value(py).setattr("series", series)?; e
+                    let e = SampleLayoutError::new_err(error.to_string()); e.value(py).setattr("len", len)?; e.value(py).setattr("series", series)?; e
                 }
                 _ => return Err(QuadError::new_err("unknown batch error")),
-            };
-            Ok(e)
-        })(); result.unwrap_or_else(|e| e)
+            }; Ok(e) })(); result.unwrap_or_else(|e| e)
     })
 }
