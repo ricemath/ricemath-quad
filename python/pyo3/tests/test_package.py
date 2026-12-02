@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the compiled package, when inspected, then stubs and metadata agree."""
 
@@ -21,14 +22,12 @@ def test_public_stubs() -> None:
         expect(name in nodes)
         value = getattr(quad, name)
         if inspect.isbuiltin(value):
-            expect(
-                list(inspect.signature(value).parameters) == [a.arg for a in nodes[name].args.args]
-            )
+            args = [a.arg for a in nodes[name].args.args]
+            expect(list(inspect.signature(value).parameters) == args)
     expect("__version__" in {n.target.id for n in tree.body if isinstance(n, ast.AnnAssign)})
 
 
 def test_version() -> None:
     """Given Cargo metadata, when imported, then the Python version equals the crate version."""
-    expect(
-        quad.__version__ == tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
-    )
+    version = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
+    expect(quad.__version__ == version)

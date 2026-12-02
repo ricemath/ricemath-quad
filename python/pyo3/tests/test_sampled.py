@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given generated inputs, when pyo3 runs, then ctypes bits and errors agree."""
 
