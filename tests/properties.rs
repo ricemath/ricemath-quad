@@ -268,7 +268,12 @@ property!(sampled_rules_exact, 0x7812_ab34, |rng, T| {
                 simpson(&y, dx)
             }
             .unwrap();
-            close(v, exact(&p, a, x[n - 1]), tol);
+            let expected = exact(&p, a, x[n - 1]);
+            assert!((v - expected).abs() <= tol,
+                "case={case} degree={degree} a={:#018x} dx={:#018x} p={:x?} y={:x?} actual={v:?} expected={expected:?} tol={tol:?}",
+                a.to_f64().to_bits(), dx.to_f64().to_bits(),
+                p.iter().map(|v| v.to_f64().to_bits()).collect::<Vec<_>>(),
+                y.iter().map(|v| v.to_f64().to_bits()).collect::<Vec<_>>());
             if degree == 1 {
                 close(trapezoid_x(&x, &y).unwrap(), v, tol);
             }
