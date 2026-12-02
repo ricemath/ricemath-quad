@@ -101,14 +101,10 @@ pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(
 ) -> Result<Integral<T>, Error<T>> {
     options.validate()?;
     crate::outcome::check_finite_limits(a, b)?;
-    if points.len() >= N
-        || points
-            .iter()
-            .try_fold(a, |lo, &hi| {
-                ((a < b && lo < hi && hi < b) || (a > b && lo > hi && hi > b)).then_some(hi)
-            })
-            .is_none()
-    {
+    let ordered = points.iter().try_fold(a, |lo, &hi| {
+        ((a < b && lo < hi && hi < b) || (a > b && lo > hi && hi > b)).then_some(hi)
+    });
+    if points.len() >= N || ordered.is_none() {
         return Err(Error::InvalidInput { reason: "points" });
     }
     if points.is_empty() {
