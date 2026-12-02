@@ -61,17 +61,11 @@ fn write<T: Float + Element>(
     buffers.0.copy_from_slice(py, &values)?;
     buffers.1.copy_from_slice(py, &codes)
 }
+#[rustfmt::skip]
 macro_rules! precision {
     ($t:ty, $gl:ident, $tr:ident, $si:ident) => {
         #[pyfunction]
-        pub(crate) fn $gl(
-            f: &Bound<'_, PyAny>,
-            a: &Bound<'_, PyAny>,
-            b: &Bound<'_, PyAny>,
-            n: u32,
-            out_value: &Bound<'_, PyAny>,
-            out_code: &Bound<'_, PyAny>,
-        ) -> PyResult<()> {
+        pub(crate) fn $gl( f: &Bound<'_, PyAny>, a: &Bound<'_, PyAny>, b: &Bound<'_, PyAny>, n: u32, out_value: &Bound<'_, PyAny>, out_code: &Bound<'_, PyAny>, ) -> PyResult<()> {
             let py = f.py();
             let a = buffer::<$t>(a, false)?.to_vec(py)?;
             let b = buffer::<$t>(b, false)?.to_vec(py)?;
@@ -117,17 +111,11 @@ macro_rules! precision {
         sampled!($t, $si, simpson_batch);
     };
 }
+#[rustfmt::skip]
 macro_rules! sampled {
     ($t:ty, $name:ident, $rule:ident) => {
         #[pyfunction]
-        pub(crate) fn $name(
-            py: Python<'_>,
-            y: &Bound<'_, PyAny>,
-            series: usize,
-            dx: &Bound<'_, PyAny>,
-            out_value: &Bound<'_, PyAny>,
-            out_code: &Bound<'_, PyAny>,
-        ) -> PyResult<()> {
+        pub(crate) fn $name( py: Python<'_>, y: &Bound<'_, PyAny>, series: usize, dx: &Bound<'_, PyAny>, out_value: &Bound<'_, PyAny>, out_code: &Bound<'_, PyAny>, ) -> PyResult<()> {
             let y = buffer::<$t>(y, false)?.to_vec(py)?;
             let dx = buffer::<$t>(dx, false)?.to_vec(py)?;
             let buffers = outputs::<$t>(out_value, out_code, series)?;
