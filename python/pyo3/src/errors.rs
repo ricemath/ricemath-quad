@@ -41,6 +41,7 @@ pub(crate) fn convert<T: Float>(error: Error<T>) -> PyErr {
                 }
                 (e, 2, "non_finite_value")
             }
+            _ => (QuadError::new_err("unknown_error"), 7, "unknown_error"),
         };
         match error
             .value(py)
