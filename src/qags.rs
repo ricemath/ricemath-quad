@@ -73,16 +73,14 @@ pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(
 }
 
 /// Integrates a finite interval with specified interior break points and epsilon
-/// extrapolation. Points must be strictly ordered from `a` toward `b`.
+/// extrapolation; points must be strictly ordered from `a` toward `b`.
 ///
 /// # Usage
-/// Supply known jumps or integrable singularities as break points. Each initial
-/// piece uses Gk21; all pieces share one adaptive workspace and error budget.
-/// Check the returned status even when the result is `Ok`.
+/// Supply known jumps or singularities. Pieces share one workspace and error budget.
+/// Check the returned status.
 ///
 /// # Errors
-/// Returns invalid input for invalid options, nonfinite limits, or invalid
-/// `points` (including insufficient workspace). Nonfinite integrand values fail.
+/// Invalid options, limits or points give invalid input; nonfinite function values fail.
 ///
 /// # Examples
 /// ```
@@ -183,13 +181,12 @@ pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(
 fn validate_points<T: Float, const N: usize>(a: T, b: T, points: &[T]) -> Result<(), Error<T>> {
     let mut previous = a;
     for &point in points {
-        if !point.is_finite()
-            || !(if a < b {
-                previous < point && point < b
-            } else {
-                previous > point && point > b
-            })
-        {
+        let ordered = if a < b {
+            previous < point && point < b
+        } else {
+            previous > point && point > b
+        };
+        if !point.is_finite() || !ordered {
             return Err(Error::InvalidInput { reason: "points" });
         }
         previous = point;
