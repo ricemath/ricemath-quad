@@ -2,7 +2,7 @@
 from collections.abc import Callable, Sequence
 from enum import IntEnum
 from types import ModuleType
-from typing import TypeAlias
+from typing import Final, TypeAlias
 
 __version__: str
 ricemath_quad_pyo3: ModuleType
@@ -19,10 +19,8 @@ class NonFiniteValueError(QuadError):
     value: float
 
 class Extrapolation:
-    @property
-    def value(self) -> float: ...
-    @property
-    def abserr(self) -> float: ...
+    value: Final[float]
+    abserr: Final[float]
     def __init__(self, value: float, abserr: float) -> None: ...
 
 class Status(IntEnum):
@@ -64,25 +62,17 @@ class SampleLayoutError(ValueError):
     series: int
 
 class Options:
-    @property
-    def epsabs(self) -> float: ...
-    @property
-    def epsrel(self) -> float: ...
-    @property
-    def max_evaluations(self) -> int: ...
+    epsabs: Final[float]
+    epsrel: Final[float]
+    max_evaluations: Final[int]
     def __init__(self, epsabs: float, epsrel: float, max_evaluations: int) -> None: ...
 
 class Integral:
-    @property
-    def value(self) -> float: ...
-    @property
-    def abserr(self) -> float: ...
-    @property
-    def evaluations(self) -> int: ...
-    @property
-    def steps(self) -> int: ...
-    @property
-    def status(self) -> Status: ...
+    value: Final[float]
+    abserr: Final[float]
+    evaluations: Final[int]
+    steps: Final[int]
+    status: Final[Status]
     def __init__(
         self,
         value: float,
@@ -93,16 +83,11 @@ class Integral:
     ) -> None: ...
 
 class RuleEstimate:
-    @property
-    def result(self) -> float: ...
-    @property
-    def abserr(self) -> float: ...
-    @property
-    def resabs(self) -> float: ...
-    @property
-    def resasc(self) -> float: ...
-    @property
-    def evaluations(self) -> int: ...
+    result: Final[float]
+    abserr: Final[float]
+    resabs: Final[float]
+    resasc: Final[float]
+    evaluations: Final[int]
     def __init__(
         self,
         result: float,
@@ -114,6 +99,8 @@ class RuleEstimate:
 
 _F: TypeAlias = Callable[[float], float]
 _O: TypeAlias = Options | None
+_B: TypeAlias = object
+_C: TypeAlias = Callable[[int, list[float]], Sequence[float]]
 
 def default_options() -> Options: ...
 def gauss_legendre(f: _F, a: float, b: float, n: int) -> float: ...
@@ -133,28 +120,9 @@ def exp_sinh(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
 def sinh_sinh(f: _F, options: _O = None) -> Integral: ...
 def romberg(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
 def adaptive_simpson(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
-def gauss_legendre_batch(
-    f: Callable[[int, list[float]], Sequence[float]],
-    a: object,
-    b: object,
-    n: int,
-    out_value: object,
-    out_code: object,
-) -> None: ...
-def trapezoid_batch(
-    y: object,
-    series: int,
-    dx: object,
-    out_value: object,
-    out_code: object,
-) -> None: ...
-def simpson_batch(
-    y: object,
-    series: int,
-    dx: object,
-    out_value: object,
-    out_code: object,
-) -> None: ...
+def gauss_legendre_batch(f: _C, a: _B, b: _B, n: int, out_value: _B, out_code: _B) -> None: ...
+def trapezoid_batch(y: _B, series: int, dx: _B, out_value: _B, out_code: _B) -> None: ...
+def simpson_batch(y: _B, series: int, dx: _B, out_value: _B, out_code: _B) -> None: ...
 def default_options_f32() -> Options: ...
 def gauss_legendre_f32(f: _F, a: float, b: float, n: int) -> float: ...
 def gauss_kronrod_f32(f: _F, a: float, b: float, pair: int) -> RuleEstimate: ...
@@ -173,26 +141,7 @@ def exp_sinh_f32(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
 def sinh_sinh_f32(f: _F, options: _O = None) -> Integral: ...
 def romberg_f32(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
 def adaptive_simpson_f32(f: _F, a: float, b: float, options: _O = None) -> Integral: ...
-def gauss_legendre_batch_f32(
-    f: Callable[[int, list[float]], Sequence[float]],
-    a: object,
-    b: object,
-    n: int,
-    out_value: object,
-    out_code: object,
-) -> None: ...
-def trapezoid_batch_f32(
-    y: object,
-    series: int,
-    dx: object,
-    out_value: object,
-    out_code: object,
-) -> None: ...
-def simpson_batch_f32(
-    y: object,
-    series: int,
-    dx: object,
-    out_value: object,
-    out_code: object,
-) -> None: ...
+def gauss_legendre_batch_f32(f: _C, a: _B, b: _B, n: int, out_value: _B, out_code: _B) -> None: ...
+def trapezoid_batch_f32(y: _B, series: int, dx: _B, out_value: _B, out_code: _B) -> None: ...
+def simpson_batch_f32(y: _B, series: int, dx: _B, out_value: _B, out_code: _B) -> None: ...
 def batch_kernel() -> str: ...
