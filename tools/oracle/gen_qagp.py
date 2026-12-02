@@ -3,15 +3,17 @@
 import argparse
 import platform
 from functools import partial
+from importlib import import_module
 from pathlib import Path
 
-import mpmath as mp
-import numpy as np
-import scipy
-from scipy.integrate import quad
+# Oracle dependencies are loaded only when this standalone generator runs.
+mp = import_module("mpmath")
+np = import_module("numpy")
+scipy = import_module("scipy")
+quad = import_module("scipy.integrate").quad
 
 
-def evaluate(kind: str, c: mp.mpf, p: mp.mpf, x: mp.mpf) -> mp.mpf:
+def evaluate(kind, c, p, x):
     """Evaluate the independent high-precision test integrand."""
     if kind == "power":
         return abs(x - c) ** p
@@ -22,9 +24,9 @@ def evaluate(kind: str, c: mp.mpf, p: mp.mpf, x: mp.mpf) -> mp.mpf:
     return x * x
 
 
-def generate(dtype: type[np.float64] | type[np.float32], date: str) -> str:
+@mp.workdps(60)
+def generate(dtype, date: str) -> str:
     """Cross-check closed forms at 60 digits and emit one precision's rows."""
-    mp.mp.dps = 60
     ea, er = (1e-12, 1e-10) if dtype == np.float64 else (1e-5, 1e-4)
     lines = [
         (
@@ -37,17 +39,9 @@ def generate(dtype: type[np.float64] | type[np.float32], date: str) -> str:
         "# expect: converged requires status and O/X tolerance; other rows name input errors",
         "routine\tkind\tc\tp\tpoints\to\tx\ttol\tepsabs\tepsrel\tmax_evals\texpect",
     ]
-    cases = [
-        ("power", c, p)
-        for c, p in [
-            (0.25, -0.5),
-            (0.5, -0.5),
-            (0.75, -0.5),
-            (0.25, 0.5),
-            (0.75, 0.5),
-            (0.25, 1),
-        ]
-    ] + [("log", 0.25, 0), ("log", 0.5, 0), ("jump", 0.25, 0), ("smooth", 0.5, 0)]
+    cases = [("power", c, p) for c, p in (
+        (0.25, -0.5), (0.5, -0.5), (0.75, -0.5), (0.25, 0.5), (0.75, 0.5), (0.25, 1)
+    )] + [("log", 0.25, 0), ("log", 0.5, 0), ("jump", 0.25, 0), ("smooth", 0.5, 0)]
     for kind, centre, power in cases:
         c, p = mp.mpf(centre), mp.mpf(power)
         if kind == "power":
@@ -61,40 +55,20 @@ def generate(dtype: type[np.float64] | type[np.float32], date: str) -> str:
         f = partial(evaluate, kind, c, p)
         check = mp.quad(f, [0, c, 1])
         assert abs(check - exact) < mp.mpf("1e-28")
-        reference = quad(
-            lambda x, f=f: float(f(mp.mpf(x))),
-            0,
-            1,
-            points=[float(c)],
-            epsabs=ea,
-            epsrel=er,
-            limit=50,
-            full_output=1,
-        )
+        reference = quad(lambda x, f=f: float(f(mp.mpf(x))), 0, 1, points=[float(c)],
+                         epsabs=ea, epsrel=er, limit=50, full_output=1)
         assert len(reference) == 3
         tol = 4 * max(ea, er * abs(float(exact))) + 64 * np.finfo(dtype).eps * max(
             abs(float(exact)), 1
         )
-        fields = [
-            "qagp",
-            kind,
-            centre,
-            power,
-            centre,
-            float(exact),
-            reference[0],
-            tol,
-            ea,
-            er,
-            2079,
-            "converged",
-        ]
+        fields = ("qagp", kind, centre, power, centre, float(exact), reference[0],
+                  tol, ea, er, 2079, "converged")
         lines.append("\t".join(map(str, fields)))
-    for kind, points, expect in [
+    for kind, points, expect in (
         ("power", "0.25,0.25", "points"),
         ("power", "nan", "points"),
         ("nonfinite", "0.25", "nonfinite"),
-    ]:
+    ):
         lines.append(
             f"qagp\t{kind}\t0.25\t1\t{points}\t0\t0\t0\t{ea}\t{er}\t2079\t{expect}"
         )
@@ -107,7 +81,7 @@ def main() -> None:
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
-    for dtype, suffix in [(np.float64, ""), (np.float32, "_f32")]:
+    for dtype, suffix in ((np.float64, ""), (np.float32, "_f32")):
         (root / f"tests/data/qagp{suffix}.tsv").write_text(generate(dtype, args.date))
 
 
