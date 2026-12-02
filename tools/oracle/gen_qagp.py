@@ -13,7 +13,7 @@ scipy = import_module("scipy")
 quad = import_module("scipy.integrate").quad
 
 
-def evaluate(kind, c, p, x):
+def evaluate(kind: str, c: mp.mpf, p: mp.mpf, x: mp.mpf) -> mp.mpf:
     """Evaluate the independent high-precision test integrand."""
     if kind == "power":
         return abs(x - c) ** p
@@ -25,7 +25,7 @@ def evaluate(kind, c, p, x):
 
 
 @mp.workdps(60)
-def generate(dtype, date: str) -> str:
+def generate(dtype: type[np.float64] | type[np.float32], date: str) -> str:
     """Cross-check closed forms at 60 digits and emit one precision's rows."""
     ea, er = (1e-12, 1e-10) if dtype == np.float64 else (1e-5, 1e-4)
     lines = [
