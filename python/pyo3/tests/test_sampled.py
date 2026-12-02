@@ -1,0 +1,61 @@
+"""Given generated inputs, when pyo3 runs, then ctypes bits and errors agree."""
+import csv
+import math
+import struct
+from pathlib import Path
+
+import pytest
+import ricemath_quad as ctypes
+import ricemath_quad_pyo3 as quad
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_fixture_parity(suffix: str) -> None:
+    """Given every fixture row, when evaluated, then both outputs have identical bits."""
+    for stem in ("samples", "sequences"):
+        lines = (ROOT / "tests/fixtures" / f"{stem}{suffix}.tsv").read_text().splitlines()
+        for row in csv.DictReader((s for s in lines if not s.startswith("#")), delimiter="\t"):
+            if stem == "sequences":
+                args = [list(map(float, row["terms"].split(",")))]
+                name = "epsilon_limit"
+            else:
+                y = list(map(float, row["ys"].split(",")))
+                name = row["rule"]
+                args = ([list(map(float, row["xs"].split(","))), y]
+                        if name == "trapezoid_x" else [y, float(row["dx"])])
+            actual = getattr(quad, name + suffix)(*args)
+            expected = getattr(ctypes, name + suffix)(*args)
+            values = ((actual.value, expected.value), (actual.abserr, expected.abserr)) if stem == "sequences" else [(actual, expected)]
+            for a, b in values:
+                assert struct.pack("d", a) == struct.pack("d", b)
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_error_parity(suffix: str) -> None:
+    """Given invalid samples, when called, then structured error reasons agree."""
+    for name in ("trapezoid", "simpson", "trapezoid_x", "epsilon_limit"):
+        cases = [([],), ([math.nan],), ([math.inf],)]
+        if name == "trapezoid_x":
+            cases = [([], []), ([math.nan], [math.nan]), ([1], [math.inf]), ([1], [])]
+        elif name != "epsilon_limit":
+            cases = [([], 1), ([math.nan], 1), ([1], math.inf)]
+        for args in cases:
+            with pytest.raises(ctypes.InvalidInputError) as expected:
+                getattr(ctypes, name + suffix)(*args)
+            with pytest.raises(quad.InvalidInputError) as actual:
+                getattr(quad, name + suffix)(*args)
+            assert isinstance(actual.value, quad.QuadError)
+            for attr in ("reason", "code", "code_name"):
+                assert getattr(actual.value, attr) == getattr(expected.value, attr)
+
+
+def test_metadata() -> None:
+    """Given rule metadata, when queried, then ctypes and pyo3 agree."""
+    assert quad.gauss_legendre_orders() == ctypes.gauss_legendre_orders()
+    for value in range(8):
+        assert quad.pair_points(value) == ctypes.pair_points(value)
+    for name in ("Status", "Pair"):
+        for member in getattr(ctypes, name):
+            assert int(getattr(getattr(quad, name), member.name)) == int(member)
