@@ -18,11 +18,9 @@ def generate(kind: str, date: str) -> str:
     """Cross-check closed forms at 60 digits and emit one precision's rows."""
     ea, er = oracle.TOLS[kind]
     lines = [
-        (
-            f"# generator: tools/oracle/gen_qagp.py 1.0; python {platform.python_version()}; "
-            f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; "
-            f"date {date}; 60 digits"
-        ),
+        f"# generator: tools/oracle/gen_qagp.py 1.0; python {platform.python_version()}; "
+        f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; "
+        f"date {date}; 60 digits",
         "# O: closed forms checked by mpmath.quad over pieces; X: scipy quad(points, limit=50)",
         "# tol: 4 * max(epsabs, epsrel * |o|) + 64 * eps * max(l1, nf); l1=|o|, nf=1",
         "# expect: converged requires status and O/X tolerance; other rows name input errors",
@@ -33,19 +31,13 @@ def generate(kind: str, date: str) -> str:
     )] + [("log", 0.25, 0), ("log", 0.5, 0), ("jump", 0.25, 0), ("smooth", 0.5, 0)]
     for family, centre, power in cases:
         c, p = map(oracle.mpf_of, (centre, power))
-        if family == "power":
-            exact = (c ** (p + 1) + (1 - c) ** (p + 1)) / (p + 1)
-        elif family == "log":
-            exact = c * mp.log(c) + (1 - c) * mp.log(1 - c) - 1
-        elif family == "jump":
-            exact = 3 - 2 * c
-        else:
-            exact = mp.mpf(1) / 3
-        f = {
-            "power": lambda x, c=c, p=p: abs(x - c) ** p,
-            "log": lambda x, c=c: mp.log(abs(x - c)),
-            "jump": lambda x, c=c: mp.mpf(1 if x < c else 3),
-            "smooth": lambda x: x * x,
+        f, exact = {
+            "power": (lambda x, c=c, p=p: abs(x - c) ** p,
+                      (c ** (p + 1) + (1 - c) ** (p + 1)) / (p + 1)),
+            "log": (lambda x, c=c: mp.log(abs(x - c)),
+                    c * mp.log(c) + (1 - c) * mp.log(1 - c) - 1),
+            "jump": (lambda x, c=c: mp.mpf(1 if x < c else 3), 3 - 2 * c),
+            "smooth": (lambda x: x * x, mp.mpf(1) / 3),
         }[family]
         check = mp.quad(f, [0, c, 1])
         assert abs(check - exact) < mp.mpf("1e-28")
