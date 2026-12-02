@@ -278,7 +278,12 @@ fn fixture_count(entry: &Entry) -> usize {
         "f64" => "",
         other => panic!("unknown type {other}"),
     };
-    read(&format!("tests/fixtures/{base}{suffix}.tsv"))
+    let path = if entry.name == "qagp" {
+        format!("tests/data/qagp{suffix}.tsv")
+    } else {
+        format!("tests/fixtures/{base}{suffix}.tsv")
+    };
+    read(&path)
         .lines()
         .filter(|l| !l.starts_with('#') && !l.is_empty())
         .skip(1)

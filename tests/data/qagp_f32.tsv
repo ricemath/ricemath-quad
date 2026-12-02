@@ -1,0 +1,18 @@
+# generator: tools/oracle/gen_qagp.py 1.0; python 3.14.4; mpmath 1.4.1; numpy 2.5.5; scipy 1.18.1; date 2026-12-02; 60 digits
+# O: closed forms checked by mpmath.quad over pieces; X: scipy quad(points, limit=50)
+# tol: 4 * max(epsabs, epsrel * |o|) + 64 * eps * max(l1, nf); l1=|o|, nf=1
+# expect: converged requires status and O/X tolerance; other rows name input errors
+routine	kind	c	p	points	o	x	tol	epsabs	epsrel	max_evals	expect
+qagp	power	0.25	-0.5	0.25	2.732050807568877	2.732050807568874	0.0011136642	1e-05	0.0001	2079	converged
+qagp	power	0.5	-0.5	0.5	2.8284271247461903	2.8284271247462547	0.0011529501	1e-05	0.0001	2079	converged
+qagp	power	0.75	-0.5	0.75	2.732050807568877	2.7320508075688754	0.0011136642	1e-05	0.0001	2079	converged
+qagp	power	0.25	0.5	0.25	0.5163460352255527	0.516346078868423	0.00021416781	1e-05	0.0001	2079	converged
+qagp	power	0.75	0.5	0.75	0.5163460352255527	0.516346078868423	0.00021416781	1e-05	0.0001	2079	converged
+qagp	power	0.25	1	0.25	0.3125	0.3125	0.0001326294	1e-05	0.0001	2079	converged
+qagp	log	0.25	0	0.25	-1.5623351446188083	-1.562335144618808	0.0006368537	1e-05	0.0001	2079	converged
+qagp	log	0.5	0	0.5	-1.6931471805599454	-1.693147180559945	0.00069017656	1e-05	0.0001	2079	converged
+qagp	jump	0.25	0	0.25	2.5	2.5	0.0010190735	1e-05	0.0001	2079	converged
+qagp	smooth	0.5	0	0.5	0.3333333333333333	0.33333333333333337	0.00014096273	1e-05	0.0001	2079	converged
+qagp	power	0.25	1	0.25,0.25	0	0	0	1e-05	0.0001	2079	points
+qagp	power	0.25	1	nan	0	0	0	1e-05	0.0001	2079	points
+qagp	nonfinite	0.25	1	0.25	0	0	0	1e-05	0.0001	2079	nonfinite

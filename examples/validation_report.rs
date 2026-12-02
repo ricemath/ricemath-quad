@@ -24,6 +24,9 @@
 )]
 mod common;
 
+#[path = "../tests/qagp.rs"]
+mod qagp_validation;
+
 use std::io::{self, Write};
 
 use common::replay::{self, Report, RuleReport};
@@ -93,6 +96,19 @@ impl<W: Write> Json<W> {
             replay::replay_routine::<T, _>("qags", |c, p, o| {
                 qags(|x| p.f(x), c.a, c.b, o, &mut Workspace::<_, 50>::new())
             }),
+        )?;
+        let (rows, converged_rows, evaluations, max_o_ratio) = qagp_validation::replay::<T>()
+            .ok_or_else(|| io::Error::other("qagp fixture replay failed"))?;
+        self.routine(
+            "qagp",
+            kind,
+            Report {
+                rows,
+                converged_rows,
+                converged_extra: 0,
+                evaluations: u64::from(evaluations),
+                max_o_ratio,
+            },
         )?;
         self.routine(
             "qagi",
