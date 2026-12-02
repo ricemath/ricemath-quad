@@ -247,10 +247,8 @@ property!(affine_change_of_variable, 0x6701_9a23, |rng, T| {
 });
 
 fn check_sampled_exact<T: Float>(p: &[T], a: T, dx: T, x: &[T], y: &[T]) {
-    let sample_tol = T::from_u32(16)
-        * T::EPSILON
-        * y.iter().fold(T::ZERO, |s, v| s + v.abs())
-        * dx.abs();
+    let sample_tol =
+        T::from_u32(16) * T::EPSILON * y.iter().fold(T::ZERO, |s, v| s + v.abs()) * dx.abs();
     // spec/simpson.yaml and spec/trapezoid.yaml validate "the rule in exact
     // arithmetic at the float samples". Comparing to the polynomial integral
     // also needs Horner sampling and antiderivative rounding error. Near roots,
