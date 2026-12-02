@@ -1,5 +1,25 @@
 # ricemath-quad
 
+<!-- factory-progress:start -->
+## Factory progress
+
+Updated: 2026-12-02 08:03:21 UTC
+Development branch: `dev-002`
+Commits main..dev-002: 39
+Commits to the 500 close: 461
+
+| Done | Ready | Blocked | In work |
+| ---: | ---: | ---: | ---: |
+| 64 | 1 | 0 | 0 |
+
+Last 10 merged tasks:
+- None recorded.
+
+In work now:
+- None.
+
+Last cycle close: none recorded.
+<!-- factory-progress:end -->
 One-dimensional numerical integration (quadrature) in Rust for engineers and scientists, using Gauss-Legendre, Gauss-Kronrod, QUADPACK QAG/QAGS/QAGI, double exponential, Romberg, Simpson, and trapezoid rules.
 
 ## What you can compute
