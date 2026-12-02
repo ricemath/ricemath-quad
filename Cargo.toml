@@ -68,3 +68,7 @@ path = "tools/lint/test_properties.rs"
 [[test]]
 name = "edge_inputs"
 path = "tools/lint/test_edge_inputs.rs"
+
+[[bench]]
+name = "batch"
+harness = false

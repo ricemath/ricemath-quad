@@ -3,8 +3,8 @@
 //! kernel choice is read once per process.
 use ricemath_quad::batch::{batch_kernel, gauss_legendre_batch, simpson_batch, trapezoid_batch};
 use ricemath_quad::{Error, Float, gauss_legendre, simpson, trapezoid};
-use std::fmt::Write as _;
-use std::hint::black_box;
+use core::fmt::Write as _;
+use core::hint::black_box;
 use std::io::Write as _;
 use std::process::Command;
 use std::time::Instant;
@@ -131,7 +131,7 @@ fn median(runs: usize, reps: usize, lanes: usize, mut f: impl FnMut()) -> Result
 }
 
 /// Measures one case; writes `row` lines for the loop and the batch way.
-fn measure<T: Num>(ty: &str, case: &str, lanes: usize, runs: usize, w: &mut impl Write) -> Result<(), String> {
+fn measure<T: Num>(ty: &str, case: &str, lanes: usize, runs: usize, w: &mut impl std::io::Write) -> Result<(), String> {
     let d = prepare::<T>(lanes)?;
     let (mut expected, mut got) = (fresh::<T>(lanes), fresh::<T>(lanes));
     run_loop(case, &d, &mut expected);
