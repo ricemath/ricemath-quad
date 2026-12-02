@@ -1,11 +1,3 @@
-#![expect(
-    clippy::must_use_candidate,
-    clippy::indexing_slicing,
-    clippy::too_many_lines,
-    clippy::bool_to_int_with_if,
-    clippy::unused_self,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Wynn's epsilon algorithm in the form of QUADPACK `dqelg`, used by `qags`.
 //!
 //! The condensed table needs no allocation. Its length can decrease when nearly equal
@@ -48,6 +40,7 @@ impl<T: Float> EpsilonTable<T> {
     /// # See also
     /// - [`push`](Self::push): adds a term and extrapolates.
     /// - [`append`](Self::append): adds a term only.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             epstab: [T::ZERO; 52],
@@ -126,8 +119,10 @@ impl<T: Float> EpsilonTable<T> {
             self.epstab.copy_within(2..50, 0);
             self.n = 48;
         }
-        self.epstab[self.n] = value;
-        self.n += 1;
+        if let Some(entry) = self.epstab.get_mut(self.n) {
+            *entry = value;
+            self.n += 1;
+        }
     }
 
     /// Appends a term and performs a QUADPACK `dqelg` step, as used by `qags`.
@@ -160,25 +155,50 @@ impl<T: Float> EpsilonTable<T> {
     pub fn push(&mut self, value: T) -> Extrapolation<T> {
         self.append(value);
         self.nres += 1;
+        // Private table indices are bounded by append and dqelg's compaction.
+        // If that invariant fails, report an unknown error instead of panicking.
+        self.extrapolate(value)
+            .unwrap_or_else(|| Self::estimate(value, T::MAX))
+    }
+
+    fn extrapolate(&mut self, value: T) -> Option<Extrapolation<T>> {
+        if self.n < 3 {
+            return Some(Self::estimate(value, T::MAX));
+        }
+        let num = self.n;
+        let (result, mut abserr, converged) = self.diagonal(value)?;
+        self.compact(num)?;
+        if converged {
+            return Some(Self::estimate(result, abserr));
+        }
+        if self.nres < 4 {
+            *self.res3la.get_mut(self.nres - 1)? = result;
+            abserr = T::MAX;
+        } else {
+            let [first, second, third] = &mut self.res3la;
+            abserr = (result - *third).abs() + (result - *second).abs() + (result - *first).abs();
+            *first = *second;
+            *second = *third;
+            *third = result;
+        }
+        Some(Self::estimate(result, abserr))
+    }
+
+    fn diagonal(&mut self, value: T) -> Option<(T, T, bool)> {
         let mut result = value;
         let mut abserr = T::MAX;
-        if self.n < 3 {
-            return self.estimate(result, abserr);
-        }
-
         let newelm = (self.n - 1) / 2;
-        let num = self.n;
         let mut converged = false;
         // Indices k1, k2 and k3 below are zero-based versions of dqelg's indices.
         let mut k1 = self.n - 1;
-        self.epstab[self.n + 1] = self.epstab[self.n - 1];
-        self.epstab[self.n - 1] = T::MAX;
+        *self.epstab.get_mut(self.n + 1)? = *self.epstab.get(self.n - 1)?;
+        *self.epstab.get_mut(self.n - 1)? = T::MAX;
         for i in 1..=newelm {
             let k2 = k1 - 1;
             let k3 = k1 - 2;
-            let mut res = self.epstab[k1 + 2];
-            let e0 = self.epstab[k3];
-            let e1 = self.epstab[k2];
+            let mut res = *self.epstab.get(k1 + 2)?;
+            let e0 = *self.epstab.get(k3)?;
+            let e1 = *self.epstab.get(k2)?;
             let e2 = res;
             let e1abs = e1.abs();
             let delta2 = e2 - e1;
@@ -192,13 +212,13 @@ impl<T: Float> EpsilonTable<T> {
                 abserr = err2 + err3;
                 // Finish compacting the table before accepting another term. The
                 // converged diagonal needs no further reciprocal differences.
-                self.epstab[k1] = e1;
+                *self.epstab.get_mut(k1)? = e1;
                 self.n = i + i - 1;
                 converged = true;
                 break;
             }
-            let e3 = self.epstab[k1];
-            self.epstab[k1] = e1;
+            let e3 = *self.epstab.get(k1)?;
+            *self.epstab.get_mut(k1)? = e1;
             let delta1 = e1 - e3;
             let err1 = delta1.abs();
             let tol1 = e1abs.max(e3.abs()) * T::EPSILON;
@@ -212,7 +232,7 @@ impl<T: Float> EpsilonTable<T> {
                 break;
             }
             res = e1 + T::ONE / ss;
-            self.epstab[k1] = res;
+            *self.epstab.get_mut(k1)? = res;
             k1 -= 2;
             let error = err2 + (res - e2).abs() + err3;
             if error <= abserr {
@@ -221,38 +241,29 @@ impl<T: Float> EpsilonTable<T> {
             }
         }
 
+        Some((result, abserr, converged))
+    }
+
+    fn compact(&mut self, num: usize) -> Option<()> {
+        let newelm = (num - 1) / 2;
         if self.n == 50 {
             self.n = 49;
         }
-        let mut ib = if num % 2 == 0 { 1 } else { 0 };
+        let mut ib = usize::from(num % 2 == 0);
         for _ in 0..=newelm {
-            self.epstab[ib] = self.epstab[ib + 2];
+            *self.epstab.get_mut(ib)? = *self.epstab.get(ib + 2)?;
             ib += 2;
         }
         if num != self.n {
             let offset = num - self.n;
             for i in 0..self.n {
-                self.epstab[i] = self.epstab[offset + i];
+                *self.epstab.get_mut(i)? = *self.epstab.get(offset + i)?;
             }
         }
-        if converged {
-            return self.estimate(result, abserr);
-        }
-        if self.nres < 4 {
-            self.res3la[self.nres - 1] = result;
-            abserr = T::MAX;
-        } else {
-            abserr = (result - self.res3la[2]).abs()
-                + (result - self.res3la[1]).abs()
-                + (result - self.res3la[0]).abs();
-            self.res3la[0] = self.res3la[1];
-            self.res3la[1] = self.res3la[2];
-            self.res3la[2] = result;
-        }
-        self.estimate(result, abserr)
+        Some(())
     }
 
-    fn estimate(&self, value: T, abserr: T) -> Extrapolation<T> {
+    fn estimate(value: T, abserr: T) -> Extrapolation<T> {
         Extrapolation {
             value,
             abserr: abserr.max(T::from_u32(5) * T::EPSILON * value.abs()),
