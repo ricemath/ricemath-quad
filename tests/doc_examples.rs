@@ -30,6 +30,7 @@ fn readme_sections_and_root_function_index() {
             "## Find an integration function",
             "## Handle errors and choose inputs",
             "## Check accuracy and validation",
+            "## Batch API and SIMD",
             "## Use other languages",
             "## Citations and licence",
         ]
