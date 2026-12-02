@@ -104,7 +104,10 @@ def replay_line(kind: str, fields: list[str], problems: dict, lib: ct.CDLL) -> t
         if routine in {"qag", "qags", "qagi"}:
             args.append(50)
         options = quad.Options(number(ea, precision), number(er, precision), int(budget))
-        function, f = getattr(quad, routine + suffix), callback(lib, precision, int(index))
+        function, f = (
+            getattr(quad, routine + suffix),
+            callback(lib, precision, int(index)),
+        )
         actual = run(lambda: function(f, *args, options))
         at = f"{problems[index][0]} {routine} {precision}"
     elif kind == "S":
@@ -139,7 +142,12 @@ def reference_gl(lib: ct.CDLL, precision: str, index: int, ends: tuple, n: int) 
     function = getattr(lib, "rm_quad_gauss_legendre" + suffix)
     function.restype = ct.c_int32
     out, detail, ctx = scalar(), ct.create_string_buffer(256), ct.c_uint32(index)
-    args = (native_callback(lib, precision), ct.byref(ctx), scalar(ends[0]), scalar(ends[1]))
+    args = (
+        native_callback(lib, precision),
+        ct.byref(ctx),
+        scalar(ends[0]),
+        scalar(ends[1]),
+    )
     code = function(*args, n, ct.byref(out), detail)
     return code, None if code else bits(out.value, precision)
 
@@ -164,7 +172,9 @@ def gauss_lanes(precision: str, problems: dict, lib: ct.CDLL) -> list[str]:
             want = reference_gl(lib, precision, int(i), ends[k], n)
             got = (code[k], None if code[k] else bits(out[k], precision))
             if got != want:
-                failures.append(f"{problems[i][0]} gauss_legendre n={n} {precision}: {got} != {want}")
+                failures.append(
+                    f"{problems[i][0]} gauss_legendre n={n} {precision}: {got} != {want}"
+                )
     return failures
 
 
@@ -176,7 +186,9 @@ def sample_lanes(precision: str, calls: list) -> list[str]:
         if kind == "S" and fields[0] == precision and fields[1] in {"trapezoid", "simpson"}:
             _, rule, dx, _, ys, code, *expected = fields
             y = numbers(ys, precision)
-            groups.setdefault((rule, len(y)), []).append((y, number(dx, precision), int(code), expected))
+            groups.setdefault((rule, len(y)), []).append(
+                (y, number(dx, precision), int(code), expected)
+            )
     for (rule, size), group in groups.items():
         y = array(fmt, [v for ys, _, _, _ in group for v in ys])
         dx = array(fmt, [d for _, d, _, _ in group])
