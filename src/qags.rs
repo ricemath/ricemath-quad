@@ -105,7 +105,7 @@ pub(crate) fn adaptive<
     output.abserr = first.abserr;
     output.evaluations = points;
     output.steps = 1;
-    work.segments[0] = Segment {
+    *work.segments.first_mut().ok_or_else(partition_error)? = Segment {
         a,
         b,
         result: first.result,
@@ -113,9 +113,8 @@ pub(crate) fn adaptive<
         level: 0,
     };
     work.len = 1;
-    let mut area = first.result;
-    let mut errsum = first.abserr;
-    let mut errbnd = options.tolerance(area);
+    let area = first.result;
+    let errbnd = options.tolerance(area);
     if first.abserr <= T::from_u32(100) * T::EPSILON * first.resabs && first.abserr > errbnd {
         output.status = Status::Roundoff;
     }
@@ -128,48 +127,129 @@ pub(crate) fn adaptive<
     {
         return Ok(output);
     }
-    let mut table = EpsilonTable::new();
-    table.append(area);
-    output.abserr = T::MAX;
-    let mut order = [0usize; N];
-    let mut rank = 0;
-    let mut index = 0;
-    let mut small = (b - a).abs() * T::from_f64(0.375);
-    let mut erlarg = errsum;
-    let mut ertest = errbnd;
-    let mut correc = T::ZERO;
-    let (mut extrap, mut noext, mut ierro) = (false, false, false);
-    let (mut iroff1, mut iroff2, mut iroff3, mut ktmin) = (0, 0, 0, 0);
-    let positive = first.result.abs() >= (T::ONE - T::from_u32(50) * T::EPSILON) * first.resabs;
-    let mut direct = false;
+    let mut state = Adaptive::new(first, output, options, a, b);
     while work.len < N {
-        if points.saturating_mul(2) > options.max_evaluations - output.evaluations {
-            output.status = Status::EvaluationLimit;
+        if points.saturating_mul(2) > options.max_evaluations - state.output.evaluations {
+            state.output.status = Status::EvaluationLimit;
             break;
         }
-        let old = work.segments[index];
+        let (old, mid, erro12) = state.bisect(&mut rule, points, options, work)?;
+        match state.prepare(work, old, mid, erro12)? {
+            Control::Stop => break,
+            Control::Continue => continue,
+            Control::Extrapolate => {}
+        }
+        if state.extrapolate(options, work)? {
+            break;
+        }
+    }
+    state.finish(first, work)
+}
+
+fn partition_error<T>() -> Error<T> {
+    Error::InvalidInput {
+        reason: "invalid adaptive partition index or count",
+    }
+}
+
+fn segment<T: Float, const N: usize>(
+    work: &Workspace<T, N>,
+    index: usize,
+) -> Result<Segment<T>, Error<T>> {
+    work.segments
+        .get(index)
+        .copied()
+        .ok_or_else(partition_error)
+}
+
+enum Control {
+    Stop,
+    Continue,
+    Extrapolate,
+}
+
+struct Selection {
+    positive: bool,
+    direct: bool,
+}
+
+struct Adaptive<T: Float, const N: usize> {
+    table: EpsilonTable<T>,
+    output: Integral<T>,
+    area: T,
+    errsum: T,
+    errbnd: T,
+    small: T,
+    erlarg: T,
+    ertest: T,
+    correc: T,
+    extrap: bool,
+    noext: bool,
+    ierro: bool,
+    iroff1: u32,
+    iroff2: u32,
+    iroff3: u32,
+    ktmin: u32,
+    selection: Selection,
+    order: [usize; N],
+    rank: usize,
+    index: usize,
+}
+
+impl<T: Float, const N: usize> Adaptive<T, N> {
+    fn new(first: RuleEstimate<T>, output: Integral<T>, options: &Options<T>, a: T, b: T) -> Self {
+        let mut table = EpsilonTable::new();
+        let area = first.result;
+        let errsum = first.abserr;
+        let errbnd = options.tolerance(area);
+        table.append(area);
+        let mut output = output;
+        output.abserr = T::MAX;
+        Self {
+            table,
+            output,
+            area,
+            errsum,
+            errbnd,
+            order: [0; N],
+            rank: 0,
+            index: 0,
+            small: (b - a).abs() * T::from_f64(0.375),
+            erlarg: errsum,
+            ertest: errbnd,
+            correc: T::ZERO,
+            extrap: false,
+            noext: false,
+            ierro: false,
+            iroff1: 0,
+            iroff2: 0,
+            iroff3: 0,
+            ktmin: 0,
+            selection: Selection {
+                positive: first.result.abs()
+                    >= (T::ONE - T::from_u32(50) * T::EPSILON) * first.resabs,
+                direct: false,
+            },
+        }
+    }
+
+    fn bisect<R: FnMut(T, T) -> Result<RuleEstimate<T>, Error<T>>>(
+        &mut self,
+        rule: &mut R,
+        points: u32,
+        options: &Options<T>,
+        work: &mut Workspace<T, N>,
+    ) -> Result<(Segment<T>, T, T), Error<T>> {
+        let old = segment(work, self.index)?;
         let mid = (old.a + old.b) * T::HALF;
         let left = rule(old.a, mid)?;
         let right = rule(mid, old.b)?;
-        output.evaluations += 2 * points;
+        self.output.evaluations += 2 * points;
         let area12 = left.result + right.result;
         let erro12 = left.abserr + right.abserr;
-        errsum = errsum + erro12 - old.abserr;
-        area = area + area12 - old.result;
-        if left.resasc != left.abserr && right.resasc != right.abserr {
-            if (old.result - area12).abs() <= T::from_f64(1e-5) * area12.abs()
-                && erro12 >= T::from_f64(0.99) * old.abserr
-            {
-                if extrap {
-                    iroff2 += 1;
-                } else {
-                    iroff1 += 1;
-                }
-            }
-            if work.len + 1 > 10 && erro12 > old.abserr {
-                iroff3 += 1;
-            }
-        }
+        self.errsum = self.errsum + erro12 - old.abserr;
+        self.area = self.area + area12 - old.result;
+        self.roundoff(work.len, old, left, right, area12, erro12);
         let s1 = Segment {
             a: old.a,
             b: mid,
@@ -185,154 +265,227 @@ pub(crate) fn adaptive<
             level: old.level + 1,
         };
         if right.abserr > left.abserr {
-            work.segments[index] = s2;
-            work.segments[work.len] = s1;
+            *work
+                .segments
+                .get_mut(self.index)
+                .ok_or_else(partition_error)? = s2;
+            *work
+                .segments
+                .get_mut(work.len)
+                .ok_or_else(partition_error)? = s1;
         } else {
-            work.segments[index] = s1;
-            work.segments[work.len] = s2;
+            *work
+                .segments
+                .get_mut(self.index)
+                .ok_or_else(partition_error)? = s1;
+            *work
+                .segments
+                .get_mut(work.len)
+                .ok_or_else(partition_error)? = s2;
         }
-        order[work.len] = work.len;
+        *self.order.get_mut(work.len).ok_or_else(partition_error)? = work.len;
         work.len += 1;
-        errbnd = options.tolerance(area);
-        if iroff1 + iroff2 >= 10 || iroff3 >= 20 {
-            output.status = Status::Roundoff;
+        self.errbnd = options.tolerance(self.area);
+        if self.iroff1 + self.iroff2 >= 10 || self.iroff3 >= 20 {
+            self.output.status = Status::Roundoff;
         }
-        if iroff2 >= 5 {
-            ierro = true;
+        if self.iroff2 >= 5 {
+            self.ierro = true;
         }
         if work.len == N {
-            output.status = Status::SubdivisionLimit;
+            self.output.status = Status::SubdivisionLimit;
         }
         if old.a.abs().max(old.b.abs())
             <= (T::ONE + T::from_u32(100) * T::EPSILON)
                 * (mid.abs() + T::from_u32(1000) * T::MIN_POSITIVE)
         {
-            output.status = Status::BadIntegrand;
+            self.output.status = Status::BadIntegrand;
         }
+        self.sort(work)?;
+        Ok((old, mid, erro12))
+    }
+
+    fn roundoff(
+        &mut self,
+        len: usize,
+        old: Segment<T>,
+        left: RuleEstimate<T>,
+        right: RuleEstimate<T>,
+        area12: T,
+        erro12: T,
+    ) {
+        if left.resasc != left.abserr && right.resasc != right.abserr {
+            if (old.result - area12).abs() <= T::from_f64(1e-5) * area12.abs()
+                && erro12 >= T::from_f64(0.99) * old.abserr
+            {
+                if self.extrap {
+                    self.iroff2 += 1;
+                } else {
+                    self.iroff1 += 1;
+                }
+            }
+            if len + 1 > 10 && erro12 > old.abserr {
+                self.iroff3 += 1;
+            }
+        }
+    }
+
+    fn sort(&mut self, work: &Workspace<T, N>) -> Result<(), Error<T>> {
         // Maintain the error ranking used by dqpsrt without moving workspace entries.
         for i in 1..work.len {
             let mut j = i;
-            while j > 0 && work.segments[order[j]].abserr > work.segments[order[j - 1]].abserr {
-                order.swap(j, j - 1);
+            while j > 0
+                && segment(work, *self.order.get(j).ok_or_else(partition_error)?)?.abserr
+                    > segment(work, *self.order.get(j - 1).ok_or_else(partition_error)?)?.abserr
+            {
+                self.order.swap(j, j - 1);
                 j -= 1;
             }
         }
-        index = order[rank];
-        if errsum <= errbnd {
-            direct = true;
-            break;
+        self.index = *self.order.get(self.rank).ok_or_else(partition_error)?;
+        Ok(())
+    }
+
+    fn prepare(
+        &mut self,
+        work: &Workspace<T, N>,
+        old: Segment<T>,
+        mid: T,
+        erro12: T,
+    ) -> Result<Control, Error<T>> {
+        if self.errsum <= self.errbnd {
+            self.selection.direct = true;
+            return Ok(Control::Stop);
         }
-        if output.status != Status::Converged {
-            break;
+        if self.output.status != Status::Converged {
+            return Ok(Control::Stop);
         }
         if work.len == 2 {
-            erlarg = errsum;
-            ertest = errbnd;
-            table.append(area);
-            continue;
+            self.erlarg = self.errsum;
+            self.ertest = self.errbnd;
+            self.table.append(self.area);
+            return Ok(Control::Continue);
         }
-        if noext {
-            continue;
+        if self.noext {
+            return Ok(Control::Continue);
         }
-        erlarg -= old.abserr;
-        if (mid - old.a).abs() > small {
-            erlarg += erro12;
+        self.erlarg -= old.abserr;
+        if (mid - old.a).abs() > self.small {
+            self.erlarg += erro12;
         }
-        if !extrap {
-            if (work.segments[index].b - work.segments[index].a).abs() > small {
-                continue;
+        if !self.extrap {
+            if (segment(work, self.index)?.b - segment(work, self.index)?.a).abs() > self.small {
+                return Ok(Control::Continue);
             }
-            extrap = true;
-            rank = 1;
+            self.extrap = true;
+            self.rank = 1;
         }
-        if !ierro && erlarg > ertest {
+        if !self.ierro && self.erlarg > self.ertest {
             let upper = if work.len > 2 + N / 2 {
                 N + 3 - work.len
             } else {
                 work.len
             };
             let mut found = false;
-            while rank < upper {
-                index = order[rank];
-                let s = work.segments[index];
-                if (s.b - s.a).abs() > small {
+            while self.rank < upper {
+                self.index = *self.order.get(self.rank).ok_or_else(partition_error)?;
+                let s = segment(work, self.index)?;
+                if (s.b - s.a).abs() > self.small {
                     found = true;
                     break;
                 }
-                rank += 1;
+                self.rank += 1;
             }
             if found {
-                continue;
+                return Ok(Control::Continue);
             }
         }
-        let estimate = table.push(area);
-        ktmin += 1;
-        if ktmin > 5 && output.abserr < T::from_f64(0.001) * errsum {
-            output.status = Status::NoConvergence;
-        }
-        if estimate.abserr < output.abserr {
-            ktmin = 0;
-            output.abserr = estimate.abserr;
-            output.value = estimate.value;
-            correc = erlarg;
-            ertest = options.tolerance(estimate.value);
-            if output.abserr <= ertest {
-                break;
-            }
-        }
-        if table.len() == 1 {
-            noext = true;
-        }
-        if output.status == Status::NoConvergence {
-            break;
-        }
-        index = work.largest_error().expect("partition is nonempty");
-        rank = 0;
-        extrap = false;
-        small *= T::HALF;
-        erlarg = errsum;
+        Ok(Control::Extrapolate)
     }
-    // dqagse labels 100--115: choose the more reliable relative error.
-    if direct || output.abserr == T::MAX {
-        output.value = work.sums().0;
-        output.abserr = errsum;
-    } else {
-        if output.status != Status::Converged || ierro {
-            if ierro {
-                output.abserr += correc;
-            }
-            if output.status == Status::Converged {
-                output.status = Status::Roundoff;
-            }
-            let use_direct = if output.value != T::ZERO && area != T::ZERO {
-                output.abserr / output.value.abs() > errsum / area.abs()
-            } else {
-                output.abserr > errsum
-            };
-            if use_direct {
-                output.value = work.sums().0;
-                output.abserr = errsum;
-                direct = true;
-            } else if area == T::ZERO {
-                direct = true;
+
+    fn extrapolate(
+        &mut self,
+        options: &Options<T>,
+        work: &Workspace<T, N>,
+    ) -> Result<bool, Error<T>> {
+        let estimate = self.table.push(self.area);
+        self.ktmin += 1;
+        if self.ktmin > 5 && self.output.abserr < T::from_f64(0.001) * self.errsum {
+            self.output.status = Status::NoConvergence;
+        }
+        if estimate.abserr < self.output.abserr {
+            self.ktmin = 0;
+            self.output.abserr = estimate.abserr;
+            self.output.value = estimate.value;
+            self.correc = self.erlarg;
+            self.ertest = options.tolerance(estimate.value);
+            if self.output.abserr <= self.ertest {
+                return Ok(true);
             }
         }
-        if output.status != Status::EvaluationLimit
-            && !direct
-            && (positive || output.value.abs().max(area.abs()) > T::from_f64(0.01) * first.resabs)
-            && (output.value / area < T::from_f64(0.01)
-                || output.value / area > T::from_u32(100)
-                || errsum > area.abs())
-        {
-            output.status = Status::Divergent;
+        if self.table.len() == 1 {
+            self.noext = true;
         }
+        if self.output.status == Status::NoConvergence {
+            return Ok(true);
+        }
+        self.index = work.largest_error().ok_or_else(partition_error)?;
+        self.rank = 0;
+        self.extrap = false;
+        self.small *= T::HALF;
+        self.erlarg = self.errsum;
+        Ok(false)
     }
-    // Cancellation in the running error sum can lose its positive remainder.
-    if output.abserr < T::ZERO {
-        output.abserr = work.sums().1;
+
+    fn finish(
+        mut self,
+        first: RuleEstimate<T>,
+        work: &Workspace<T, N>,
+    ) -> Result<Integral<T>, Error<T>> {
+        // dqagse labels 100--115: choose the more reliable relative error.
+        if self.selection.direct || self.output.abserr == T::MAX {
+            self.output.value = work.sums().0;
+            self.output.abserr = self.errsum;
+        } else {
+            if self.output.status != Status::Converged || self.ierro {
+                if self.ierro {
+                    self.output.abserr += self.correc;
+                }
+                if self.output.status == Status::Converged {
+                    self.output.status = Status::Roundoff;
+                }
+                let use_direct = if self.output.value != T::ZERO && self.area != T::ZERO {
+                    self.output.abserr / self.output.value.abs() > self.errsum / self.area.abs()
+                } else {
+                    self.output.abserr > self.errsum
+                };
+                if use_direct {
+                    self.output.value = work.sums().0;
+                    self.output.abserr = self.errsum;
+                    self.selection.direct = true;
+                } else if self.area == T::ZERO {
+                    self.selection.direct = true;
+                }
+            }
+            if self.output.status != Status::EvaluationLimit
+                && !self.selection.direct
+                && (self.selection.positive
+                    || self.output.value.abs().max(self.area.abs())
+                        > T::from_f64(0.01) * first.resabs)
+                && (self.output.value / self.area < T::from_f64(0.01)
+                    || self.output.value / self.area > T::from_u32(100)
+                    || self.errsum > self.area.abs())
+            {
+                self.output.status = Status::Divergent;
+            }
+        }
+        // Cancellation in the running error sum can lose its self.selection.positive remainder.
+        if self.output.abserr < T::ZERO {
+            self.output.abserr = work.sums().1;
+        }
+        self.output.steps = u32::try_from(work.len).map_err(|_| partition_error())?;
+        Ok(self.output)
     }
-    output.steps = work.len as u32;
-    Ok(output)
 }
 
 #[cfg(test)]
@@ -381,7 +534,7 @@ mod tests {
                         2.0 * width
                     };
                     Ok(estimate(
-                        width * (1.0 + ((calls * 17) % 23) as f64 * 1e-8),
+                        width * (1.0 + f64::from((calls * 17) % 23) * 1e-8),
                         error,
                         asc,
                     ))
@@ -407,16 +560,21 @@ mod tests {
             (0.0, 1.0, 0.25, SubdivisionLimit),
             (0.0, 1.0, 0.5, SubdivisionLimit),
             (0.0, f64::MIN_POSITIVE, 0.25, BadIntegrand),
-            (1.0, 1.0 + 1.0 / (1_u64 << 45) as f64, 0.25, BadIntegrand),
+            (
+                1.0,
+                1.0 + 1.0 / (f64::from(1_u32 << 22) * f64::from(1_u32 << 23)),
+                0.25,
+                BadIntegrand,
+            ),
         ] {
             let mut w = Workspace::<_, 2>::new();
             let r = adaptive(
                 |a, b| {
                     Ok(estimate(
                         b - a,
-                        if b - a == end - start {
+                        if (b - a).to_bits() == (end - start).to_bits() {
                             1.0
-                        } else if a == start {
+                        } else if a.to_bits() == start.to_bits() {
                             0.25
                         } else {
                             right_error
@@ -438,7 +596,7 @@ mod tests {
             assert_eq!(
                 w.segments[0].a,
                 if right_error > 0.25 {
-                    (start + end) * 0.5
+                    Float::to_f64((start + end) * 0.5)
                 } else {
                     start
                 }
@@ -458,14 +616,25 @@ mod tests {
                 |a, b| {
                     let value = if a == 0.0 { b * b } else { 0.0 };
                     let mut e = estimate(value, if a == 0.0 { b * 0.125 } else { 0.0 }, 2.0);
-                    e.resabs = if b == 1.0 { resabs } else { value };
+                    e.resabs = if b.to_bits() == 1.0_f64.to_bits() {
+                        resabs
+                    } else {
+                        value
+                    };
                     Ok(e)
                 },
                 &mut w,
             );
             assert_eq!(r.value.to_bits(), 0.0_f64.to_bits());
             assert_eq!(r.abserr.to_bits(), 0.0_f64.to_bits());
-            assert_eq!(r.status, if resabs == 1.0 { Divergent } else { Converged });
+            assert_eq!(
+                r.status,
+                if resabs.to_bits() == 1.0_f64.to_bits() {
+                    Divergent
+                } else {
+                    Converged
+                }
+            );
             assert_eq!(r.evaluations, 2 * r.steps - 1);
             assert!(r.steps > 3);
         }
@@ -479,7 +648,7 @@ mod tests {
                 |a, b| {
                     calls += 1;
                     Ok(estimate(
-                        scale * (1.0 + ((calls * 17) % 23) as f64 / 256.0),
+                        scale * (1.0 + f64::from((calls * 17) % 23) / 256.0),
                         if flat { b - a } else { 1.0 },
                         2.0,
                     ))

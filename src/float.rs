@@ -150,18 +150,24 @@ pub trait Float:
     fn is_finite(self) -> bool;
 }
 
-#[expect(clippy::cast_possible_truncation, reason = "Float::from_f64 rounds to the nearest f32, including overflow and subnormal values")]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "Float::from_f64 rounds to the nearest f32, including overflow and subnormal values"
+)]
 fn narrow_f64(v: f64) -> f32 {
     v as f32
 }
 
-#[expect(clippy::cast_precision_loss, reason = "Float::from_u32 rounds to the nearest f32 when the integer needs more than 24 significand bits")]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "Float::from_u32 rounds to the nearest f32 when the integer needs more than 24 significand bits"
+)]
 fn narrow_u32(v: u32) -> f32 {
     v as f32
 }
 
 macro_rules! impl_float {
-    ($t:ty, $bits:ty, $m:ident, $v:ident => $from:expr, $u:ident => $uint:expr { $($name:ident = $f:path),* $(,)? }) => {
+    ($t:ty, $bits:ty, $m:ident, $v:ident => $from:expr, $u:ident => $uint:expr, { $($name:ident = $f:path),* $(,)? }) => {
         impl Float for $t {
             const ZERO: Self = 0.0;
             const ONE: Self = 1.0;
@@ -230,7 +236,7 @@ mod f64m {
     pub(super) use libm::{copysign, pow};
 }
 
-impl_float!(f32, u32, f32m, v => narrow_f64(v), u => narrow_u32(u) {
+impl_float!(f32, u32, f32m, v => narrow_f64(v), u => narrow_u32(u), {
     floor = libm::floorf,
     ceil = libm::ceilf,
     sqrt = libm::sqrtf,
@@ -244,7 +250,7 @@ impl_float!(f32, u32, f32m, v => narrow_f64(v), u => narrow_u32(u) {
     cosh = libm::coshf,
     tanh = libm::tanhf,
 });
-impl_float!(f64, u64, f64m, v => v, u => f64::from(u) {
+impl_float!(f64, u64, f64m, v => v, u => f64::from(u), {
     floor = libm::floor,
     ceil = libm::ceil,
     sqrt = libm::sqrt,
@@ -266,7 +272,10 @@ mod tests {
     #[test]
     fn libm_functions_are_used() {
         assert_eq!((Float::sqrt(4.0_f64)).to_bits(), (2.0_f64).to_bits());
-        assert_eq!((Float::powf(2.0_f32, 10.0)).to_bits(), (1024.0_f32).to_bits());
+        assert_eq!(
+            (Float::powf(2.0_f32, 10.0)).to_bits(),
+            (1024.0_f32).to_bits()
+        );
         assert_eq!((Float::ln(1.0_f64)).to_bits(), (0.0_f64).to_bits());
         assert_eq!((Float::exp(0.0_f32)).to_bits(), (1.0_f32).to_bits());
         assert_eq!((Float::exp_m1(0.0_f64)).to_bits(), (0.0_f64).to_bits());
@@ -278,7 +287,10 @@ mod tests {
         assert_eq!((Float::tanh(0.0_f32)).to_bits(), (0.0_f32).to_bits());
         assert_eq!((Float::floor(-1.5_f64)).to_bits(), (-2.0_f64).to_bits());
         assert_eq!((Float::ceil(1.25_f32)).to_bits(), (2.0_f32).to_bits());
-        assert_eq!((Float::copysign(2.0_f64, -0.0)).to_bits(), (-2.0_f64).to_bits());
+        assert_eq!(
+            (Float::copysign(2.0_f64, -0.0)).to_bits(),
+            (-2.0_f64).to_bits()
+        );
         assert_eq!(Float::abs(-0.0_f64).to_bits(), 0);
         assert_eq!((Float::abs(-2.5_f32)).to_bits(), (2.5_f32).to_bits());
     }
@@ -288,15 +300,24 @@ mod tests {
         assert_eq!((Float::min(1.0_f64, 2.0)).to_bits(), (1.0_f64).to_bits());
         assert_eq!((Float::max(1.0_f32, 2.0)).to_bits(), (2.0_f32).to_bits());
         assert_eq!((Float::max(f64::NAN, 2.0)).to_bits(), (2.0_f64).to_bits());
-        assert_eq!((Float::min(3.0_f64, f64::NAN)).to_bits(), (3.0_f64).to_bits());
-        assert_eq!((<f32 as Float>::from_f64(0.1)).to_bits(), (0.1_f32).to_bits());
+        assert_eq!(
+            (Float::min(3.0_f64, f64::NAN)).to_bits(),
+            (3.0_f64).to_bits()
+        );
+        assert_eq!(
+            (<f32 as Float>::from_f64(0.1)).to_bits(),
+            (0.1_f32).to_bits()
+        );
         assert_eq!((<f64 as Float>::from_u32(7)).to_bits(), (7.0_f64).to_bits());
         assert_eq!((Float::to_f64(0.5_f32)).to_bits(), (0.5_f64).to_bits());
         assert!(Float::is_nan(f64::NAN));
         assert!(!Float::is_finite(<f32 as Float>::INFINITY));
         assert_eq!(<f64 as Float>::MANTISSA_DIGITS, 53);
         assert_eq!((<f32 as Float>::HALF).to_bits(), (0.5_f32).to_bits());
-        assert_eq!((<f64 as Float>::MIN_POSITIVE).to_bits(), (f64::MIN_POSITIVE).to_bits());
+        assert_eq!(
+            (<f64 as Float>::MIN_POSITIVE).to_bits(),
+            (f64::MIN_POSITIVE).to_bits()
+        );
         assert_eq!((<f32 as Float>::MAX).to_bits(), (f32::MAX).to_bits());
     }
 }
