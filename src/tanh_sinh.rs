@@ -57,13 +57,7 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
 ) -> Result<Integral<T>, Error<T>> {
     options.validate()?;
     check_finite_limits(a, b)?;
-    let mut result = Integral {
-        value: T::ZERO,
-        abserr: T::MAX,
-        evaluations: 0,
-        steps: 0,
-        status: Status::EvaluationLimit,
-    };
+    let mut result = unconverged();
     if a == b {
         result.abserr = T::ZERO;
         result.status = Status::Converged;
@@ -141,6 +135,17 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
             return Ok(result);
         }
         grid.step *= T::HALF;
+    }
+}
+
+/// The result before any level: no value, largest error, budget status.
+fn unconverged<T: Float>() -> Integral<T> {
+    Integral {
+        value: T::ZERO,
+        abserr: T::MAX,
+        evaluations: 0,
+        steps: 0,
+        status: Status::EvaluationLimit,
     }
 }
 

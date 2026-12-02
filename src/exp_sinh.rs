@@ -62,28 +62,23 @@ pub fn exp_sinh<T: Float, F: FnMut(T) -> T>(
         Some((x, weight))
     };
     let mut result = Integral {
-        value: T::ZERO,
         abserr: T::MAX,
-        evaluations: 0,
-        steps: 0,
         status: Status::EvaluationLimit,
+        ..blank()
     };
     let mut h = T::ONE;
     loop {
         // Count every representable new node before starting a level. Tail stopping
         // can reduce this bound, but cannot make the level exceed the budget.
         let stride = if result.steps == 0 { 1 } else { 2 };
-        let mut needed = u32::from(result.steps == 0 && node(T::ZERO).is_some());
-        for side in [-T::ONE, T::ONE] {
-            let mut i = 1_u32;
-            while node(side * T::from_u32(i) * h).is_some() {
-                if needed >= options.max_evaluations - result.evaluations {
-                    return Ok(result);
-                }
-                needed += 1;
-                i += stride;
-            }
-        }
+        let Some(needed) = count_nodes(
+            &node,
+            h,
+            (stride, result.steps == 0),
+            options.max_evaluations - result.evaluations,
+        ) else {
+            return Ok(result);
+        };
         if needed > options.max_evaluations - result.evaluations {
             return Ok(result);
         }
@@ -132,4 +127,36 @@ pub fn exp_sinh<T: Float, F: FnMut(T) -> T>(
         }
         h *= T::HALF;
     }
+}
+
+/// The result with no value and no work done.
+fn blank<T: Float>() -> Integral<T> {
+    Integral {
+        value: T::ZERO,
+        abserr: T::ZERO,
+        evaluations: 0,
+        steps: 0,
+        status: Status::Converged,
+    }
+}
+
+/// Counts the new nodes of a level; `None` when the count reaches `budget` while counting.
+fn count_nodes<T: Float>(
+    node: &impl Fn(T) -> Option<(T, T)>,
+    h: T,
+    (stride, first): (u32, bool),
+    budget: u32,
+) -> Option<u32> {
+    let mut needed = u32::from(first && node(T::ZERO).is_some());
+    for side in [-T::ONE, T::ONE] {
+        let mut i = 1_u32;
+        while node(side * T::from_u32(i) * h).is_some() {
+            if needed >= budget {
+                return None;
+            }
+            needed += 1;
+            i += stride;
+        }
+    }
+    Some(needed)
 }
