@@ -44,37 +44,22 @@ fn pair<T: Float>(key: u32) -> Result<Pair, Error<T>> {
             reason: "pair must be 1 to 6",
         })
 }
+#[rustfmt::skip]
 macro_rules! work {
     ($t:ty, $limit:expr, $w:ident, $run:expr) => {
         match $limit {
-            50 => {
-                let mut $w = Workspace::<$t, 50>::new();
-                $run
-            }
-            200 => {
-                let mut $w = Workspace::<$t, 200>::new();
-                $run
-            }
-            1000 => {
-                let mut $w = Workspace::<$t, 1000>::new();
-                $run
-            }
-            _ => Err(Error::InvalidInput {
-                reason: "limit must be 50, 200 or 1000",
-            }),
+            50 => { let mut $w = Workspace::<$t, 50>::new(); $run }
+            200 => { let mut $w = Workspace::<$t, 200>::new(); $run }
+            1000 => { let mut $w = Workspace::<$t, 1000>::new(); $run }
+            _ => Err(Error::InvalidInput { reason: "limit must be 50, 200 or 1000", }),
         }
     };
 }
+#[rustfmt::skip]
 macro_rules! precision {
     ($t:ty, $default:ident, $gl:ident, $gk:ident, $qag:ident, $qags:ident, $qagi:ident, $ts:ident, $es:ident, $ss:ident, $rb:ident, $as:ident) => {
         #[pyfunction]
-        pub(crate) fn $default() -> Options {
-            let o = ricemath_quad::Options::<$t>::default();
-            Options {
-                epsabs: o.epsabs.to_f64(),
-                epsrel: o.epsrel.to_f64(),
-                max_evaluations: o.max_evaluations,
-            }
+        pub(crate) fn $default() -> Options { let o = ricemath_quad::Options::<$t>::default(); Options { epsabs: o.epsabs.to_f64(), epsrel: o.epsrel.to_f64(), max_evaluations: o.max_evaluations, }
         }
         #[pyfunction]
         pub(crate) fn $gl(f: &Bound<'_, PyAny>, a: $t, b: $t, n: u32) -> PyResult<f64> {
@@ -85,23 +70,10 @@ macro_rules! precision {
             call(f, |f| {
                 ricemath_quad::gauss_kronrod(f, a, b, self::pair(pair)?)
             })
-            .map(|r| RuleEstimate {
-                result: r.result.to_f64(),
-                abserr: r.abserr.to_f64(),
-                resabs: r.resabs.to_f64(),
-                resasc: r.resasc.to_f64(),
-                evaluations: r.evaluations,
-            })
+            .map(|r| RuleEstimate { result: r.result.to_f64(), abserr: r.abserr.to_f64(), resabs: r.resabs.to_f64(), resasc: r.resasc.to_f64(), evaluations: r.evaluations, })
         }
         #[pyfunction(signature = (f, a, b, pair=2, limit=200, options=None))]
-        pub(crate) fn $qag(
-            f: &Bound<'_, PyAny>,
-            a: $t,
-            b: $t,
-            pair: u32,
-            limit: u32,
-            options: Option<&Options>,
-        ) -> PyResult<Integral> {
+        pub(crate) fn $qag( f: &Bound<'_, PyAny>, a: $t, b: $t, pair: u32, limit: u32, options: Option<&Options>, ) -> PyResult<Integral> {
             let o = options.map_or_else(ricemath_quad::Options::default, Options::core);
             call(f, |f| {
                 let p = self::pair(pair)?;
@@ -125,16 +97,11 @@ macro_rules! precision {
         }
     };
 }
+#[rustfmt::skip]
 macro_rules! adaptive {
     ($t:ty, $name:ident, $rule:ident, workspace) => {
         #[pyfunction(signature = (f, a, b, limit=200, options=None))]
-        pub(crate) fn $name(
-            f: &Bound<'_, PyAny>,
-            a: $t,
-            b: $t,
-            limit: u32,
-            options: Option<&Options>,
-        ) -> PyResult<Integral> {
+        pub(crate) fn $name( f: &Bound<'_, PyAny>, a: $t, b: $t, limit: u32, options: Option<&Options>, ) -> PyResult<Integral> {
             let o = options.map_or_else(ricemath_quad::Options::default, Options::core);
             call(f, |f| {
                 work!($t, limit, w, ricemath_quad::$rule(f, a, b, &o, &mut w))
@@ -144,12 +111,7 @@ macro_rules! adaptive {
     };
     ($t:ty, $name:ident, $rule:ident) => {
         #[pyfunction(signature = (f, a, b, options=None))]
-        pub(crate) fn $name(
-            f: &Bound<'_, PyAny>,
-            a: $t,
-            b: $t,
-            options: Option<&Options>,
-        ) -> PyResult<Integral> {
+        pub(crate) fn $name( f: &Bound<'_, PyAny>, a: $t, b: $t, options: Option<&Options>, ) -> PyResult<Integral> {
             let o = options.map_or_else(ricemath_quad::Options::default, Options::core);
             call(f, |f| ricemath_quad::$rule(f, a, b, &o)).map(Integral::from)
         }
