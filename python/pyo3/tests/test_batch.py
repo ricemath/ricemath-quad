@@ -28,10 +28,8 @@ def test_gauss(fmt: str, suffix: str, lanes: int, order: int) -> None:
         return [x * x * x - x for x in xs]
 
     getattr(quad, "gauss_legendre_batch" + suffix)(f, memoryview(a), b, order, out, codes)
-    expected = array(
-        fmt,
-        [getattr(quad, "gauss_legendre" + suffix)(lambda x: x * x * x - x, 0, c, order) for c in b],
-    )
+    scalar = getattr(quad, "gauss_legendre" + suffix)
+    expected = array(fmt, [scalar(lambda x: x * x * x - x, 0, c, order) for c in b])
     expect(out.tobytes() == expected.tobytes() and not any(codes))
 
 
@@ -63,30 +61,19 @@ def test_faults() -> None:
     def fail(*_args: object) -> list[float]:
         pytest.fail("shape fault called callback")
 
-    for argument, args in zip(
-        ("b", "out_value", "out_code"),
-        [(a, array("d"), out, code), (a, a, array("d"), code), (a, a, out, array("i"))],
-        strict=True,
-    ):
+    for i, argument in enumerate(("b", "out_value", "out_code")):
+        args = [a, a, out, code]
+        args[i + 1] = array("i" if i == NONFINITE else "d")
         with pytest.raises(quad.LengthMismatchError) as caught:
             quad.gauss_legendre_batch(fail, args[0], args[1], 5, args[2], args[3])
-        expect(
-            (caught.value.argument, caught.value.expected, caught.value.found) == (argument, 1, 0),
-        )
+        expect(vars(caught.value) == dict(argument=argument, expected=1, found=0))
     for y, series in [(a, 0), (a, 2)]:
         with pytest.raises(quad.SampleLayoutError) as caught:
-            quad.simpson_batch(
-                y,
-                series,
-                array("d", [1] * series),
-                *[array(t, [0] * series) for t in ("d", "i")],
-            )
+            buffers = [array(t, [0] * series) for t in ("d", "i")]
+            quad.simpson_batch(y, series, array("d", [1] * series), *buffers)
         expect((caught.value.len, caught.value.series) == (1, series))
-    for bad in (
-        memoryview(out).toreadonly(),
-        array("f", [0]),
-        memoryview(array("d", [0] * 4))[::2],
-    ):
+    strided = memoryview(array("d", range(4)))[::2]
+    for bad in (memoryview(out).toreadonly(), array("f", [0]), strided):
         with pytest.raises(BufferError):
             quad.gauss_legendre_batch(fail, a, a, 5, bad, code)
     for callback, exception in [(lambda *_: [], ValueError), (lambda *_: ["bad"], TypeError)]:
