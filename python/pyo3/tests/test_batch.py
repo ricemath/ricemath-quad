@@ -34,7 +34,8 @@ def test_gauss(fmt: str, suffix: str, lanes: int, order: int) -> None:
 
 
 @pytest.mark.parametrize(("fmt", "suffix"), [("d", ""), ("f", "_f32")])
-def test_samples(fmt: str, suffix: str) -> None:
+@pytest.mark.parametrize("lanes", [0, 1, 63, 64, 65, 200])
+def test_samples(fmt: str, suffix: str, lanes: int) -> None:
     """Given sampled fixtures grouped by length, when batched, then scalar bits agree."""
     path = Path(__file__).resolve().parents[3] / f"tests/fixtures/samples{suffix}.tsv"
     groups = {}
@@ -46,6 +47,7 @@ def test_samples(fmt: str, suffix: str) -> None:
             ys = list(map(float, row["ys"].split(",")))
             groups.setdefault((row["rule"], len(ys)), []).append((ys, float(row["dx"])))
     for (rule, size), rows in groups.items():
+        rows = [rows[i % len(rows)] for i in range(lanes)]
         y = array(fmt, [ys[i] for i in range(size) for ys, _ in rows])
         dx = array(fmt, [d for _, d in rows])
         out, code = array(fmt, [0] * len(rows)), array("i", [0] * len(rows))
@@ -54,31 +56,40 @@ def test_samples(fmt: str, suffix: str) -> None:
         expect(out.tobytes() == expected.tobytes() and not any(code))
 
 
-def test_faults() -> None:
+@pytest.mark.parametrize(("fmt", "suffix"), [("d", ""), ("f", "_f32")])
+def test_faults(fmt: str, suffix: str) -> None:
     """Given malformed buffers or callbacks, when called, then outputs stay untouched."""
-    a, out, code = array("d", [0]), array("d", [SENTINEL]), array("i", [SENTINEL])
+    gl, sample = [
+        getattr(quad, name + suffix) for name in ("gauss_legendre_batch", "simpson_batch")
+    ]
+    a, out, code = array(fmt, [0]), array(fmt, [SENTINEL]), array("i", [SENTINEL])
 
     def fail(*_args: object) -> list[float]:
-        pytest.fail("shape fault called callback")
+        raise RuntimeError("callback")
 
     for i, argument in enumerate(("b", "out_value", "out_code")):
         args = [a, a, out, code]
-        args[i + 1] = array("i" if i == NONFINITE else "d")
+        args[i + 1] = array("i" if i == NONFINITE else fmt)
         with pytest.raises(quad.LengthMismatchError) as caught:
-            quad.gauss_legendre_batch(fail, args[0], args[1], 5, args[2], args[3])
+            gl(fail, args[0], args[1], 5, args[2], args[3])
         expect(vars(caught.value) == {"argument": argument, "expected": 1, "found": 0})
     for y, series in [(a, 0), (a, 2)]:
         buffers = [array(t, [0] * series) for t in ("d", "i")]
         with pytest.raises(quad.SampleLayoutError) as caught:
-            quad.simpson_batch(y, series, array("d", [1] * series), *buffers)
+            sample(y, series, array(fmt, [1] * series), *buffers)
         expect((caught.value.len, caught.value.series) == (1, series))
-    strided = memoryview(array("d", range(4)))[::2]
-    for bad in (memoryview(out).toreadonly(), array("f", [0]), strided):
+    strided = memoryview(array(fmt, range(4)))[::2]
+    for bad in (memoryview(out).toreadonly(), array("f" if fmt == "d" else "d", [0]), strided):
         with pytest.raises(BufferError):
-            quad.gauss_legendre_batch(fail, a, a, 5, bad, code)
+            gl(fail, a, a, 5, bad, code)
     for callback, exception in [(lambda *_: [], ValueError), (lambda *_: ["bad"], TypeError)]:
         with pytest.raises(exception):
-            quad.gauss_legendre_batch(callback, a, array("d", [1]), 5, out, code)
+            gl(callback, a, array(fmt, [1]), 5, out, code)
+    with pytest.raises(RuntimeError):
+        gl(fail, a, array(fmt, [1]), 5, out, code)
+    with pytest.raises(quad.LengthMismatchError) as caught:
+        sample(a, 1, array(fmt), out, code)
+    expect(vars(caught.value) == {"argument": "dx", "expected": 1, "found": 0})
     expect(out[0] == SENTINEL and code[0] == SENTINEL)
-    quad.gauss_legendre_batch(lambda *_: [math.nan], a, array("d", [1]), 5, out, code)
+    gl(lambda *_: [math.nan], a, array(fmt, [1]), 5, out, code)
     expect(math.isnan(out[0]) and code[0] == NONFINITE and isinstance(quad.batch_kernel(), str))
