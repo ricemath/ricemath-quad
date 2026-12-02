@@ -8,7 +8,7 @@ use ricemath_quad::{Error, Float, batch::{self, BatchError}};
 struct Buf<T>(Option<PyBuffer<T>>);
 impl<T: Element> Buf<T> {
     fn item_count(&self) -> usize {
-        self.0.as_ref().map_or(0, PyBuffer::item_count)
+        self.0.as_ref().map_or(0, |b| b.item_count())
     }
     fn to_vec(&self, py: Python<'_>) -> PyResult<Vec<T>> {
         self.0
@@ -27,7 +27,7 @@ fn buffer<T: Element>(obj: &Bound<'_, PyAny>, write: bool) -> PyResult<Buf<T>> {
             let view = obj.py().import("builtins")?.getattr("memoryview")?.call1((obj,)).map_err(|_| PyBufferError::new_err(e.to_string()))?;
             let empty = view.getattr("nbytes")?.extract::<usize>()? == 0 && view.getattr("ndim")?.extract::<usize>()? == 1;
             let fmt = view.getattr("format")?.extract::<String>()?;
-            let ok_fmt = if std::mem::size_of::<T>() == 8 && std::any::type_name::<T>() == "f64" { fmt == "d" } else if std::any::type_name::<T>() == "f32" { fmt == "f" } else { fmt == "i" };
+            let ok_fmt = if size_of::<T>() == 8 && std::any::type_name::<T>() == "f64" { fmt == "d" } else if std::any::type_name::<T>() == "f32" { fmt == "f" } else { fmt == "i" };
             if !empty || !ok_fmt || (write && view.getattr("readonly")?.extract::<bool>()?) { return Err(PyBufferError::new_err(e.to_string())); }
             return Ok(Buf(None));
         }
