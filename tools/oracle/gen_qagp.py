@@ -12,7 +12,6 @@ oracle = import_module("gen_fixtures")
 mp, np, scipy = oracle.mpmath, oracle.numpy, oracle.scipy
 
 
-
 @mp.workdps(60)
 def generate(kind: str, date: str) -> str:
     """Cross-check closed forms at 60 digits and emit one precision's rows."""
@@ -62,8 +61,7 @@ def generate(kind: str, date: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def main() -> None:
-    """Write reproducible fixtures for both float types."""
+if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
@@ -71,6 +69,3 @@ def main() -> None:
     for kind, suffix in (("f64", ""), ("f32", "_f32")):
         (root / f"tests/data/qagp{suffix}.tsv").write_text(generate(kind, args.date))
 
-
-if __name__ == "__main__":
-    main()
