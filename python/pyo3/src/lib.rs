@@ -6,15 +6,8 @@ use pyo3::prelude::*;
 #[pymodule]
 fn ricemath_quad_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", ricemath_quad::VERSION)?;
-    m.add("QuadError", m.py().get_type::<errors::QuadError>())?;
-    m.add(
-        "InvalidInputError",
-        m.py().get_type::<errors::InvalidInputError>(),
-    )?;
-    m.add(
-        "NonFiniteValueError",
-        m.py().get_type::<errors::NonFiniteValueError>(),
-    )?;
+    macro_rules! exceptions { ($($name:ident);+) => { $(m.add(stringify!($name), m.py().get_type::<errors::$name>())?;)+ }; }
+    exceptions!(QuadError; InvalidInputError; NonFiniteValueError);
     m.add_class::<types::Extrapolation>()?;
     m.add_class::<types::Status>()?;
     m.add_class::<types::Pair>()?;

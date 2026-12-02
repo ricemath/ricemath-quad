@@ -4,17 +4,12 @@ use pyo3::{prelude::*, types::PyTuple};
 use ricemath_quad::{EpsilonTable, Error, Float};
 
 fn epsilon<T: Float>(terms: &[T]) -> Result<Extrapolation, Error<T>> {
-    if terms.is_empty() {
-        return Err(Error::InvalidInput {
-            reason: "at least one term is required",
-        });
-    }
+    let (&first, rest) = terms.split_first().ok_or(Error::InvalidInput {
+        reason: "at least one term is required",
+    })?;
     let mut table = EpsilonTable::new();
-    let mut result = ricemath_quad::Extrapolation {
-        value: T::ZERO,
-        abserr: T::MAX,
-    };
-    for &term in terms {
+    let mut result = table.push(first);
+    for &term in rest {
         result = table.push(term);
     }
     Ok(Extrapolation {
