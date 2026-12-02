@@ -101,7 +101,16 @@ pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(
 ) -> Result<Integral<T>, Error<T>> {
     options.validate()?;
     crate::outcome::check_finite_limits(a, b)?;
-    validate_points::<T, N>(a, b, points)?;
+    if points.len() >= N
+        || points
+            .iter()
+            .try_fold(a, |lo, &hi| {
+                ((a < b && lo < hi && hi < b) || (a > b && lo > hi && hi > b)).then_some(hi)
+            })
+            .is_none()
+    {
+        return Err(Error::InvalidInput { reason: "points" });
+    }
     if points.is_empty() {
         return qags(f, a, b, options, work);
     }
@@ -169,20 +178,6 @@ pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(
     }
     state.sort(work)?;
     state.run(&mut rule, 21, options, first, work)
-}
-
-fn validate_points<T: Float, const N: usize>(a: T, b: T, points: &[T]) -> Result<(), Error<T>> {
-    if points.len() >= N
-        || points
-            .iter()
-            .try_fold(a, |lo, &hi| {
-                ((a < b && lo < hi && hi < b) || (a > b && lo > hi && hi > b)).then_some(hi)
-            })
-            .is_none()
-    {
-        return Err(Error::InvalidInput { reason: "points" });
-    }
-    Ok(())
 }
 
 pub(crate) fn adaptive<
