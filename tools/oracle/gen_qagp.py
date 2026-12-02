@@ -16,7 +16,6 @@ mp, np, scipy = oracle.mpmath, oracle.numpy, oracle.scipy
 def generate(kind: str, date: str) -> str:
     """Cross-check closed forms at 60 digits and emit one precision's rows."""
     ea, er = oracle.TOLS[kind]
-    eps = np.finfo(oracle.Num(kind).t).eps
     lines = [
         (f"# generator: tools/oracle/gen_qagp.py 1.0; python {platform.python_version()}; "
         f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; "
@@ -45,7 +44,7 @@ def generate(kind: str, date: str) -> str:
                          epsabs=ea, epsrel=er, limit=50, full_output=1)
         assert len(reference) == 3
         value = float(exact)
-        tol = 4 * max(ea, er * abs(value)) + 64 * eps * max(abs(value), 1)
+        tol = 4 * max(ea, er * abs(value)) + 64 * oracle.EPS[kind] * max(abs(value), 1)
         fields = ("qagp", family, centre, power, centre, value, reference[0],
                   tol, ea, er, 2079, "converged")
         lines.append("\t".join(map(str, fields)))
