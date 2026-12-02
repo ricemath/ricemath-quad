@@ -44,6 +44,11 @@ mod cases {
             && std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma") {
             "x86-64-v3 avx2"
         } else { expected };
+        #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+        let expected = if cfg!(not(feature = "std"))
+            || std::env::var("RICEMATH_QUAD_BATCH_KERNEL").as_deref() != Ok("scalar") {
+            "aarch64 neon"
+        } else { expected };
         assert_eq!(batch_kernel(), expected);
         exercise(65, &[-1.0_f64, 0.25, 2.0]); exercise(65, &[-1.0_f32, 0.25, 2.0]);
     }
