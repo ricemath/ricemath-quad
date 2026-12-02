@@ -95,41 +95,53 @@ pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(
 /// # See also
 /// [`qags()`] integrates without specified break points.
 pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(
-    mut f: F, a: T, b: T, points: &[T], options: &Options<T>,
+    mut f: F,
+    a: T,
+    b: T,
+    points: &[T],
+    options: &Options<T>,
     work: &mut Workspace<T, N>,
 ) -> Result<Integral<T>, Error<T>> {
     options.validate()?;
     crate::outcome::check_finite_limits(a, b)?;
-    let mut previous = a;
-    for &point in points {
-        if !point.is_finite() || !(if a < b { previous < point && point < b }
-            else { previous > point && point > b }) {
-            return Err(Error::InvalidInput { reason: "points" });
-        }
-        previous = point;
-    }
-    if points.len() >= N {
-        return Err(Error::InvalidInput { reason: "points" });
-    }
+    validate_points::<T, N>(a, b, points)?;
     if points.is_empty() {
         return qags(f, a, b, options, work);
     }
     let mut rule = |lo, hi| crate::kronrod::apply(&mut f, lo, hi, Pair::Gk21);
     work.clear();
     let count = u32::try_from(points.len() + 1).map_err(|_| partition_error())?;
-    let mut output = Integral { value: T::ZERO, abserr: T::INFINITY,
-        evaluations: 0, steps: 0, status: Status::EvaluationLimit };
-    if count > options.max_evaluations / 21 { return Ok(output); }
-    let mut first = RuleEstimate { result: T::ZERO, abserr: T::ZERO,
-        resabs: T::ZERO, resasc: T::ZERO, evaluations: 0 };
+    let mut output = Integral {
+        value: T::ZERO,
+        abserr: T::INFINITY,
+        evaluations: 0,
+        steps: 0,
+        status: Status::EvaluationLimit,
+    };
+    if count > options.max_evaluations / 21 {
+        return Ok(output);
+    }
+    let mut first = RuleEstimate {
+        result: T::ZERO,
+        abserr: T::ZERO,
+        resabs: T::ZERO,
+        resasc: T::ZERO,
+        evaluations: 0,
+    };
     let mut lo = a;
     for &hi in points.iter().chain(core::iter::once(&b)) {
         let r = rule(lo, hi)?;
         first.result += r.result;
         first.abserr += r.abserr;
         first.resabs += r.resabs;
-        *work.segments.get_mut(work.len).ok_or_else(partition_error)? = Segment {
-            a: lo, b: hi, result: r.result, abserr: r.abserr,
+        *work
+            .segments
+            .get_mut(work.len)
+            .ok_or_else(partition_error)? = Segment {
+            a: lo,
+            b: hi,
+            result: r.result,
+            abserr: r.abserr,
             level: u32::from(r.abserr != T::ZERO && r.abserr == r.resasc),
         };
         work.len += 1;
@@ -144,19 +156,48 @@ pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(
     if first.abserr <= T::from_u32(100) * T::EPSILON * first.resabs && first.abserr > bound {
         output.status = Status::Roundoff;
     }
-    if first.abserr <= bound || output.status != Status::Converged { return Ok(output); }
+    if first.abserr <= bound || output.status != Status::Converged {
+        return Ok(output);
+    }
     for s in work.segments.iter_mut().take(work.len) {
-        if s.level != 0 { s.abserr = first.abserr; }
+        if s.level != 0 {
+            s.abserr = first.abserr;
+        }
         s.level = 0;
     }
     first.abserr = work.sums().1;
-    if work.len == N { output.abserr = first.abserr;
-        output.status = Status::SubdivisionLimit; return Ok(output); }
+    if work.len == N {
+        output.abserr = first.abserr;
+        output.status = Status::SubdivisionLimit;
+        return Ok(output);
+    }
     let mut state = Adaptive::new(first, output, bound, a, b);
     state.level_max = Some(1);
-    for (i, entry) in state.order.iter_mut().enumerate().take(work.len) { *entry = i; }
+    for (i, entry) in state.order.iter_mut().enumerate().take(work.len) {
+        *entry = i;
+    }
     state.sort(work)?;
     state.run(&mut rule, 21, options, first, work)
+}
+
+fn validate_points<T: Float, const N: usize>(a: T, b: T, points: &[T]) -> Result<(), Error<T>> {
+    let mut previous = a;
+    for &point in points {
+        if !point.is_finite()
+            || !(if a < b {
+                previous < point && point < b
+            } else {
+                previous > point && point > b
+            })
+        {
+            return Err(Error::InvalidInput { reason: "points" });
+        }
+        previous = point;
+    }
+    if points.len() >= N {
+        return Err(Error::InvalidInput { reason: "points" });
+    }
+    Ok(())
 }
 
 pub(crate) fn adaptive<
@@ -311,8 +352,12 @@ impl<T: Float, const N: usize> Adaptive<T, N> {
     }
 
     fn run<R: FnMut(T, T) -> Result<RuleEstimate<T>, Error<T>>>(
-        mut self, rule: &mut R, points: u32, options: &Options<T>,
-        first: RuleEstimate<T>, work: &mut Workspace<T, N>,
+        mut self,
+        rule: &mut R,
+        points: u32,
+        options: &Options<T>,
+        first: RuleEstimate<T>,
+        work: &mut Workspace<T, N>,
     ) -> Result<Integral<T>, Error<T>> {
         while work.len < N {
             if points.saturating_mul(2) > options.max_evaluations - self.output.evaluations {
@@ -325,14 +370,16 @@ impl<T: Float, const N: usize> Adaptive<T, N> {
                 Control::Continue => continue,
                 Control::Extrapolate => {}
             }
-            if self.extrapolate(options, work)? { break; }
+            if self.extrapolate(options, work)? {
+                break;
+            }
         }
         self.finish(first, work)
     }
 
     fn large(&self, s: Segment<T>) -> bool {
-        self.level_max.map_or_else(|| (s.b - s.a).abs() > self.small,
-            |level| s.level < level)
+        self.level_max
+            .map_or_else(|| (s.b - s.a).abs() > self.small, |level| s.level < level)
     }
 
     fn bisect<R: FnMut(T, T) -> Result<RuleEstimate<T>, Error<T>>>(
@@ -472,8 +519,10 @@ impl<T: Float, const N: usize> Adaptive<T, N> {
             return Ok(Control::Continue);
         }
         self.erlarg -= old.abserr;
-        if self.level_max.map_or_else(|| (mid - old.a).abs() > self.small,
-            |level| old.level < level) {
+        if self.level_max.map_or_else(
+            || (mid - old.a).abs() > self.small,
+            |level| old.level + 1 < level,
+        ) {
             self.erlarg += erro12;
         }
         if !self.extrap {
@@ -536,7 +585,9 @@ impl<T: Float, const N: usize> Adaptive<T, N> {
         self.rank = 0;
         self.extrap = false;
         self.small *= T::HALF;
-        if let Some(level) = &mut self.level_max { *level += 1; }
+        if let Some(level) = &mut self.level_max {
+            *level += 1;
+        }
         self.erlarg = self.errsum;
         Ok(false)
     }
