@@ -1,0 +1,7 @@
+QUAD-SIMD-4: batch benchmark harness, format test, README section
+
+Adds benches/batch.rs (std only), the [[bench]] table, tests/benchmarks_doc.rs and the
+README section. docs/benchmarks.md is not generated yet: the bench run needs approval, so
+no SIMD speed-up numbers exist yet.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
