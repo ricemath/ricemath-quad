@@ -318,7 +318,7 @@ elif ! perl -MTest2::V0 -e1 >/dev/null 2>&1; then
 else
   cargo build --offline --locked $J --release -p ricemath-quad-capi
   mkdir -p target/perl
-  cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --example catalog_results > target/perl/fixture_results.tsv
+  cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results > target/perl/fixture_results.tsv
   RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" RICEMATH_QUAD_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 fi
 
