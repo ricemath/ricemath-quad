@@ -68,3 +68,20 @@ fn break_points_reject_endpoints_duplicates_and_wrong_order_before_evaluation() 
         }
     }
 }
+
+#[test]
+fn cancelling_endpoint_singularities_are_not_divergent() {
+    // Given antisymmetric endpoint singularities, when QAGP extrapolates, then the integral is zero.
+    let result = qagp(
+        |x: f64| 1.0 / libm::sqrt(x) - 1.0 / libm::sqrt(1.0 - x),
+        0.0,
+        1.0,
+        &[0.5],
+        &Options::default(),
+        &mut Workspace::<_, 50>::new(),
+    )
+    .unwrap();
+    assert_eq!(result.status, Status::Converged);
+    assert!(result.value.abs() <= result.abserr);
+    assert_eq!(result.evaluations, 21 * (2 * result.steps - 2));
+}

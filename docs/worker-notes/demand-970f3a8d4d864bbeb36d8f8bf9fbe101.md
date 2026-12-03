@@ -21,3 +21,4 @@ Fixed the new breakpoint test's unnecessary qualification by importing qagp and 
 The first gate picked up the new integration test before its qualification fix and stopped during no_std compilation. Restarted the complete gate on the corrected files. Mutation analysis has processed 118 cases, including the original adaptive entry path.
 The scan confirms the outer-loop equality survivor and both strict large-interval boundaries. Extended the new selected-size boundary test to level-based QAGP selection too; these new tests will be rerun against the reported survivors after the scan.
 Mutation progress: 181 processed, 131 caught, 17 missed; next check is prepare/extrapolate/finish and the final survivor rerun.
+Added an exact-zero antisymmetric endpoint-singularity regression to exercise QAGP cancellation handling behind the new resabs survivors. Counts remain within the 400-line row limit; the latest full scan is past half its mutations.
