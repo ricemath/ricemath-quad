@@ -839,6 +839,8 @@ mod tests {
             let (mut state, work) = mutation_state::<4>();
             state.level_max = level;
             state.ierro = true;
+            state.extrap = true;
+            state.rank = 1;
             let old = work.segments[0];
             assert!(matches!(
                 state.prepare(&work, old, mid, 0.25).unwrap(),
