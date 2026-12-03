@@ -1,6 +1,17 @@
-Mutants not caught before this row: 28; killed by this row: final measurement pending; listed as equivalent: 13.
+Mutants not caught before this row: 28; killed by this row: 14; listed as equivalent: 13.
 
-Status: all eight integration regressions and both added private regressions pass. The first full six-file run timed out its baseline; its retry passed the baseline but was stopped after four caught cases because rebuilding all targets exceeded the session budget. A focused run used the relevant unit and integration targets and found 16 caught, 19 missed and one timeout among 36 selected current sites. The final focused rerun includes the strengthened history and probe tests; its final counts are recorded below when available. These targeted counts include sites outside the original 28 and are not interchangeable with the original-list counts.
+Status: all eight integration regressions and both added private regressions pass. The first full six-file run timed out its baseline; its retry passed the baseline but was stopped after four caught cases because rebuilding all targets exceeded the session budget. A focused run used the relevant unit and integration targets and found 16 caught, 19 missed and one timeout among 36 selected current sites. The final focused rerun, with the strengthened history and probe tests, finished with 23 caught, 15 missed and one timeout among 39 cases; a separate tail-ratio run reported the expected equivalent survivor. These targeted counts include sites outside the original 28 and are not interchangeable with the original-list counts.
+
+Of the original 28, 14 are caught and 13 have the equivalence arguments below; the remaining aarch64 dispatch mutation requires the unavailable aarch64 target. Its regression is written and enabled for that target. No complete 670-case sweep is claimed.
+
+| Original sites caught | Regression coverage |
+|---|---|
+| Batch chunk multiplication (1) | `gauss_legendre_batch_passes_chunk_start_index` checks chunk starts 0, 64, 128. |
+| Epsilon history addition (1) | `settled_history_error_includes_all_three_estimates` checks the exact error and history shift. |
+| SIMD body `true` and two `&&` changes (3) | `scalar_override_selects_scalar_kernel` checks the forced kernel in a fresh process. |
+| First-level equality (1) | Budget, polynomial and endpoint regressions check refinement and convergence. |
+| Four original probe comparisons (4) | `all_three_probes_must_be_strictly_inside` checks each endpoint equality. |
+| Four original evaluation-node comparisons (4) | The adjacent-float and endpoint regressions reject endpoint calls; these are now two comparisons in `level_sum`. |
 
 ## Equivalent mutations
 
@@ -28,7 +39,7 @@ The SIMD mutations are not equivalent: CPU capability and architecture restricti
 | `src/simd/mod.rs:7` | body replaced by `false` | This additional mutant bypasses acceleration while preserving numerical results; the current checks do not require the automatic kernel to be accelerated. |
 | `src/exp_sinh.rs:61` | delete `abserr` field | This additional mutant changes the initial unknown error to zero; the retained budget checks do not assert the initial error for a level that could not start. |
 
-The first focused run also reported the history sum (`src/extrapolation.rs:179`, `+` to `-`) and four strict probe checks (`src/tanh_sinh.rs:192`, columns 50, 60, 70, 80, inclusive comparisons). The new private tests exercise these exact boundaries and history contributions. The final rerun verifies their detection.
+The first focused run also reported the history sum (`src/extrapolation.rs:179`, `+` to `-`) and four strict probe checks (`src/tanh_sinh.rs:192`, columns 50, 60, 70, 80, inclusive comparisons). The new private tests exercise these exact boundaries and history contributions. The final rerun caught all five; it also caught both current evaluation-loop endpoint comparisons, which replace four original sites.
 
 ## Timeout audit
 
@@ -55,3 +66,5 @@ Locations below use the original packet's line numbers; the implementation has s
 | `tanh_sinh:188`, `*=` to `+=` | The grid grows instead of refining, so levels can require no calls while the outer loop has no independent step cap. |
 
 Locations to report: the evaluation loops of `exp_sinh` and `sinh_sinh`, and the outer loop and node traversal helpers of `tanh_sinh`, rely on arithmetic progress, node exhaustion, convergence or correctly charged calls rather than independent iteration caps. Production code is unchanged.
+
+The additional `level_sum:243` multiplication-to-division case timed out at 15 seconds. Node traversal has no independent iteration cap; extrapolated tails can avoid charging evaluations, so the outer budget is not a general step bound.
