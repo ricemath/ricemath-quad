@@ -29,9 +29,11 @@ import math
 import os
 import sys
 import warnings
-from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import TypedDict
+from typing import TYPE_CHECKING, TypedDict
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -145,7 +147,8 @@ QCOLS = ["id", "terms", "o", "o_dec", "x", "tol"]
 PROBLEM_RULES = [
     (
         "a, b: the limits in the float type of the file (inf for an infinite limit); params: the "
-        "binary64 parameters of the family (the f32 file computes the function in f64 and rounds the "
+        "binary64 parameters of the family (the f32 file computes the "
+        "function in f64 and rounds the "
         "value to f32)"
     ),
     (
@@ -153,17 +156,21 @@ PROBLEM_RULES = [
         "mpmath.quad), nearest binary64; o_dec: 30 digits"
     ),
     (
-        "l1: the integral of |f| (mpmath, about 8 digits); nf: the float noise of the integrand, the "
+        "l1: the integral of |f| (mpmath, about 8 digits); nf: the float "
+        "noise of the integrand, the "
         "integral of |f_float - f| / eps + |x f'(x)| (sampled at 1000 points; see gen_fixtures.py)"
     ),
     (
-        "ends_finite: 1 when f is finite at both limits in the float type (Romberg and adaptive Simpson "
-        "evaluate the limits); probes: x:y:t, |f(x) - y| <= t for the catalog function of tests/common"
+        "ends_finite: 1 when f is finite at both limits in the float type "
+        "(Romberg and adaptive Simpson "
+        "evaluate the limits); probes: x:y:t, |f(x) - y| <= t for the "
+        "catalog function of tests/common"
     ),
 ]
 RULE_RULES = [
     (
-        "rule: gl<n> (Gauss-Legendre, n points) or gk<n> (Gauss-Kronrod pair, n Kronrod points); one row "
+        "rule: gl<n> (Gauss-Legendre, n points) or gk<n> (Gauss-Kronrod "
+        "pair, n Kronrod points); one row "
         "for each finite problem"
     ),
     (
@@ -172,12 +179,15 @@ RULE_RULES = [
         "weights are the nearest f32 values"
     ),
     (
-        "o_rule: the rule in exact arithmetic (exact weights, exact f) at those float nodes; resabs, "
+        "o_rule: the rule in exact arithmetic (exact weights, exact f) at "
+        "those float nodes; resabs, "
         "resasc: the same for the QUADPACK sums (gk rows; '-' for gl rows)"
     ),
     (
-        "tol: 2 * (sum of |w f_float(x) - w f(x)| * |hlgth|) + k * eps * resabs, k = the smallest power "
-        "of two >= 2 * (points + 4); check: |result - o_rule| <= tol, and the same for resabs and resasc "
+        "tol: 2 * (sum of |w f_float(x) - w f(x)| * |hlgth|) + k * eps * "
+        "resabs, k = the smallest power "
+        "of two >= 2 * (points + 4); check: |result - o_rule| <= tol, and "
+        "the same for resabs and resasc "
         "(gk rows)"
     ),
     (
@@ -186,63 +196,81 @@ RULE_RULES = [
         "abserr_lo <= abserr <= abserr_hi"
     ),
     (
-        "est_ok: 1 when the class is smooth and abserr_lo >= |o_rule - o| (the estimate holds in exact "
+        "est_ok: 1 when the class is smooth and abserr_lo >= |o_rule - o| "
+        "(the estimate holds in exact "
         "arithmetic); check: |result - o| <= abserr + tol"
     ),
 ]
 CASE_RULES = [
     (
         "routine: the adaptive routine (qag with the pair Gk21); one row for each problem that the "
-        "routine accepts (finite limits; qagi and exp_sinh: one or two infinite limits; sinh_sinh: both "
+        "routine accepts (finite limits; qagi and exp_sinh: one or two "
+        "infinite limits; sinh_sinh: both "
         "infinite; romberg and adaptive_simpson: also ends_finite = 1)"
     ),
     (
-        "epsabs, epsrel: the options of the run; max_evals: the options field max_evaluations and the "
+        "epsabs, epsrel: the options of the run; max_evals: the options "
+        "field max_evaluations and the "
         "largest number of calls of f permitted (qag family: the work area capacity 50)"
     ),
     "tol: 4 * max(epsabs, epsrel * |o|) + 64 * eps * max(l1, nf)",
     (
-        "expect: converged (the status must be Converged, |value - o| <= tol, abserr <= max(epsabs, "
+        "expect: converged (the status must be Converged, |value - o| <= "
+        "tol, abserr <= max(epsabs, "
         "epsrel * |value|)) or any (no demand on the value; the run must stay in the budget)"
     ),
     (
-        "x, x_neval, x_ier: route X, scipy.integrate.quad (QUADPACK qagse or qagie, limit 50) for the "
-        "qag family, romberg and adaptive_simpson; scipy.integrate.tanhsinh for the double exponential "
+        "x, x_neval, x_ier: route X, scipy.integrate.quad (QUADPACK qagse "
+        "or qagie, limit 50) for the "
+        "qag family, romberg and adaptive_simpson; "
+        "scipy.integrate.tanhsinh for the double exponential "
         "rules ('-': no converged scipy result); check: |value - x| <= tol + |x - o|"
     ),
     (
-        "expect is converged for: qag, classes smooth, peaked, oscillatory where scipy quad gave ier 0 "
-        "within tol; qags and qagi, every row where scipy quad gave ier 0 within tol; tanh_sinh, class "
-        "smooth and the end-point problems that are not hard; exp_sinh and sinh_sinh, every problem "
-        "that is not hard; romberg and adaptive_simpson, class smooth. The f32 file: only the problems "
-        "that are easy (smooth, peaked or simple decay, not hard) and, for the qag family, where scipy "
+        "expect is converged for: qag, classes smooth, peaked, "
+        "oscillatory where scipy quad gave ier 0 "
+        "within tol; qags and qagi, every row where scipy quad gave ier 0 "
+        "within tol; tanh_sinh, class "
+        "smooth and the end-point problems that are not hard; exp_sinh "
+        "and sinh_sinh, every problem "
+        "that is not hard; romberg and adaptive_simpson, class smooth. "
+        "The f32 file: only the problems "
+        "that are easy (smooth, peaked or simple decay, not hard) and, "
+        "for the qag family, where scipy "
         "converged"
     ),
 ]
 SAMPLE_RULES = [
     (
-        "rule: trapezoid (y, dx), trapezoid_x (x, y; uneven x = a + (b - a) t^2, t = i / (n - 1)) or "
-        "simpson (y, dx; the scipy 1.16 rule: composite Simpson for odd n, Cartwright's correction of the "
+        "rule: trapezoid (y, dx), trapezoid_x (x, y; uneven x = a + (b - "
+        "a) t^2, t = i / (n - 1)) or "
+        "simpson (y, dx; the scipy 1.16 rule: composite Simpson for odd "
+        "n, Cartwright's correction of the "
         "last interval for even n >= 4, the trapezoid for n = 2)"
     ),
     (
-        "xs: the sample points ('-' for even spacing: x_i = a + i * dx in the float type); ys: f_float "
+        "xs: the sample points ('-' for even spacing: x_i = a + i * dx in "
+        "the float type); ys: f_float "
         "at the points; o: the rule in exact arithmetic at these values; x: scipy in float64"
     ),
     (
-        "tol: (2 n + 8) * eps * (sum of the absolute terms); checks: |y - o| <= tol, |y - x| <= tol + "
-        "|x - o|; exact_poly = 1: the rule is exact for the data (degree 1, or degree 3 for simpson with "
+        "tol: (2 n + 8) * eps * (sum of the absolute terms); checks: |y - "
+        "o| <= tol, |y - x| <= tol + "
+        "|x - o|; exact_poly = 1: the rule is exact for the data (degree "
+        "1, or degree 3 for simpson with "
         "odd n, dyadic points), check |y - o_problem| <= tol"
     ),
 ]
 SEQ_RULES = [
     (
         "terms: partial sums s_1 .. s_n computed in the float type (sequential sum); o: the exact "
-        "limit; x: mpmath.shanks (epsilon algorithm in exact arithmetic) on the same float terms, last "
+        "limit; x: mpmath.shanks (epsilon algorithm in exact arithmetic) "
+        "on the same float terms, last "
         "extrapolant (even epsilon column) of the last row"
     ),
     (
-        "tol: 10 * |x - o| + (1000 eps + sqrt(eps)) * max |s_i| (the sqrt(eps) part is room for the "
+        "tol: 10 * |x - o| + (1000 eps + sqrt(eps)) * max |s_i| (the "
+        "sqrt(eps) part is room for the "
         "float epsilon table, not measured); check: |value - o| <= tol for the value after the "
         "last term"
     ),
@@ -315,7 +343,7 @@ def exact(prob: Problem, a: FloatValue, b: FloatValue) -> mpf:
 def l1_of(prob: Problem) -> mpf | None:
     """Estimate the absolute integral, returning None if integration fails."""
     fam, p = prob["family"], prob["params"]
-    f = lambda x: abs(problems.f_mp(fam, x, p))
+    f = lambda x: abs(problems.f_mp(fam, x, p))  # noqa: E731
     a, b = mpf(prob["a"]), mpf(prob["b"])
     with mpmath.workdps(20):
         try:
@@ -328,7 +356,7 @@ def l1_of(prob: Problem) -> mpf | None:
                     n = prob["pieces"]
                     pts = [a + (b - a) * i / n for i in range(n + 1)]
                 v = mpmath.quad(f, pts)
-        except Exception:
+        except Exception:  # noqa: BLE001
             return None
     return v if mpmath.isfinite(v) else None
 
@@ -475,7 +503,7 @@ def apply_rule(kind_rule: str, n: int, tables: Tables, pinfo: ProblemInfo, num: 
     def node(v: mpf) -> float | np.float32:
         return T(nearest(v, num.kind))
 
-    if kind_rule == "gl":
+    def gl_sums() -> RuleResult:
         xs, ws = tables["gl"][n]
         s, sabs = mpf(0), mpf(0)
         for x, w in zip(xs, ws, strict=False):
@@ -487,9 +515,9 @@ def apply_rule(kind_rule: str, n: int, tables: Tables, pinfo: ProblemInfo, num: 
             for v in fv:
                 s += w * v
                 sabs += w * abs(v)
-        points = n
-        res = {"result": s * h, "resabs": sabs * abs(h), "resasc": None, "resg": None}
-    else:
+        return {"result": s * h, "resabs": sabs * abs(h), "resasc": None, "resg": None}
+
+    def gk_sums() -> RuleResult:
         xgk, wgk, wg = tables["gk"][n]
         m = len(xgk)
         fc = ev(centr, wgk[-1])
@@ -509,33 +537,43 @@ def apply_rule(kind_rule: str, n: int, tables: Tables, pinfo: ProblemInfo, num: 
         resasc = wgk[-1] * abs(fc - reskh)
         for j in range(m - 1):
             resasc += wgk[j] * (abs(fv1[j] - reskh) + abs(fv2[j] - reskh))
-        points = 2 * n + 1
-        res = {
+        return {
             "result": resk * h,
             "resg": resg * h,
             "resabs": resabs * abs(h),
             "resasc": resasc * abs(h),
         }
+
+    res = gl_sums() if kind_rule == "gl" else gk_sums()
+    points = n if kind_rule == "gl" else 2 * n + 1
     k = pow2ceil(2 * (points + 4))
     tol = 2 * noise_sum * abs(h) + k * eps * res["resabs"]
     res.update(tol=tol, k=k, noise=noise_sum * abs(h))
     if kind_rule == "gk":
-        uflow = mpf(UFLOW[num.kind])
-        e = mpf(eps)
-        diff = abs(res["result"] - res["resg"])
-        ta = k * e * (res["resasc"] + res["resabs"]) + 2 * res["noise"]
-        lo_hi = []
-        for i in range(5):
-            dd = max(mpf(0), diff - 2 * tol + i * tol)
-            for j in range(5):
-                ra = max(mpf(0), res["resasc"] - ta + j * ta / 2)
-                for r in (res["resabs"] - tol, res["resabs"], res["resabs"] + tol):
-                    lo_hi.append(qp_abserr(dd, ra, max(r, mpf(0)), e, uflow))
-        widen = 16 * e
-        res["abserr_lo"] = min(lo_hi) * (1 - widen)
-        res["abserr_hi"] = max(lo_hi) * (1 + widen)
-        res["abserr_o"] = qp_abserr(diff, res["resasc"], res["resabs"], e, uflow)
+        _error_bounds(res, k, eps, UFLOW[num.kind])
     return res
+
+
+def _error_bounds(res: RuleResult, k: int, eps: float, uflow: float) -> None:
+    """Add QUADPACK error bounds over the original tolerance box."""
+    tol = res["tol"]
+    uflow = mpf(uflow)
+    e = mpf(eps)
+    diff = abs(res["result"] - res["resg"])
+    ta = k * e * (res["resasc"] + res["resabs"]) + 2 * res["noise"]
+    lo_hi = []
+    for i in range(5):
+        dd = max(mpf(0), diff - 2 * tol + i * tol)
+        for j in range(5):
+            ra = max(mpf(0), res["resasc"] - ta + j * ta / 2)
+            lo_hi.extend(
+                qp_abserr(dd, ra, max(r, mpf(0)), e, uflow)
+                for r in (res["resabs"] - tol, res["resabs"], res["resabs"] + tol)
+            )
+    widen = 16 * e
+    res["abserr_lo"] = min(lo_hi) * (1 - widen)
+    res["abserr_hi"] = max(lo_hi) * (1 + widen)
+    res["abserr_o"] = qp_abserr(diff, res["resasc"], res["resabs"], e, uflow)
 
 
 def rule_rows(tables: Tables, info: dict[str, ProblemInfo], num: Num) -> RowSet:
@@ -598,7 +636,9 @@ def vec(prob: Problem) -> np.vectorize:
     return np.vectorize(lambda x: problems.f_fl(fam, float(x), p), otypes=[float])
 
 
-def scipy_quad(prob: Problem, a: FloatValue, b: FloatValue, epsabs: float, epsrel: float) -> tuple[float | None, int | None, int | None]:
+def scipy_quad(
+    prob: Problem, a: FloatValue, b: FloatValue, epsabs: float, epsrel: float
+) -> tuple[float | None, int | None, int | None]:
     """Run route X with QUADPACK and normalize failure information."""
     fam, p = prob["family"], prob["params"]
     with warnings.catch_warnings():
@@ -613,7 +653,7 @@ def scipy_quad(prob: Problem, a: FloatValue, b: FloatValue, epsabs: float, epsre
                 limit=LIMIT,
                 full_output=1,
             )
-        except Exception:
+        except Exception:  # noqa: BLE001
             return None, None, None
     value, info = out[0], out[2]
     ier = 0 if len(out) == 3 else _ier_from_message(out[3])
@@ -636,13 +676,15 @@ def _ier_from_message(msg: str) -> int:
     return 9
 
 
-def scipy_tanhsinh(prob: Problem, a: FloatValue, b: FloatValue, epsabs: float, epsrel: float) -> tuple[float | None, int | None, int | None]:
+def scipy_tanhsinh(
+    prob: Problem, a: FloatValue, b: FloatValue, epsabs: float, epsrel: float
+) -> tuple[float | None, int | None, int | None]:
     """Run route X with scipy tanh-sinh and normalize its result."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         try:
             r = scipy.integrate.tanhsinh(vec(prob), float(a), float(b), atol=epsabs, rtol=epsrel)
-        except Exception:
+        except Exception:  # noqa: BLE001
             return None, None, None
     return float(r.integral), int(r.nfev), int(r.status)
 
@@ -677,6 +719,29 @@ def accepts(routine: str, pi: ProblemInfo) -> bool:
     raise ValueError(routine)
 
 
+def _converged(routine: str, prob: Problem, kind: str, within: bool) -> bool:
+    """Apply the fixture convergence policy for one routine and float kind."""
+    cls = prob["cls"]
+    if kind == "f64":
+        if routine == "qag":
+            conv = within and cls in ("smooth", "peaked", "oscillatory")
+        elif routine in ("qags", "qagi"):
+            conv = within
+        elif routine == "tanh_sinh":
+            conv = cls == "smooth" or (cls == "endpoint" and not prob["hard"])
+        elif routine in ("exp_sinh", "sinh_sinh"):
+            conv = not prob["hard"]
+        else:
+            conv = cls == "smooth"
+    else:
+        conv = easy(prob)
+        if routine in ("qag", "qags", "qagi"):
+            conv = conv and within
+        if routine in ("romberg", "adaptive_simpson", "tanh_sinh"):
+            conv = conv and cls == "smooth"
+    return conv
+
+
 def case_rows(info: dict[str, ProblemInfo], num: Num) -> RowSet:
     """Build adaptive-route rows and convergence coverage notes."""
     rows, counts = [], {}
@@ -695,24 +760,7 @@ def case_rows(info: dict[str, ProblemInfo], num: Num) -> RowSet:
                 x, neval, ier = scipy_quad(prob, pi["a"], pi["b"], epsabs, epsrel)
             good = x is not None and math.isfinite(x) and ier == 0
             within = good and abs(mpf(x) - o) <= tol
-            cls = prob["cls"]
-            if num.kind == "f64":
-                if routine == "qag":
-                    conv = within and cls in ("smooth", "peaked", "oscillatory")
-                elif routine in ("qags", "qagi"):
-                    conv = within
-                elif routine == "tanh_sinh":
-                    conv = cls == "smooth" or (cls == "endpoint" and not prob["hard"])
-                elif routine in ("exp_sinh", "sinh_sinh"):
-                    conv = not prob["hard"]
-                else:
-                    conv = cls == "smooth"
-            else:
-                conv = easy(prob)
-                if routine in ("qag", "qags", "qagi"):
-                    conv = conv and within
-                if routine in ("romberg", "adaptive_simpson", "tanh_sinh"):
-                    conv = conv and cls == "smooth"
+            conv = _converged(routine, prob, num.kind, within)
             if routine == "qagi":
                 me = MAX_EVALS["qagi"] * (
                     2 if math.isinf(float(pi["a"])) and math.isinf(float(pi["b"])) else 1
@@ -899,7 +947,16 @@ def sequence_rows(num: Num) -> RowSet:
 # ---- output -----------------------------------------------------------------------------------
 
 
-def write(path: str | Path, versions: str, what: str, columns: Sequence[str], rows: Rows, rules: Sequence[str], notes: Sequence[str]) -> tuple[str | Path, int]:
+def write(
+    path: str | Path,
+    versions: str,
+    what: str,
+    columns: Sequence[str],
+    rows: Rows,
+    *,
+    rules: Sequence[str],
+    notes: Sequence[str],
+) -> tuple[str | Path, int]:
     """Write fixture rows with their provenance and validation rules."""
     with Path(path).open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(f"# generator: tools/oracle/gen_fixtures.py {GENERATOR_VERSION}; {versions}\n")
@@ -966,8 +1023,8 @@ def main() -> None:
                 f"{kind} problem catalog",
                 PCOLS,
                 prows,
-                PROBLEM_RULES,
-                [],
+                rules=PROBLEM_RULES,
+                notes=[],
             )
         )
         rrows, rnotes = rule_rows(tables, info, num)
@@ -978,8 +1035,8 @@ def main() -> None:
                 f"{kind} fixed rules",
                 RCOLS,
                 rrows,
-                RULE_RULES,
-                rnotes + tnotes,
+                rules=RULE_RULES,
+                notes=rnotes + tnotes,
             )
         )
         crows, cnotes = case_rows(info, num)
@@ -990,8 +1047,8 @@ def main() -> None:
                 f"{kind} adaptive routines",
                 CCOLS,
                 crows,
-                CASE_RULES,
-                cnotes,
+                rules=CASE_RULES,
+                notes=cnotes,
             )
         )
         srows, snotes = sample_rows(info, num)
@@ -1002,8 +1059,8 @@ def main() -> None:
                 f"{kind} sampled-data rules",
                 SCOLS,
                 srows,
-                SAMPLE_RULES,
-                snotes,
+                rules=SAMPLE_RULES,
+                notes=snotes,
             )
         )
         qrows, qnotes = sequence_rows(num)
@@ -1014,8 +1071,8 @@ def main() -> None:
                 f"{kind} sequences for the epsilon algorithm",
                 QCOLS,
                 qrows,
-                SEQ_RULES,
-                qnotes,
+                rules=SEQ_RULES,
+                notes=qnotes,
             )
         )
     tracked = (
