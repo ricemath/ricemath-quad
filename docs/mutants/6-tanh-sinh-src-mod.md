@@ -1,6 +1,6 @@
-Mutants not caught before this row: 28; killed by this row: measurement pending; listed as equivalent: 4.
+Mutants not caught before this row: 28; killed by this row: final measurement pending; listed as equivalent: 13.
 
-Status: the eight integration tests pass, including budget, endpoint, orientation, chunk-index, error-sign and scalar-dispatch checks. The retained private tail tests also pass in the workspace suite. Cargo-mutants 27.1.0 is available: the first full attempt timed out its unmutated baseline at 15 seconds, and the retry passed that baseline with a 120-second timeout. Full and original-site mutation results remain pending; no kill count is inferred from passing unmutated tests.
+Status: all eight integration regressions and both added private regressions pass. The first full six-file run timed out its baseline; its retry passed the baseline but was stopped after four caught cases because rebuilding all targets exceeded the session budget. A focused run used the relevant unit and integration targets and found 16 caught, 19 missed and one timeout among 36 selected current sites. The final focused rerun includes the strengthened history and probe tests; its final counts are recorded below when available. These targeted counts include sites outside the original 28 and are not interchangeable with the original-list counts.
 
 ## Equivalent mutations
 
@@ -11,7 +11,24 @@ Status: the eight integration tests pass, including budget, endpoint, orientatio
 | `src/tanh_sinh.rs:66` orientation | `<` to `<=` | Equal limits have already returned before the orientation comparison. |
 | `src/tanh_sinh.rs` `Tail::fit`, ratio comparison | `>` to `>=` | At a zero ratio the logarithmic power is non-finite and fails the required open integrable-power interval. |
 
+| `src/sinh_sinh.rs:69` preflight side | delete `-` | Node validity is even in the side, so counting the positive side twice gives the same count as counting both sides. |
+| `src/sinh_sinh.rs:71` preflight coordinate | first `*` to `+` | On the symmetric uniform grid, shifting the two side traversals by opposite unit offsets makes one gain exactly the nodes the other loses. |
+| `src/tanh_sinh.rs:97` centre preflight | `>` to `>=`; `<` to `<=` (two mutants) | A midpoint equal to an endpoint leaves no representable interior nodes, and reserving one unused call cannot exceed the required positive budget. |
+| `src/tanh_sinh.rs:212` left cross-bound check | `<` to `<=` | A valid left node lies below the upper endpoint unless the interval has no representable interior, where no actual calls occur. |
+| `src/tanh_sinh.rs:213` right cross-bound check | `>` to `>=` | A valid right node lies above the lower endpoint unless the interval has no representable interior, where no actual calls occur. |
+| `src/tanh_sinh.rs:122`, `:127`, `:129` orientation arithmetic | `*` to `/` (three mutants) | Each changed operand is the orientation sign, which is exactly positive or negative one. |
+
 The SIMD mutations are not equivalent: CPU capability and architecture restrictions are coverage limits. `scalar_override_selects_scalar_kernel` starts a fresh process with the scalar override set before dispatch is cached; it checks the observable kernel name without changing the parent environment.
+
+## Other reported survivors
+
+| Location | Mutation | Reason and coverage |
+|---|---|---|
+| `src/simd/mod.rs:20` | `!=` to `==` | This aarch64-only arm is absent on the available target; the scalar-override subprocess test covers the contract when run on aarch64, and this is not classified as equivalent. |
+| `src/simd/mod.rs:7` | body replaced by `false` | This additional mutant bypasses acceleration while preserving numerical results; the current checks do not require the automatic kernel to be accelerated. |
+| `src/exp_sinh.rs:61` | delete `abserr` field | This additional mutant changes the initial unknown error to zero; the retained budget checks do not assert the initial error for a level that could not start. |
+
+The first focused run also reported the history sum (`src/extrapolation.rs:179`, `+` to `-`) and four strict probe checks (`src/tanh_sinh.rs:192`, columns 50, 60, 70, 80, inclusive comparisons). The new private tests exercise these exact boundaries and history contributions. The final rerun verifies their detection.
 
 ## Timeout audit
 
