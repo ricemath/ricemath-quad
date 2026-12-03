@@ -282,7 +282,8 @@ def all_tables(quadpack_dir: str | Path | None = None) -> tuple[Tables, list[str
         notes.extend(
             (
                 (
-                    "each Kronrod node and weight agrees with the value of its QUADPACK file within "
+                    "each Kronrod node and weight agrees with the value of its QUADPACK "
+                    "file within "
                     f"{LIMIT_UNITS} units of the last printed digit (largest difference "
                     f"{mpmath.nstr(worst, 3)} units)"
                 ),
