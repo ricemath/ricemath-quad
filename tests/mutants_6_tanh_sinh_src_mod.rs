@@ -203,7 +203,10 @@ fn epsilon_table_error_is_never_negative() {
 }
 
 #[cfg(feature = "std")]
-fn scalar_test_command(executable: &std::path::Path, runner: Option<&str>) -> std::process::Command {
+fn scalar_test_command(
+    executable: &std::path::Path,
+    runner: Option<&str>,
+) -> std::process::Command {
     if let Some(runner) = runner {
         // Cargo's environment runner syntax separates arguments by whitespace.
         let mut words = runner.split_whitespace();
