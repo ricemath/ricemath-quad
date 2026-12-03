@@ -71,3 +71,27 @@ macro_rules! dispatch { ($t:ident) => {
 }; }
 dispatch!(f64);
 dispatch!(f32);
+
+#[cfg(all(test, feature = "std"))]
+mod tests {
+    #[test]
+    fn scalar_override_skips_simd_detection() {
+        // Given a scalar override, selection must not depend on the CPU probe.
+        let probed = core::cell::Cell::new(false);
+        assert!(!super::select_simd(Some("scalar"), || {
+            probed.set(true);
+            true
+        }));
+        assert!(!probed.get());
+    }
+
+    #[test]
+    fn other_overrides_preserve_cpu_detection() {
+        for requested in [None, Some(""), Some("auto"), Some("SCALAR")] {
+            for available in [false, true] {
+                assert_eq!(super::select_simd(requested, || available), available);
+            }
+        }
+        assert!(!super::select_simd(Some("scalar"), || false));
+    }
+}
