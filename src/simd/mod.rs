@@ -3,31 +3,39 @@
 mod aarch64;
 #[cfg(target_arch = "x86_64")]
 mod x86_64;
-fn enabled() -> bool {
+// Keep override selection separate from probing so it can be checked without
+// changing the process environment or starting a second executable.
+#[cfg(feature = "std")]
+fn select_simd(requested: Option<&str>, available: impl FnOnce() -> bool) -> bool {
+    requested != Some("scalar") && available()
+}
+
+fn available() -> bool {
     #[cfg(all(target_arch = "x86_64", feature = "std"))]
     {
-        static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        *ENABLED.get_or_init(|| {
-            std::env::var("RICEMATH_QUAD_BATCH_KERNEL").as_deref() != Ok("scalar")
-                && std::is_x86_feature_detected!("avx2")
-                && std::is_x86_feature_detected!("fma")
-        })
+        std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma")
     }
-    #[cfg(all(target_arch = "aarch64", target_feature = "neon", feature = "std"))]
-    {
-        static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        *ENABLED
-            .get_or_init(|| std::env::var("RICEMATH_QUAD_BATCH_KERNEL").as_deref() != Ok("scalar"))
-    }
-    #[cfg(not(any(
-        all(target_arch = "x86_64", feature = "std"),
-        all(target_arch = "aarch64", target_feature = "neon", feature = "std")
-    )))]
+    #[cfg(not(all(target_arch = "x86_64", feature = "std")))]
     {
         cfg!(any(
             all(target_arch = "x86_64", target_feature = "avx2"),
             all(target_arch = "aarch64", target_feature = "neon")
         ))
+    }
+}
+
+fn enabled() -> bool {
+    #[cfg(feature = "std")]
+    {
+        static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *ENABLED.get_or_init(|| {
+            let requested = std::env::var("RICEMATH_QUAD_BATCH_KERNEL");
+            select_simd(requested.as_deref().ok(), available)
+        })
+    }
+    #[cfg(not(feature = "std"))]
+    {
+        available()
     }
 }
 pub(crate) fn kernel_name() -> &'static str {
