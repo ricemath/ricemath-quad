@@ -13,9 +13,14 @@ state values are exact binary fractions or integer counts rather than fixture da
 
 ## Remaining mutations
 
-Classification awaits the complete mutation scan; no survivor is assumed equivalent.
+| Original location | Mutation | Code fact making the mutation equivalent |
+|---|---|---|
+| `adaptive`, line 131 (now `Adaptive::run`, `while work.len < N`) | `<` to `<=` | Every bisection reaching capacity sets `SubdivisionLimit`, and `prepare` returns `Stop` before the loop condition is rechecked; initial full workspaces return before `run`. |
+
 The scan-boundary test includes even capacity eight with lengths five through eight,
 so it distinguishes both branches of the truncated ranking bound at equality.
+Additional QAGP survivors introduced after the supplied list will be recorded
+separately; they do not change the original set's denominator of 45.
 
 ## Timeout investigation
 
