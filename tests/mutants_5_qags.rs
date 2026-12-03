@@ -12,11 +12,9 @@ fn initial_error_equal_to_tolerance_needs_no_bisection() {
         &mut Workspace::<_, 8>::new(),
     )
     .unwrap();
-    let options = Options {
-        epsabs: initial.abserr,
-        epsrel: 0.0,
-        ..Options::default()
-    };
+    let mut options = Options::default();
+    options.epsabs = initial.abserr;
+    options.epsrel = 0.0;
     // When the tolerance is exactly that error, then the initial rule suffices.
     let result = qags(
         |_: f64| 1.0,
