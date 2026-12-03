@@ -1,5 +1,5 @@
 //! Public QAGS tolerance-boundary regression tests.
-use ricemath_quad::{Options, Status, Workspace, qags};
+use ricemath_quad::{Error, Options, Status, Workspace, qags, qags::qagp};
 
 #[test]
 fn initial_error_equal_to_tolerance_needs_no_bisection() {
@@ -49,7 +49,7 @@ fn break_points_reject_endpoints_duplicates_and_wrong_order_before_evaluation() 
             [a - 2.0, b + 2.0],
         ] {
             let mut calls = 0;
-            let result = ricemath_quad::qags::qagp(
+            let result = qagp(
                 |_| {
                     calls += 1;
                     1.0
@@ -62,7 +62,7 @@ fn break_points_reject_endpoints_duplicates_and_wrong_order_before_evaluation() 
             );
             assert!(matches!(
                 result,
-                Err(ricemath_quad::Error::InvalidInput { reason: "points" })
+                Err(Error::InvalidInput { reason: "points" })
             ));
             assert_eq!(calls, 0);
         }
