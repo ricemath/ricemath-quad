@@ -21,22 +21,63 @@ simpson) in float64; P = the properties of the spec files, checked by tests/comm
 exact rules of each column are in the header of each file (RULES below).
 """
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import math
 import os
 import sys
 import warnings
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import TypedDict
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import mpmath
 import numpy as np
-import problems as P
-import rules as R
+import problems
+import rules
 import scipy
 import scipy.integrate
 from mpmath import mpf
+from problems import _anti as antiderivative
+
+FloatValue = float | np.float32 | mpf | int
+Rows = list[list[str]]
+RowSet = tuple[Rows, list[str]]
+Tables = dict[str, dict[int, tuple[list[mpf], ...]]]
+RuleResult = dict[str, mpf | int | None]
+
+
+class Problem(TypedDict):
+    """Catalog entry supplied by the independent problem oracle."""
+
+    id: str
+    family: str
+    params: tuple[float, ...]
+    a: float
+    b: float
+    cls: str
+    hard: bool
+    value: Callable[[], mpf] | None
+    power_map: int
+    splits: list[float]
+    pieces: int
+
+
+class ProblemInfo(TypedDict):
+    """Rounded limits and oracle quantities used by fixture routes."""
+
+    prob: Problem
+    a: FloatValue
+    b: FloatValue
+    o: mpf
+    l1: mpf
+    nf: mpf
+    ends: bool
+
 
 GENERATOR_VERSION = "1.0"
 DPS = 60
@@ -208,62 +249,73 @@ SEQ_RULES = [
 ]
 
 
-def fmt(v):
+def fmt(v: FloatValue) -> str:
+    """Format a value as a binary64 literal, including infinite limits."""
     v = float(v)
     if math.isinf(v):
         return "inf" if v > 0 else "-inf"
     return repr(v)
 
 
-def pow2ceil(x):
+def pow2ceil(x: int) -> int:
+    """Return the smallest power of two at least as large as x."""
     p = 1
     while p < x:
         p *= 2
     return p
 
 
-def nearest(v, kind):
-    return R.nearest(mpf(v), BITS[kind])
+def nearest(v: FloatValue, kind: str) -> float:
+    """Round a value to the nearest float of the requested kind."""
+    return rules.nearest(mpf(v), BITS[kind])
 
 
 class Num:
     """Float arithmetic of one type: f64 (Python float) or f32 (numpy.float32)."""
 
-    def __init__(self, kind):
+    def __init__(self, kind: str) -> None:
+        """Select the arithmetic type used for fixture nodes."""
         self.kind = kind
         self.t = float if kind == "f64" else np.float32
 
-    def __call__(self, v):
+    def __call__(self, v: FloatValue) -> float | np.float32:
+        """Convert a value to the selected arithmetic type."""
         return self.t(v)
 
-    def f(self, family, x, params):
-        v = P.f_fl(family, float(x), params)
+    def f(self, family: str, x: FloatValue, params: tuple[float, ...]) -> float:
+        """Evaluate a catalog function and round to the selected type."""
+        v = problems.f_fl(family, float(x), params)
         return float(v) if self.kind == "f64" else float(np.float32(v))
 
 
-def mpf_of(v):
+def mpf_of(v: FloatValue) -> mpf:
+    """Convert through binary64 to an exact multiprecision value."""
     return mpf(float(v))
 
 
 # ---- problems -----------------------------------------------------------------------------------
 
 
-def limits(prob, num):
+def limits(prob: Problem, num: Num) -> tuple[FloatValue, FloatValue]:
+    """Round the problem limits to the selected arithmetic type."""
     return num(prob["a"]), num(prob["b"])
 
 
-def exact(prob, a, b):
+def exact(prob: Problem, a: FloatValue, b: FloatValue) -> mpf:
+    """Evaluate the closed form between the rounded limits."""
     if prob.get("value") is not None:
         if (float(a), float(b)) != (prob["a"], prob["b"]):
-            raise RuntimeError(f"{prob['id']}: limits change in this type")
+            message = f"{prob['id']}: limits change in this type"
+            raise RuntimeError(message)
         return prob["value"]()
-    F = P._anti(prob["family"], prob["params"])
+    F = antiderivative(prob["family"], prob["params"])
     return F(mpf_of(b)) - F(mpf_of(a))
 
 
-def l1_of(prob):
+def l1_of(prob: Problem) -> mpf | None:
+    """Estimate the absolute integral, returning None if integration fails."""
     fam, p = prob["family"], prob["params"]
-    f = lambda x: abs(P.f_mp(fam, x, p))
+    f = lambda x: abs(problems.f_mp(fam, x, p))
     a, b = mpf(prob["a"]), mpf(prob["b"])
     with mpmath.workdps(20):
         try:
@@ -281,7 +333,7 @@ def l1_of(prob):
     return v if mpmath.isfinite(v) else None
 
 
-def sample_points(a, b):
+def sample_points(a: float, b: float) -> list[tuple[float, float]]:
     """(x, jacobian * dt) pairs of a midpoint rule over the range, mapped for infinite limits."""
     n = NOISE_SAMPLES
     out = []
@@ -299,27 +351,29 @@ def sample_points(a, b):
     return out
 
 
-def noise(prob, a, b, num):
+def noise(prob: Problem, a: FloatValue, b: FloatValue, num: Num) -> tuple[mpf, mpf]:
+    """Estimate integrand rounding noise and its absolute integral."""
     eps = EPS[num.kind]
     fam, p = prob["family"], prob["params"]
     total, l1s = mpf(0), mpf(0)
     with mpmath.workdps(30):
-        for x, w in sample_points(float(a), float(b)):
-            x = float(num(x))
+        for raw_x, w in sample_points(float(a), float(b)):
+            x = float(num(raw_x))
             if not math.isfinite(x):
                 continue
-            fm = P.f_mp(fam, mpf(x), p)
+            fm = problems.f_mp(fam, mpf(x), p)
             fc = num.f(fam, x, p)
             if not (mpmath.isfinite(fm) and math.isfinite(fc)):
                 continue
             x2 = mpf(x) * (1 + mpf(eps))
-            d = abs(P.f_mp(fam, x2, p) - fm) / eps
+            d = abs(problems.f_mp(fam, x2, p) - fm) / eps
             total += (abs(mpf(fc) - fm) / eps + d) * mpf(w)
             l1s += abs(fm) * mpf(w)
     return total, l1s
 
 
-def probes(prob, a, b, num):
+def probes(prob: Problem, a: FloatValue, b: FloatValue, num: Num) -> str:
+    """Serialize catalog probes with their rounding tolerances."""
     fam, p = prob["family"], prob["params"]
     a, b = float(a), float(b)
     if math.isfinite(a) and math.isfinite(b):
@@ -331,9 +385,9 @@ def probes(prob, a, b, num):
     else:
         xs = [-2.0, 0.5, 3.0]
     out = []
-    for x in xs:
-        x = float(num(x))
-        fm = P.f_mp(fam, mpf(x), p)
+    for raw_x in xs:
+        x = float(num(raw_x))
+        fm = problems.f_mp(fam, mpf(x), p)
         y = nearest(fm, num.kind)
         fc = num.f(fam, x, p)
         ulp = abs(y) * EPS[num.kind] + 2.0**-1074
@@ -342,15 +396,17 @@ def probes(prob, a, b, num):
     return ",".join(out)
 
 
-def problem_rows(num):
+def problem_rows(num: Num) -> tuple[Rows, dict[str, ProblemInfo]]:
+    """Build catalog rows and the corresponding oracle quantities."""
     rows, info = [], {}
-    for prob in P.PROBLEMS:
+    for prob in problems.PROBLEMS:
         a, b = limits(prob, num)
         o = exact(prob, a, b)
         if (float(a), float(b)) == (prob["a"], prob["b"]):
-            q = P.check_value(prob, DPS)
+            q = problems.check_value(prob, DPS)
             if abs(q - o) > mpf(10) ** -30 * max(1, abs(o)):
-                raise RuntimeError(f"{prob['id']}: closed form {o} and mpmath.quad {q} differ")
+                message = f"{prob['id']}: closed form {o} and mpmath.quad {q} differ"
+                raise RuntimeError(message)
         nf, l1s = noise(prob, a, b, num)
         l1 = l1_of(prob)
         if l1 is None:
@@ -383,7 +439,8 @@ def problem_rows(num):
 # ---- fixed rules ------------------------------------------------------------------------------
 
 
-def qp_abserr(diff, resasc, resabs, eps, uflow):
+def qp_abserr(diff: mpf, resasc: mpf, resabs: mpf, eps: mpf, uflow: mpf) -> mpf:
+    """Evaluate the QUADPACK error formula in its original operation order."""
     e = diff
     if resasc != 0 and e != 0:
         e = resasc * min(mpf(1), (200 * e / resasc) ** mpf(1.5))
@@ -392,7 +449,7 @@ def qp_abserr(diff, resasc, resabs, eps, uflow):
     return e
 
 
-def apply_rule(kind_rule, n, tables, pinfo, num):
+def apply_rule(kind_rule: str, n: int, tables: Tables, pinfo: ProblemInfo, num: Num) -> RuleResult:
     """Exact sums of one rule at the float nodes. Returns a dict."""
     prob = pinfo["prob"]
     fam, p = prob["family"], prob["params"]
@@ -404,17 +461,18 @@ def apply_rule(kind_rule, n, tables, pinfo, num):
     eps = EPS[num.kind]
     noise_sum = mpf(0)
 
-    def ev(x, w):
+    def ev(x: FloatValue, w: mpf) -> mpf:
         nonlocal noise_sum
         x = float(x)
-        fm = P.f_mp(fam, mpf(x), p)
+        fm = problems.f_mp(fam, mpf(x), p)
         fc = num.f(fam, x, p)
         if not (mpmath.isfinite(fm) and math.isfinite(fc)):
-            raise RuntimeError(f"{prob['id']}: f is not finite at the node {x}")
+            message = f"{prob['id']}: f is not finite at the node {x}"
+            raise RuntimeError(message)
         noise_sum += w * abs(mpf(fc) - fm)
         return fm
 
-    def node(v):
+    def node(v: mpf) -> float | np.float32:
         return T(nearest(v, num.kind))
 
     if kind_rule == "gl":
@@ -480,9 +538,10 @@ def apply_rule(kind_rule, n, tables, pinfo, num):
     return res
 
 
-def rule_rows(tables, info, num):
+def rule_rows(tables: Tables, info: dict[str, ProblemInfo], num: Num) -> RowSet:
+    """Build fixed-rule rows and error-estimate coverage notes."""
     rows, est = [], [0, 0]
-    names = [("gl", n) for n in R.GL_ORDERS] + [("gk", n) for n in R.KRONROD_GAUSS]
+    names = [("gl", n) for n in rules.GL_ORDERS] + [("gk", n) for n in rules.KRONROD_GAUSS]
     for kind_rule, n in names:
         label = f"gl{n}" if kind_rule == "gl" else f"gk{2 * n + 1}"
         for pid, pi in info.items():
@@ -533,18 +592,20 @@ def rule_rows(tables, info, num):
 # ---- adaptive routines ------------------------------------------------------------------------
 
 
-def vec(prob):
+def vec(prob: Problem) -> np.vectorize:
+    """Wrap the binary64 catalog function for scipy array inputs."""
     fam, p = prob["family"], prob["params"]
-    return np.vectorize(lambda x: P.f_fl(fam, float(x), p), otypes=[float])
+    return np.vectorize(lambda x: problems.f_fl(fam, float(x), p), otypes=[float])
 
 
-def scipy_quad(prob, a, b, epsabs, epsrel):
+def scipy_quad(prob: Problem, a: FloatValue, b: FloatValue, epsabs: float, epsrel: float) -> tuple[float | None, int | None, int | None]:
+    """Run route X with QUADPACK and normalize failure information."""
     fam, p = prob["family"], prob["params"]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         try:
             out = scipy.integrate.quad(
-                lambda x: P.f_fl(fam, x, p),
+                lambda x: problems.f_fl(fam, x, p),
                 float(a),
                 float(b),
                 epsabs=epsabs,
@@ -559,7 +620,7 @@ def scipy_quad(prob, a, b, epsabs, epsrel):
     return value, info["neval"], ier
 
 
-def _ier_from_message(msg):
+def _ier_from_message(msg: str) -> int:
     table = [
         ("maximum number of subdivisions", 1),
         ("roundoff error", 2),
@@ -575,7 +636,8 @@ def _ier_from_message(msg):
     return 9
 
 
-def scipy_tanhsinh(prob, a, b, epsabs, epsrel):
+def scipy_tanhsinh(prob: Problem, a: FloatValue, b: FloatValue, epsabs: float, epsrel: float) -> tuple[float | None, int | None, int | None]:
+    """Run route X with scipy tanh-sinh and normalize its result."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         try:
@@ -588,7 +650,8 @@ def scipy_tanhsinh(prob, a, b, epsabs, epsrel):
 EASY_DECAY = {"exp", "runge", "gpeak", "sech", "alg2", "alg4"}
 
 
-def easy(prob):
+def easy(prob: Problem) -> bool:
+    """Determine whether a problem is easy in binary32."""
     if prob["hard"]:
         return False
     if prob["cls"] in ("smooth", "peaked"):
@@ -598,7 +661,8 @@ def easy(prob):
     )
 
 
-def accepts(routine, pi):
+def accepts(routine: str, pi: ProblemInfo) -> bool:
+    """Determine whether a routine accepts the problem limits."""
     a, b = float(pi["a"]), float(pi["b"])
     fin = math.isfinite(a) and math.isfinite(b)
     both = math.isinf(a) and math.isinf(b)
@@ -613,7 +677,8 @@ def accepts(routine, pi):
     raise ValueError(routine)
 
 
-def case_rows(info, num):
+def case_rows(info: dict[str, ProblemInfo], num: Num) -> RowSet:
+    """Build adaptive-route rows and convergence coverage notes."""
     rows, counts = [], {}
     epsabs, epsrel = TOLS[num.kind]
     eps = EPS[num.kind]
@@ -679,7 +744,8 @@ def case_rows(info, num):
 # ---- sampled data -----------------------------------------------------------------------------
 
 
-def simpson_exact(y, dx):
+def simpson_exact(y: list[mpf], dx: mpf) -> tuple[mpf, mpf]:
+    """Compute the sampled Simpson rule and its absolute term sum."""
     n = len(y)
     if n == 1:
         return mpf(0), mpf(0)
@@ -687,7 +753,7 @@ def simpson_exact(y, dx):
         t = [dx * (y[0] + y[1]) / 2]
         return t[0], abs(dx) * (abs(y[0]) + abs(y[1])) / 2
 
-    def basic(stop):
+    def basic(stop: int) -> tuple[mpf, mpf]:
         s, sa = mpf(0), mpf(0)
         for i in range(0, stop, 2):
             s += y[i] + 4 * y[i + 1] + y[i + 2]
@@ -703,7 +769,8 @@ def simpson_exact(y, dx):
     return s, sa
 
 
-def sample_rows(info, num):
+def sample_rows(info: dict[str, ProblemInfo], num: Num) -> RowSet:
+    """Build sampled-data rows with exact and scipy reference values."""
     rows = []
     eps = EPS[num.kind]
     T = num.t
@@ -756,7 +823,8 @@ def sample_rows(info, num):
                     exact_poly = dyadic and pid == "power.k1"
                 tol = (2 * n + 8) * eps * sa
                 if exact_poly and abs(o - pi["o"]) > tol:
-                    raise RuntimeError(f"{pid} {rule} {n}: the rule is not exact for the data")
+                    message = f"{pid} {rule} {n}: the rule is not exact for the data"
+                    raise RuntimeError(message)
                 rows.append(
                     [
                         rule,
@@ -778,7 +846,7 @@ def sample_rows(info, num):
 # ---- sequences --------------------------------------------------------------------------------
 
 
-def sequences():
+def sequences() -> list[tuple[str, Callable[[int], mpf], int, mpf]]:
     """(id, term function k -> mpf term of index k >= 1 as a float of the type, count, limit)."""
     return [
         ("alternating_harmonic", lambda k: (-1) ** (k + 1) / mpf(k), 20, mpmath.log(2)),
@@ -796,7 +864,8 @@ def sequences():
     ]
 
 
-def sequence_rows(num):
+def sequence_rows(num: Num) -> RowSet:
+    """Build epsilon-algorithm rows from sequential float sums."""
     rows = []
     eps = EPS[num.kind]
     T = num.t
@@ -830,8 +899,9 @@ def sequence_rows(num):
 # ---- output -----------------------------------------------------------------------------------
 
 
-def write(path, versions, what, columns, rows, rules, notes):
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+def write(path: str | Path, versions: str, what: str, columns: Sequence[str], rows: Rows, rules: Sequence[str], notes: Sequence[str]) -> tuple[str | Path, int]:
+    """Write fixture rows with their provenance and validation rules."""
+    with Path(path).open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(f"# generator: tools/oracle/gen_fixtures.py {GENERATOR_VERSION}; {versions}\n")
         fh.write(f"# file: {what}; {len(rows)} rows\n")
         fh.writelines(f"# {r}\n" for r in rules)
@@ -839,43 +909,46 @@ def write(path, versions, what, columns, rows, rules, notes):
         fh.write("\t".join(columns) + "\n")
         for r in rows:
             if len(r) != len(columns):
-                raise RuntimeError(f"{path}: bad row {r}")
+                message = f"{path}: bad row {r}"
+                raise RuntimeError(message)
             fh.write("\t".join(r) + "\n")
     print(f"{path}: {len(rows)} rows")
     return path, len(rows)
 
 
-def sha256(path):
-    with open(path, "rb") as fh:
+def sha256(path: str | Path) -> str:
+    """Return the SHA256 digest of a generated or generator file."""
+    with Path(path).open("rb") as fh:
         return hashlib.sha256(fh.read()).hexdigest()
 
 
-def main():
+def main() -> None:
+    """Generate tables, both float fixture sets, and their manifest."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--quadpack", default=None)
     ap.add_argument("--date", required=True)
     ap.add_argument("--out", default="tests/fixtures")
     ap.add_argument("--tables", default="src/generated/tables.rs")
     args = ap.parse_args()
-    here = os.path.dirname(os.path.abspath(__file__))
-    root = os.path.abspath(os.path.join(here, "..", ".."))
-    tables, tnotes = R.all_tables(args.quadpack)
+    here = Path(__file__).resolve().parent
+    root = here.parent.parent
+    tables, tnotes = rules.all_tables(args.quadpack)
     qp = []
     if args.quadpack:
-        for n in R.KRONROD_GAUSS:
-            name = R.QUADPACK_FILE[n]
-            qp.append(f"{name} sha256 {sha256(os.path.join(args.quadpack, name))}")
+        for n in rules.KRONROD_GAUSS:
+            name = rules.QUADPACK_FILE[n]
+            qp.append(f"{name} sha256 {sha256(Path(args.quadpack) / name)}")
     head = [
         (
             f"Generated by tools/oracle/gen_fixtures.py {GENERATOR_VERSION} (tools/oracle/rules.py) on "
-            f"{args.date}; mpmath {mpmath.__version__} at {R.DPS} digits."
+            f"{args.date}; mpmath {mpmath.__version__} at {rules.DPS} digits."
         ),
-        "Gauss-Legendre orders: " + ", ".join(str(n) for n in R.GL_ORDERS) + ".",
+        "Gauss-Legendre orders: " + ", ".join(str(n) for n in rules.GL_ORDERS) + ".",
         "Gauss-Kronrod pairs: 7-15, 10-21, 15-31, 20-41, 25-51, 30-61 (the pairs of QUADPACK).",
     ]
     head += [n[0].upper() + n[1:] + "." for n in tnotes]
     head += [f"QUADPACK file {q}." for q in qp]
-    R.write_rust(args.tables, tables, head)
+    rules.write_rust(args.tables, tables, head)
     mpmath.mp.dps = DPS
     versions = (
         f"python {sys.version.split()[0]}; mpmath {mpmath.__version__}; numpy {np.__version__}; "
@@ -888,7 +961,7 @@ def main():
         prows, info = problem_rows(num)
         files.append(
             write(
-                os.path.join(args.out, f"problems{sfx}.tsv"),
+                Path(args.out) / f"problems{sfx}.tsv",
                 versions,
                 f"{kind} problem catalog",
                 PCOLS,
@@ -900,7 +973,7 @@ def main():
         rrows, rnotes = rule_rows(tables, info, num)
         files.append(
             write(
-                os.path.join(args.out, f"rules{sfx}.tsv"),
+                Path(args.out) / f"rules{sfx}.tsv",
                 versions,
                 f"{kind} fixed rules",
                 RCOLS,
@@ -912,7 +985,7 @@ def main():
         crows, cnotes = case_rows(info, num)
         files.append(
             write(
-                os.path.join(args.out, f"cases{sfx}.tsv"),
+                Path(args.out) / f"cases{sfx}.tsv",
                 versions,
                 f"{kind} adaptive routines",
                 CCOLS,
@@ -924,7 +997,7 @@ def main():
         srows, snotes = sample_rows(info, num)
         files.append(
             write(
-                os.path.join(args.out, f"samples{sfx}.tsv"),
+                Path(args.out) / f"samples{sfx}.tsv",
                 versions,
                 f"{kind} sampled-data rules",
                 SCOLS,
@@ -936,7 +1009,7 @@ def main():
         qrows, qnotes = sequence_rows(num)
         files.append(
             write(
-                os.path.join(args.out, f"sequences{sfx}.tsv"),
+                Path(args.out) / f"sequences{sfx}.tsv",
                 versions,
                 f"{kind} sequences for the epsilon algorithm",
                 QCOLS,
@@ -948,16 +1021,16 @@ def main():
     tracked = (
         files
         + [(args.tables, 0)]
-        + [(os.path.join(here, n), 0) for n in ("problems.py", "rules.py", "gen_fixtures.py")]
+        + [(here / n, 0) for n in ("problems.py", "rules.py", "gen_fixtures.py")]
     )
-    with open(os.path.join(args.out, "MANIFEST"), "w", encoding="utf-8", newline="\n") as fh:
+    with (Path(args.out) / "MANIFEST").open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(
             "# sha256 of each fixture file, of the generated tables and of the generator sources; "
             "rows = data rows (0 for a source file). Written by tools/oracle/gen_fixtures.py; "
             "checked by tools/check_fixtures.py.\n"
         )
         for path, n in tracked:
-            fh.write(f"{sha256(path)}  {n}  {os.path.relpath(os.path.abspath(path), root)}\n")
+            fh.write(f"{sha256(path)}  {n}  {os.path.relpath(Path(path).absolute(), root)}\n")
 
 
 if __name__ == "__main__":
