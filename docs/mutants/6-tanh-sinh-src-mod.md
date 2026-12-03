@@ -13,12 +13,28 @@ Status: the eight integration tests pass, including budget, endpoint, orientatio
 
 The SIMD mutations are not equivalent: CPU capability and architecture restrictions are coverage limits. `scalar_override_selects_scalar_kernel` starts a fresh process with the scalar override set before dispatch is cached; it checks the observable kernel name without changing the parent environment.
 
-## Loops that made a run longer than 120 seconds
+## Timeout audit
 
-| Location | Has an iteration limit? |
+Locations below use the original packet's line numbers; the implementation has since split the finite rule into helpers. None of these loops has an independent iteration cap. The table identifies the remaining termination mechanism rather than claiming that a timeout proves an infinite loop.
+
+| Original location and mutation | Remaining termination mechanism |
 |---|---|
-| `tanh_sinh` outer `loop` (`result.evaluations += calls`, `calls += 3`, `*calls`, `needed` arithmetic) | The only limit is `options.max_evaluations`. A mutant that makes `evaluations` or `calls` stay at zero or shrink removes that limit; the loop then ends only when the level difference meets the tolerance. Not bounded by a step count. |
-| `tanh_sinh` `level_needed` and `level_sum` loops (`j += stride`, `step *= HALF`) | They end when `node` returns `None` (distance zero or weight below the smallest normal value). A mutant on `step` or on the node arithmetic can keep `node` returning `Some`, so the limit is lost. |
-| `exp_sinh` and `sinh_sinh` outer `loop` and inner `loop` (`sum += h * term` to `*=`, node weight `*` to `/`) | The outer loop is stopped only by the budget and by convergence. The inner loop is stopped by `node` returning `None` or by the term test. A mutant that breaks the sum or the weight can disable both. |
+| `exp_sinh:109`, `*` to `/` | Preflight counts the unmodified grid, but the evaluation loop has only node exhaustion or term stopping; changing its grid can defeat both. |
+| `exp_sinh:121`, `+=` to `*=` | The node index can stay at one; the evaluation loop has no budget check of its own. |
+| `sinh_sinh:96`, `*` to `/` | Preflight counts the unmodified grid, but the evaluation loop has only node exhaustion or term stopping; changing its grid can defeat both. |
+| `sinh_sinh:108`, `+=` to `*=` | The node index can stay at one; the evaluation loop has no budget check of its own. |
+| `tanh_sinh:83`, first `*` to `+` | Width arithmetic can invalidate node exhaustion; preflight stops on budget only when nodes require calls. |
+| `tanh_sinh:83`, first `*` to `/` | Width arithmetic can invalidate node exhaustion; preflight stops on budget only when nodes require calls. |
+| `tanh_sinh:83`, `-` to `/` | Width arithmetic can invalidate node exhaustion; preflight stops on budget only when nodes require calls. |
+| `tanh_sinh:83`, second `*` to `+` | Width arithmetic can invalidate node exhaustion; preflight stops on budget only when nodes require calls. |
+| `tanh_sinh:83`, second `*` to `/` | Width arithmetic can invalidate node exhaustion; preflight stops on budget only when nodes require calls. |
+| `tanh_sinh:168`, `+=` to `*=` | Call accounting can remain zero; the outer loop then depends on convergence and representable-node exhaustion. |
+| `tanh_sinh:178`, `*` to `+` | The outer loop still charges calls, but has no step cap if later levels require no calls and fail convergence. |
+| `tanh_sinh:178`, `-` to `/` | The outer loop still charges calls, but has no step cap if later levels require no calls and fail convergence. |
+| `tanh_sinh:180`, `*` to `+` | The outer loop still charges calls, but has no step cap if later levels require no calls and fail convergence. |
+| `tanh_sinh:183`, `+=` to `*=` | Evaluation accounting can remain zero; the outer loop then depends on convergence and representable-node exhaustion. |
+| `tanh_sinh:184`, delete `!` | Convergence can be suppressed on refined levels; the budget applies only to nodes that require calls. |
+| `tanh_sinh:184`, `<=` to `>` | Zero-error levels can fail the mutated stop test indefinitely when no further calls are needed. |
+| `tanh_sinh:188`, `*=` to `+=` | The grid grows instead of refining, so levels can require no calls while the outer loop has no independent step cap. |
 
-Location to report to the owner: the outer `loop` of `tanh_sinh`, `exp_sinh` and `sinh_sinh` has no step cap of its own; it relies on `max_evaluations` being charged correctly. No code change is made in this row.
+Locations to report: the evaluation loops of `exp_sinh` and `sinh_sinh`, and the outer loop and node traversal helpers of `tanh_sinh`, rely on arithmetic progress, node exhaustion, convergence or correctly charged calls rather than independent iteration caps. Production code is unchanged.
