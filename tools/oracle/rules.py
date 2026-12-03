@@ -36,8 +36,14 @@ Tables = dict[str, dict[int, tuple[list[mpf], ...]]]
 
 GL_ORDERS = [*range(1, 21), 24, 32, 40, 48, 64, 96, 128]
 KRONROD_GAUSS = [7, 10, 15, 20, 25, 30]
-QUADPACK_FILE = {7: "dqk15.f", 10: "dqk21.f", 15: "dqk31.f", 20: "dqk41.f", 25: "dqk51.f",
-                 30: "dqk61.f"}
+QUADPACK_FILE = {
+    7: "dqk15.f",
+    10: "dqk21.f",
+    15: "dqk31.f",
+    20: "dqk41.f",
+    25: "dqk51.f",
+    30: "dqk61.f",
+}
 DPS = 90
 # A QUADPACK value may differ from the exact value by at most this many units of its last
 # printed digit (33 decimals). The files hold values that are not correctly rounded in the
@@ -188,11 +194,12 @@ def _kronrod_weights(xgk: Sequence[mpf]) -> list[mpf]:
             pk = legendre_all(k, x)[k] if k > 0 else mpf(1)
             mat[r, c] = pk if x == 0 else 2 * pk
         vec[r] = mpf(2) if k == 0 else mpf(0)
-    wgk = list(mpmath.lu_solve(mat, vec))
-    return wgk
+    return list(mpmath.lu_solve(mat, vec))
 
 
-DATA = re.compile(r"data\s+(xgk|wgk|wg)\s*\(\s*(\d+)\s*\)\s*/\s*([0-9.\s]+?)\s*d0\s*/", re.IGNORECASE)
+DATA = re.compile(
+    r"data\s+(xgk|wgk|wg)\s*\(\s*(\d+)\s*\)\s*/\s*([0-9.\s]+?)\s*d0\s*/", re.IGNORECASE
+)
 
 
 def read_quadpack(path: str | Path) -> dict[str, list[str]]:
@@ -205,7 +212,11 @@ def read_quadpack(path: str | Path) -> dict[str, list[str]]:
 
 
 def compare_quadpack(
-    n: int, xgk: Sequence[mpf], wgk: Sequence[mpf], wg: Sequence[mpf], path: str | Path,
+    n: int,
+    xgk: Sequence[mpf],
+    wgk: Sequence[mpf],
+    wg: Sequence[mpf],
+    path: str | Path,
 ) -> tuple[mpf, list[str]]:
     """Find the largest difference from the QUADPACK file in last-printed-digit units.
 
@@ -227,10 +238,14 @@ def compare_quadpack(
             diff = abs(u - mpf(s)) / unit
             worst = max(worst, diff)
             if diff > mpf(1) / 2:
-                off.append(f"{str(path).rsplit('/', 1)[-1]} {name}({i + 1}): {mpmath.nstr(diff, 3)}")
+                off.append(
+                    f"{str(path).rsplit('/', 1)[-1]} {name}({i + 1}): {mpmath.nstr(diff, 3)}"
+                )
             if diff > LIMIT_UNITS:
-                message = f"{path}: {name}({i + 1}) differs by {mpmath.nstr(diff, 3)} units: "
-                                   f"{mpmath.nstr(u, 40)} vs {s}"
+                message = (
+                    f"{path}: {name}({i + 1}) differs by {mpmath.nstr(diff, 3)} units: "
+                    f"{mpmath.nstr(u, 40)} vs {s}"
+                )
                 raise RuntimeError(message)
     return worst, off
 
@@ -264,12 +279,16 @@ def all_tables(quadpack_dir: str | Path | None = None) -> tuple[Tables, list[str
             w, o = compare_quadpack(n, xgk, wgk, wg, str(Path(quadpack_dir) / QUADPACK_FILE[n]))
             worst, off = max(worst, w), off + o
     if quadpack_dir:
-        notes.append(("each Kronrod node and weight agrees with the value of its QUADPACK "
-            "file within ")
-                     f"{LIMIT_UNITS} units of the last printed digit (largest difference "
-                     f"{mpmath.nstr(worst, 3)} units)")
-        notes.append("QUADPACK values more than 0.5 units from the exact value (units of the last "
-                     "printed digit): " + ("; ".join(off) if off else "none"))
+        notes.append(
+            "each Kronrod node and weight agrees with the value of its QUADPACK "
+            "file within "
+            f"{LIMIT_UNITS} units of the last printed digit (largest difference "
+            f"{mpmath.nstr(worst, 3)} units)"
+        )
+        notes.append(
+            "QUADPACK values more than 0.5 units from the exact value (units of the last "
+            "printed digit): " + ("; ".join(off) if off else "none")
+        )
     else:
         notes.append("QUADPACK files not given: the Kronrod values were not compared with them")
     notes.append(_rounding_note(tables))
@@ -290,8 +309,10 @@ def _rounding_note(tables: Tables) -> str:
     if bad:
         message = f"{bad} constants: f32 from the f64 value is not the nearest f32"
         raise RuntimeError(message)
-    return (f"all {count} constants: the f32 value converted from the f64 value is the nearest "
-                 "f32 to the exact value (no double-rounding error)")
+    return (
+        f"all {count} constants: the f32 value converted from the f64 value is the nearest "
+        "f32 to the exact value (no double-rounding error)"
+    )
 
 
 def rust_float(v: mpf) -> str:
@@ -321,26 +342,37 @@ def write_rust(path: str | Path, tables: Tables, header_lines: Sequence[str]) ->
         xgk, wgk, wg = tables["gk"][n]
         k = 2 * n + 1
         out.append("")
-        out.append(f"/// Gauss-Kronrod {n}-{k} (QUADPACK `dqk{k}` layout): nodes `xgk`, Kronrod weights `wgk`,")
+        out.append(
+            f"/// Gauss-Kronrod {n}-{k} (QUADPACK `dqk{k}` layout): "
+            "nodes `xgk`, Kronrod weights `wgk`,"
+        )
         out.append("/// Gauss weights `wg`.")
         out.append(f"pub(crate) static GK{k}: Pair = Pair {{")
         out.append(f"    xgk: &GK{k}_XGK,")
         out.append(f"    wgk: &GK{k}_WGK,")
         out.append(f"    wg: &GK{k}_WG,")
         out.append("};")
-        arr(f"GK{k}_XGK", xgk, f"Gauss-Kronrod {k}: nonnegative nodes, Gauss nodes at the odd positions, 0 last.")
+        arr(
+            f"GK{k}_XGK",
+            xgk,
+            f"Gauss-Kronrod {k}: nonnegative nodes, Gauss nodes at the odd positions, 0 last.",
+        )
         arr(f"GK{k}_WGK", wgk, f"Gauss-Kronrod {k}: Kronrod weights.")
         arr(f"GK{k}_WG", wg, f"Gauss-Kronrod {k}: Gauss weights.")
     out.append("")
     out.append("/// The arrays of one Gauss-Kronrod pair.")
     out.append("pub(crate) struct Pair {")
-    out.append(("    /// Nonnegative nodes, largest first; the Gauss nodes are at the "
-        "odd positions; 0 is last."))
+    out.append(
+        "    /// Nonnegative nodes, largest first; the Gauss nodes are at the "
+        "odd positions; 0 is last."
+    )
     out.append("    pub(crate) xgk: &'static [f64],")
     out.append("    /// The Kronrod weight of each node of `xgk`.")
     out.append("    pub(crate) wgk: &'static [f64],")
-    out.append(("    /// The Gauss weights: one for each positive Gauss node, then the "
-        "center weight when the"))
+    out.append(
+        "    /// The Gauss weights: one for each positive Gauss node, then the "
+        "center weight when the"
+    )
     out.append("    /// Gauss rule has an odd number of points.")
     out.append("    pub(crate) wg: &'static [f64],")
     out.append("}")
@@ -351,27 +383,36 @@ def write_rust(path: str | Path, tables: Tables, header_lines: Sequence[str]) ->
 def _rust_header(header_lines: Sequence[str]) -> list[str]:
     """Build the table header and Gauss-Legendre dispatch text."""
     out = []
-    out.append(("//! Node and weight tables of the Gauss-Legendre rules and of the "
-        "Gauss-Kronrod pairs."))
+    out.append(
+        "//! Node and weight tables of the Gauss-Legendre rules and of the Gauss-Kronrod pairs."
+    )
     out.append("//!")
     out.extend(f"//! {line}" for line in header_lines)
     out.append("//!")
-    out.append(("//! Do not edit this file: `tests/fixtures/MANIFEST` holds its sha256 "
-        "and the gate checks it."))
-    out.append(("//! The values are the nearest binary64 values to the exact values. "
-        "The f32 rules use"))
-    out.append(("//! `Float::from_f64` of these values (the generator checked that "
-        "this gives the nearest f32)."))
+    out.append(
+        "//! Do not edit this file: `tests/fixtures/MANIFEST` holds its sha256 "
+        "and the gate checks it."
+    )
+    out.append(
+        "//! The values are the nearest binary64 values to the exact values. The f32 rules use"
+    )
+    out.append(
+        "//! `Float::from_f64` of these values (the generator checked that "
+        "this gives the nearest f32)."
+    )
     out.append("")
     out.append("/// The orders of the Gauss-Legendre rules in this file.")
     out.append(f"pub(crate) const GL_ORDERS: [u32; {len(GL_ORDERS)}] = [")
     out.append("    " + ", ".join(str(n) for n in GL_ORDERS) + ",")
     out.append("];")
     out.append("")
-    out.append(("/// The nonnegative nodes (largest first, 0 last when `n` is odd) and "
-        "their weights of the"))
-    out.append(("/// `n`-point Gauss-Legendre rule on [-1, 1], or `None` when the file "
-        "has no rule of that order."))
+    out.append(
+        "/// The nonnegative nodes (largest first, 0 last when `n` is odd) and their weights of the"
+    )
+    out.append(
+        "/// `n`-point Gauss-Legendre rule on [-1, 1], or `None` when the file "
+        "has no rule of that order."
+    )
     out.append("pub(crate) fn gauss_legendre(n: u32) -> Option<(&'static [f64], &'static [f64])> {")
     out.append("    match n {")
     out.extend(f"        {n} => Some((&GL{n}_X, &GL{n}_W))," for n in GL_ORDERS)
