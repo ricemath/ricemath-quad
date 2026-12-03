@@ -24,6 +24,7 @@ fn initial_error_equal_to_tolerance_needs_no_bisection() {
         &mut Workspace::<_, 8>::new(),
     )
     .unwrap();
+    assert_eq!(result.value.to_bits(), 1.0_f64.to_bits());
     assert_eq!(
         (result.value.to_bits(), result.abserr.to_bits()),
         (initial.value.to_bits(), initial.abserr.to_bits())
