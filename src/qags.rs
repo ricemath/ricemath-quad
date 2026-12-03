@@ -804,15 +804,13 @@ mod tests {
     fn mutation_state<const N: usize>() -> (Adaptive<f64, N>, Workspace<f64, N>) {
         let mut work = Workspace::new();
         work.len = N;
-        for s in &mut work.segments {
-            *s = Segment {
-                a: 0.0,
-                b: 0.25,
-                result: 2.0,
-                abserr: 0.125,
-                level: 0,
-            };
-        }
+        work.segments.fill(Segment {
+            a: 0.0,
+            b: 0.25,
+            result: 2.0,
+            abserr: 0.125,
+            level: 0,
+        });
         let mut state = Adaptive::new(
             estimate(1.0, 1.0, 2.0),
             initial_output(Converged),
