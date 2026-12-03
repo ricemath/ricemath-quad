@@ -32,3 +32,4 @@ The scan caught the reported rank-increment timeout and found the original extra
 Latest twelve QAGS tests pass in 0.00 seconds; checking full-scan completion and the survivor-only rerun while the writable-cache gate runs.
 - 2026-12-03T06:08:48Z launcher: no commit for 60 s; 1245 s elapsed. Files changed so far: docs/mutants/5-qags.md, docs/worker-notes/demand-970f3a8d4d864bbeb36d8f8bf9fbe101.md, src/qags.rs, tests/mutants_5_qags.rs.
 The full scan finished: 341 mutations, 277 caught, 44 unviable, 19 missed and one bounded test timeout. The final survivor rerun is separating genuine equivalence from remaining QAGP level-initialization cases.
+The survivor rerun killed all remaining original non-equivalent cases. Added compact public priority and roundoff-boundary tests for the seven additional QAGP survivors; shortened duplicated constant-integration setup to keep the total row within 400 lines.
