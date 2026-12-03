@@ -924,17 +924,18 @@ mod tests {
 
     #[test]
     fn extrapolation_stagnation_requires_six_strictly_small_errors() {
-        for (count, error, stops) in [
-            (4, 0.0005, false),
-            (5, 0.0005, true),
-            (6, 0.0005, true),
-            (5, 0.001, false),
-            (5, 0.002, false),
+        for (count, error, sum, stops) in [
+            (4, 0.0005, 1.0, false),
+            (5, 0.0005, 1.0, true),
+            (6, 0.0005, 1.0, true),
+            (5, 0.001, 1.0, false),
+            (5, 0.002, 1.0, false),
+            (5, 0.001, 2.0, true),
         ] {
             let (mut state, work) = mutation_state::<4>();
             state.ktmin = count;
             state.output.abserr = error;
-            state.errsum = 1.0;
+            state.errsum = sum;
             assert_eq!(state.extrapolate(&options(1e-10), &work).unwrap(), stops);
             assert_eq!(
                 state.output.status,
