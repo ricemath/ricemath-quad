@@ -199,3 +199,21 @@ fn epsilon_table_error_is_never_negative() {
         assert!(e.abserr >= 0.0, "{} {}", e.value, e.abserr);
     }
 }
+
+#[cfg(feature = "std")]
+#[test]
+fn scalar_override_selects_scalar_kernel() {
+    // A fresh process gives the cached dispatch its first environment read.
+    const CHILD: &str = "RICEMATH_QUAD_SCALAR_TEST_CHILD";
+    if std::env::var_os(CHILD).is_some() {
+        assert_eq!(ricemath_quad::batch::batch_kernel(), "scalar");
+        return;
+    }
+    let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "scalar_override_selects_scalar_kernel"])
+        .env("RICEMATH_QUAD_BATCH_KERNEL", "scalar")
+        .env(CHILD, "1")
+        .status()
+        .unwrap();
+    assert!(status.success());
+}
