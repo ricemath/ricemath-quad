@@ -23,3 +23,4 @@ The scan confirms the outer-loop equality survivor and both strict large-interva
 Mutation progress: 181 processed, 131 caught, 17 missed; next check is prepare/extrapolate/finish and the final survivor rerun.
 Added an exact-zero antisymmetric endpoint-singularity regression to exercise QAGP cancellation handling behind the new resabs survivors. Counts remain within the 400-line row limit; the latest full scan is past half its mutations.
 Mutation progress: 244 processed, 191 caught, 18 missed; gate and regression checks continue.
+The cancellation regression passes (all three public tests together take 0.06 seconds). Added explicit level-threshold cases to the child-error test for a newly reported prepare survivor; the 244-case scan has reached preparation and original boundary mutants.
