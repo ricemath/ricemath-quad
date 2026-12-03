@@ -9,3 +9,4 @@ All eight tests in the affected integration file pass under QEMU on aarch64, ris
 The gate has passed workspace tests, fixture report comparison, no_std host tests, rustdoc, microcontroller build, aarch64 SIMD checks, C checks and WebAssembly bit-equality replay. It is now checking the Go bindings; no failures so far.
 The gate stopped at staticcheck because its default cache directory is read-only in the sandbox. Retrying the unchanged gate with XDG_CACHE_HOME in /tmp so analysis tools can write their caches; this requires no repository or service configuration changes.
 - 2026-12-03T19:22:37Z launcher: no commit for 60 s; 300 s elapsed. Files changed so far: docs/worker-notes/demand-fd8b8a2c5a4a4ac6a41df34ff287e60c.md, tests/mutants_6_tanh_sinh_src_mod.rs.
+The rerun passed staticcheck and golangci-lint with the writable temporary cache. All preceding gate checks passed again; Go race tests and remaining binding checks are in progress.
