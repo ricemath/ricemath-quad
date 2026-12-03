@@ -29,3 +29,4 @@ The new child-level cases exposed a test setup error: selecting a still-large pa
 The gate reached Go staticcheck but its default cache was read-only. Restarted the unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/. No service, credential or repository configuration changes are needed.
 The scan caught the reported rank-increment timeout and found the original extrapolation multiply/divide survivor: previous cases used errsum=1. Added an errsum=2 boundary with an independently stated expected stop, which distinguishes multiplication from division.
 - 2026-12-03T06:07:14Z launcher: no commit for 60 s; 1151 s elapsed. Files changed so far: docs/mutants/5-qags.md, docs/worker-notes/demand-970f3a8d4d864bbeb36d8f8bf9fbe101.md, src/qags.rs, tests/mutants_5_qags.rs.
+Latest twelve QAGS tests pass in 0.00 seconds; checking full-scan completion and the survivor-only rerun while the writable-cache gate runs.
