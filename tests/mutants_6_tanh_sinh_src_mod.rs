@@ -1,7 +1,9 @@
 //! Observable contracts that pin comparison and arithmetic choices in the
 //! double exponential rules, the batch Gauss-Legendre driver and the epsilon table.
 use ricemath_quad::extrapolation::EpsilonTable;
-use ricemath_quad::{Integral, Options, Status, exp_sinh, gauss_legendre_batch, sinh_sinh, tanh_sinh};
+use ricemath_quad::{
+    Integral, Options, Status, exp_sinh, gauss_legendre_batch, sinh_sinh, tanh_sinh,
+};
 
 type Rule = fn(&mut dyn FnMut(f64) -> f64, f64, f64, &Options<f64>) -> Integral<f64>;
 
@@ -86,13 +88,23 @@ fn tanh_sinh_budget_boundary_and_mirror() {
 fn tanh_sinh_endpoint_power_either_end() {
     // Integrable power singularities at a zero endpoint and at a nonzero endpoint.
     let o = Options::default();
-    for (a, b) in [(0.0, 1.0), (1.0, 2.0), (-2.0, -1.0), (-1.0, 0.0), (0.0, 4.0)] {
+    for (a, b) in [
+        (0.0, 1.0),
+        (1.0, 2.0),
+        (-2.0, -1.0),
+        (-1.0, 0.0),
+        (0.0, 4.0),
+    ] {
         let exact = 2.0 * libm::sqrt(b - a);
         let at_lo = run_tanh(&mut |x| 1.0 / libm::sqrt(x - a), a, b, &o);
         let at_hi = run_tanh(&mut |x| 1.0 / libm::sqrt(b - x), a, b, &o);
         for r in [at_lo, at_hi] {
             assert_eq!(r.status, Status::Converged, "{a} {b}");
-            assert!((r.value - exact).abs() <= 1e-8 * exact, "{a} {b}: {}", r.value);
+            assert!(
+                (r.value - exact).abs() <= 1e-8 * exact,
+                "{a} {b}: {}",
+                r.value
+            );
         }
     }
 }
@@ -101,7 +113,10 @@ fn tanh_sinh_endpoint_power_either_end() {
 fn tanh_sinh_equal_and_tiny_ranges_never_call_f() {
     let o = Options::default();
     let r = run_tanh(&mut |_| panic!("called"), 2.0, 2.0, &o);
-    assert_eq!((r.value, r.abserr, r.evaluations, r.steps), (0.0, 0.0, 0, 0));
+    assert_eq!(
+        (r.value, r.abserr, r.evaluations, r.steps),
+        (0.0, 0.0, 0, 0)
+    );
     assert_eq!(r.status, Status::Converged);
     // Adjacent floats hold no interior point: no call may happen.
     let hi = f64::from_bits(1.0_f64.to_bits() + 1);
