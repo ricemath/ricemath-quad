@@ -3,3 +3,4 @@ I will check cross-target tool availability and reproduce the reported failure w
 I will fix the cause without changing fixtures, tolerances, dependencies, or numerical behavior.
 I will run the focused regression and the configured project gate, recording limitations here.
 The cross compilers, Rust targets and non-static QEMU runners are available; the s390x reproduction is building. The failing test re-executes a foreign binary directly, so I am checking subprocess execution rather than quadrature arithmetic.
+Reproduced the original s390x failure: the child could not open /lib/ld64.so.1 because direct re-execution lost the QEMU sysroot. Updated scalar_override_selects_scalar_kernel to preserve the configured Cargo runner and its arguments; the same s390x regression now passes in 0.14 seconds. Next: the full affected test file on all three targets and the host, then the gate.
