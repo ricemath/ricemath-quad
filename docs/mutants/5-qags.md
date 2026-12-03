@@ -1,36 +1,28 @@
-Previously not caught: 45; killed: pending verification; equivalent: pending verification.
+Previously not caught: 45; killed by this row: 44; equivalent: 1.
 
-The original locations below refer to the task's mutation list; current locations use
-function names and expressions because QAGP and level-based selection were added later.
-All changes in `src/qags.rs` are within its test module. The public boundary test is
-`tests/mutants_5_qags.rs::initial_error_equal_to_tolerance_needs_no_bisection`.
+The counts refer to the supplied list; QAGP was added after that list and contributes additional mutations below. Original locations are retained because functions moved. Only cfg(test) code changes in src/qags.rs.
 
-The unit tests exercise strict child-size boundaries, preservation of a scan in
-progress, scan truncation, equal large-interval error, epsilon stagnation at five
-and six attempts, equal extrapolation errors, correction addition, zero estimates,
-relative-error ties, cancellation and all three divergence boundaries. Expected
-state values are exact binary fractions or integer counts rather than fixture data.
-
-## Remaining mutations
-
-| Original location | Mutation | Code fact making the mutation equivalent |
+| Equivalent location | Mutation | Checkable reason |
 |---|---|---|
-| `adaptive`, line 131 (now `Adaptive::run`, `while work.len < N`) | `<` to `<=` | Every bisection reaching capacity sets `SubdivisionLimit`, and `prepare` returns `Stop` before the loop condition is rechecked; initial full workspaces return before `run`. |
+| Original adaptive:131, now Adaptive::run, while work.len < N | < to <= | A bisection reaching capacity sets SubdivisionLimit and prepare stops before the condition is checked again; initially full workspaces return before run. |
+| qagp:105, a < b | < to <= | At a == b, lo < hi && hi < b is impossible starting with lo == a. |
+| qagp:105, a > b | > to >= | At a == b, lo > hi && hi > b is impossible starting with lo == a. |
 
-The scan-boundary test includes even capacity eight with lengths five through eight,
-so it distinguishes both branches of the truncated ranking bound at equality.
-Additional QAGP survivors introduced after the supplied list will be recorded
-separately; they do not change the original set's denominator of 45.
+Every other MISSED entry from the complete scan is covered by the following tests (unit tests are in src/qags.rs; public tests are in tests/mutants_5_qags.rs).
 
-## Timeout investigation
+| Scan location and mutation | Regression and observable outcome |
+|---|---|
+| qagp:105, && to ||; lo > hi to >=; hi > b to >= | break_points_reject_endpoints_duplicates_and_wrong_order_before_evaluation rejects invalid points before any call. |
+| qagp:132, += to -= or *= | cancelling_endpoint_singularities_are_not_divergent converges to the exact antisymmetric integral zero. |
+| qagp:141, && to ||; != to ==; == to != | saturated_pieces_share_priority_and_smooth_pieces_keep_their_error checks which half receives evaluations. |
+| qagp:152, * to /; > to == or >= | The priority test requires subdivision and break_point_roundoff_distinguishes_tolerance_equality distinguishes Roundoff from Converged at equality. |
+| qagp:159, != to == | The priority test keeps a smooth half at its initial 21 evaluations. |
+| Adaptive::large:362, > to >=; < to <= | prepare_selected_width_equal_to_small_enters_extrapolation checks width and level equality. |
+| Adaptive::prepare:504, < to > | prepare_tracks_only_errors_on_strictly_large_children checks levels below, on and above the child threshold. |
+| Adaptive::extrapolate:545, * to / | extrapolation_stagnation_requires_six_strictly_small_errors includes errsum two to distinguish multiplication from division. |
 
-At original `prepare` line 401 (current `self.rank += 1`), replacing `+=` with
-`*=` leaves the rank unchanged when multiplying by one. The `while self.rank < upper`
-loop has no independent iteration limit: when the selected interval is small and
-`erlarg > ertest`, it repeats forever. Workspace capacity and the outer adaptive
-loop do not bound this inner loop. Production code is unchanged. The unit test
-`prepare_preserves_selection_until_large_intervals_are_exhausted` reaches the scan.
+At original prepare:401 (scan prepare:529), += to *= leaves rank unchanged in while rank < upper. There is no independent iteration limit: a small selected interval can repeat forever. The outer workspace limit does not bound this loop. Production code is unchanged; the mutation times out after 30 seconds in verification.
 
-## Verification
+The tests also cover scan truncation and continuation, equal large-interval errors, epsilon-error ties, correction addition, relative-error ties, zero estimates and strict divergence boundaries. Expected values use exact mathematics or stated state/count boundaries; no fixture values were entered.
 
-Mutation analysis and the project gate are pending.
+Verification: complete 341-mutation scan followed by survivor reruns and an incremental scan of all cases not previously caught; final counts and gate completion are pending. Mutation builds select --lib and tests mutants_5_qags, qags, qagp, qagi, skip unrelated simd:: unit tests, use two workers and a 30-second mutation timeout. The full gate retains all SIMD checks and redirects read-only tool caches under target/ with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE.
