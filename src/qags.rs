@@ -843,6 +843,21 @@ mod tests {
     }
 
     #[test]
+    fn prepare_selected_width_equal_to_small_enters_extrapolation() {
+        // Given a selected width exactly small, when preparing, then extrapolation begins.
+        let (mut state, mut work) = mutation_state::<4>();
+        work.segments[0].b = state.small;
+        state.ierro = true;
+        let old = work.segments[0];
+        assert!(matches!(
+            state.prepare(&work, old, 0.125, 0.25).unwrap(),
+            Control::Extrapolate
+        ));
+        assert!(state.extrap);
+        assert_eq!(state.rank, 1);
+    }
+
+    #[test]
     fn prepare_preserves_selection_until_large_intervals_are_exhausted() {
         let (mut state, mut work) = mutation_state::<8>();
         work.len = 5;
