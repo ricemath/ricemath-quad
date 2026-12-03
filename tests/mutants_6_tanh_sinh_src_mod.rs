@@ -1,0 +1,221 @@
+//! Observable contracts that pin comparison and arithmetic choices in the
+//! double exponential rules, the batch Gauss-Legendre driver and the epsilon table.
+use ricemath_quad::batch::gauss_legendre_batch;
+use ricemath_quad::extrapolation::EpsilonTable;
+use ricemath_quad::{Integral, Options, Status, exp_sinh, sinh_sinh, tanh_sinh};
+
+type Rule = fn(&mut dyn FnMut(f64) -> f64, f64, f64, &Options<f64>) -> Integral<f64>;
+
+fn run_tanh(f: &mut dyn FnMut(f64) -> f64, a: f64, b: f64, o: &Options<f64>) -> Integral<f64> {
+    tanh_sinh(f, a, b, o).unwrap()
+}
+fn run_exp(f: &mut dyn FnMut(f64) -> f64, a: f64, b: f64, o: &Options<f64>) -> Integral<f64> {
+    exp_sinh(f, a, b, o).unwrap()
+}
+fn run_sinh(f: &mut dyn FnMut(f64) -> f64, _a: f64, _b: f64, o: &Options<f64>) -> Integral<f64> {
+    sinh_sinh(f, o).unwrap()
+}
+
+/// Find the minimum sufficient budget, including conservative node preflight;
+/// smaller budgets stop and reported evaluation counts match actual calls.
+fn budget_boundary(rule: Rule, f: fn(f64) -> f64, a: f64, b: f64) {
+    let full = rule(&mut |x| f(x), a, b, &Options::default());
+    assert_eq!(full.status, Status::Converged);
+    let mut calls = 0;
+    let counted = rule(
+        &mut |x| {
+            calls += 1;
+            f(x)
+        },
+        a,
+        b,
+        &Options::default(),
+    );
+    assert_eq!(counted, full);
+    assert_eq!(calls, full.evaluations);
+    let mut o = Options::default();
+    let (mut low, mut high) = (1, o.max_evaluations);
+    while low < high {
+        let mid = low + (high - low) / 2;
+        o.max_evaluations = mid;
+        if rule(&mut |x| f(x), a, b, &o).status == Status::Converged {
+            high = mid;
+        } else {
+            low = mid + 1;
+        }
+    }
+    o.max_evaluations = high;
+    assert_eq!(rule(&mut |x| f(x), a, b, &o), full);
+    for less in 1..high {
+        o.max_evaluations = less;
+        let mut n = 0;
+        let r = rule(
+            &mut |x| {
+                n += 1;
+                f(x)
+            },
+            a,
+            b,
+            &o,
+        );
+        assert!(n <= less);
+        assert_eq!(r.evaluations, n);
+        assert_eq!(r.status, Status::EvaluationLimit);
+    }
+}
+
+fn square(x: f64) -> f64 {
+    x * x
+}
+fn exp_pos(x: f64) -> f64 {
+    libm::exp(x)
+}
+fn exp_neg(x: f64) -> f64 {
+    libm::exp(-x)
+}
+fn exp_neg_shift(x: f64) -> f64 {
+    libm::exp(-(x - 2.0))
+}
+fn gauss(x: f64) -> f64 {
+    libm::exp(-x * x)
+}
+
+#[test]
+fn tanh_sinh_budget_boundary_and_mirror() {
+    budget_boundary(run_tanh, square, 0.0, 1.0);
+    budget_boundary(run_tanh, square, -1.0, 1.0);
+    budget_boundary(run_tanh, exp_pos, 1.0, 3.0);
+    let o = Options::default();
+    let up = run_tanh(&mut |x| x * x * x, 1.0, 3.0, &o);
+    let down = run_tanh(&mut |x| x * x * x, 3.0, 1.0, &o);
+    assert_eq!(up.value.to_bits(), (-down.value).to_bits());
+    assert_eq!((up.evaluations, up.steps), (down.evaluations, down.steps));
+    assert!((up.value - 20.0).abs() <= 1e-12);
+}
+
+#[test]
+fn tanh_sinh_endpoint_power_either_end() {
+    // Integrable power singularities at a zero endpoint and at a nonzero endpoint.
+    let o = Options::default();
+    for (a, b) in [
+        (0.0, 1.0),
+        (1.0, 2.0),
+        (-2.0, -1.0),
+        (-1.0, 0.0),
+        (0.0, 4.0),
+    ] {
+        let exact = 2.0 * libm::sqrt(b - a);
+        let at_lo = run_tanh(&mut |x| 1.0 / libm::sqrt(x - a), a, b, &o);
+        let at_hi = run_tanh(&mut |x| 1.0 / libm::sqrt(b - x), a, b, &o);
+        for r in [at_lo, at_hi] {
+            assert_eq!(r.status, Status::Converged, "{a} {b}");
+            assert!(
+                (r.value - exact).abs() <= 1e-8 * exact,
+                "{a} {b}: {}",
+                r.value
+            );
+        }
+    }
+}
+
+#[test]
+fn tanh_sinh_equal_and_tiny_ranges_never_call_f() {
+    let o = Options::default();
+    let r = run_tanh(&mut |_| panic!("called"), 2.0, 2.0, &o);
+    assert_eq!(
+        (r.value, r.abserr, r.evaluations, r.steps),
+        (0.0, 0.0, 0, 0)
+    );
+    assert_eq!(r.status, Status::Converged);
+    // Adjacent floats hold no interior point: no call may happen.
+    let hi = f64::from_bits(1.0_f64.to_bits() + 1);
+    for (a, b) in [(1.0, hi), (hi, f64::from_bits(hi.to_bits() + 1))] {
+        let r = run_tanh(&mut |_| panic!("called"), a, b, &o);
+        assert_eq!(r.evaluations, 0);
+    }
+}
+
+#[test]
+fn exp_sinh_budget_boundary_and_direction() {
+    budget_boundary(run_exp, exp_neg, 0.0, f64::INFINITY);
+    budget_boundary(run_exp, exp_pos, f64::NEG_INFINITY, 0.0);
+    budget_boundary(run_exp, exp_neg_shift, 2.0, f64::INFINITY);
+    let o = Options::default();
+    let up = run_exp(&mut |x| exp_neg(x), 0.0, f64::INFINITY, &o);
+    let down = run_exp(&mut |x| exp_neg(x), f64::INFINITY, 0.0, &o);
+    assert_eq!(up.value.to_bits(), (-down.value).to_bits());
+    assert!((up.value - 1.0).abs() <= 1e-12);
+    let left = run_exp(&mut |x| exp_pos(x), f64::NEG_INFINITY, 0.0, &o);
+    assert!((left.value - 1.0).abs() <= 1e-12);
+}
+
+#[test]
+fn sinh_sinh_budget_boundary_and_odd_symmetry() {
+    budget_boundary(run_sinh, gauss, f64::NEG_INFINITY, f64::INFINITY);
+    let o = Options::default();
+    let root_pi = libm::sqrt(core::f64::consts::PI);
+    let r = run_sinh(&mut |x| gauss(x), f64::NEG_INFINITY, f64::INFINITY, &o);
+    assert!((r.value - root_pi).abs() <= 1e-12);
+    // An odd integrand integrates to zero; the sign of each side matters.
+    let odd = run_sinh(&mut |x| x * gauss(x), f64::NEG_INFINITY, f64::INFINITY, &o);
+    assert!(odd.value.abs() <= 1e-14);
+    let reflected = sinh_sinh(|x: f64| gauss(-x), &o).unwrap();
+    assert_eq!(reflected, r);
+}
+
+#[test]
+fn gauss_legendre_batch_passes_chunk_start_index() {
+    let n = 130_u32;
+    let a: Vec<f64> = (0..n).map(|i| 1.0 + f64::from(i) * 0.01).collect();
+    let b: Vec<f64> = a.iter().map(|x| x + 2.0).collect();
+    let mut out = vec![Ok(0.0); n as usize];
+    let mut firsts = Vec::new();
+    gauss_legendre_batch(
+        |first, x: &[f64], y: &mut [f64]| {
+            if !firsts.contains(&first) {
+                firsts.push(first);
+            }
+            for (y, x) in y.iter_mut().zip(x) {
+                *y = x * x * x;
+            }
+        },
+        &a,
+        &b,
+        5,
+        &mut out,
+    )
+    .unwrap();
+    assert_eq!(firsts, [0, 64, 128]);
+    for ((a, b), o) in a.iter().zip(&b).zip(&out) {
+        let exact = (b.powi(4) - a.powi(4)) / 4.0;
+        assert!((o.as_ref().unwrap() - exact).abs() <= 1e-12 * exact);
+    }
+}
+
+#[test]
+fn epsilon_table_error_is_never_negative() {
+    let seq = [1.0, 2.0, 1.5, 1.8, 1.6, 1.7, 1.65, 1.68, 1.66, 1.67];
+    let mut t = EpsilonTable::new();
+    for v in seq {
+        let e = t.push(v);
+        assert!(e.abserr >= 0.0, "{} {}", e.value, e.abserr);
+    }
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn scalar_override_selects_scalar_kernel() {
+    // A fresh process gives the cached dispatch its first environment read.
+    const CHILD: &str = "RICEMATH_QUAD_SCALAR_TEST_CHILD";
+    if std::env::var_os(CHILD).is_some() {
+        assert_eq!(ricemath_quad::batch::batch_kernel(), "scalar");
+        return;
+    }
+    let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "scalar_override_selects_scalar_kernel"])
+        .env("RICEMATH_QUAD_BATCH_KERNEL", "scalar")
+        .env(CHILD, "1")
+        .status()
+        .unwrap();
+    assert!(status.success());
+}

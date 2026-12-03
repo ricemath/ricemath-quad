@@ -276,3 +276,23 @@ impl<T: Float> Default for EpsilonTable<T> {
         Self::new()
     }
 }
+
+#[cfg(test)]
+mod mutation_tests {
+    use super::EpsilonTable;
+
+    #[test]
+    fn settled_history_error_includes_all_three_estimates() {
+        let mut table = EpsilonTable::<f64>::new();
+        table.append(1.0);
+        table.append(2.0);
+        // A geometric triple extrapolates exactly to zero. The stored estimates
+        // have unit-spaced distances 1, 2 and 3 from that limit.
+        table.nres = 3;
+        table.res3la = [-1.0, -2.0, -3.0];
+        let estimate = table.push(4.0);
+        assert_eq!(estimate.value, 0.0);
+        assert_eq!(estimate.abserr, 6.0);
+        assert_eq!(table.res3la, [-2.0, -3.0, 0.0]);
+    }
+}

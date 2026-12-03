@@ -315,7 +315,22 @@ impl<T: Float> Tail<T> {
 
 #[cfg(test)]
 mod mutation_tests {
-    use super::{Tail, node};
+    use super::{Tail, anchor_usable, node};
+
+    #[test]
+    fn all_three_probes_must_be_strictly_inside() {
+        assert!(anchor_usable((2.0_f64, 3.0, 4.0), 1.0, 1.0, 5.0));
+        for anchor in [
+            (1.0, 3.0, 4.0),
+            (5.0, 3.0, 4.0),
+            (2.0, 1.0, 4.0),
+            (2.0, 5.0, 4.0),
+            (2.0, 3.0, 1.0),
+            (2.0, 3.0, 5.0),
+        ] {
+            assert!(!anchor_usable(anchor, 1.0, 1.0, 5.0));
+        }
+    }
 
     #[test]
     fn tail_radius_is_strict() {
