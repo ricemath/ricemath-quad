@@ -800,4 +800,188 @@ mod tests {
             assert_eq!(r.value, w.sums().0);
         }
     }
+
+    fn mutation_state<const N: usize>() -> (Adaptive<f64, N>, Workspace<f64, N>) {
+        let mut work = Workspace::new();
+        work.len = N;
+        for s in &mut work.segments {
+            *s = Segment {
+                a: 0.0,
+                b: 0.25,
+                result: 2.0,
+                abserr: 0.125,
+                level: 0,
+            };
+        }
+        let mut state = Adaptive::new(
+            estimate(1.0, 1.0, 2.0),
+            initial_output(Converged),
+            0.01,
+            0.0,
+            1.0,
+        );
+        for (i, entry) in state.order.iter_mut().enumerate() {
+            *entry = i;
+        }
+        state.erlarg = 0.5;
+        (state, work)
+    }
+
+    #[test]
+    fn prepare_tracks_only_errors_on_strictly_large_children() {
+        // Given child widths below, on, and above small, only the last adds its error.
+        for (mid, expected) in [(0.25, 0.375), (0.375, 0.375), (0.5, 0.625)] {
+            let (mut state, work) = mutation_state::<4>();
+            state.ierro = true;
+            let old = work.segments[0];
+            assert!(matches!(
+                state.prepare(&work, old, mid, 0.25).unwrap(),
+                Control::Extrapolate
+            ));
+            assert_eq!(state.erlarg.to_bits(), expected.to_bits());
+            assert!(state.extrap);
+            assert_eq!(state.rank, 1);
+        }
+    }
+
+    #[test]
+    fn prepare_preserves_selection_until_large_intervals_are_exhausted() {
+        let (mut state, mut work) = mutation_state::<8>();
+        work.len = 5;
+        work.segments[0].b = 0.5;
+        let old = work.segments[4];
+        // Given a large selected interval, when preparing, then bisection continues there.
+        assert!(matches!(
+            state.prepare(&work, old, 0.125, 0.25).unwrap(),
+            Control::Continue
+        ));
+        assert!(!state.extrap);
+        work.segments[0].b = 0.25;
+        work.segments[3].b = 0.5;
+        assert!(matches!(
+            state.prepare(&work, old, 0.125, 0.25).unwrap(),
+            Control::Continue
+        ));
+        assert_eq!((state.rank, state.index), (3, 3));
+        // Given a scan in progress, it must not restart from rank one.
+        state.rank = 4;
+        assert!(matches!(
+            state.prepare(&work, old, 0.125, 0.25).unwrap(),
+            Control::Extrapolate
+        ));
+        assert_eq!(state.rank, 5);
+    }
+
+    #[test]
+    fn prepare_scan_boundaries_and_equal_large_error() {
+        for (len, expected_rank) in [(5, 5), (6, 6), (7, 4), (8, 3)] {
+            let (mut state, mut work) = mutation_state::<8>();
+            work.len = len;
+            let old = work.segments[0];
+            assert!(matches!(
+                state.prepare(&work, old, 0.125, 0.25).unwrap(),
+                Control::Extrapolate
+            ));
+            assert_eq!(state.rank, expected_rank);
+        }
+        let (mut state, mut work) = mutation_state::<4>();
+        state.ertest = 0.375;
+        work.segments[1].b = 0.5;
+        let old = work.segments[0];
+        assert!(matches!(
+            state.prepare(&work, old, 0.125, 0.25).unwrap(),
+            Control::Extrapolate
+        ));
+        assert_eq!(state.index, 0);
+    }
+
+    #[test]
+    fn extrapolation_stagnation_requires_six_strictly_small_errors() {
+        for (count, error, stops) in [
+            (4, 0.0005, false),
+            (5, 0.0005, true),
+            (6, 0.0005, true),
+            (5, 0.001, false),
+            (5, 0.002, false),
+        ] {
+            let (mut state, work) = mutation_state::<4>();
+            state.ktmin = count;
+            state.output.abserr = error;
+            state.errsum = 1.0;
+            assert_eq!(state.extrapolate(&options(1e-10), &work).unwrap(), stops);
+            assert_eq!(
+                state.output.status,
+                if stops {
+                    Status::NoConvergence
+                } else {
+                    Converged
+                }
+            );
+            assert_eq!(state.ktmin, count + 1);
+        }
+    }
+
+    #[test]
+    fn equal_epsilon_error_keeps_the_previous_estimate() {
+        let (mut state, work) = mutation_state::<4>();
+        // The first push has insufficient history and returns MAX error.
+        state.output.value = 7.0;
+        assert!(!state.extrapolate(&options(0.01), &work).unwrap());
+        assert_eq!(state.output.value.to_bits(), 7.0_f64.to_bits());
+        assert_eq!(state.ktmin, 1);
+    }
+
+    #[test]
+    fn finish_adds_correction_and_compares_relative_errors_strictly() {
+        for (value, area, error, sum, correction, expected_value, expected_error) in [
+            (2.0, 4.0, 0.125, 0.5, 0.125, 2.0, 0.25),
+            (2.0, 4.0, 0.25, 0.5, 0.125, 8.0, 0.5),
+            (0.0, 4.0, 0.125, 0.5, 0.125, 0.0, 0.25),
+            (2.0, 0.0, 0.125, 0.5, 0.125, 2.0, 0.25),
+            (0.0, 4.0, 0.5, 0.5, 0.0, 0.0, 0.5),
+        ] {
+            let (mut state, work) = mutation_state::<4>();
+            state.output.value = value;
+            state.output.abserr = error;
+            state.area = area;
+            state.errsum = sum;
+            state.correc = correction;
+            state.ierro = true;
+            state.selection.positive = false;
+            let mut first = estimate(1.0, 1.0, 2.0);
+            first.resabs = 1024.0;
+            let result = state.finish(first, &work).unwrap();
+            assert_eq!(
+                (result.value.to_bits(), result.abserr.to_bits()),
+                (expected_value.to_bits(), expected_error.to_bits())
+            );
+            assert_eq!((result.status, result.steps), (Roundoff, 4));
+        }
+    }
+
+    #[test]
+    fn finish_divergence_boundaries_are_strict() {
+        for (value, area, sum, positive, resabs, divergent) in [
+            (1.0, 100.0, 0.5, true, 100.0, false),
+            (0.5, 100.0, 0.5, true, 100.0, true),
+            (100.0, 1.0, 0.5, true, 100.0, false),
+            (128.0, 1.0, 0.5, true, 100.0, true),
+            (2.0, 1.0, 1.0, true, 100.0, false),
+            (2.0, 1.0, 2.0, true, 100.0, true),
+            (1.0, 0.5, 1.0, false, 100.0, false),
+            (2.0, 0.5, 1.0, false, 100.0, true),
+        ] {
+            let (mut state, work) = mutation_state::<4>();
+            state.output.value = value;
+            state.output.abserr = 0.125;
+            state.area = area;
+            state.errsum = sum;
+            state.selection.positive = positive;
+            let mut first = estimate(1.0, 1.0, 2.0);
+            first.resabs = resabs;
+            let result = state.finish(first, &work).unwrap();
+            assert_eq!(result.status, if divergent { Divergent } else { Converged });
+            assert_eq!(result.value.to_bits(), value.to_bits());
+        }
+    }
 }
