@@ -1,9 +1,8 @@
 //! Observable contracts that pin comparison and arithmetic choices in the
 //! double exponential rules, the batch Gauss-Legendre driver and the epsilon table.
+use ricemath_quad::batch::gauss_legendre_batch;
 use ricemath_quad::extrapolation::EpsilonTable;
-use ricemath_quad::{
-    Integral, Options, Status, exp_sinh, gauss_legendre_batch, sinh_sinh, tanh_sinh,
-};
+use ricemath_quad::{Integral, Options, Status, exp_sinh, sinh_sinh, tanh_sinh};
 
 type Rule = fn(&mut dyn FnMut(f64) -> f64, f64, f64, &Options<f64>) -> Integral<f64>;
 
@@ -13,12 +12,12 @@ fn run_tanh(f: &mut dyn FnMut(f64) -> f64, a: f64, b: f64, o: &Options<f64>) -> 
 fn run_exp(f: &mut dyn FnMut(f64) -> f64, a: f64, b: f64, o: &Options<f64>) -> Integral<f64> {
     exp_sinh(f, a, b, o).unwrap()
 }
-fn run_sinh(f: &mut dyn FnMut(f64) -> f64, a: f64, b: f64, o: &Options<f64>) -> Integral<f64> {
-    sinh_sinh(f, a, b, o).unwrap()
+fn run_sinh(f: &mut dyn FnMut(f64) -> f64, _a: f64, _b: f64, o: &Options<f64>) -> Integral<f64> {
+    sinh_sinh(f, o).unwrap()
 }
 
-/// A budget equal to the full cost succeeds; any smaller budget stops with the
-/// budget status, and the evaluation count always equals the number of calls.
+/// Find the minimum sufficient budget, including conservative node preflight;
+/// smaller budgets stop and reported evaluation counts match actual calls.
 fn budget_boundary(rule: Rule, f: fn(f64) -> f64, a: f64, b: f64) {
     let full = rule(&mut |x| f(x), a, b, &Options::default());
     assert_eq!(full.status, Status::Converged);
@@ -35,9 +34,19 @@ fn budget_boundary(rule: Rule, f: fn(f64) -> f64, a: f64, b: f64) {
     assert_eq!(counted, full);
     assert_eq!(calls, full.evaluations);
     let mut o = Options::default();
-    o.max_evaluations = full.evaluations;
+    let (mut low, mut high) = (1, o.max_evaluations);
+    while low < high {
+        let mid = low + (high - low) / 2;
+        o.max_evaluations = mid;
+        if rule(&mut |x| f(x), a, b, &o).status == Status::Converged {
+            high = mid;
+        } else {
+            low = mid + 1;
+        }
+    }
+    o.max_evaluations = high;
     assert_eq!(rule(&mut |x| f(x), a, b, &o), full);
-    for less in 1..full.evaluations {
+    for less in 1..high {
         o.max_evaluations = less;
         let mut n = 0;
         let r = rule(
@@ -148,8 +157,8 @@ fn sinh_sinh_budget_boundary_and_odd_symmetry() {
     // An odd integrand integrates to zero; the sign of each side matters.
     let odd = run_sinh(&mut |x| x * gauss(x), f64::NEG_INFINITY, f64::INFINITY, &o);
     assert!(odd.value.abs() <= 1e-14);
-    let rev = run_sinh(&mut |x| gauss(x), f64::INFINITY, f64::NEG_INFINITY, &o);
-    assert_eq!(rev.value.to_bits(), (-r.value).to_bits());
+    let reflected = sinh_sinh(|x: f64| gauss(-x), &o).unwrap();
+    assert_eq!(reflected, r);
 }
 
 #[test]
