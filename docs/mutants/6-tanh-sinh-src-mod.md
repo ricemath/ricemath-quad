@@ -68,3 +68,5 @@ Locations below use the original packet's line numbers; the implementation has s
 Locations to report: the evaluation loops of `exp_sinh` and `sinh_sinh`, and the outer loop and node traversal helpers of `tanh_sinh`, rely on arithmetic progress, node exhaustion, convergence or correctly charged calls rather than independent iteration caps. Production code is unchanged.
 
 The additional `level_sum:243` multiplication-to-division case timed out at 15 seconds. Node traversal has no independent iteration cap; extrapolated tails can avoid charging evaluations, so the outer budget is not a general step bound.
+
+Validation: `nice -n 10 env XDG_CACHE_HOME="$PWD/target/cache" GOLANGCI_LINT_CACHE="$PWD/target/cache/golangci-lint" tools/gate.sh` exited 0 with last line `GATE GREEN`. Writable cache overrides address the sandbox's read-only default staticcheck cache. All eight integration regressions finished in 0.51 seconds in the focused run; the two added private tests each finished in at most 0.01 seconds. Source comparison with the retained head changes only `#[cfg(test)]` modules.
