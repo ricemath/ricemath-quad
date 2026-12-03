@@ -30,7 +30,7 @@ import os
 import sys
 import warnings
 from pathlib import Path
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING, NamedTuple, TypedDict
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -477,57 +477,63 @@ def qp_abserr(diff: mpf, resasc: mpf, resabs: mpf, eps: mpf, uflow: mpf) -> mpf:
     return e
 
 
-def apply_rule(kind_rule: str, n: int, tables: Tables, pinfo: ProblemInfo, num: Num) -> RuleResult:
-    """Exact sums of one rule at the float nodes. Returns a dict."""
-    prob = pinfo["prob"]
-    fam, p = prob["family"], prob["params"]
-    a, b = pinfo["a"], pinfo["b"]
-    T = num.t
-    centr = T(0.5) * (a + b)
-    hlgth = T(0.5) * (b - a)
-    h = mpf_of(hlgth)
-    eps = EPS[num.kind]
-    noise_sum = mpf(0)
+class _RuleEvaluation:
+    """Arithmetic state shared by the independent fixed-rule sums."""
 
-    def ev(x: FloatValue, w: mpf) -> mpf:
-        nonlocal noise_sum
+    def __init__(self, pinfo: ProblemInfo, num: Num) -> None:
+        """Compute the float center and half-length in QUADPACK order."""
+        self.prob = pinfo["prob"]
+        self.family, self.params = self.prob["family"], self.prob["params"]
+        a, b = pinfo["a"], pinfo["b"]
+        self.num = num
+        T = num.t
+        self.centr = T(0.5) * (a + b)
+        self.hlgth = T(0.5) * (b - a)
+        self.h = mpf_of(self.hlgth)
+        self.noise_sum = mpf(0)
+
+    def ev(self, x: FloatValue, w: mpf) -> mpf:
+        """Evaluate a node and accumulate its float rounding noise."""
         x = float(x)
-        fm = problems.f_mp(fam, mpf(x), p)
-        fc = num.f(fam, x, p)
+        fm = problems.f_mp(self.family, mpf(x), self.params)
+        fc = self.num.f(self.family, x, self.params)
         if not (mpmath.isfinite(fm) and math.isfinite(fc)):
-            message = f"{prob['id']}: f is not finite at the node {x}"
+            message = f"{self.prob['id']}: f is not finite at the node {x}"
             raise RuntimeError(message)
-        noise_sum += w * abs(mpf(fc) - fm)
+        self.noise_sum += w * abs(mpf(fc) - fm)
         return fm
 
-    def node(v: mpf) -> float | np.float32:
-        return T(nearest(v, num.kind))
+    def node(self, v: mpf) -> float | np.float32:
+        """Round a node to the selected arithmetic type."""
+        return self.num.t(nearest(v, self.num.kind))
 
-    def gl_sums() -> RuleResult:
+    def gl_sums(self, n: int, tables: Tables) -> RuleResult:
+        """Accumulate exact Gauss-Legendre sums in node order."""
         xs, ws = tables["gl"][n]
         s, sabs = mpf(0), mpf(0)
         for x, w in zip(xs, ws, strict=False):
             if x == 0:
-                fv = [ev(centr, w)]
+                fv = [self.ev(self.centr, w)]
             else:
-                absc = hlgth * node(x)
-                fv = [ev(centr - absc, w), ev(centr + absc, w)]
+                absc = self.hlgth * self.node(x)
+                fv = [self.ev(self.centr - absc, w), self.ev(self.centr + absc, w)]
             for v in fv:
                 s += w * v
                 sabs += w * abs(v)
-        return {"result": s * h, "resabs": sabs * abs(h), "resasc": None, "resg": None}
+        return {"result": s * self.h, "resabs": sabs * abs(self.h), "resasc": None, "resg": None}
 
-    def gk_sums() -> RuleResult:
+    def gk_sums(self, n: int, tables: Tables) -> RuleResult:
+        """Accumulate exact Gauss-Kronrod sums in QUADPACK order."""
         xgk, wgk, wg = tables["gk"][n]
         m = len(xgk)
-        fc = ev(centr, wgk[-1])
+        fc = self.ev(self.centr, wgk[-1])
         resk = wgk[-1] * fc
         resg = wg[-1] * fc if n % 2 == 1 else mpf(0)
         resabs = abs(resk)
         fv1, fv2 = [None] * (m - 1), [None] * (m - 1)
         for j in range(m - 1):
-            absc = hlgth * node(xgk[j])
-            f1, f2 = ev(centr - absc, wgk[j]), ev(centr + absc, wgk[j])
+            absc = self.hlgth * self.node(xgk[j])
+            f1, f2 = self.ev(self.centr - absc, wgk[j]), self.ev(self.centr + absc, wgk[j])
             fv1[j], fv2[j] = f1, f2
             resk += wgk[j] * (f1 + f2)
             resabs += wgk[j] * (abs(f1) + abs(f2))
@@ -538,17 +544,22 @@ def apply_rule(kind_rule: str, n: int, tables: Tables, pinfo: ProblemInfo, num: 
         for j in range(m - 1):
             resasc += wgk[j] * (abs(fv1[j] - reskh) + abs(fv2[j] - reskh))
         return {
-            "result": resk * h,
-            "resg": resg * h,
-            "resabs": resabs * abs(h),
-            "resasc": resasc * abs(h),
+            "result": resk * self.h,
+            "resg": resg * self.h,
+            "resabs": resabs * abs(self.h),
+            "resasc": resasc * abs(self.h),
         }
 
-    res = gl_sums() if kind_rule == "gl" else gk_sums()
+
+def apply_rule(kind_rule: str, n: int, tables: Tables, pinfo: ProblemInfo, num: Num) -> RuleResult:
+    """Return exact rule sums at float nodes and their tolerance bounds."""
+    evaluation = _RuleEvaluation(pinfo, num)
+    eps = EPS[num.kind]
+    res = evaluation.gl_sums(n, tables) if kind_rule == "gl" else evaluation.gk_sums(n, tables)
     points = n if kind_rule == "gl" else 2 * n + 1
     k = pow2ceil(2 * (points + 4))
-    tol = 2 * noise_sum * abs(h) + k * eps * res["resabs"]
-    res.update(tol=tol, k=k, noise=noise_sum * abs(h))
+    tol = 2 * evaluation.noise_sum * abs(evaluation.h) + k * eps * res["resabs"]
+    res.update(tol=tol, k=k, noise=evaluation.noise_sum * abs(evaluation.h))
     if kind_rule == "gk":
         _error_bounds(res, k, eps, UFLOW[num.kind])
     return res
@@ -719,7 +730,7 @@ def accepts(routine: str, pi: ProblemInfo) -> bool:
     raise ValueError(routine)
 
 
-def _converged(routine: str, prob: Problem, kind: str, within: bool) -> bool:
+def _converged(routine: str, prob: Problem, kind: str, *, within: bool) -> bool:
     """Apply the fixture convergence policy for one routine and float kind."""
     cls = prob["cls"]
     if kind == "f64":
@@ -760,7 +771,7 @@ def case_rows(info: dict[str, ProblemInfo], num: Num) -> RowSet:
                 x, neval, ier = scipy_quad(prob, pi["a"], pi["b"], epsabs, epsrel)
             good = x is not None and math.isfinite(x) and ier == 0
             within = good and abs(mpf(x) - o) <= tol
-            conv = _converged(routine, prob, num.kind, within)
+            conv = _converged(routine, prob, num.kind, within=within)
             if routine == "qagi":
                 me = MAX_EVALS["qagi"] * (
                     2 if math.isinf(float(pi["a"])) and math.isinf(float(pi["b"])) else 1
@@ -947,17 +958,19 @@ def sequence_rows(num: Num) -> RowSet:
 # ---- output -----------------------------------------------------------------------------------
 
 
-def write(
-    path: str | Path,
-    versions: str,
-    what: str,
-    columns: Sequence[str],
-    rows: Rows,
-    *,
-    rules: Sequence[str],
-    notes: Sequence[str],
-) -> tuple[str | Path, int]:
+class _Fixture(NamedTuple):
+    """Content and validation documentation for one generated fixture."""
+
+    what: str
+    columns: Sequence[str]
+    rows: Rows
+    rules: Sequence[str]
+    notes: Sequence[str]
+
+
+def write(path: str | Path, versions: str, fixture: _Fixture) -> tuple[str | Path, int]:
     """Write fixture rows with their provenance and validation rules."""
+    what, columns, rows, rules, notes = fixture
     with Path(path).open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(f"# generator: tools/oracle/gen_fixtures.py {GENERATOR_VERSION}; {versions}\n")
         fh.write(f"# file: {what}; {len(rows)} rows\n")
@@ -997,7 +1010,8 @@ def main() -> None:
             qp.append(f"{name} sha256 {sha256(Path(args.quadpack) / name)}")
     head = [
         (
-            f"Generated by tools/oracle/gen_fixtures.py {GENERATOR_VERSION} (tools/oracle/rules.py) on "
+            f"Generated by tools/oracle/gen_fixtures.py {GENERATOR_VERSION} "
+            "(tools/oracle/rules.py) on "
             f"{args.date}; mpmath {mpmath.__version__} at {rules.DPS} digits."
         ),
         "Gauss-Legendre orders: " + ", ".join(str(n) for n in rules.GL_ORDERS) + ".",
@@ -1020,11 +1034,13 @@ def main() -> None:
             write(
                 Path(args.out) / f"problems{sfx}.tsv",
                 versions,
-                f"{kind} problem catalog",
-                PCOLS,
-                prows,
-                rules=PROBLEM_RULES,
-                notes=[],
+                _Fixture(
+                    f"{kind} problem catalog",
+                    PCOLS,
+                    prows,
+                    rules=PROBLEM_RULES,
+                    notes=[],
+                ),
             )
         )
         rrows, rnotes = rule_rows(tables, info, num)
@@ -1032,11 +1048,13 @@ def main() -> None:
             write(
                 Path(args.out) / f"rules{sfx}.tsv",
                 versions,
-                f"{kind} fixed rules",
-                RCOLS,
-                rrows,
-                rules=RULE_RULES,
-                notes=rnotes + tnotes,
+                _Fixture(
+                    f"{kind} fixed rules",
+                    RCOLS,
+                    rrows,
+                    rules=RULE_RULES,
+                    notes=rnotes + tnotes,
+                ),
             )
         )
         crows, cnotes = case_rows(info, num)
@@ -1044,11 +1062,13 @@ def main() -> None:
             write(
                 Path(args.out) / f"cases{sfx}.tsv",
                 versions,
-                f"{kind} adaptive routines",
-                CCOLS,
-                crows,
-                rules=CASE_RULES,
-                notes=cnotes,
+                _Fixture(
+                    f"{kind} adaptive routines",
+                    CCOLS,
+                    crows,
+                    rules=CASE_RULES,
+                    notes=cnotes,
+                ),
             )
         )
         srows, snotes = sample_rows(info, num)
@@ -1056,11 +1076,13 @@ def main() -> None:
             write(
                 Path(args.out) / f"samples{sfx}.tsv",
                 versions,
-                f"{kind} sampled-data rules",
-                SCOLS,
-                srows,
-                rules=SAMPLE_RULES,
-                notes=snotes,
+                _Fixture(
+                    f"{kind} sampled-data rules",
+                    SCOLS,
+                    srows,
+                    rules=SAMPLE_RULES,
+                    notes=snotes,
+                ),
             )
         )
         qrows, qnotes = sequence_rows(num)
@@ -1068,11 +1090,13 @@ def main() -> None:
             write(
                 Path(args.out) / f"sequences{sfx}.tsv",
                 versions,
-                f"{kind} sequences for the epsilon algorithm",
-                QCOLS,
-                qrows,
-                rules=SEQ_RULES,
-                notes=qnotes,
+                _Fixture(
+                    f"{kind} sequences for the epsilon algorithm",
+                    QCOLS,
+                    qrows,
+                    rules=SEQ_RULES,
+                    notes=qnotes,
+                ),
             )
         )
     tracked = (
