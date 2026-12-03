@@ -211,11 +211,32 @@ fn scalar_override_selects_scalar_kernel() {
         assert_eq!(ricemath_quad::batch::batch_kernel(), "scalar");
         return;
     }
-    let status = std::process::Command::new(std::env::current_exe().unwrap())
+    // Reuse the Cargo runner on the Linux GNU cross targets. A direct exec
+    // through binfmt loses QEMU's arguments, including its library sysroot.
+    let target = match (std::env::consts::ARCH, std::env::consts::OS) {
+        ("aarch64", "linux") => Some("AARCH64_UNKNOWN_LINUX_GNU"),
+        ("riscv64", "linux") => Some("RISCV64GC_UNKNOWN_LINUX_GNU"),
+        ("s390x", "linux") => Some("S390X_UNKNOWN_LINUX_GNU"),
+        _ => None,
+    };
+    let runner = target
+        .filter(|_| cfg!(target_env = "gnu"))
+        .and_then(|target| std::env::var(format!("CARGO_TARGET_{target}_RUNNER")).ok());
+    let executable = std::env::current_exe().unwrap();
+    let mut command = if let Some(runner) = runner {
+        // Cargo's environment runner syntax separates arguments by whitespace.
+        let mut words = runner.split_whitespace();
+        let mut command = std::process::Command::new(words.next().expect("empty Cargo runner"));
+        command.args(words).arg(&executable);
+        command
+    } else {
+        std::process::Command::new(&executable)
+    };
+    let status = command
         .args(["--exact", "scalar_override_selects_scalar_kernel"])
         .env("RICEMATH_QUAD_BATCH_KERNEL", "scalar")
         .env(CHILD, "1")
         .status()
         .unwrap();
-    assert!(status.success());
+    assert!(status.success(), "scalar override child failed: {status}");
 }
