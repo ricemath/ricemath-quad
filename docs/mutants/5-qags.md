@@ -11,11 +11,11 @@ and six attempts, equal extrapolation errors, correction addition, zero estimate
 relative-error ties, cancellation and all three divergence boundaries. Expected
 state values are exact binary fractions or integer counts rather than fixture data.
 
-## Equivalent mutations
+## Remaining mutations
 
-| Original location | Mutation | Code fact making the mutation equivalent |
-|---|---|---|
-| `prepare`, line 388, scan upper bound | `work.len > 2 + N / 2` to `>=` | At equality `N + 3 - work.len` equals `work.len - 1` for even N and `work.len` for odd N, and equivalence requires checking whether the final ranked interval can affect selection. |
+Classification awaits the complete mutation scan; no survivor is assumed equivalent.
+The scan-boundary test includes even capacity eight with lengths five through eight,
+so it distinguishes both branches of the truncated ranking bound at equality.
 
 ## Timeout investigation
 
