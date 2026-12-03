@@ -1,14 +1,17 @@
-Mutants not caught before this row: 28; killed by this row: not measured (no cargo on this machine); listed as equivalent: 4 (candidates below).
+Mutants not caught before this row: 28; killed by this row: measurement pending; listed as equivalent: 4.
 
-Status: the tests in `tests/mutants_6_tanh_sinh_src_mod.rs` were written but not run, because `cargo` and `cargo mutants` could not be started in the session. The line numbers of the task list did not match the current files, so each place is named by function and operator.
+Status: the eight integration tests pass, including budget, endpoint, orientation, chunk-index, error-sign and scalar-dispatch checks. The retained private tail tests also pass in the workspace suite. Cargo-mutants 27.1.0 is available: the first full attempt timed out its unmutated baseline at 15 seconds, and the retry passed that baseline with a 120-second timeout. Full and original-site mutation results remain pending; no kill count is inferred from passing unmutated tests.
 
-## Equivalent candidates
+## Equivalent mutations
 
 | Location | Mutation | Reason |
 |---|---|---|
-| `src/simd/mod.rs` `enabled` (x86_64 arm) | `&&` to `||` (two places) | The test machine has AVX2 and FMA, so both detections are true and the result only differs on a machine without them. |
-| `src/simd/mod.rs` `enabled` (whole function) | body replaced by `true` | On a machine with AVX2 and FMA and without `RICEMATH_QUAD_BATCH_KERNEL=scalar`, the real value is already `true`; the value is cached in a `OnceLock`, so a test cannot set the variable after first use. |
-| `src/simd/mod.rs` `enabled` (aarch64 arm) | `!=` to `==` | This arm is compiled only for aarch64 with NEON; it is not built on the x86_64 test machine. |
+| `src/exp_sinh.rs:45` sign selection | `<` to `<=` | Valid limits contain exactly one infinity, so the two limits cannot be equal. |
+| `src/exp_sinh.rs:48` direction selection | `>` to `>=` | The selected limit is infinite, so it cannot equal zero. |
+| `src/tanh_sinh.rs:66` orientation | `<` to `<=` | Equal limits have already returned before the orientation comparison. |
+| `src/tanh_sinh.rs` `Tail::fit`, ratio comparison | `>` to `>=` | At a zero ratio the logarithmic power is non-finite and fails the required open integrable-power interval. |
+
+The SIMD mutations are not equivalent: CPU capability and architecture restrictions are coverage limits. `scalar_override_selects_scalar_kernel` starts a fresh process with the scalar override set before dispatch is cached; it checks the observable kernel name without changing the parent environment.
 
 ## Loops that made a run longer than 120 seconds
 
