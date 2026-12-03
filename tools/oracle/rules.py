@@ -59,10 +59,6 @@ def legendre_all(m: int, x: mpf) -> list[mpf]:
     return p[: m + 1]
 
 
-def _dp(n: int, x: mpf, p: Sequence[mpf]) -> mpf:
-    return n * (x * p[n] - p[n - 1]) / (x * x - 1)
-
-
 def gauss_legendre(n: int) -> tuple[list[mpf], list[mpf]]:
     """Compute the nonnegative nodes and weights of the n-point rule.
 
@@ -74,7 +70,7 @@ def gauss_legendre(n: int) -> tuple[list[mpf], list[mpf]]:
         x = mpmath.cos(mpmath.pi * (i - mpf(1) / 4) / (n + mpf(1) / 2))
         for _ in range(200):
             p = legendre_all(n, x)
-            dx = p[n] / _dp(n, x, p)
+            dx = p[n] / (n * (x * p[n] - p[n - 1]) / (x * x - 1))
             x -= dx
             if abs(dx) < tiny:
                 break
@@ -82,7 +78,7 @@ def gauss_legendre(n: int) -> tuple[list[mpf], list[mpf]]:
             message = f"Gauss-Legendre {n}: Newton did not converge"
             raise RuntimeError(message)
         p = legendre_all(n, x)
-        d = _dp(n, x, p)
+        d = n * (x * p[n] - p[n - 1]) / (x * x - 1)
         xs.append(x)
         ws.append(2 / ((1 - x * x) * d * d))
     if n % 2 == 1:
