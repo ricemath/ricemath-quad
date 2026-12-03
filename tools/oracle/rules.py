@@ -48,7 +48,8 @@ def _dp(n, x, p):
 
 def gauss_legendre(n):
     """The nonnegative nodes of the n-point rule, largest first (0 last when n is odd), and
-    their weights, as two lists of mpf."""
+    their weights, as two lists of mpf.
+    """
     tiny = mpf(10) ** (-(mpmath.mp.dps - 5))
     xs, ws = [], []
     for i in range(1, n // 2 + 1):
@@ -117,7 +118,8 @@ def kronrod(n):
     Returns (xgk, wgk, wg): xgk holds the n + 1 nonnegative nodes, largest first, with the
     Gauss nodes at the odd (0-based) positions and 0 last; wgk their Kronrod weights; wg the
     Gauss weights of the positive Gauss nodes, largest node first, then (n odd) the weight
-    of the center."""
+    of the center.
+    """
     gx, gw = gauss_legendre(n)
     big = full_rule(*gauss_legendre(2 * n + 2))
     ks = [k for k in range(n) if (k - (n + 1)) % 2 == 0]
@@ -167,7 +169,7 @@ def kronrod(n):
     return xgk, wgk, gauss_w
 
 
-DATA = re.compile(r"data\s+(xgk|wgk|wg)\s*\(\s*(\d+)\s*\)\s*/\s*([0-9.\s]+?)\s*d0\s*/", re.I)
+DATA = re.compile(r"data\s+(xgk|wgk|wg)\s*\(\s*(\d+)\s*\)\s*/\s*([0-9.\s]+?)\s*d0\s*/", re.IGNORECASE)
 
 
 def read_quadpack(path):
@@ -181,7 +183,8 @@ def read_quadpack(path):
 
 def compare_quadpack(n, xgk, wgk, wg, path):
     """Largest difference from the QUADPACK file, in units of its last printed digit, and the
-    list of values more than half a unit away. Fails above LIMIT_UNITS units."""
+    list of values more than half a unit away. Fails above LIMIT_UNITS units.
+    """
     data = read_quadpack(path)
     worst = mpf(0)
     off = []
@@ -307,7 +310,7 @@ def write_rust(path, tables, header_lines):
         k = 2 * n + 1
         out.append("")
         out.append(f"/// Gauss-Kronrod {n}-{k} (QUADPACK `dqk{k}` layout): nodes `xgk`, Kronrod weights `wgk`,")
-        out.append(f"/// Gauss weights `wg`.")
+        out.append("/// Gauss weights `wg`.")
         out.append(f"pub(crate) static GK{k}: Pair = Pair {{")
         out.append(f"    xgk: &GK{k}_XGK,")
         out.append(f"    wgk: &GK{k}_WGK,")
