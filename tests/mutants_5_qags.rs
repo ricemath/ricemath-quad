@@ -73,7 +73,9 @@ fn saturated_pieces_share_priority_and_smooth_pieces_keep_their_error() {
         let mut options = Options::default();
         options.max_evaluations = budget;
         let mut right_calls = 0;
+        let mut total_calls = 0;
         let f = |x: f64| {
+            total_calls += 1;
             let high = if x >= 0.5 {
                 right_calls += 1;
                 !right_step || x >= 0.75
@@ -84,6 +86,7 @@ fn saturated_pieces_share_priority_and_smooth_pieces_keep_their_error() {
         };
         qagp(f, 0.0, 1.0, &[0.5], &options, &mut Workspace::<_, 4>::new()).unwrap();
         assert_eq!(right_calls, 21);
+        assert_eq!(total_calls, budget);
     }
 }
 
