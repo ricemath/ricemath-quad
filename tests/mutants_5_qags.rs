@@ -95,7 +95,7 @@ fn break_point_roundoff_distinguishes_tolerance_equality() {
     // Given a constant, when error equals tolerance, then roundoff must not override convergence.
     let integrate = |options: &Options<f64>| {
         let mut work = Workspace::<_, 8>::new();
-        qagp(|_: f64| 1.0, 0.0, 1.0, &[0.5], options, &mut work).unwrap()
+        qagp(|_: f64| 2.0, 0.0, 1.0, &[0.5], options, &mut work).unwrap()
     };
     let initial = integrate(&Options::default());
     for (epsabs, status) in [
