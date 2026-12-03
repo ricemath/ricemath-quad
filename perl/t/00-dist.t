@@ -31,7 +31,7 @@ find(
     },
     $root
 );
-delete $on_disk{$_} for grep { m{^(?:blib|pm_to_blib|Makefile$|MYMETA)}msx } keys %on_disk;
+delete $on_disk{$_} for grep {m{^(?:blib|pm_to_blib|Makefile$|MYMETA)}msx} keys %on_disk;
 
 my @manifest = grep {m{\S}msx} read_lines( File::Spec->catfile( $root, 'MANIFEST' ) );
 my %listed   = map  { ( $_ => 1 ) } @manifest;
