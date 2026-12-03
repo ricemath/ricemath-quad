@@ -830,7 +830,7 @@ mod tests {
     #[test]
     fn prepare_tracks_only_errors_on_strictly_large_children() {
         // Given child widths below, on, and above small, only the last adds its error.
-        for (mid, expected) in [(0.25, 0.375), (0.375, 0.375), (0.5, 0.625)] {
+        for (mid, expected) in [(0.25, 0.375_f64), (0.375, 0.375), (0.5, 0.625)] {
             let (mut state, work) = mutation_state::<4>();
             state.ierro = true;
             let old = work.segments[0];
@@ -934,7 +934,7 @@ mod tests {
     #[test]
     fn finish_adds_correction_and_compares_relative_errors_strictly() {
         for (value, area, error, sum, correction, expected_value, expected_error) in [
-            (2.0, 4.0, 0.125, 0.5, 0.125, 2.0, 0.25),
+            (2.0, 4.0, 0.125, 0.5, 0.125, 2.0_f64, 0.25_f64),
             (2.0, 4.0, 0.25, 0.5, 0.125, 8.0, 0.5),
             (0.0, 4.0, 0.125, 0.5, 0.125, 0.0, 0.25),
             (2.0, 0.0, 0.125, 0.5, 0.125, 2.0, 0.25),
