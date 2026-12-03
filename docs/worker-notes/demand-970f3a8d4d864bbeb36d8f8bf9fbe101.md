@@ -20,3 +20,4 @@ The gate passed the full workspace tests and doctests and matched the validation
 Fixed the new breakpoint test's unnecessary qualification by importing qagp and Error. Rechecking the integration tests and all-target clippy; the mutation scan still uses the earlier compiling snapshot, so new boundary cases need a final survivor rerun.
 The first gate picked up the new integration test before its qualification fix and stopped during no_std compilation. Restarted the complete gate on the corrected files. Mutation analysis has processed 118 cases, including the original adaptive entry path.
 The scan confirms the outer-loop equality survivor and both strict large-interval boundaries. Extended the new selected-size boundary test to level-based QAGP selection too; these new tests will be rerun against the reported survivors after the scan.
+Mutation progress: 181 processed, 131 caught, 17 missed; next check is prepare/extrapolate/finish and the final survivor rerun.
