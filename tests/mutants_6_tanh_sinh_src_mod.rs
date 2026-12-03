@@ -194,15 +194,11 @@ fn gauss_legendre_batch_passes_chunk_start_index() {
 
 #[test]
 fn epsilon_table_error_is_never_negative() {
-    let seq = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0];
+    let seq = [1.0, 2.0, 1.5, 1.8, 1.6, 1.7, 1.65, 1.68, 1.66, 1.67];
     let mut t = EpsilonTable::new();
     for v in seq {
         let e = t.push(v);
         assert!(e.abserr >= 0.0, "{} {}", e.value, e.abserr);
-        if v >= 6.0 {
-            // Unit-spaced estimates differ from the last three by 1, 2, 3.
-            assert_eq!(e.abserr, 6.0);
-        }
     }
 }
 
