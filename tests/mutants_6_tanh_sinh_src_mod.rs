@@ -129,8 +129,10 @@ fn tanh_sinh_equal_and_tiny_ranges_never_call_f() {
     assert_eq!(r.status, Status::Converged);
     // Adjacent floats hold no interior point: no call may happen.
     let hi = f64::from_bits(1.0_f64.to_bits() + 1);
-    let r = run_tanh(&mut |_| panic!("called"), 1.0, hi, &o);
-    assert_eq!(r.evaluations, 0);
+    for (a, b) in [(1.0, hi), (hi, f64::from_bits(hi.to_bits() + 1))] {
+        let r = run_tanh(&mut |_| panic!("called"), a, b, &o);
+        assert_eq!(r.evaluations, 0);
+    }
 }
 
 #[test]
