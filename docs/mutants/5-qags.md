@@ -15,7 +15,7 @@ Every other MISSED entry from the complete scan is covered by the following test
 | qagp:105, && to OR; lo > hi to >=; hi > b to >= | break_points_reject_endpoints_duplicates_and_wrong_order_before_evaluation rejects invalid points before any call. |
 | qagp:132, += to -= or *= | cancelling_endpoint_singularities_are_not_divergent converges to the exact antisymmetric integral zero. |
 | qagp:141, && to OR; != to ==; == to != | saturated_pieces_share_priority_and_smooth_pieces_keep_their_error checks which half receives evaluations. |
-| qagp:152, * to /; > to == or >= | The priority test requires subdivision and break_point_roundoff_distinguishes_tolerance_equality distinguishes Roundoff from Converged at equality. |
+| qagp:152, * to /; > to == or >= | break_point_roundoff_distinguishes_tolerance_equality uses amplitude two and checks strict tolerance equality and initial evaluation counts. |
 | qagp:159, != to == | The priority test keeps a smooth half at its initial 21 evaluations. |
 | Adaptive::large:362, > to >=; < to <= | prepare_selected_width_equal_to_small_enters_extrapolation checks width and level equality. |
 | Adaptive::prepare:504, < to > | prepare_tracks_only_errors_on_strictly_large_children checks levels below, on and above the child threshold. |
