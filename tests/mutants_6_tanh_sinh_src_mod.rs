@@ -203,6 +203,42 @@ fn epsilon_table_error_is_never_negative() {
 }
 
 #[cfg(feature = "std")]
+fn scalar_test_command(executable: &std::path::Path, runner: Option<&str>) -> std::process::Command {
+    if let Some(runner) = runner {
+        // Cargo's environment runner syntax separates arguments by whitespace.
+        let mut words = runner.split_whitespace();
+        let mut command = std::process::Command::new(words.next().expect("empty Cargo runner"));
+        command.args(words).arg(executable);
+        command
+    } else {
+        std::process::Command::new(executable)
+    }
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn scalar_override_preserves_runner_arguments() {
+    // Given a cross runner with a sysroot, the child must retain both arguments.
+    let executable = std::path::Path::new("target/scalar-test");
+    for (runner, sysroot) in [
+        ("qemu-aarch64-static", "/usr/aarch64-linux-gnu"),
+        ("qemu-riscv64-static", "/usr/riscv64-linux-gnu"),
+        ("qemu-s390x-static", "/usr/s390x-linux-gnu"),
+    ] {
+        let spec = format!("{runner} -L {sysroot}");
+        let command = scalar_test_command(executable, Some(&spec));
+        assert_eq!(command.get_program(), runner);
+        assert_eq!(
+            command.get_args().collect::<Vec<_>>(),
+            ["-L", sysroot, "target/scalar-test"]
+        );
+    }
+    let direct = scalar_test_command(executable, None);
+    assert_eq!(direct.get_program(), executable);
+    assert_eq!(direct.get_args().count(), 0);
+}
+
+#[cfg(feature = "std")]
 #[test]
 fn scalar_override_selects_scalar_kernel() {
     // A fresh process gives the cached dispatch its first environment read.
@@ -223,16 +259,7 @@ fn scalar_override_selects_scalar_kernel() {
         .filter(|_| cfg!(target_env = "gnu"))
         .and_then(|target| std::env::var(format!("CARGO_TARGET_{target}_RUNNER")).ok());
     let executable = std::env::current_exe().unwrap();
-    let mut command = if let Some(runner) = runner {
-        // Cargo's environment runner syntax separates arguments by whitespace.
-        let mut words = runner.split_whitespace();
-        let mut command = std::process::Command::new(words.next().expect("empty Cargo runner"));
-        command.args(words).arg(&executable);
-        command
-    } else {
-        std::process::Command::new(&executable)
-    };
-    let status = command
+    let status = scalar_test_command(&executable, runner.as_deref())
         .args(["--exact", "scalar_override_selects_scalar_kernel"])
         .env("RICEMATH_QUAD_BATCH_KERNEL", "scalar")
         .env(CHILD, "1")
