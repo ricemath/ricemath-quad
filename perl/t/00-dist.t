@@ -33,14 +33,15 @@ find(
 );
 delete $on_disk{$_} for grep { m{^(?:blib|pm_to_blib|Makefile$|MYMETA)}msx } keys %on_disk;
 
-my @manifest = grep { m{\S}msx } read_lines( File::Spec->catfile( $root, 'MANIFEST' ) );
-my %listed = map { ( $_ => 1 ) } @manifest;
+my @manifest = grep {m{\S}msx} read_lines( File::Spec->catfile( $root, 'MANIFEST' ) );
+my %listed   = map  { ( $_ => 1 ) } @manifest;
 
 is( [ sort keys %on_disk ], [ sort keys %listed ], 'MANIFEST lists exactly the files of perl/' );
 ok( -f File::Spec->catfile( $root, $_ ), "MANIFEST line exists: $_" ) for sort keys %listed;
 
 my $cargo = File::Spec->catfile( $root, File::Spec->updir, 'Cargo.toml' );
-my ($cargo_version) = grep {defined} map { m{^version\s*=\s*"([^"]+)"}msx ? $1 : undef } read_lines($cargo);
+my ($cargo_version)
+    = grep {defined} map { m{^version\s*=\s*"([^"]+)"}msx ? $1 : undef } read_lines($cargo);
 
 require Math::RiceMath::Quad;
 is( $Math::RiceMath::Quad::VERSION, $cargo_version, 'VERSION equals Cargo.toml version' );
