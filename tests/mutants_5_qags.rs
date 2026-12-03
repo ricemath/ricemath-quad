@@ -34,3 +34,37 @@ fn initial_error_equal_to_tolerance_needs_no_bisection() {
         (Status::Converged, 21, 1)
     );
 }
+
+#[test]
+fn break_points_reject_endpoints_duplicates_and_wrong_order_before_evaluation() {
+    // Given invalid break points in either direction, when QAGP runs, then no rule runs.
+    for (a, b) in [(0.0_f64, 1.0), (1.0, 0.0)] {
+        let mid = 0.5;
+        for points in [
+            [a, mid],
+            [mid, b],
+            [mid, mid],
+            [mid, a],
+            [b, mid],
+            [a - 2.0, b + 2.0],
+        ] {
+            let mut calls = 0;
+            let result = ricemath_quad::qags::qagp(
+                |_| {
+                    calls += 1;
+                    1.0
+                },
+                a,
+                b,
+                &points,
+                &Options::default(),
+                &mut Workspace::<_, 8>::new(),
+            );
+            assert!(matches!(
+                result,
+                Err(ricemath_quad::Error::InvalidInput { reason: "points" })
+            ));
+            assert_eq!(calls, 0);
+        }
+    }
+}
