@@ -12,4 +12,4 @@ dfe795409d156050e6041f01867f4644b096ffd4e7bb3cf3a05082cbba652333  7  tests/fixtu
 44f41ef89e62a0f23c795c6058bf2159c70819df7eec49849febc2918e404ad8  0  src/generated/tables.rs
 9005f77fa79ef126552ea2a93a0fe5db94ac458cf88e8d500e978807d0a11a21  0  tools/oracle/problems.py
 0c751cdf24e73a43794787ede07fd40ee3297c77a3cf724d1c884057b201c955  0  tools/oracle/rules.py
-37ed524b3c309b417adbf08f39128b0fc30c40862f2db25bc701063fccd265be  0  tools/oracle/gen_fixtures.py
+b22fbdd8a060c5820efec7f79e1cf068a8c8cb5be897f6da1899495a9eec7bc0  0  tools/oracle/gen_fixtures.py
