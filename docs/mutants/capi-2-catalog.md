@@ -1,7 +1,7 @@
 Previously uncaught: 139; killed by this row: 139; proven equivalent: 0.
 
 All 139 listed survivors are caught; none is equivalent or unresolved.
-The offline cargo-mutants 27.1.0 run tested 140 candidates: 139 caught,
+Both offline cargo-mutants 27.1.0 runs tested 140 candidates: 139 caught,
 one unviable, zero missed, zero timeouts. The unviable candidate is outside
 this row's original survivor inventory.
 
@@ -174,4 +174,5 @@ killed, not equivalence claims. Locations refer to the unchanged production code
 | `tests/common/catalog.rs:815:19` | `delete -` | Generated metadata checks compare the signed bound or parameter with the independent fixture. |
 
 Verification: workspace tests, Clippy, and host no_std tests pass.
-The final-source mutation repeat and remaining gate steps are in progress.
+The final-source mutation repeat also passed: 139 caught, one unviable,
+zero missed, zero timeouts. Remaining gate steps are in progress.
