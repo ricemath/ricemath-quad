@@ -11,3 +11,4 @@ Gate rerun passes the repeated workspace checks with the writable cache setting;
 Writable cache resolved staticcheck failure. Gate now passes Go static analysis (zero issues) and continues through remaining language checks before Excel.
 Go race tests and benchmarks pass; cross builds are running. Excel implementation and replay remain unchanged after successful focused checks.
 Go cross builds and Python ctypes tests pass (36 tests). Full gate is building the existing PyO3 package; Excel checks are pending at the end.
+PyO3 lint, release build, and wheel build pass. Its tests are running; the full gate still has no source failures.
