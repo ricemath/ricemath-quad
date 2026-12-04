@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-
 const root = resolve(import.meta.dirname, "../..");
 function sandbox(): string {
   const dir = mkdtempSync(join(tmpdir(), "quad-addin-"));
@@ -21,7 +20,6 @@ function change(dir: string, file: string, from: string, to: string): void {
   const path = join(dir, "excel", file);
   writeFileSync(path, readFileSync(path, "utf8").replace(from, to));
 }
-
 await test("Given JSDoc, when a param changes, then --check names its function", (): void => {
   const dir = sandbox();
   assert.equal(run(dir, "functions-json", "--check").status, 0);
@@ -30,7 +28,6 @@ await test("Given JSDoc, when a param changes, then --check names its function",
   assert.notEqual(result.status, 0);
   assert.match(String(result.stderr), /TRAPEZOID.*line/);
 });
-
 await test("Given incomplete JSDoc, when generated, then the function is named", (): void => {
   for (const text of [
     "Integrate evenly spaced samples with the trapezoid rule.",
@@ -43,7 +40,6 @@ await test("Given incomplete JSDoc, when generated, then the function is named",
     assert.match(String(result.stderr), /TRAPEZOID/);
   }
 });
-
 await test("Given invalid manifests, when validated, then they fail", (): void => {
   assert.equal(run(root, "check-manifest").status, 0);
   const missing = sandbox();
@@ -64,7 +60,6 @@ await test("Given invalid manifests, when validated, then they fail", (): void =
     assert.notEqual(run(dir, "check-manifest").status, 0, from);
   }
 });
-
 await test(
   "Given metadata, when registered, then the map covers every function",
   async (): Promise<void> => {
@@ -114,7 +109,6 @@ await test(
     );
   },
 );
-
 await test("Given the sources, when built, then manifest resources and wrapper exist", (): void => {
   const out = mkdtempSync(join(tmpdir(), "quad-build-"));
   const result = run(root, "build", out);
