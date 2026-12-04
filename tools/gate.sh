@@ -322,4 +322,73 @@ else
   RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" RICEMATH_QUAD_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 fi
 
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+
+step "Excel: functions.json matches the JSDoc"
+if ! command -v node >/dev/null 2>&1; then
+  echo "SKIPPED: node is not installed; functions.json check"
+elif [ -f excel/tools/addin.mjs ]; then
+  node excel/tools/addin.mjs functions-json --check
+else
+  echo "SKIPPED: excel/tools/addin.mjs does not exist yet"
+fi
+
+step "Excel: tsc --strict --noEmit"
+if ! command -v tsc >/dev/null 2>&1; then
+  echo "SKIPPED: tsc is not installed; Excel type check"
+else
+  tsc -p excel/tsconfig.json --noEmit
+  if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+    tsc --noEmit --strict --erasableSyntaxOnly --allowImportingTsExtensions --module nodenext \
+      --moduleResolution nodenext --target es2022 --skipLibCheck --verbatimModuleSyntax \
+      --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" \
+      excel/tests/*.ts
+  else
+    echo "SKIPPED: @types/node is not installed; Excel test type check"
+  fi
+fi
+
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+if grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE 'eslint-disable-next-line[[:space:]]+[@A-Za-z0-9/_-]+[[:space:]]+--[[:space:]]+[^[:space:]]'; then
+  echo "FAIL: an 'eslint-disable' line lacks a named rule and ' -- ' reason" >&2
+  exit 1
+fi
+if ! command -v eslint >/dev/null 2>&1; then
+  echo "SKIPPED: eslint is not installed"
+elif [ ! -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
+  echo "SKIPPED: typescript-eslint is not installed"
+else
+  eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+fi
+if command -v prettier >/dev/null 2>&1; then
+  prettier --config excel/package.json --check excel
+else
+  echo "SKIPPED: prettier is not installed"
+fi
+
+step "Excel: manifest check"
+if ! command -v node >/dev/null 2>&1; then
+  echo "SKIPPED: node is not installed; manifest check"
+elif [ -f excel/manifest.xml ]; then
+  node excel/tools/addin.mjs check-manifest
+else
+  echo "SKIPPED: excel/manifest.xml does not exist yet"
+fi
+
+step "Excel: custom functions under Node over the wasm module"
+if ! command -v node >/dev/null 2>&1; then
+  echo "SKIPPED: node is not installed; Excel custom function tests"
+elif [ ! -f target/wasm/ricemath_quad_wasm.wasm ] || [ ! -f target/wasm/catalog_results.tsv ]; then
+  echo "SKIPPED: the wasm target is not built; Excel custom function tests"
+else
+  RICEMATH_QUAD_WASM="$PWD/target/wasm/ricemath_quad_wasm.wasm" RICEMATH_QUAD_RESULTS="$PWD/target/wasm/catalog_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
+fi
+
+step "Excel: add-in build"
+if [ -f excel/tools/addin.mjs ] && command -v tsc >/dev/null 2>&1 && command -v node >/dev/null 2>&1; then
+  node excel/tools/addin.mjs build target/excel/dist
+else
+  echo "SKIPPED: excel/tools/addin.mjs or tsc is missing; add-in build"
+fi
+
 printf '\nGATE GREEN\n'
