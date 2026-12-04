@@ -10,3 +10,4 @@ Strict ESLint from the repository root fails on unchanged engine.ts because conf
 Excel test TypeScript check passes. ESLint from excel/ confirms required tests/lib/fixtures.ts is outside allowDefaultProject and existing tests lack Node types; config changes are needed but not authorized by this row.
 Applied the explicitly permitted formatting-only fix to dispatch.test.ts. Gate is compiling Rust tests; owner decisions remain pending on full non-callback coverage and the ESLint configuration restriction.
 The three focused replay-parser/binding tests now pass in 0.43 seconds; TypeScript passed. Full bit replay awaits the gate-generated Wasm/results, and the gate still runs.
+Gate remains in initial workspace test compilation without new output. Scoped implementation is written; strict lint is blocked by protected configuration, and full non-callback coverage needs the owner's scope decision.
