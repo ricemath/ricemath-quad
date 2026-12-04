@@ -8,3 +8,4 @@ Confirmed the new test fails naming missing trapezoid_x and fails when RICEMATH_
 Gate is compiling the workspace; generated TSV parser and sampled replay are in place. Running the declared strict Excel lint tools while awaiting the coverage clarification.
 Strict ESLint from the repository root fails on unchanged engine.ts because config globs do not supply parser options; requested authorization for the protected config fix. Also checking TypeScript and lint from excel/ to separate new-code errors.
 Excel test TypeScript check passes. ESLint from excel/ confirms required tests/lib/fixtures.ts is outside allowDefaultProject and existing tests lack Node types; config changes are needed but not authorized by this row.
+Applied the explicitly permitted formatting-only fix to dispatch.test.ts. Gate is compiling Rust tests; owner decisions remain pending on full non-callback coverage and the ESLint configuration restriction.
