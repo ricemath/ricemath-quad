@@ -168,3 +168,9 @@ The inventory below records every MISSED entry, not equivalence claims.
 | `tests/common/catalog.rs:698:19` | `delete -` | This catalog initializer is shared by both sides of the C replay comparison. |
 | `tests/common/catalog.rs:707:19` | `delete -` | This catalog initializer is shared by both sides of the C replay comparison. |
 | `tests/common/catalog.rs:815:19` | `delete -` | This catalog initializer is shared by both sides of the C replay comparison. |
+
+Verification: workspace tests passed. The gate retry with writable process-local
+caches passed Rust, C, Go, ctypes, pyo3 and Perl checks, then failed Prettier
+on the unchanged, protected excel/tests/addin.test.ts. The default cache path
+also caused the initial gate attempt to stop at staticcheck. Neither failure
+is repaired by changing files outside this row. GATE GREEN was not reached.
