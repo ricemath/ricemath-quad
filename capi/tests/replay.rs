@@ -212,39 +212,39 @@ macro_rules! replay {
                 assert_eq!(rows.len(), 318);
                 println!("{} cases: {} calls", stringify!($t), rows.len());
             }
-            fn qagp_rows(r: &mut Report) {
-                struct Context {
-                    kind: &'static str,
-                    c: $t,
-                    p: $t,
-                }
-                impl Context {
-                    fn eval(&self, x: $t) -> $t {
-                        match self.kind {
-                            "power" => Float::powf((x - self.c).abs(), self.p),
-                            "log" => Float::ln((x - self.c).abs()),
-                            "jump" => {
-                                if x < self.c {
-                                    1.0
-                                } else {
-                                    3.0
-                                }
+            struct QagpContext {
+                kind: &'static str,
+                c: $t,
+                p: $t,
+            }
+            impl QagpContext {
+                fn eval(&self, x: $t) -> $t {
+                    match self.kind {
+                        "power" => Float::powf((x - self.c).abs(), self.p),
+                        "log" => Float::ln((x - self.c).abs()),
+                        "jump" => {
+                            if x < self.c {
+                                1.0
+                            } else {
+                                3.0
                             }
-                            "nonfinite" => <$t>::INFINITY,
-                            _ => x * x,
                         }
+                        "nonfinite" => <$t>::INFINITY,
+                        _ => x * x,
                     }
                 }
-                unsafe extern "C" fn callback(x: $t, ctx: *mut c_void) -> $t {
-                    // SAFETY: the caller supplies a live Context for the entire call.
-                    let ctx = unsafe { &*ctx.cast::<Context>() };
-                    ctx.eval(x)
-                }
+            }
+            unsafe extern "C" fn qagp_callback(x: $t, ctx: *mut c_void) -> $t {
+                // SAFETY: the caller supplies a live QagpContext for the entire call.
+                let ctx = unsafe { &*ctx.cast::<QagpContext>() };
+                ctx.eval(x)
+            }
+            fn qagp_rows(r: &mut Report) {
                 let mut counts = BTreeMap::new();
                 let rows = rows(include_str!($points));
                 for (i, row) in rows.iter().enumerate() {
                     r.at = format!("{} qagp row {}", stringify!($t), i + 1);
-                    let ctx = Context {
+                    let ctx = QagpContext {
                         kind: row["kind"],
                         c: number(row["c"]),
                         p: number(row["p"]),
@@ -272,7 +272,7 @@ macro_rules! replay {
                     // SAFETY: all inputs remain live; disjoint outputs are exclusively writable.
                     let code = unsafe {
                         $qagp(
-                            Some(callback),
+                            Some(qagp_callback),
                             std::ptr::from_ref(&ctx).cast_mut().cast(),
                             0.0,
                             1.0,
