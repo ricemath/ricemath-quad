@@ -1,1 +1,2 @@
 Plan: add detail checks to smoke.c, replay.rs, threads.rs, example.c, docs/c-api.md, AGENTS.md.
+- 2026-12-04T14:13:05Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-fbe1f617fe4940fd95605f370dcfdd58.md.
