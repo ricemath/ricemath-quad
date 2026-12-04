@@ -25,3 +25,5 @@ if ( !$ok ) {
     printf "error: %s field=%s position=%d\n", $error->kind_name, $error->field, $error->position;
 }
 croak 'expected an invalid workspace error' if $ok;
+
+1;
