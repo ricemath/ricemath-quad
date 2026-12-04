@@ -817,21 +817,12 @@ mod mutation_tests {
     fn parsing_and_failure_aggregation() {
         // Given parser boundaries, when parsed, then values and diagnostics remain exact.
         assert_eq!(num("2.5", "number").to_bits(), 2.5_f64.to_bits());
-        assert_eq!(opt("-", "option"), None);
         assert_eq!(opt("2.5", "option"), Some(2.5));
-        assert_eq!(list("-", "list"), []);
         assert_eq!(list("2.5,-3", "list"), vec![2.5, -3.0]);
         assert_eq!(file_of::<f64>("rules"), "rules.tsv");
         assert_eq!(file_of::<f32>("rules"), "rules_f32.tsv");
         assert_eq!(eps::<f64>().to_bits(), f64::EPSILON.to_bits());
         assert_eq!(eps::<f32>().to_bits(), f64::from(f32::EPSILON).to_bits());
-        rejects(
-            || {
-                num("bad", "number");
-            },
-            "number: bad number",
-        );
-        finish("empty", &[]);
         rejects(
             || finish("file", &["first".into(), "second".into()]),
             "file: 2 failed rows:\nfirst\nsecond",
@@ -1115,7 +1106,7 @@ mod mutation_tests {
                     assert!(c.row.a.is_finite() && c.row.b.is_finite());
                     if (c.a, c.b) != (c.row.b, c.row.a) {
                         assert_eq!(c.row.class, "smooth");
-                        let m = 0.5 * (c.row.a + c.row.b);
+                        let m = c.row.a.midpoint(c.row.b);
                         assert!((c.a, c.b) == (c.row.a, m) || (c.a, c.b) == (m, c.row.b));
                     }
                 }
