@@ -42,7 +42,7 @@ The common adaptive form is `(f, ctx, a, b, options, out, detail)`.
 writable result and error structs. In the table, parameters are in call order;
 “adds” means after `b` and before `options`. Fixed rules have no `options`.
 Scalar results use `double *out` or `float *out`.
-All 38 exported functions are listed below; the header gives full declarations.
+All 40 exported functions are listed below; the header gives full declarations.
 
 | C function | Core function or data | Differences from common form |
 |---|---|---|
@@ -81,11 +81,13 @@ All 38 exported functions are listed below; the header gives full declarations.
 | `rm_quad_gauss_legendre_order_count` | `GAUSS_LEGENDRE_ORDERS.len` | No parameters; returns `uint32_t` count |
 | `rm_quad_gauss_legendre_order` | `GAUSS_LEGENDRE_ORDERS` | `(index)`; returns order, or 0 for invalid index |
 | `rm_quad_pair_points` | `Pair::kronrod_points` | `(pair)`; returns point count, or 0 for invalid pair |
-| `rm_quad_code_name` | C return-code mapping | `(code)`; returns static string |
+| `rm_quad_code_name` | C error-kind mapping | `(kind)`; returns static string |
+| `rm_quad_error_kind` | C error-kind extraction | `(code)`; returns `code & 255` |
+| `rm_quad_error_kind_name` | C error-kind mapping | `(code)`; returns static string |
 | `rm_quad_status_name` | `Status` mapping | `(status)`; returns static string |
 | `rm_quad_version` | `VERSION` | No parameters; returns static core version string |
 
-The last six helpers return their data directly, rather than a return code.
+The last eight helpers return their data directly, rather than a return code.
 Returned strings are NUL-terminated, static and must not be freed.
 Unknown codes or statuses give the string `unknown`.
 
@@ -125,7 +127,7 @@ Each struct has an `_f32` counterpart with `float` in place of `double`.
 of the absolute integrand and `resasc` its absolute deviation from its mean.
 `evaluations` counts callback calls; `steps` counts subintervals or levels.
 
-| Return code | Header name | `rm_quad_code_name` | Meaning |
+| Error kind | Header name | `rm_quad_code_name` | Meaning |
 |---|---|---|---|
 | 0 | `RM_QUAD_OK` | `ok` | Output written |
 | 2 | `RM_QUAD_NON_FINITE_VALUE` | `non_finite_value` | Callback returned NaN or infinity |
@@ -134,7 +136,39 @@ of the absolute integrand and `resasc` its absolute deviation from its mean.
 | 6 | `RM_QUAD_PANIC` | `panic` | Rust panic caught at the boundary |
 | 7 | `RM_QUAD_UNKNOWN_ERROR` | `unknown_error` | Unmapped core error |
 
-Codes 1 and 4 are unused. Integral status is a separate field:
+Computing functions and options defaults return 0 on success. Errors return
+`kind + 256 * (position + 1)`, where `position` is zero-based among all C
+arguments except `detail`. Both `ctx` and `out` count. If no argument is named,
+the code is the kind alone. Both precisions use these argument lists:
+
+| Routine (without `rm_quad_` or `_f32`) | Arguments used for positions |
+|---|---|
+| `options_default` | `out` |
+| `gauss_legendre` | `f, ctx, a, b, n, out` |
+| `gauss_kronrod` | `f, ctx, a, b, pair, out` |
+| `qag` | `f, ctx, a, b, pair, limit, options, out` |
+| `qags`, `qagi` | `f, ctx, a, b, limit, options, out` |
+| `qagp` | `f, ctx, a, b, points, npoints, limit, options, out` |
+| `tanh_sinh`, `exp_sinh`, `romberg`, `adaptive_simpson` | `f, ctx, a, b, options, out` |
+| `sinh_sinh` | `f, ctx, options, out` |
+| `trapezoid`, `simpson` | `y, n, dx, out` |
+| `trapezoid_x` | `x, y, n, out` |
+| `epsilon_limit` | `terms, n, out` |
+
+A null pointer names itself; the first null in argument order wins. Arrays count
+only when their length is positive. Non-finite callback results name `f`.
+The C checks name `pair`, `limit`, or `n` for empty epsilon terms. Core invalid
+input, panic and unknown errors have no argument name.
+
+Decode the kind with `rm_quad_error_kind(code)` (`code & 255`), its static name
+with `rm_quad_error_kind_name(code)`, and the position with `(code >> 8) - 1`.
+Position -1 means no named argument. For example, code 1283 is kind 3,
+`invalid_input`, at position 4. `rm_quad_code_name` continues to take a kind.
+The code does not carry the reason, `x`, or `value`; those remain in `detail`.
+There is no error state: a code can be decoded on any thread, after other calls
+or after the originating thread exits.
+
+Kinds 1 and 4 are unused. Integral status is a separate field:
 
 | Status | Header name | `rm_quad_status_name` |
 |---|---|---|
@@ -154,9 +188,9 @@ Every nonzero return code leaves `out` unchanged.
 
 For functions with a `detail` parameter, a non-null `detail` is written on every
 return, including success. Its `status` holds the return code, not the integral
-status. Code 2 supplies the offending `x` and callback `value`; code 3 supplies a
+status. Kind 2 supplies the offending `x` and callback `value`; kind 3 supplies a
 NUL-terminated reason, at most 95 bytes. Otherwise `x` and `value` are NaN;
-`reason` is zeroed except for the reason supplied by code 3.
+`reason` is zeroed except for the reason supplied by kind 3.
 
 Rust panics that unwind inside the boundary are caught and return code 6.
 This does not permit callbacks to unwind across the C ABI, and cannot catch
@@ -192,7 +226,7 @@ object to retain between calls.
 ## Pointer and thread rules
 
 A null callback, options pointer, output pointer, or array pointer with `n > 0`
-returns code 5 before the call reads those inputs or invokes the callback.
+returns kind 5 with its argument position before the call reads those inputs or invokes the callback.
 `ctx` and `detail` may be null. Non-null inputs must be aligned, initialized and
 readable. Outputs must be aligned, writable, exclusively accessible and disjoint
 from inputs and from each other. Null checks do not validate non-null pointers.
@@ -214,5 +248,5 @@ qags: 0.785398163397 error 8.72e-15 evaluations 21 converged
 qagi: 1.57079632679 error 2.58e-10 evaluations 45 converged
 tanh_sinh_f32: 0.7854 error 8.24e-05 evaluations 29 converged
 simpson: 41.3333333333
-error: 3 invalid_input: limit must be 50, 200 or 1000
+error: 1283 invalid_input position 4: limit must be 50, 200 or 1000
 ```
