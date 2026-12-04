@@ -802,10 +802,9 @@ mod mutation_tests {
             || *error.downcast_ref::<&str>().expect("panic text"),
             String::as_str,
         );
-        assert!(
-            message.contains(diagnostic),
-            "{message:?} lacks {diagnostic:?}"
-        );
+        for part in diagnostic.split('|') {
+            assert!(message.contains(part), "{message:?} lacks {part:?}");
+        }
     }
 
     #[test]
@@ -966,7 +965,7 @@ mod mutation_tests {
         // Given independent result faults, when replayed, then each route rejects them.
         for mode in 0..6 {
             let label = [
-                "O:",
+                "O:|X:|P: true error",
                 "status",
                 "Converged with abserr",
                 "evaluations",
@@ -979,7 +978,11 @@ mod mutation_tests {
                         let mut w = ricemath_quad::Workspace::<_, 50>::new();
                         let mut r = ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)?;
                         match mode {
-                            0 => r.value += 1.0,
+                            0 => {
+                                if c.row.class == "smooth" {
+                                    r.value += 1.0;
+                                }
+                            }
                             1 => r.status = Status::Roundoff,
                             2 => r.abserr = 1e10,
                             3 => r.evaluations += 1,
@@ -1024,7 +1027,7 @@ mod mutation_tests {
                 || {
                     replay_samples::<f64, _>(rule, |_| Ok(1e20));
                 },
-                "O:",
+                "O:|X:|is not the exact",
             );
             rejects(
                 || {
@@ -1054,7 +1057,7 @@ mod mutation_tests {
             || {
                 replay_sequences::<f64, _>(|_| (1e20, 0.0));
             },
-            "O:",
+            "O:|X:",
         );
     }
     #[test]
@@ -1153,7 +1156,7 @@ mod mutation_tests {
                     last = Some(t.push(term));
                 }
                 let last = last.unwrap();
-                (last.value, last.abserr)
+                (last.value, 0.0)
             }),
             read_sequences::<f64>().len()
         );
