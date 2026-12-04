@@ -116,7 +116,8 @@ def config_faults(root: Path) -> list[str]:
                  and lib[:unsafe_expects[0][1].start()].endswith(SIMD_GATE + "\n")
                  and re.match(r"\s*mod simd;", lib[unsafe_expects[0][1].end():]))
     policy = re.findall(r"^#!\[[^\n]*\bunsafe_code\b[^\n]*\]$", lib, re.MULTILINE)
-    out += [FAULT.format("src/lib.rs", "unsafe policy must forbid by default with one gated SIMD expect")
+    out += [FAULT.format("src/lib.rs",
+                         "unsafe policy must forbid by default with one gated SIMD expect")
             for _ in range(1) if policy != list(UNSAFE_POLICY) or not simd_only]
     out += [FAULT.format(tsc, "compilerOptions differ") for _ in range(1) if opts != TSCONFIG]
     return out
