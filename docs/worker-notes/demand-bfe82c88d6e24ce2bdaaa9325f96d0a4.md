@@ -3,3 +3,4 @@ Read PLAN.md and repository rules first; preserve the named file scope and gener
 Start with a failing documentation test, then verify the example and document together.
 Run the focused Excel checks and tools/gate.sh; leave commits to the launcher.
 Read all Excel sources and tests; five non-callback IDs exist. The #VALUE! example will explicitly demonstrate an injected wrapper failure, since normal invalid inputs map to #NUM!.
+The new documentation test fails on the missing document as required. Added the example and started the offline wasm build; next write the document and generate its example block from actual execution.
