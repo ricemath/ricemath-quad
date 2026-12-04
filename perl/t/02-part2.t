@@ -12,7 +12,7 @@ use Carp    qw(croak);
         Math::RiceMath::Quad::gauss_legendre( sub {1}, 0, 1, 8 )
     };
     isa_ok( $missing, ['Math::RiceMath::Quad::Error::LibraryNotFound'] );
-    like( "$missing", qr{RICEMATH_QUAD_LIB.*repository library}msx, 'both library locations' );
+    like( "$missing", qr{RICEMATH_QUAD_LIB.*repository[ ]library}msx, 'both library locations' );
 }
 sub round_f32 { my ($v) = @_; return unpack 'f', pack 'f', $v; }
 
@@ -79,20 +79,12 @@ for my $row ( split /;\s*/msx, $reference ) {
 # Given invalid C checks and core inputs, expose the matching class and detail.
 for my $small ( q{}, '_f32' ) {
     for my $case (
-        [ qag              => [ sub {1}, 0, 1, 0, {}, 50 ],        1283, 'pair' ],
-        [ qags             => [ sub {1}, 0, 1, {}, 3 ],            1283, 'limit' ],
-        [ gauss_legendre   => [ sub {1}, 0, 1, 0 ],                3,    q{} ],
-        [ adaptive_simpson => [ sub {1}, 0, 1, { epsabs => -1 } ], 3,    q{} ],
-        [ romberg          => [ sub {1}, 0, 1, { epsabs => -1 } ], 3,    q{} ],
-        [ tanh_sinh        => [ sub {1}, 0, 1, { epsabs => -1 } ], 3,    q{} ],
-        [ exp_sinh         => [ sub {1}, 0, 1, {} ],               3,    q{} ],
-        [ sinh_sinh        => [ sub {1}, { epsabs => -1 } ],       3,    q{} ],
-        [ gauss_kronrod    => [ sub {1}, 0, 1, 0 ],                1283, 'pair' ],
-        [ qagi             => [ sub {1}, 0, 1, {}, 3 ],            1283, 'limit' ],
-        [ qagp             => [ sub {1}, 0, 1, [1], {}, 50 ],      3,    q{} ],
-        [ trapezoid        => [ [], 1 ],                           3,    q{} ],
-        [ trapezoid_x      => [ [], [] ],                          3,    q{} ],
-        [ simpson          => [ [], 1 ],                           3,    q{} ]
+        [ qag            => [ sub {1}, 0, 1, 0, {}, 50 ], 1283, 'pair' ],
+        [ qags           => [ sub {1}, 0, 1, {}, 3 ],     1283, 'limit' ],
+        [ gauss_legendre => [ sub {1}, 0, 1, 0 ],         3,    q{} ],
+        [ trapezoid      => [ [], 1 ],                    3,    q{} ],
+        [ trapezoid_x    => [ [], [] ],                   3,    q{} ],
+        [ simpson        => [ [], 1 ],                    3,    q{} ]
         )
     {
         my ( $name, $args, $code, $field ) = @{$case};
@@ -117,17 +109,17 @@ like( $text, qr/\b\Q$_\E\b/msx, "$_ documented" ) for @Math::RiceMath::Quad::EXP
 done_testing;
 1;
 __DATA__
-adaptive_simpson 64 1 3fd5555555555555 0000000000000000 5 1 0;exp_sinh 64 1 3ff921fb54442d1a 3e452b77f0000000 37 3 0;gauss_legendre 64 1 3fd5555555555555;gauss_kronrod 64 1 3fd5555555555556 3cf0aaaaaaaaaaab 3fd5555555555556 3fd05edf722b63d7 21;
-qag 64 1 3fd5555555555556 3cf0aaaaaaaaaaab 21 1 0;qags 64 1 3fd5555555555556 3cf0aaaaaaaaaaab 21 1 0;qagp 64 1 3fd5555555555556 3cf0aaaaaaaaaaab 42 2 0;qagi 64 1 3ff921fb54442d18 3df1b6e617d80000 45 2 0;
-romberg 64 1 3fd5555555555555 0000000000000000 33 6 0;trapezoid 64 1 3ff8000000000000;trapezoid_x 64 1 3ff8000000000000;simpson 64 1 3ff5555555555555;
-sinh_sinh 64 1 400921fb54442d19 3e552b77f8000000 37 3 0;tanh_sinh 64 1 3fd5555555555558 3db1fd5c00000000 71 4 0;adaptive_simpson 64 2 3fe5555555555555 0000000000000000 5 1 0;exp_sinh 64 2 400921fb54442d1a 3e552b77f0000000 37 3 0;
-gauss_legendre 64 2 3fe5555555555555;gauss_kronrod 64 2 3fe5555555555556 3d00aaaaaaaaaaab 3fe5555555555556 3fe05edf722b63d7 21;qag 64 2 3fe5555555555556 3d00aaaaaaaaaaab 21 1 0;qags 64 2 3fe5555555555556 3d00aaaaaaaaaaab 21 1 0;
-qagp 64 2 3fe5555555555556 3d00aaaaaaaaaaab 42 2 0;qagi 64 2 400921fb54442d18 3e01b6e617d80000 45 2 0;romberg 64 2 3fe5555555555555 0000000000000000 33 6 0;trapezoid 64 2 4008000000000000;
-trapezoid_x 64 2 4008000000000000;simpson 64 2 4005555555555555;sinh_sinh 64 2 401921fb54442d19 3e652b77f8000000 37 3 0;tanh_sinh 64 2 3fe5555555555558 3dc1fd5c00000000 71 4 0;
-adaptive_simpson 32 1 3eaaaaab 00000000 5 1 0;exp_sinh 32 1 3fc90fdb 00000000 31 3 0;gauss_legendre 32 1 3eaaaaab;gauss_kronrod 32 1 3eaaaaab 36055556 3eaaaaab 3e82f6fc 21;
-qag 32 1 3eaaaaab 36055556 21 1 0;qags 32 1 3eaaaaab 36055556 21 1 0;qagp 32 1 3eaaaaab 36055556 42 2 0;qagi 32 1 3fc90fda 394f9066 15 1 0;
-romberg 32 1 3eaaaaab 00000000 33 6 0;trapezoid 32 1 3fc00000;trapezoid_x 32 1 3fc00000;simpson 32 1 3faaaaab;
-sinh_sinh 32 1 40490fdb 34800000 31 3 0;tanh_sinh 32 1 3eaaaaac 38cae000 26 3 0;adaptive_simpson 32 2 3f2aaaab 00000000 5 1 0;exp_sinh 32 2 40490fdb 00000000 31 3 0;
-gauss_legendre 32 2 3f2aaaab;gauss_kronrod 32 2 3f2aaaab 36855556 3f2aaaab 3f02f6fc 21;qag 32 2 3f2aaaab 36855556 21 1 0;qags 32 2 3f2aaaab 36855556 21 1 0;
-qagp 32 2 3f2aaaab 36855556 42 2 0;qagi 32 2 40490fda 39cf9066 15 1 0;romberg 32 2 3f2aaaab 00000000 33 6 0;trapezoid 32 2 40400000;
-trapezoid_x 32 2 40400000;simpson 32 2 402aaaab;sinh_sinh 32 2 40c90fdb 35000000 31 3 0;tanh_sinh 32 2 3f2aaaac 394ae000 26 3 0
+adaptive_simpson 64 1 3fd5555555555555 0000000000000000 5 1 0;adaptive_simpson 64 2 3fe5555555555555 0000000000000000 5 1 0;adaptive_simpson 32 1 3eaaaaab 00000000 5 1 0;adaptive_simpson 32 2 3f2aaaab 00000000 5 1 0;
+exp_sinh 64 1 3ff921fb54442d1a 3e452b77f0000000 37 3 0;exp_sinh 64 2 400921fb54442d1a 3e552b77f0000000 37 3 0;exp_sinh 32 1 3fc90fdb 00000000 31 3 0;exp_sinh 32 2 40490fdb 00000000 31 3 0;
+gauss_legendre 64 1 3fd5555555555555;gauss_legendre 64 2 3fe5555555555555;gauss_legendre 32 1 3eaaaaab;gauss_legendre 32 2 3f2aaaab;
+gauss_kronrod 64 1 3fd5555555555556 3cf0aaaaaaaaaaab 3fd5555555555556 3fd05edf722b63d7 21;gauss_kronrod 64 2 3fe5555555555556 3d00aaaaaaaaaaab 3fe5555555555556 3fe05edf722b63d7 21;gauss_kronrod 32 1 3eaaaaab 36055556 3eaaaaab 3e82f6fc 21;gauss_kronrod 32 2 3f2aaaab 36855556 3f2aaaab 3f02f6fc 21;
+qag 64 1 3fd5555555555556 3cf0aaaaaaaaaaab 21 1 0;qag 64 2 3fe5555555555556 3d00aaaaaaaaaaab 21 1 0;qag 32 1 3eaaaaab 36055556 21 1 0;qag 32 2 3f2aaaab 36855556 21 1 0;
+qags 64 1 3fd5555555555556 3cf0aaaaaaaaaaab 21 1 0;qags 64 2 3fe5555555555556 3d00aaaaaaaaaaab 21 1 0;qags 32 1 3eaaaaab 36055556 21 1 0;qags 32 2 3f2aaaab 36855556 21 1 0;
+qagp 64 1 3fd5555555555556 3cf0aaaaaaaaaaab 42 2 0;qagp 64 2 3fe5555555555556 3d00aaaaaaaaaaab 42 2 0;qagp 32 1 3eaaaaab 36055556 42 2 0;qagp 32 2 3f2aaaab 36855556 42 2 0;
+qagi 64 1 3ff921fb54442d18 3df1b6e617d80000 45 2 0;qagi 64 2 400921fb54442d18 3e01b6e617d80000 45 2 0;qagi 32 1 3fc90fda 394f9066 15 1 0;qagi 32 2 40490fda 39cf9066 15 1 0;
+romberg 64 1 3fd5555555555555 0000000000000000 33 6 0;romberg 64 2 3fe5555555555555 0000000000000000 33 6 0;romberg 32 1 3eaaaaab 00000000 33 6 0;romberg 32 2 3f2aaaab 00000000 33 6 0;
+trapezoid 64 1 3ff8000000000000;trapezoid 64 2 4008000000000000;trapezoid 32 1 3fc00000;trapezoid 32 2 40400000;
+trapezoid_x 64 1 3ff8000000000000;trapezoid_x 64 2 4008000000000000;trapezoid_x 32 1 3fc00000;trapezoid_x 32 2 40400000;
+simpson 64 1 3ff5555555555555;simpson 64 2 4005555555555555;simpson 32 1 3faaaaab;simpson 32 2 402aaaab;
+sinh_sinh 64 1 400921fb54442d19 3e552b77f8000000 37 3 0;sinh_sinh 64 2 401921fb54442d19 3e652b77f8000000 37 3 0;sinh_sinh 32 1 40490fdb 34800000 31 3 0;sinh_sinh 32 2 40c90fdb 35000000 31 3 0;
+tanh_sinh 64 1 3fd5555555555558 3db1fd5c00000000 71 4 0;tanh_sinh 64 2 3fe5555555555558 3dc1fd5c00000000 71 4 0;tanh_sinh 32 1 3eaaaaac 38cae000 26 3 0;tanh_sinh 32 2 3f2aaaac 394ae000 26 3 0

@@ -51,14 +51,10 @@ Math::RiceMath::Quad - Perl binding of the ricemath-quad C library
     use Math::RiceMath::Quad qw(qags);
     my $r = qags(sub { $_[0] ** 2 }, 0, 1, {}, 50);
 
-=head1 DESCRIPTION
-
-Functions accept positional arguments shown below. Options are a hash reference
-(epsabs, epsrel, max_evaluations); undef uses C defaults. Work is 50, 200 or
-1000. Pair is 1 through 6 for GK15, GK21, GK31, GK41, GK51 and GK61.
-Arrays are array references. Scalar rules return a number; other rules return
-hash references with all C result fields. Integral status is separate from
-an error code. Each _f32 function uses C float inputs and outputs.
+Options: hash reference with epsabs, epsrel, max_evaluations; undef uses defaults.
+Work: 50, 200 or 1000. Pair: 1..6 selects GK15, GK21, GK31, GK41, GK51, GK61.
+Arrays: array references. Scalar rules return numbers; other rules return hashes
+of the C result fields. Each _f32 twin uses C float inputs and outputs.
 
 =head1 FUNCTIONS
 
@@ -79,11 +75,11 @@ an error code. Each _f32 function uses C float inputs and outputs.
 
 =head1 ERRORS
 
-Nonzero C codes throw L<Math::RiceMath::Quad::Error> subclasses with the full
-code in status, the kind and name, zero-based C argument position, field,
-reason and only the number fields marked by the C detail. Missing libraries
-throw LibraryNotFound. A callback exception is caught before returning to C,
-then rethrown unchanged after C returns. Calls own independent detail records.
+Nonzero C codes throw L<Math::RiceMath::Quad::Error> subclasses with status
+(full code), kind, kind_name, position (zero-based C argument), field, reason
+and marked numeric detail fields. Integral status is separate from error codes.
+LibraryNotFound names both search locations. Callback exceptions are contained
+until C returns, then rethrown unchanged. Each call owns its detail record.
 
 =head1 LICENSE
 
