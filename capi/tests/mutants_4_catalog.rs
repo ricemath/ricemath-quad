@@ -71,7 +71,10 @@ fn exported_catalog_len_is_the_problem_count() {
     // length is the first rejected index.
     let problems = &common::catalog::PROBLEMS;
     let n = problems.len();
-    assert!(n > 1, "catalog length {n} does not reject the replacements 0 and 1");
+    assert!(
+        n > 1,
+        "catalog length {n} does not reject the replacements 0 and 1"
+    );
     let got = catalog_len();
     assert_eq!(
         usize::try_from(got).unwrap_or(usize::MAX),
@@ -80,7 +83,7 @@ fn exported_catalog_len_is_the_problem_count() {
     );
     let x = 0.25_f64;
     for index in [0_u32, 1] {
-        let problem = problems.get(usize::from(index));
+        let problem = problems.get(usize::try_from(index).unwrap_or(usize::MAX));
         assert!(problem.is_some(), "catalog is missing index {index}");
         if let Some(problem) = problem {
             assert_eq!(
@@ -94,7 +97,11 @@ fn exported_catalog_len_is_the_problem_count() {
     let problem = problems.get(usize::try_from(last).unwrap_or(usize::MAX));
     assert!(problem.is_some(), "catalog is missing the last index");
     if let Some(problem) = problem {
-        assert_eq!(eval_at(x, last).to_bits(), problem.f(x).to_bits(), "last index");
+        assert_eq!(
+            eval_at(x, last).to_bits(),
+            problem.f(x).to_bits(),
+            "last index"
+        );
     }
     assert!(eval_at(x, got).is_nan(), "index {got} is a valid problem");
     assert!(catalog_f(x, core::ptr::null_mut()).is_nan(), "null context");
