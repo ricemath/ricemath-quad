@@ -18,3 +18,4 @@ The first gate run stopped at staticcheck because its home cache is read-only; I
 - 2026-12-04T12:27:54Z launcher: no commit for 60 s; 823 s elapsed. Files changed so far: docs/worker-notes/demand-5ab4fd8b77cc461bb85f4b038bfd7e5f.md, excel/tests/addin.test.ts.
 - 2026-12-04T12:28:54Z launcher: no commit for 60 s; 884 s elapsed. Files changed so far: docs/worker-notes/demand-5ab4fd8b77cc461bb85f4b038bfd7e5f.md, excel/tests/addin.test.ts.
 - 2026-12-04T12:29:54Z launcher: no commit for 60 s; 944 s elapsed. Files changed so far: docs/worker-notes/demand-5ab4fd8b77cc461bb85f4b038bfd7e5f.md, excel/tests/addin.test.ts.
+- 2026-12-04T12:30:55Z launcher: no commit for 60 s; 1005 s elapsed. Files changed so far: docs/worker-notes/demand-5ab4fd8b77cc461bb85f4b038bfd7e5f.md, excel/tests/addin.test.ts.
