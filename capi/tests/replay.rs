@@ -82,13 +82,8 @@ macro_rules! replay {
                 let p = unsafe { &*ctx.cast::<Problem>() };
                 <$t>::from_f64(p.f(x.to_f64()))
             }
-            fn detail() -> RmQuadError<$t> {
-                RmQuadError {
-                    status: -1,
-                    x: 0.0,
-                    value: 0.0,
-                    reason: [0; 96],
-                }
+            fn detail() -> RmQuadErrorDetail {
+                fault_at(0, "", "", &[]).detail()
             }
             fn context(p: &Problem) -> *mut c_void {
                 std::ptr::from_ref(p).cast_mut().cast()
@@ -96,7 +91,7 @@ macro_rules! replay {
             fn checked<R>(
                 r: &mut Report,
                 code: i32,
-                d: &RmQuadError<$t>,
+                d: &RmQuadErrorDetail,
                 core: Result<R, Error<$t>>,
             ) -> Option<R> {
                 let expected = match &core {
@@ -106,13 +101,13 @@ macro_rules! replay {
                     _ => panic!("unmapped error"),
                 };
                 r.equal("return code", code, expected);
-                r.equal("detail.status", d.status, expected);
+                r.equal("detail.status", d.code, expected);
                 match core {
                     Ok(v) if code == 0 => Some(v),
                     Err(Error::NonFiniteValue { x, value }) => {
-                        r.equal("detail.x bits", d.x.to_bits(), x.to_bits());
-                        if !(d.value.is_nan() && value.is_nan()) {
-                            r.equal("detail.value bits", d.value.to_bits(), value.to_bits());
+                        r.equal("detail.x bits", d.expected_value.to_bits(), x.to_f64().to_bits());
+                        if !(d.found_value.is_nan() && value.is_nan()) {
+                            r.equal("detail.value bits", d.found_value.to_bits(), value.to_f64().to_bits());
                         }
                         None
                     }

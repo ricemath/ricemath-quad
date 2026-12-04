@@ -33,14 +33,6 @@ record! { RmQuadRule [Default] "One Gauss-Kronrod estimate." {
 } }
 record! { RmQuadExtrapolation [Default] "Extrapolated value and error estimate." {
 value: T => "Extrapolated value.", abserr: T => "Absolute error estimate.", } }
-record! { RmQuadError [] "Detail written once on every return when supplied, including success and null inputs.
-Status is the return code; x and value are NaN and reason is zeroed by default.
-Kind 2 records the offending x and value. Kind 3 records at most 95 reason bytes,
-followed by a NUL byte. Other codes retain the defaults." {
-    status: i32 => "Function return code.", x: T => "Offending callback argument, or NaN.",
-    value: T => "Offending callback result, or NaN.",
-    reason: [c_char; 96] => "NUL-terminated reason, zero padded to 96 bytes.",
-} }
 /// Caller-owned error detail shared by both callback precisions.
 /// Numeric fields are valid only when their corresponding `set` bit is present;
 /// otherwise they are zero. This crate leaves integer detail fields zero.
@@ -236,13 +228,6 @@ statuses!(
     Divergent, RM_QUAD_STATUS_DIVERGENT = 5, c"divergent";
     EvaluationLimit, RM_QUAD_STATUS_EVALUATION_LIMIT = 6, c"evaluation_limit";
 );
-fn reason_bytes(text: &str) -> [c_char; 96] {
-    let mut bytes = [0; 96];
-    for (out, &byte) in bytes[..95].iter_mut().zip(text.as_bytes()) {
-        *out = byte as c_char;
-    }
-    bytes
-}
 fn pair_of(key: u32) -> Option<Pair> {
     Pair::ALL.into_iter().find(|p| p.key() == key)
 }
@@ -265,58 +250,36 @@ fn error_code(kind: i32, name: &str, arguments: &[&str]) -> i32 {
         .and_then(|position| i32::try_from(position).ok())
         .map_or(kind, |position| kind + 256 * (position + 1))
 }
+// SAFETY contract: a non-null detail must be valid, aligned, writable and disjoint.
+fn finish(result: Result<(), Fault>, detail: *mut RmQuadErrorDetail) -> i32 {
+    let d = result.err().unwrap_or_else(|| fault_at(0, "", "", &[])).detail();
+    if !detail.is_null() {
+        // SAFETY: the calling export guarantees writable, disjoint detail storage.
+        unsafe { detail.write(d); }
+    }
+    d.code
+}
 // SAFETY contract: non-null outputs must be valid, aligned, writable and disjoint.
 unsafe fn guarded<T: Float, R>(
-    nulls: &[(&str, bool)],
+    nulls: &[(&'static str, bool)],
     arguments: &[&str],
     out: *mut R,
-    detail: *mut RmQuadError<T>,
     call: impl FnOnce() -> Result<R, Failure<T>>,
-) -> i32 {
-    let mut d = RmQuadError {
-        status: RM_QUAD_OK,
-        x: T::from_f64(f64::NAN),
-        value: T::from_f64(f64::NAN),
-        reason: [0; 96],
-    };
-    if let Some(name) = nulls
-        .iter()
-        .find_map(|&(name, null)| null.then_some(name))
-        .or_else(|| out.is_null().then_some("out"))
-    {
-        d.status = error_code(RM_QUAD_NULL_POINTER, name, arguments);
-    } else {
-        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(call)) {
-            Ok(Ok(value)) => {
-                // SAFETY: caller guarantees writable output; null was checked.
-                unsafe {
-                    out.write(value);
-                }
-            }
-            Ok(Err(Failure::Core(Error::NonFiniteValue { x, value }))) => {
-                d.status = error_code(RM_QUAD_NON_FINITE_VALUE, "f", arguments);
-                d.x = x;
-                d.value = value;
-            }
-            Ok(Err(Failure::Core(Error::InvalidInput { reason }))) => {
-                d.status = RM_QUAD_INVALID_INPUT;
-                d.reason = reason_bytes(reason);
-            }
-            Ok(Err(Failure::Argument { name, reason })) => {
-                d.status = error_code(RM_QUAD_INVALID_INPUT, name, arguments);
-                d.reason = reason_bytes(reason);
-            }
-            Ok(Err(_)) => d.status = RM_QUAD_UNKNOWN_ERROR,
-            Err(_) => d.status = RM_QUAD_PANIC,
-        }
+) -> Result<(), Fault> {
+    if let Some(name) = nulls.iter().find_map(|&(name, null)| null.then_some(name))
+        .or_else(|| out.is_null().then_some("out")) {
+        return Err(fault_at(5, name, "the pointer is null", arguments));
     }
-    if !detail.is_null() {
-        // SAFETY: caller guarantees writable detail when non-null.
-        unsafe {
-            detail.write(d);
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(call)) {
+        Ok(Ok(value)) => {
+            // SAFETY: caller guarantees writable output; null was checked.
+            unsafe { out.write(value); }
+            Ok(())
         }
+        Ok(Err(Failure::Core(e))) => Err(fault_of(&e, arguments)),
+        Ok(Err(Failure::Argument { name, reason })) => Err(fault_at(3, name, reason, arguments)),
+        Err(_) => Err(fault_at(6, "", "the library had an internal error", arguments)),
     }
-    d.status
 }
 macro_rules! exports {
     ($($t:ty, $defaults:ident, $gl:ident, $gk:ident);* $(;)?) => { $(
@@ -326,43 +289,49 @@ macro_rules! exports {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $defaults(out: *mut RmQuadOptions<$t>) -> i32 {
             // SAFETY: output contract is forwarded to the shared guard.
-            unsafe { guarded::<$t, _>(&[], &[stringify!(out)], out, core::ptr::null_mut(), || {
+            finish(unsafe { guarded::<$t, _>(&[], &[stringify!(out)], out, || {
                 let o = Options::<$t>::default();
                 Ok(RmQuadOptions { epsabs: o.epsabs, epsrel: o.epsrel, max_evaluations: o.max_evaluations })
-            }) }
+            }) }, core::ptr::null_mut())
         }
         /// Applies Gauss-Legendre; writes output only on code 0, detail on every return.
         /// Null callback or output returns kind 5 with its position without calling f; context and detail may be null.
         /// # Safety
         /// Non-null outputs must be aligned, writable, exclusive and disjoint. The callback
         /// must accept this context and every sample, and must not unwind or invalidate outputs.
+        /// `detail` is null or aligned and valid for a write of one struct, and does not
+        /// overlap another argument; the library does not check overlap. Each thread or
+        /// task uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $gl(
             f: RmQuadFn<$t>, ctx: *mut c_void, a: $t, b: $t, n: u32,
-            out: *mut $t, detail: *mut RmQuadError<$t>,
+            out: *mut $t, detail: *mut RmQuadErrorDetail,
         ) -> i32 {
             // SAFETY: caller guarantees output and callback contracts; guard checks nulls.
-            unsafe { guarded(&[(stringify!(f), f.is_none())], &[stringify!(f), stringify!(ctx), stringify!(a), stringify!(b), stringify!(n), stringify!(out)], out, detail, || {
+            finish(unsafe { guarded(&[(stringify!(f), f.is_none())], &[stringify!(f), stringify!(ctx), stringify!(a), stringify!(b), stringify!(n), stringify!(out)], out, || {
                 ricemath_quad::gauss_legendre(|x| f.unwrap()(x, ctx), a, b, n).map_err(Failure::from)
-            }) }
+            }) }, detail)
         }
         /// Applies Gauss-Kronrod; writes output only on code 0, detail on every return.
         /// Null callback or output returns kind 5 with its position without calling f; context and detail may be null.
         /// # Safety
         /// Non-null outputs must be aligned, writable, exclusive and disjoint. The callback
         /// must accept this context and every sample, and must not unwind or invalidate outputs.
+        /// `detail` is null or aligned and valid for a write of one struct, and does not
+        /// overlap another argument; the library does not check overlap. Each thread or
+        /// task uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $gk(
             f: RmQuadFn<$t>, ctx: *mut c_void, a: $t, b: $t, pair: u32,
-            out: *mut RmQuadRule<$t>, detail: *mut RmQuadError<$t>,
+            out: *mut RmQuadRule<$t>, detail: *mut RmQuadErrorDetail,
         ) -> i32 {
             // SAFETY: caller guarantees output and callback contracts; guard checks nulls.
-            unsafe { guarded(&[(stringify!(f), f.is_none())], &[stringify!(f), stringify!(ctx), stringify!(a), stringify!(b), stringify!(pair), stringify!(out)], out, detail, || {
+            finish(unsafe { guarded(&[(stringify!(f), f.is_none())], &[stringify!(f), stringify!(ctx), stringify!(a), stringify!(b), stringify!(pair), stringify!(out)], out, || {
                 let pair = pair_of(pair).ok_or(Failure::Argument { name: "pair", reason: "pair must be 1 to 6" })?;
                 let r = ricemath_quad::gauss_kronrod(|x| f.unwrap()(x, ctx), a, b, pair)?;
                 Ok(RmQuadRule { result: r.result, abserr: r.abserr, resabs: r.resabs,
                     resasc: r.resasc, evaluations: r.evaluations })
-            }) }
+            }) }, detail)
         }
     )* };
 }
@@ -403,15 +372,18 @@ macro_rules! adaptive_export {
         /// Options must be aligned and readable. Outputs must be aligned, writable, exclusive
         /// and disjoint from options. The callback must accept the context and all samples,
         /// and must not unwind or invalidate options or outputs.
+        /// `detail` is null or aligned and valid for a write of one struct, and does not
+        /// overlap another argument; the library does not check overlap. Each thread or
+        /// task uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(
             f: RmQuadFn<$t>, ctx: *mut c_void, $($arg: $ty,)*
             options: *const RmQuadOptions<$t>, out: *mut RmQuadIntegral<$t>,
-            detail: *mut RmQuadError<$t>,
+            detail: *mut RmQuadErrorDetail,
         ) -> i32 {
             // SAFETY: caller supplies valid pointers and callback; guard checks nulls before use.
-            unsafe { guarded(&[(stringify!(f), f.is_none()), (stringify!(options), options.is_null())],
-                &[stringify!(f), stringify!(ctx), $(stringify!($arg),)* stringify!(options), stringify!(out)], out, detail, || {
+            finish(unsafe { guarded(&[(stringify!(f), f.is_none()), (stringify!(options), options.is_null())],
+                &[stringify!(f), stringify!(ctx), $(stringify!($arg),)* stringify!(options), stringify!(out)], out, || {
                 let input = &*options;
                 let mut $o = Options::<$t>::default();
                 $o.epsabs = input.epsabs;
@@ -419,7 +391,7 @@ macro_rules! adaptive_export {
                 $o.max_evaluations = input.max_evaluations;
                 let $f = |x| f.unwrap()(x, ctx);
                 ($call).map(RmQuadIntegral::from).map_err(Failure::from)
-            }) }
+            }) }, detail)
         }
     };
 }
@@ -475,12 +447,15 @@ macro_rules! qagp_exports {
         /// and readable. Outputs must be aligned, writable, exclusive and disjoint from
         /// inputs and each other. The callback must accept the context and every sample,
         /// and must not unwind or invalidate inputs or outputs.
+        /// `detail` is null or aligned and valid for a write of one struct, and does not
+        /// overlap another argument; the library does not check overlap. Each thread or
+        /// task uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(
             f: RmQuadFn<$t>, ctx: *mut c_void, a: $t, b: $t,
             points: *const $t, npoints: usize, limit: u32,
             options: *const RmQuadOptions<$t>, out: *mut RmQuadIntegral<$t>,
-            detail: *mut RmQuadError<$t>,
+            detail: *mut RmQuadErrorDetail,
         ) -> i32 {
             let call = || {
                 // SAFETY: the guard checks null options; the caller guarantees readability.
@@ -501,10 +476,10 @@ macro_rules! qagp_exports {
                 })
             };
             // SAFETY: caller guarantees output validity; guard checks nulls before calling.
-            unsafe { guarded(&[(stringify!(f), f.is_none()), (stringify!(points), npoints > 0 && points.is_null()),
+            finish(unsafe { guarded(&[(stringify!(f), f.is_none()), (stringify!(points), npoints > 0 && points.is_null()),
                 (stringify!(options), options.is_null())],
                 &[stringify!(f), stringify!(ctx), stringify!(a), stringify!(b), stringify!(points),
-                  stringify!(npoints), stringify!(limit), stringify!(options), stringify!(out)], out, detail, call) }
+                  stringify!(npoints), stringify!(limit), stringify!(options), stringify!(out)], out, call) }, detail)
         }
     )* };
 }
@@ -529,18 +504,21 @@ macro_rules! array_export {
         /// with total size at most isize::MAX, and remain valid throughout the call.
         /// For n = 0 arrays may be null. Non-null outputs must be aligned, writable,
         /// exclusively accessible and disjoint from each other and the arrays.
+        /// `detail` is null or aligned and valid for a write of one struct, and does not
+        /// overlap another argument; the library does not check overlap. Each thread or
+        /// task uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(
             $($array: *const $t,)+ n: usize, $($arg: $ty,)*
-            out: *mut $result, detail: *mut RmQuadError<$t>,
+            out: *mut $result, detail: *mut RmQuadErrorDetail,
         ) -> i32 {
             // SAFETY: caller supplies valid arrays and outputs; guard checks nulls
             // before constructing slices, and empty arrays never dereference pointers.
-            unsafe { guarded(&[$((stringify!($array), n > 0 && $array.is_null())),+],
-                &[$(stringify!($array),)+ stringify!(n), $(stringify!($arg),)* stringify!(out)], out, detail, || {
+            finish(unsafe { guarded(&[$((stringify!($array), n > 0 && $array.is_null())),+],
+                &[$(stringify!($array),)+ stringify!(n), $(stringify!($arg),)* stringify!(out)], out, || {
                 $(let $array = array_slice($array, n);)+
                 ($call).map_err(Failure::from)
-            }) }
+            }) }, detail)
         }
     };
 }

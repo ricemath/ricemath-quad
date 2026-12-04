@@ -24,6 +24,17 @@ def load() -> ct.CDLL:
         raise LibraryNotFoundError(message) from error
 
 
+class rm_quad_error_detail(ct.Structure):
+    """Caller-owned error detail, shared by both precisions."""
+
+    _fields_ = [
+        ("code", ct.c_int32), ("set", ct.c_uint32),
+        ("expected", ct.c_uint64), ("found", ct.c_uint64), ("index", ct.c_uint64),
+        ("expected_value", ct.c_double), ("found_value", ct.c_double),
+        ("field", ct.c_char * 32), ("reason", ct.c_char * 128),
+    ]
+
+
 rm_quad_fn = ct.CFUNCTYPE(ct.c_double, ct.c_double, ct.c_void_p)
 rm_quad_fn_f32 = ct.CFUNCTYPE(ct.c_float, ct.c_float, ct.c_void_p)
 lib = load()
@@ -33,15 +44,14 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
         "integral": "value:f abserr:f evaluations:u steps:u status:i",
         "rule": "result:f abserr:f resabs:f resasc:f evaluations:u",
         "extrapolation": "value:f abserr:f",
-        "error": "status:i x:f value:f reason:s",
     }
-    abi = {"f": scalar, "u": ct.c_uint32, "i": ct.c_int32, "s": ct.c_char * 96}
+    abi = {"f": scalar, "u": ct.c_uint32, "i": ct.c_int32}
     for name, schema in schemas.items():
         fields = [(key, abi[tag]) for key, tag in (item.split(":") for item in schema.split())]
         typename = f"rm_quad_{name}{suffix}"
         globals()[typename] = type(typename, (ct.Structure,), {"_fields_": fields})
     pointer = ct.POINTER(scalar)
-    error_pointer = ct.POINTER(globals()[f"rm_quad_error{suffix}"])
+    error_pointer = ct.POINTER(rm_quad_error_detail)
     extrapolation = ct.POINTER(globals()[f"rm_quad_extrapolation{suffix}"])
     for name in ("trapezoid", "trapezoid_x", "simpson", "epsilon_limit"):
         function = getattr(lib, f"rm_quad_{name}{suffix}")
