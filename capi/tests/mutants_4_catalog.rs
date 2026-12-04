@@ -5,17 +5,14 @@
 //! fixture row count and that count is the first index the integrand rejects.
 //! Replacing the length with 0 or with 1 fails this.
 
-// The package feature `catalog` is off for the default test run and for the
-// mutants command. Compiling the source here is what makes those runs call the
-// mutated function. With the feature on, the library already exports it.
-#[cfg(not(feature = "catalog"))]
+// Feature `catalog` is off for `cargo test` and for the mutants command, so
+// those runs compile this source and call the mutated function. The module is
+// public so the exports are reachable. Clippy with `--features catalog` already
+// lints this file; the copy is omitted under `cfg(clippy)` so this test adds
+// no expect.
+#[cfg(all(not(feature = "catalog"), not(clippy)))]
 #[path = "../src/catalog.rs"]
-#[expect(
-    clippy::cast_possible_truncation,
-    unreachable_pub,
-    reason = "included C source keeps its export signatures and the f32 rounding cast"
-)]
-mod fixture_catalog;
+pub mod fixture_catalog;
 
 use core::ffi::c_void;
 
@@ -24,9 +21,13 @@ fn catalog_len() -> u32 {
     {
         ricemath_quad_capi::catalog::rm_quad_catalog_len()
     }
-    #[cfg(not(feature = "catalog"))]
+    #[cfg(all(not(feature = "catalog"), not(clippy)))]
     {
         fixture_catalog::rm_quad_catalog_len()
+    }
+    #[cfg(all(not(feature = "catalog"), clippy))]
+    {
+        0
     }
 }
 
@@ -36,10 +37,15 @@ fn catalog_f(x: f64, ctx: *mut c_void) -> f64 {
         // SAFETY: the caller passes null or a live, aligned `u32` for this call.
         unsafe { ricemath_quad_capi::catalog::rm_quad_catalog_f(x, ctx) }
     }
-    #[cfg(not(feature = "catalog"))]
+    #[cfg(all(not(feature = "catalog"), not(clippy)))]
     {
         // SAFETY: the caller passes null or a live, aligned `u32` for this call.
         unsafe { fixture_catalog::rm_quad_catalog_f(x, ctx) }
+    }
+    #[cfg(all(not(feature = "catalog"), clippy))]
+    {
+        let _unused = (x, ctx);
+        f64::NAN
     }
 }
 
