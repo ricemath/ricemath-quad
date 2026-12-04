@@ -41,6 +41,155 @@ followed by a NUL byte. Other codes retain the defaults." {
     value: T => "Offending callback result, or NaN.",
     reason: [c_char; 96] => "NUL-terminated reason, zero padded to 96 bytes.",
 } }
+/// Caller-owned error detail shared by both callback precisions.
+/// Numeric fields are valid only when their corresponding `set` bit is present;
+/// otherwise they are zero. This crate leaves integer detail fields zero.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmQuadErrorDetail {
+    /// The full returned error code, including the argument position.
+    pub code: i32,
+    /// Bits identifying valid numeric fields.
+    pub set: u32,
+    /// Expected integer quantity; unused by this crate and always zero.
+    pub expected: u64,
+    /// Found integer quantity; unused by this crate and always zero.
+    pub found: u64,
+    /// Integer index; unused by this crate and always zero.
+    pub index: u64,
+    /// This crate fills only the callback argument `x` at which evaluation failed.
+    pub expected_value: f64,
+    /// This crate fills only the non-finite `value` returned by the callback.
+    pub found_value: f64,
+    /// UTF-8 field name, NUL-terminated and zero padded to 32 bytes.
+    pub field: [c_char; 32],
+    /// UTF-8 reason, NUL-terminated and zero padded to 128 bytes.
+    pub reason: [c_char; 128],
+}
+/// The `expected` integer field is valid.
+pub const RM_QUAD_DETAIL_EXPECTED: u32 = 1;
+/// The `found` integer field is valid.
+pub const RM_QUAD_DETAIL_FOUND: u32 = 2;
+/// The `index` integer field is valid.
+pub const RM_QUAD_DETAIL_INDEX: u32 = 4;
+/// The `expected_value` callback argument field is valid.
+pub const RM_QUAD_DETAIL_EXPECTED_VALUE: u32 = 8;
+/// The `found_value` callback result field is valid.
+pub const RM_QUAD_DETAIL_FOUND_VALUE: u32 = 16;
+
+/// A compact error description with no stored state between calls.
+#[derive(Clone, Copy, Debug)]
+pub struct Fault {
+    code: i32,
+    field: &'static str,
+    reason: &'static str,
+    x: Option<f64>,
+    value: Option<f64>,
+}
+
+/// Maps a core error to its code, field, reason and callback values.
+///
+/// # Usage
+/// Pass the function's ordered argument names to encode the callback position.
+/// Invalid input and unknown errors carry only their kind.
+///
+/// # Examples
+/// `fault_of(&Error::<f64>::InvalidInput { reason: "limits" }, &[])` has code 3.
+///
+/// # See also
+/// [`fault_at`] describes C boundary errors; [`Fault::detail`] materializes details.
+#[must_use]
+pub fn fault_of<T: Float>(e: &Error<T>, names: &[&str]) -> Fault {
+    match e {
+        Error::NonFiniteValue { x, value } => Fault {
+            x: Some(x.to_f64()),
+            value: Some(value.to_f64()),
+            ..fault_at(RM_QUAD_NON_FINITE_VALUE, "f", "", names)
+        },
+        Error::InvalidInput { reason } => fault_at(RM_QUAD_INVALID_INPUT, "", reason, names),
+        _ => fault_at(RM_QUAD_UNKNOWN_ERROR, "", "", names),
+    }
+}
+
+/// Describes a C boundary fault using its kind, argument name and reason.
+///
+/// # Usage
+/// Names absent from the ordered argument list, including empty names, keep the kind alone.
+/// Text must have static lifetime; this function performs no allocation.
+///
+/// # Examples
+/// `fault_at(3, "pair", "pair must be 1 to 6", &["f", "pair"])` has code 515.
+///
+/// # See also
+/// [`fault_of`] maps core errors; [`Fault::detail`] produces the caller-owned record.
+#[must_use]
+pub fn fault_at(kind: i32, name: &'static str, reason: &'static str, names: &[&str]) -> Fault {
+    Fault {
+        code: if name.is_empty() {
+            kind
+        } else {
+            error_code(kind, name, names)
+        },
+        field: name,
+        reason,
+        x: None,
+        value: None,
+    }
+}
+
+impl Fault {
+    /// Creates zero-padded details, truncating text only at UTF-8 character boundaries.
+    ///
+    /// # Usage
+    /// Numeric fields without a validity bit remain zero. Callback values use f64 for
+    /// both precisions, with f32 values widened exactly.
+    ///
+    /// # Examples
+    /// `fault_at(6, "", "internal error", &[]).detail().code` is 6.
+    ///
+    /// # See also
+    /// [`RmQuadErrorDetail`] defines the layout; [`fault_of`] and [`fault_at`] create faults.
+    #[must_use]
+    pub fn detail(&self) -> RmQuadErrorDetail {
+        let mut detail = RmQuadErrorDetail {
+            code: self.code,
+            set: 0,
+            expected: 0,
+            found: 0,
+            index: 0,
+            expected_value: 0.0,
+            found_value: 0.0,
+            field: [0; 32],
+            reason: [0; 128],
+        };
+        if let Some(x) = self.x {
+            detail.expected_value = x;
+            detail.set |= RM_QUAD_DETAIL_EXPECTED_VALUE;
+        }
+        if let Some(value) = self.value {
+            detail.found_value = value;
+            detail.set |= RM_QUAD_DETAIL_FOUND_VALUE;
+        }
+        detail.field = detail_text(self.field);
+        detail.reason = detail_text(self.reason);
+        detail
+    }
+}
+
+fn detail_text<const N: usize>(text: &str) -> [c_char; N] {
+    let mut bytes = [0; N];
+    let length = text
+        .char_indices()
+        .map(|(offset, character)| offset + character.len_utf8())
+        .take_while(|&end| end <= N.saturating_sub(1))
+        .last()
+        .unwrap_or(0);
+    for (out, byte) in bytes.iter_mut().zip(text.bytes().take(length)) {
+        *out = c_char::from_ne_bytes([byte]);
+    }
+    bytes
+}
+
 /// Nullable C callback with caller-owned context; it must not unwind.
 pub type RmQuadFn<T> = Option<unsafe extern "C" fn(x: T, ctx: *mut c_void) -> T>;
 macro_rules! constants {
@@ -507,7 +656,7 @@ mod tests {
         let (text, padding) = bytes.split_at(expected.len());
         assert_eq!(core::str::from_utf8(text), Ok(expected));
         assert!(padding.iter().all(|&byte| byte == 0));
-        assert!(!padding.is_empty());
+        assert_ne!(padding, []);
     }
 
     fn assert_unused_detail_numbers(detail: &RmQuadErrorDetail) {
@@ -540,34 +689,56 @@ mod tests {
     #[test]
     fn core_fault_details() {
         let names = ["f", "ctx", "a", "b", "pair", "limit", "options", "out"];
-        let detail = fault_of(&Error::<f64>::NonFiniteValue {
-            x: 0.5, value: f64::INFINITY,
-        }, &names).detail();
+        let detail = fault_of(
+            &Error::<f64>::NonFiniteValue {
+                x: 0.5,
+                value: f64::INFINITY,
+            },
+            &names,
+        )
+        .detail();
         assert_eq!((detail.code, detail.set), (258, 24));
         assert_detail_text(detail.field, "f");
         assert_detail_text(detail.reason, "");
         assert_eq!(detail.expected_value.to_bits(), 0.5_f64.to_bits());
         assert_eq!(detail.found_value.to_bits(), f64::INFINITY.to_bits());
         assert_unused_detail_numbers(&detail);
-        let detail = fault_of(&Error::<f32>::NonFiniteValue {
-            x: 0.1, value: f32::NAN,
-        }, &names).detail();
+        let detail = fault_of(
+            &Error::<f32>::NonFiniteValue {
+                x: 0.1,
+                value: f32::NAN,
+            },
+            &names,
+        )
+        .detail();
         assert_eq!((detail.code, detail.set), (258, 24));
-        assert_eq!(detail.expected_value.to_bits(), f64::from(0.1_f32).to_bits());
+        assert_eq!(
+            detail.expected_value.to_bits(),
+            f64::from(0.1_f32).to_bits()
+        );
         assert!(detail.found_value.is_nan());
         assert_detail_text(detail.field, "f");
         assert_detail_text(detail.reason, "");
         assert_unused_detail_numbers(&detail);
-        let detail = fault_of(&Error::<f64>::InvalidInput {
-            reason: "the limits must be finite",
-        }, &names).detail();
+        let detail = fault_of(
+            &Error::<f64>::InvalidInput {
+                reason: "the limits must be finite",
+            },
+            &names,
+        )
+        .detail();
         assert_eq!((detail.code, detail.set), (3, 0));
         assert_detail_text(detail.field, "");
         assert_detail_text(detail.reason, "the limits must be finite");
         assert_unused_detail_numbers(&detail);
-        let detail = fault_of(&Error::<f64>::NonFiniteValue {
-            x: -0.0, value: f64::NEG_INFINITY,
-        }, &[]).detail();
+        let detail = fault_of(
+            &Error::<f64>::NonFiniteValue {
+                x: -0.0,
+                value: f64::NEG_INFINITY,
+            },
+            &[],
+        )
+        .detail();
         assert_eq!(detail.code, 2);
         assert_eq!(detail.expected_value.to_bits(), (-0.0_f64).to_bits());
         assert_eq!(detail.found_value.to_bits(), f64::NEG_INFINITY.to_bits());
@@ -616,14 +787,23 @@ mod tests {
         }
         let detail = fault_at(3, "123456789012345678901234567890é", "", &[]).detail();
         assert_detail_text(detail.field, PREFIX);
-        let detail = fault_at(3, "", concat!(
-            "1234567890123456789012345678901234567890123456789012345678901234567890",
-            "1234567890123456789012345678901234567890123456789012345678901234567890",
-        ), &[]).detail();
-        assert_detail_text(detail.reason, concat!(
-            "1234567890123456789012345678901234567890123456789012345678901234567890",
-            "1234567890123456789012345678901234567890123456789012345678901234567",
-        ));
+        let detail = fault_at(
+            3,
+            "",
+            concat!(
+                "1234567890123456789012345678901234567890123456789012345678901234567890",
+                "1234567890123456789012345678901234567890123456789012345678901234567890",
+            ),
+            &[],
+        )
+        .detail();
+        assert_detail_text(
+            detail.reason,
+            concat!(
+                "1234567890123456789012345678901234567890123456789012345678901234567890",
+                "123456789012345678901234567890123456789012345678901234567",
+            ),
+        );
         let detail = fault_at(3, "é", "é", &[]).detail();
         assert_detail_text(detail.field, "é");
         assert_detail_text(detail.reason, "é");
