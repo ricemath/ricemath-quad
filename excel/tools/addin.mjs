@@ -91,7 +91,7 @@ function checkManifest() {
   for (const node of nodes) {
     if (node.attrs.resid && !nodes.some((n) => n.attrs.id === node.attrs.resid)) fail(`Missing resource ${node.attrs.resid}`);
     const url = node.attrs.DefaultValue ?? "";
-    if (!url.startsWith("https://")) continue;
+    if (!(node.name === "bt:Url" || (node.name === "SourceLocation" && node.attrs.DefaultValue))) continue;
     const parsed = new URL(url);
     const path = parsed.pathname.slice(1);
     if (parsed.origin !== "https://localhost:3000" || !files[path] || !existsSync(resolve(root, files[path]))) fail(`Missing build resource: ${url}`);
