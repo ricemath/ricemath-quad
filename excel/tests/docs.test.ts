@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 const documentUrl = new URL("../../docs/excel.md", import.meta.url);
@@ -28,7 +29,7 @@ function compareOutput(document: string, output: string): void {
 function exampleOutput(): string {
   const wasm = process.env.RICEMATH_QUAD_WASM;
   assert.ok(wasm, "RICEMATH_QUAD_WASM must name the module");
-  const result = spawnSync(process.execPath, ["--experimental-strip-types", sourceUrl.pathname, wasm], {
+  const result = spawnSync(process.execPath, ["--experimental-strip-types", fileURLToPath(sourceUrl), wasm], {
     encoding: "utf8",
     timeout: 10_000,
   });
@@ -60,7 +61,15 @@ await test("Given metadata, when documented, then every ID and required section 
     readFileSync(new URL("../generated/functions.json", import.meta.url), "utf8"),
   ) as { functions: { id: string }[] };
   for (const { id } of metadata.functions) assert.ok(document.includes(`QUAD.${id}`), id);
-  for (const section of ["Status", "Functions", "Errors", "How it works", "Build and sideload", "Lint and tests", "Example"]) {
+  for (const section of [
+    "Status",
+    "Functions",
+    "Errors",
+    "How it works",
+    "Build and sideload",
+    "Lint and tests",
+    "Example",
+  ]) {
     assert.ok(document.includes(`## ${section}\n`), section);
   }
   assert.match(document, /owner steps/i);

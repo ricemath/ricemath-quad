@@ -11,7 +11,10 @@ function row(formula: string, calculate: () => number | number[][]): void {
   try {
     const value = calculate();
     const cell = (number: number): string => number.toPrecision(12);
-    const result = typeof value === "number" ? cell(value) : value.map((r) => r.map(cell).join(" | ")).join("; ");
+    const result =
+      typeof value === "number"
+        ? cell(value)
+        : value.map((r) => r.map(cell).join(" | ")).join("; ");
     console.log(`${formula} => ${result}`);
   } catch (error: unknown) {
     if (!(error instanceof Error)) throw error;
