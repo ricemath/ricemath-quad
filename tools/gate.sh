@@ -69,13 +69,18 @@ else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
 fi
 
+step "SIMD feature: clippy and tests with --features simd"
+cargo clippy --offline --locked $J -p ricemath-quad --all-targets --features simd -- -D warnings
+cargo test --offline --locked $J -p ricemath-quad --features simd
+cargo build --offline --locked $J -p ricemath-quad --no-default-features --features simd
+
 step "SIMD: batch tests with the scalar kernel forced"
-RICEMATH_QUAD_BATCH_KERNEL=scalar cargo test --offline --locked $J -p ricemath-quad --test batch --test batch_kernels
+RICEMATH_QUAD_BATCH_KERNEL=scalar cargo test --offline --locked $J -p ricemath-quad --features simd --test batch --test batch_kernels
 
 step "SIMD: aarch64 NEON kernels pass clippy and build without std (aarch64-unknown-linux-gnu)"
 if rustup target list --installed 2>/dev/null | grep -qx aarch64-unknown-linux-gnu; then
-  cargo clippy --offline --locked $J -p ricemath-quad --target aarch64-unknown-linux-gnu --all-targets -- -D warnings
-  cargo build --offline --locked $J -p ricemath-quad --lib --no-default-features --target aarch64-unknown-linux-gnu
+  cargo clippy --offline --locked $J -p ricemath-quad --features simd --target aarch64-unknown-linux-gnu --all-targets -- -D warnings
+  cargo build --offline --locked $J -p ricemath-quad --features simd --lib --no-default-features --target aarch64-unknown-linux-gnu
 else
   echo "SKIPPED: rust target aarch64-unknown-linux-gnu is not installed"
 fi
@@ -91,7 +96,7 @@ elif ! have aarch64-linux-gnu-gcc >/dev/null; then
 elif [ ! -d /usr/aarch64-linux-gnu ]; then
   echo "SKIPPED: sysroot /usr/aarch64-linux-gnu is missing; aarch64 tests under qemu-user"
 else
-  CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-quad --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels
+  CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-quad --features simd --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels
 fi
 
 step "C library: release build"
