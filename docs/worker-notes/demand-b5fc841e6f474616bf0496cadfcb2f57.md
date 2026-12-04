@@ -7,3 +7,4 @@ Confirmed tests fail on missing QAGP symbols, then added the shared export macro
 The first gate caught the replay helper exceeding the 80-line lint limit. Moved its context and callback to module scope; the rerun passes clippy and the unchanged lint baseline, and is running workspace checks.
 C99/C11/C++11 header checks, 38-symbol link check, 169-check C smoke, and Rust/WASM checks passed. Gate stopped on a read-only staticcheck cache; rerun with XDG_CACHE_HOME in writable /tmp.
 The writable cache resolves staticcheck; Go static analysis reports zero issues. The gate has passed all C checks again and is finishing Go race tests and the remaining binding checks.
+Go race tests and cross builds pass, and ctypes tests pass (36 tests). The gate is building and checking the existing pyo3 binding before its final Perl checks.
