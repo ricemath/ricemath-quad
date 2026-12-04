@@ -502,6 +502,133 @@ mod tests {
         ptr::null_mut,
     };
     use ricemath_quad::{gauss_kronrod as gk_core, gauss_legendre as gl_core};
+    fn assert_detail_text<const N: usize>(actual: [c_char; N], expected: &str) {
+        let bytes = actual.map(|byte| u8::from_ne_bytes(byte.to_ne_bytes()));
+        let (text, padding) = bytes.split_at(expected.len());
+        assert_eq!(core::str::from_utf8(text), Ok(expected));
+        assert!(padding.iter().all(|&byte| byte == 0));
+        assert!(!padding.is_empty());
+    }
+
+    fn assert_unused_detail_numbers(detail: &RmQuadErrorDetail) {
+        assert_eq!((detail.expected, detail.found, detail.index), (0, 0, 0));
+        if detail.set == 0 {
+            assert_eq!(detail.expected_value.to_bits(), 0);
+            assert_eq!(detail.found_value.to_bits(), 0);
+        }
+    }
+
+    #[test]
+    fn error_detail_layout() {
+        assert_eq!(size_of::<RmQuadErrorDetail>(), 208);
+        assert_eq!(offset_of!(RmQuadErrorDetail, code), 0);
+        assert_eq!(offset_of!(RmQuadErrorDetail, set), 4);
+        assert_eq!(offset_of!(RmQuadErrorDetail, expected), 8);
+        assert_eq!(offset_of!(RmQuadErrorDetail, found), 16);
+        assert_eq!(offset_of!(RmQuadErrorDetail, index), 24);
+        assert_eq!(offset_of!(RmQuadErrorDetail, expected_value), 32);
+        assert_eq!(offset_of!(RmQuadErrorDetail, found_value), 40);
+        assert_eq!(offset_of!(RmQuadErrorDetail, field), 48);
+        assert_eq!(offset_of!(RmQuadErrorDetail, reason), 80);
+        assert_eq!(RM_QUAD_DETAIL_EXPECTED, 1);
+        assert_eq!(RM_QUAD_DETAIL_FOUND, 2);
+        assert_eq!(RM_QUAD_DETAIL_INDEX, 4);
+        assert_eq!(RM_QUAD_DETAIL_EXPECTED_VALUE, 8);
+        assert_eq!(RM_QUAD_DETAIL_FOUND_VALUE, 16);
+    }
+
+    #[test]
+    fn core_fault_details() {
+        let names = ["f", "ctx", "a", "b", "pair", "limit", "options", "out"];
+        let detail = fault_of(&Error::<f64>::NonFiniteValue {
+            x: 0.5, value: f64::INFINITY,
+        }, &names).detail();
+        assert_eq!((detail.code, detail.set), (258, 24));
+        assert_detail_text(detail.field, "f");
+        assert_detail_text(detail.reason, "");
+        assert_eq!(detail.expected_value.to_bits(), 0.5_f64.to_bits());
+        assert_eq!(detail.found_value.to_bits(), f64::INFINITY.to_bits());
+        assert_unused_detail_numbers(&detail);
+        let detail = fault_of(&Error::<f32>::NonFiniteValue {
+            x: 0.1, value: f32::NAN,
+        }, &names).detail();
+        assert_eq!((detail.code, detail.set), (258, 24));
+        assert_eq!(detail.expected_value.to_bits(), f64::from(0.1_f32).to_bits());
+        assert!(detail.found_value.is_nan());
+        assert_detail_text(detail.field, "f");
+        assert_detail_text(detail.reason, "");
+        assert_unused_detail_numbers(&detail);
+        let detail = fault_of(&Error::<f64>::InvalidInput {
+            reason: "the limits must be finite",
+        }, &names).detail();
+        assert_eq!((detail.code, detail.set), (3, 0));
+        assert_detail_text(detail.field, "");
+        assert_detail_text(detail.reason, "the limits must be finite");
+        assert_unused_detail_numbers(&detail);
+        let detail = fault_of(&Error::<f64>::NonFiniteValue {
+            x: -0.0, value: f64::NEG_INFINITY,
+        }, &[]).detail();
+        assert_eq!(detail.code, 2);
+        assert_eq!(detail.expected_value.to_bits(), (-0.0_f64).to_bits());
+        assert_eq!(detail.found_value.to_bits(), f64::NEG_INFINITY.to_bits());
+    }
+
+    #[test]
+    fn argument_fault_details() {
+        let names = ["f", "ctx", "a", "b", "pair", "limit", "options", "out"];
+        for (kind, field, reason, code) in [
+            (3, "limit", "limit must be 50, 200 or 1000", 1539),
+            (3, "pair", "pair must be 1 to 6", 1283),
+            (5, "options", "the pointer is null", 1797),
+            (5, "out", "the pointer is null", 2053),
+            (6, "", "the library had an internal error", 6),
+        ] {
+            let detail = fault_at(kind, field, reason, &names).detail();
+            assert_eq!((detail.code, detail.set), (code, 0));
+            assert_detail_text(detail.field, field);
+            assert_detail_text(detail.reason, reason);
+            assert_unused_detail_numbers(&detail);
+        }
+        let names = ["terms", "n", "out"];
+        for (field, reason, code) in [
+            ("n", "at least one term is required", 515),
+            ("pair", "pair must be 1 to 6", 3),
+        ] {
+            let detail = fault_at(3, field, reason, &names).detail();
+            assert_eq!((detail.code, detail.set), (code, 0));
+            assert_detail_text(detail.field, field);
+            assert_detail_text(detail.reason, reason);
+            assert_unused_detail_numbers(&detail);
+        }
+        assert_eq!(fault_at(6, "", "", &[""]).detail().code, 6);
+    }
+
+    #[test]
+    fn fault_text_is_terminated_and_utf8() {
+        const PREFIX: &str = "123456789012345678901234567890";
+        for field in [
+            "1234567890123456789012345678901",
+            "12345678901234567890123456789012",
+            "1234567890123456789012345678901234567890",
+        ] {
+            let detail = fault_at(3, field, "", &[]).detail();
+            assert_detail_text(detail.field, "1234567890123456789012345678901");
+        }
+        let detail = fault_at(3, "123456789012345678901234567890é", "", &[]).detail();
+        assert_detail_text(detail.field, PREFIX);
+        let detail = fault_at(3, "", concat!(
+            "1234567890123456789012345678901234567890123456789012345678901234567890",
+            "1234567890123456789012345678901234567890123456789012345678901234567890",
+        ), &[]).detail();
+        assert_detail_text(detail.reason, concat!(
+            "1234567890123456789012345678901234567890123456789012345678901234567890",
+            "1234567890123456789012345678901234567890123456789012345678901234567",
+        ));
+        let detail = fault_at(3, "é", "é", &[]).detail();
+        assert_detail_text(detail.field, "é");
+        assert_detail_text(detail.reason, "é");
+    }
+
     macro_rules! precision_tests {
         ($($name:ident, $t:ty, $gl:ident, $gk:ident, $default:ident, $layout:expr);* $(;)?) => { $(
             #[test]
