@@ -1084,6 +1084,28 @@ mod mutation_tests {
             return;
         }
         // Given real kernels, replay accepts both precisions and reports populated routes.
+        let expected = read_rules::<f64>()
+            .into_iter()
+            .filter(|r| r.rule == "gl2")
+            .map(|r| {
+                let p = problem(&r.id);
+                let v = ricemath_quad::gauss_legendre(|x| p.f(x), p.a, p.b, 2).unwrap();
+                (v - r.o_rule).abs() / r.tol
+            })
+            .fold(0.0_f64, f64::max);
+        let gl = replay_gauss_legendre::<f64, _>(2, |c, p| {
+            ricemath_quad::gauss_legendre(|x| p.f(x), c.a, c.b, 2)
+        });
+        assert_eq!(gl.max_o_ratio.to_bits(), expected.to_bits());
+        rejects(
+            || {
+                replay_gauss_legendre::<f64, _>(2, |c, p| {
+                    ricemath_quad::gauss_legendre(|x| p.f(x), c.a, c.b, 2)
+                        .map(|v| if c.a > c.b { v + 1.0 } else { v })
+                });
+            },
+            "reversed",
+        );
         for row in read_problems::<f64>() {
             if row.id == "power.k2" {
                 assert!(row.ends_finite);
