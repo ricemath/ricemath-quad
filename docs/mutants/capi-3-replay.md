@@ -51,3 +51,10 @@ private helper tests. Alternatively, plan a C boundary row targeting C sources.
 | `tests/common/replay.rs:41:5` | `replace file_of -> String with String::new()` | The selected C package does not call this shared replay helper; equivalence is not established. |
 | `tests/common/replay.rs:41:5` | `replace file_of -> String with "xyzzy".into()` | The selected C package does not call this shared replay helper; equivalence is not established. |
 | `tests/common/replay.rs:41:27` | `replace == with != in file_of` | The selected C package does not call this shared replay helper; equivalence is not established. |
+
+## Validation
+
+`XDG_CACHE_HOME="$PWD/target/cache" nice -n 10 tools/gate.sh` exited 0 and
+ended with `GATE GREEN`. The first run stopped because staticcheck attempted
+cache writes outside the writable checkout; the retry changed only its cache
+location. Workspace tests passed. No production code or tests were changed.
