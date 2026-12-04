@@ -1,30 +1,16 @@
 import assert from "node:assert/strict";
-import {
-  mkdtempSync,
-  mkdirSync,
-  writeFileSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-} from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 
-const gate = readFileSync(
-  new URL("../../tools/gate.sh", import.meta.url),
-  "utf8",
-);
+const gate = readFileSync(new URL("../../tools/gate.sh", import.meta.url), "utf8");
 const tools =
   "aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint maturin node perl perlcritic perltidy prove python3 qemu-aarch64 ruff rustup staticcheck tsc eslint prettier".split(
     " ",
   );
-const targets = [
-  "aarch64-unknown-linux-gnu",
-  "thumbv7em-none-eabihf",
-  "wasm32-unknown-unknown",
-];
+const targets = ["aarch64-unknown-linux-gnu", "thumbv7em-none-eabihf", "wasm32-unknown-unknown"];
 function runGate({ missing, target, rustupFails, fault } = {}) {
   const root = mkdtempSync(join(tmpdir(), "quad-gate-"));
   try {
@@ -35,8 +21,7 @@ function runGate({ missing, target, rustupFails, fault } = {}) {
     if (fault !== "header") writeFileSync(join(root, "include/Python.h"), "");
     mkdirSync(join(root, "sysroot"));
     for (const pkg of ["@types/node", "typescript-eslint"]) {
-      if (fault !== pkg)
-        mkdirSync(join(root, "js/node_modules", pkg), { recursive: true });
+      if (fault !== pkg) mkdirSync(join(root, "js/node_modules", pkg), { recursive: true });
     }
     for (const name of tools) {
       if (name === missing) continue;
@@ -92,16 +77,10 @@ for (const missing of tools)
   });
 for (const target of targets)
   test(`missing target ${target}`, () => {
-    rejected(
-      runGate({ target }),
-      `required Rust target ${target} is not installed`,
-    );
+    rejected(runGate({ target }), `required Rust target ${target} is not installed`);
   });
 test("rustup failure is explicit", () =>
-  rejected(
-    runGate({ rustupFails: true }),
-    "cannot list installed Rust targets",
-  ));
+  rejected(runGate({ rustupFails: true }), "cannot list installed Rust targets"));
 for (const [fault, message] of [
   ["FFI::Platypus", "required Perl module FFI::Platypus is missing"],
   ["Test2::V0", "required Perl module Test2::V0 is missing"],
@@ -111,13 +90,9 @@ for (const [fault, message] of [
   ["fmt", "required Rust component rustfmt is missing"],
   ["clippy", "required Rust component clippy is missing"],
   ["@types/node", "required JavaScript package @types/node is missing"],
-  [
-    "typescript-eslint",
-    "required JavaScript package typescript-eslint is missing",
-  ],
+  ["typescript-eslint", "required JavaScript package typescript-eslint is missing"],
 ])
-  test(`missing prerequisite ${fault}`, () =>
-    rejected(runGate({ fault }), message));
+  test(`missing prerequisite ${fault}`, () => rejected(runGate({ fault }), message));
 test("valid prerequisites reach cargo checks", () => {
   const result = runGate();
   assert.equal(result.status, 73, result.stderr);
@@ -128,11 +103,8 @@ function pins(contents) {
   const root = mkdtempSync(join(tmpdir(), "quad-pins-"));
   try {
     mkdirSync(join(root, ".github/workflows"), { recursive: true });
-    if (contents !== null)
-      writeFileSync(join(root, ".github/workflows/test.yml"), contents);
-    const start = gate.indexOf(
-      'step "workflow actions are pinned by full commit hash"',
-    );
+    if (contents !== null) writeFileSync(join(root, ".github/workflows/test.yml"), contents);
+    const start = gate.indexOf('step "workflow actions are pinned by full commit hash"');
     assert.ok(start >= 0, "gate must check workflow action pins");
     const end = gate.indexOf("\nstep ", start + 1);
     return spawnSync(
@@ -156,9 +128,8 @@ test("unpinned workflow action fails", () =>
   assert.equal(pins("      - uses: actions/checkout@v4\n").status, 1));
 test("pinned workflow action passes", () =>
   assert.equal(
-    pins(
-      "      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2\n",
-    ).status,
+    pins("      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2\n")
+      .status,
     0,
   ));
 test("no workflow passes", () => assert.equal(pins(null).status, 0));
@@ -174,14 +145,8 @@ test("only repository-file skip paths remain", () => {
   assert.doesNotMatch(gate, /have_go|have\(\)|CGO_ENABLED=0 go test/);
 });
 test("CI provisions prerequisites and runs the gate directly", () => {
-  const workflow = readFileSync(
-    new URL("./release-ci.yml", import.meta.url),
-    "utf8",
-  );
-  const job = workflow.slice(
-    workflow.indexOf("  gate:"),
-    workflow.indexOf("  native:"),
-  );
+  const workflow = readFileSync(new URL("./release-ci.yml", import.meta.url), "utf8");
+  const job = workflow.slice(workflow.indexOf("  gate:"), workflow.indexOf("  native:"));
   assert.match(
     job,
     /run: bash \.github\/workflows\/gate-setup\.sh[\s\S]*run: node --test \.github\/workflows\/gate-prerequisites\.mjs[\s\S]*run: nice -n 10 tools\/gate\.sh/,
