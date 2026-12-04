@@ -8,3 +8,4 @@ Unset RICEMATH_QUAD_RESULTS correctly fails the selected replay test (one failur
 Gate passed Rust, cross-target SIMD, C, and wasm replay, then staticcheck failed writing its read-only cache. Rerunning with XDG_CACHE_HOME under /tmp; no source workaround.
 Focused Excel suite passes all 12 tests in 0.525 seconds: 175 f64 rows replayed with equal bits or mapped errors, 318 callback rows counted, zero unbound non-callback members.
 Gate rerun passes the repeated workspace checks with the writable cache setting; focused replay and boundary tests are green, with no further source edits planned.
+Writable cache resolved staticcheck failure. Gate now passes Go static analysis (zero issues) and continues through remaining language checks before Excel.
