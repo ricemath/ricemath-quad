@@ -105,9 +105,17 @@ macro_rules! replay {
                 match core {
                     Ok(v) if code == 0 => Some(v),
                     Err(Error::NonFiniteValue { x, value }) => {
-                        r.equal("detail.x bits", d.expected_value.to_bits(), x.to_f64().to_bits());
+                        r.equal(
+                            "detail.x bits",
+                            d.expected_value.to_bits(),
+                            x.to_f64().to_bits(),
+                        );
                         if !(d.found_value.is_nan() && value.is_nan()) {
-                            r.equal("detail.value bits", d.found_value.to_bits(), value.to_f64().to_bits());
+                            r.equal(
+                                "detail.value bits",
+                                d.found_value.to_bits(),
+                                value.to_f64().to_bits(),
+                            );
                         }
                         None
                     }

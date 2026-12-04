@@ -178,7 +178,10 @@ fn detail() -> RmQuadErrorDetail {
 }
 fn module_error<T: ricemath_quad::Float>(kind: i32, detail: &RmQuadErrorDetail) -> RmQuadError<T> {
     let mut error = RmQuadError {
-        status: kind, x: T::from_f64(f64::NAN), value: T::from_f64(f64::NAN), reason: [0; 96],
+        status: kind,
+        x: T::from_f64(f64::NAN),
+        value: T::from_f64(f64::NAN),
+        reason: [0; 96],
     };
     if kind == 2 {
         error.x = T::from_f64(detail.expected_value);
