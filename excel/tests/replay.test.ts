@@ -46,7 +46,9 @@ test("Given sampled members, when bound, then each has a custom function", (): v
 
 function checkBindings(members: string[], available: Record<string, unknown>): void {
   const declarations = readFileSync(new URL("../../wasm/js/quad.d.ts", import.meta.url), "utf8");
-  const callbacks = new Set(Array.from(declarations.matchAll(/  (\w+)\(f: Integrand/g), (m) => m[1]));
+  const callbacks = new Set(
+    Array.from(declarations.matchAll(/  (\w+)\(f: Integrand/g), (m) => m[1]),
+  );
   for (const member of members) {
     if (callbacks.has(member)) continue;
     const name = member.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
@@ -65,10 +67,17 @@ test("Given wrapper members, when checked, then each non-callback has one custom
   checkBindings(Object.keys(quad.f64), functions);
   const source = readFileSync(new URL("../src/functions.ts", import.meta.url), "utf8");
   const ids = Array.from(source.matchAll(/@customfunction (\w+)/g), (m) => m[1]);
-  assert.deepEqual(ids.sort(), Object.keys(functions).map((name) => name.toUpperCase()).sort());
+  assert.deepEqual(
+    ids.sort(),
+    Object.keys(functions)
+      .map((name) => name.toUpperCase())
+      .sort(),
+  );
   setEngine(quad);
   const expected = quad.f64.defaults();
-  assert.deepEqual(functions.defaults(), [[expected.epsabs, expected.epsrel, expected.maxEvaluations]]);
+  assert.deepEqual(functions.defaults(), [
+    [expected.epsabs, expected.epsrel, expected.maxEvaluations],
+  ]);
 });
 
 function replay(fields: string[]): void {
@@ -82,8 +91,12 @@ function replay(fields: string[]): void {
   };
   const code = fields[sequence ? 3 : 6];
   if (code !== "0") {
-    assert.throws(invoke, (error: unknown): boolean =>
-      error instanceof Error && error.name === (code === "3" ? "#NUM!" : "#VALUE!"), rule);
+    assert.throws(
+      invoke,
+      (error: unknown): boolean =>
+        error instanceof Error && error.name === (code === "3" ? "#NUM!" : "#VALUE!"),
+      rule,
+    );
     return;
   }
   const expected = sequence
