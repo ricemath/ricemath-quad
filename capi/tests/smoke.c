@@ -29,6 +29,7 @@ static void precision##S(void) { \
     rm_quad_integral##S out = {0}; \
     rm_quad_integral##S marker = {(T)123, (T)456, 789, 12, 3}; \
     rm_quad_error_detail detail; \
+    const rm_quad_error_detail zero = {0}; \
     rm_quad_rule##S rule = {0}; \
     rm_quad_extrapolation##S extrapolation = {0}; \
     const T points[] = {(T)0.5}; \
@@ -75,10 +76,13 @@ static void precision##S(void) { \
     CHECK(rm_quad_epsilon_limit##S(terms, 10, &extrapolation, &detail) == 0); \
     CHECK(fabs((double)extrapolation.value - 0.6931471805599453) <= 1e-3); \
     out = marker; \
+    memset(&detail, 0x5a, sizeof detail); \
     code = rm_quad_qags##S(callback##S, &count, 0, 1, 51, &options, &out, &detail); \
     CHECK(code == 1283); \
     CHECK(strcmp(detail.reason, "limit must be 50, 200 or 1000") == 0); \
     CHECK(detail.code == code); \
+    CHECK(detail.set == 0); \
+    CHECK(strcmp(detail.field, "limit") == 0); \
     CHECK(out.value == marker.value && out.abserr == marker.abserr && \
           out.evaluations == marker.evaluations && out.steps == marker.steps && out.status == marker.status); \
     CHECK(rm_quad_qags##S(callback##S, &count, 0, 1, 51, &options, &out, NULL) == code); \
@@ -90,6 +94,10 @@ static void precision##S(void) { \
     CHECK(rm_quad_qags##S(nan_callback##S, NULL, 0, 1, 50, &options, &out, &detail) == 258); \
     CHECK(detail.code == 258); \
     CHECK(isnan(detail.found_value)); \
+    CHECK(detail.set == 24); \
+    CHECK(strcmp(detail.field, "f") == 0); \
+    CHECK(rm_quad_qags##S(callback##S, &count, 0, 1, 50, &options, &out, &detail) == 0); \
+    CHECK(memcmp((const unsigned char *)&detail, (const unsigned char *)&zero, sizeof detail) == 0); \
     CHECK(rm_quad_qags##S(callback##S, &count, 0, 1, 50, &options, NULL, &detail) == 1797); \
     CHECK(rm_quad_qags##S(NULL, &count, 0, 1, 50, &options, &out, &detail) == 261); \
     CHECK(rm_quad_simpson##S(y, 0, 1, &value, &detail) == 3); \
@@ -120,6 +128,7 @@ int main(void) {
     SIZE(rm_quad_rule_f32, 20); OFFSET(rm_quad_rule_f32, evaluations, 16);
     SIZE(rm_quad_extrapolation, 16); SIZE(rm_quad_extrapolation_f32, 8);
     SIZE(rm_quad_error_detail, 208); OFFSET(rm_quad_error_detail, code, 0);
+    OFFSET(rm_quad_error_detail, expected, 8); OFFSET(rm_quad_error_detail, found, 16);
     OFFSET(rm_quad_error_detail, set, 4); OFFSET(rm_quad_error_detail, index, 24);
     OFFSET(rm_quad_error_detail, expected_value, 32); OFFSET(rm_quad_error_detail, found_value, 40);
     OFFSET(rm_quad_error_detail, field, 48); OFFSET(rm_quad_error_detail, reason, 80);

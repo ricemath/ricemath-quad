@@ -120,7 +120,6 @@ with fewer than `limit` points. With `npoints == 0`, QAGP gives the result of
 | `rm_quad_integral` | `double value, abserr`; `uint32_t evaluations, steps`; `int32_t status` |
 | `rm_quad_rule` | `double result, abserr, resabs, resasc`; `uint32_t evaluations` |
 | `rm_quad_extrapolation` | `double value, abserr` |
-| `rm_quad_error` | `int32_t status`; `double x, value`; `char reason[96]` |
 
 Each struct has an `_f32` counterpart with `float` in place of `double`.
 `abserr` is an absolute error estimate. For a rule, `resabs` estimates the integral
@@ -164,7 +163,8 @@ Decode the kind with `rm_quad_error_kind(code)` (`code & 255`), its static name
 with `rm_quad_error_kind_name(code)`, and the position with `(code >> 8) - 1`.
 Position -1 means no named argument. For example, code 1283 is kind 3,
 `invalid_input`, at position 4. `rm_quad_code_name` continues to take a kind.
-The code does not carry the reason, `x`, or `value`; those remain in `detail`.
+The code carries the kind and argument position; the reason and numbers are in
+the detail struct.
 There is no error state: a code can be decoded on any thread, after other calls
 or after the originating thread exits.
 
@@ -186,15 +186,77 @@ A status other than 0 still comes with return code 0 and the best value found.
 Check the return code before reading `out`, then inspect the integral status.
 Every nonzero return code leaves `out` unchanged.
 
-For functions with a `detail` parameter, a non-null `detail` is written on every
-return, including success. Its `status` holds the return code, not the integral
-status. Kind 2 supplies the offending `x` and callback `value`; kind 3 supplies a
-NUL-terminated reason, at most 95 bytes. Otherwise `x` and `value` are NaN;
-`reason` is zeroed except for the reason supplied by kind 3.
-
 Rust panics that unwind inside the boundary are caught and return code 6.
 This does not permit callbacks to unwind across the C ABI, and cannot catch
 process aborts or repair invalid pointers.
+
+## Error details
+
+The last argument of each computing function is `rm_quad_error_detail *detail`.
+Null is allowed and never causes a null pointer error. There is one struct for
+f64 and f32; f32 numbers widen exactly to `double`.
+
+```c
+typedef struct rm_quad_error_detail {
+    int32_t code;
+    uint32_t set;
+    uint64_t expected;
+    uint64_t found;
+    uint64_t index;
+    double expected_value;
+    double found_value;
+    char field[32];
+    char reason[128];
+} rm_quad_error_detail;
+```
+
+The size is 208 bytes. Offsets in bytes are:
+
+| Field | Offset |
+|---|---|
+| `code` | 0 |
+| `set` | 4 |
+| `expected` | 8 |
+| `found` | 16 |
+| `index` | 24 |
+| `expected_value` | 32 |
+| `found_value` | 40 |
+| `field` | 48 |
+| `reason` | 80 |
+
+`code` holds the full return code. A numeric field is valid only when its bit
+is present in `set`; fields without their bit are zero.
+
+| Bit macro | Value | Numeric field |
+|---|---|---|
+| `RM_QUAD_DETAIL_EXPECTED` | 1 | `expected` |
+| `RM_QUAD_DETAIL_FOUND` | 2 | `found` |
+| `RM_QUAD_DETAIL_INDEX` | 4 | `index` |
+| `RM_QUAD_DETAIL_EXPECTED_VALUE` | 8 | `expected_value` |
+| `RM_QUAD_DETAIL_FOUND_VALUE` | 16 | `found_value` |
+
+This crate fills only `expected_value` (the callback argument `x`) and
+`found_value` (the non-finite callback `value`), with `set` 24. It leaves
+`expected`, `found` and `index` zero. Other errors have `set` zero.
+
+`field` is `f` for a non-finite callback value, the argument name for a null
+pointer, or `pair`, `limit` or `n` for the C checks. It is empty for core invalid
+input, panic and unknown errors. `reason` contains the core invalid-input reason
+or the C-layer reason, including `the pointer is null` for a null pointer and
+`the library had an internal error` for a caught panic. Both text fields are
+UTF-8, NUL-terminated and zero padded; truncation preserves UTF-8 boundaries
+(at most 31 bytes for `field` and 127 for `reason`).
+
+The library writes the whole struct once for every outcome and never reads it.
+Success writes every byte as zero. Supply one struct per call in progress,
+aligned, writable and exclusively accessible, with no overlap with any other
+argument; overlap is not checked.
+
+The options defaults (`rm_quad_options_default`, `rm_quad_options_default_f32`)
+and the fixed helpers (`rm_quad_error_kind`, `rm_quad_error_kind_name`,
+`rm_quad_code_name`, `rm_quad_status_name`, `rm_quad_version`,
+`rm_quad_gauss_legendre_order_count`, `rm_quad_gauss_legendre_order`,
+`rm_quad_pair_points`) have no `detail` argument.
 
 ## Pairs, workspace and arrays
 
@@ -249,4 +311,5 @@ qagi: 1.57079632679 error 2.58e-10 evaluations 45 converged
 tanh_sinh_f32: 0.7854 error 8.24e-05 evaluations 29 converged
 simpson: 41.3333333333
 error: 1283 invalid_input position 4: limit must be 50, 200 or 1000
+detail: limit: limit must be 50, 200 or 1000
 ```
