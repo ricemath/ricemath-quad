@@ -85,6 +85,20 @@ sub options_record {
     return $v;
 }
 
+sub callback {
+    my ( $lib, $f, $state ) = @_;
+    return undef if !defined $f;
+    return $lib->closure(
+        sub {
+            return nan(0) if $state->[0];
+            my $r;
+            my $ok = eval { $r = $f->( $_[0] ); 1 };
+            if ( !$ok ) { @{$state} = ( 1, $@ ); return nan(0); }
+            return $r;
+        }
+    );
+}
+
 sub invoke {
     my ( $cname, $names, $kind, $small, @values ) = @_;
     Math::RiceMath::Quad::Error::InvalidInput->throw(
@@ -97,25 +111,15 @@ sub invoke {
     ) if $values[0] && $cname =~ m{trapezoid_x}msx && @{ $values[0] } != @{ $values[1] };
     my $lib  = library();
     my $real = $small ? 'float' : 'double';
-    my ( @types,     @args );
-    my ( $exception, $failed );
+    my ( @types, @args );
+    my $state = [];
     my %values;
     @values{ @{$names} } = @values;
 
     for my $name ( @{$names} ) {
         my $v = $values{$name};
         if ( $name eq 'f' ) {
-            $v = defined $v
-                ? $lib->closure(
-                sub {
-                    return nan(0) if $failed;
-                    my $r;
-                    my $ok = eval { $r = $values{f}->( $_[0] ); 1 };
-                    if ( !$ok ) { $exception = $@; $failed = 1; return nan(0); }
-                    return $r;
-                }
-                )
-                : undef;
+            $v = callback( $lib, $v, $state );
             push @types, "($real,opaque)->$real", 'opaque';
             push @args,  $v,                      undef;
             next;
@@ -142,7 +146,7 @@ sub invoke {
         'record(Math::RiceMath::Quad::FFI::Detail)*';
     push @args, $kind eq 'Scalar' ? \$out : $out, $detail;
     my $code = $lib->function( $cname, \@types, 'sint32' )->call(@args);
-    die $exception                                                   if $failed;             ## no critic (ErrorHandling::RequireCarping) -- preserve the callback exception
+    die $state->[1]                                                  if $state->[0];         ## no critic (ErrorHandling::RequireCarping) -- preserve the callback exception
     Math::RiceMath::Quad::Error->from_detail( $code, $detail, $lib ) if $code;
     return $out                                                      if $kind eq 'Scalar';
     my @fields

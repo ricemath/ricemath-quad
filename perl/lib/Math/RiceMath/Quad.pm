@@ -24,9 +24,9 @@ my @functions = (
 
 for my $row (@functions) {
     my ( $name, $cname, $arguments, $kind ) = @{$row};
-    my @public = split / /msx, $arguments;
-    $arguments =~ s{options work}{work options}msx;
-    my @cargs = split / /msx, $arguments;
+    my @public = split /\s+/msx, $arguments;
+    $arguments =~ s{options \s+ work}{work options}msx;
+    my @cargs = split /\s+/msx, $arguments;
     for my $small ( 0, 1 ) {
         my $suffix = $small ? '_f32' : q{};
         my $export = $name . $suffix;
