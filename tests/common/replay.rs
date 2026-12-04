@@ -851,42 +851,20 @@ mod mutation_tests {
             steps: 1,
             status: Status::Converged,
         };
-        for (calls, r, expected) in [
-            (2, good, ""),
-            (1, good, "evaluations 2 but 1 calls"),
-            (
-                3,
-                Integral {
-                    evaluations: 3,
-                    ..good
-                },
-                "evaluations 3 > max 2",
-            ),
-            (
-                2,
-                Integral {
-                    value: f64::INFINITY,
-                    ..good
-                },
-                "not finite",
-            ),
-            (
-                2,
-                Integral {
-                    abserr: f64::INFINITY,
-                    ..good
-                },
-                "not finite",
-            ),
-            (
-                2,
-                Integral {
-                    abserr: -1.0,
-                    ..good
-                },
-                "not finite",
-            ),
+        for (calls, value, abserr, evaluations, expected) in [
+            (2, 1.0, 0.0, 2, ""),
+            (1, 1.0, 0.0, 2, "evaluations 2 but 1 calls"),
+            (3, 1.0, 0.0, 3, "evaluations 3 > max 2"),
+            (2, f64::INFINITY, 0.0, 2, "not finite"),
+            (2, 1.0, f64::INFINITY, 2, "not finite"),
+            (2, 1.0, -1.0, 2, "not finite"),
         ] {
+            let r = Integral {
+                value,
+                abserr,
+                evaluations,
+                ..good
+            };
             let mut fails = Vec::new();
             assert_eq!(check_run(Ok(r), calls, &o, "case", &mut fails), Some(r));
             if expected.is_empty() {
@@ -1120,10 +1098,30 @@ mod mutation_tests {
         });
         assert_eq!(r.rows, 58);
         assert!(r.est_rows > 0 && r.max_o_ratio > 0.0 && r.max_o_ratio <= 1.0);
+        let cases = read_cases::<f64>();
+        let mut extra = 0;
+        let mut evaluations = 0_u64;
+        let mut ratio = 0.0_f64;
         let r = replay_routine::<f64, _>("qags", |c, p, o| {
             let mut w = ricemath_quad::Workspace::<_, 50>::new();
-            ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)
+            let result = ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)?;
+            if c.a == c.row.a && c.b == c.row.b {
+                let row = cases
+                    .iter()
+                    .find(|r| r.routine == "qags" && r.id == c.row.id)
+                    .unwrap();
+                evaluations += u64::from(result.evaluations);
+                if row.converged {
+                    ratio = ratio.max((result.value - c.row.o).abs() / row.tol);
+                } else if result.status == Status::Converged {
+                    extra += 1;
+                }
+            }
+            Ok(result)
         });
+        assert_eq!(r.evaluations, evaluations);
+        assert_eq!(r.converged_extra, extra);
+        assert_eq!(r.max_o_ratio.to_bits(), ratio.to_bits());
         assert_eq!(
             r.rows,
             read_cases::<f64>()
