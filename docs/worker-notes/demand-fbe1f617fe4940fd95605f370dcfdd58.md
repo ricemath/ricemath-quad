@@ -6,3 +6,4 @@ Plan: add detail checks to smoke.c, replay.rs, threads.rs, example.c, docs/c-api
 - 2026-12-04T14:17:11Z launcher: no commit for 60 s; 336 s elapsed. Files changed so far: docs/worker-notes/demand-fbe1f617fe4940fd95605f370dcfdd58.md.
 - 2026-12-04T14:18:14Z launcher: no commit for 60 s; 399 s elapsed. Files changed so far: docs/worker-notes/demand-fbe1f617fe4940fd95605f370dcfdd58.md.
 - 2026-12-04T14:19:15Z launcher: no commit for 60 s; 460 s elapsed. Files changed so far: docs/worker-notes/demand-fbe1f617fe4940fd95605f370dcfdd58.md.
+- 2026-12-04T14:20:19Z launcher: no commit for 60 s; 524 s elapsed. Files changed so far: docs/worker-notes/demand-fbe1f617fe4940fd95605f370dcfdd58.md.
