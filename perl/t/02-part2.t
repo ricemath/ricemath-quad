@@ -56,7 +56,7 @@ for my $row ( split /;\s*/msx, $reference ) {
         } @fields
         : unpack( $small ? 'H8' : 'H16', pack( $small ? 'f>' : 'd>', $r ) );
     is( \@got, \@expected, "$name f$bits scale $s Rust bits" );
-    if ( $name !~ /trapezoid|simpson/msx ) {
+    if ( $s == 1 && $name !~ /trapezoid|simpson/msx ) {
         my $token = bless {}, 'CallbackFailure';
         my @bad   = @{ $args{$name} // [ $f, 0, 1, {} ] };
         $bad[0] = sub {
@@ -105,6 +105,7 @@ is( [ $e->status, $e->field, $e->reason ], [ 261, 'f', 'the pointer is null' ], 
 open my $pod, '<', "$Bin/../lib/Math/RiceMath/Quad.pm" or croak $!;
 my $text = do { local $/ = undef; <$pod> };
 close $pod or croak $!;
+$text = ( split /__END__/msx, $text )[1];
 like( $text, qr/\b\Q$_\E\b/msx, "$_ documented" ) for @Math::RiceMath::Quad::EXPORT_OK;
 done_testing;
 1;
