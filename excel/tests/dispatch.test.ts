@@ -23,7 +23,13 @@ test("trapezoid equals the wrapper f64 member bit for bit", async (): Promise<vo
     [[[0], [1], [2]], 1],
     [[[0.1, 0.2, 0.7]], 0.3],
     [[[5]], 2],
-    [[[1, 4], [9, 16]], -0.25],
+    [
+      [
+        [1, 4],
+        [9, 16],
+      ],
+      -0.25,
+    ],
   ];
   for (const [y, dx] of cases) {
     const expected = quad.f64.trapezoid(y.flat(), dx);
@@ -47,9 +53,10 @@ test("an invalid input throws #NUM! naming the input", async (): Promise<void> =
 
 test("other exceptions pass through call", (): void => {
   assert.throws(
-    () => call((): number => {
-      throw new RangeError("plain");
-    }),
+    () =>
+      call((): number => {
+        throw new RangeError("plain");
+      }),
     RangeError,
   );
 });
