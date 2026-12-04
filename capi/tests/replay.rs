@@ -213,13 +213,23 @@ macro_rules! replay {
                 println!("{} cases: {} calls", stringify!($t), rows.len());
             }
             fn qagp_rows(r: &mut Report) {
-                struct Context { kind: &'static str, c: $t, p: $t }
+                struct Context {
+                    kind: &'static str,
+                    c: $t,
+                    p: $t,
+                }
                 impl Context {
                     fn eval(&self, x: $t) -> $t {
                         match self.kind {
                             "power" => Float::powf((x - self.c).abs(), self.p),
                             "log" => Float::ln((x - self.c).abs()),
-                            "jump" => if x < self.c { 1.0 } else { 3.0 },
+                            "jump" => {
+                                if x < self.c {
+                                    1.0
+                                } else {
+                                    3.0
+                                }
+                            }
                             "nonfinite" => <$t>::INFINITY,
                             _ => x * x,
                         }
@@ -234,21 +244,46 @@ macro_rules! replay {
                 let rows = rows(include_str!($points));
                 for (i, row) in rows.iter().enumerate() {
                     r.at = format!("{} qagp row {}", stringify!($t), i + 1);
-                    let ctx = Context { kind: row["kind"], c: number(row["c"]), p: number(row["p"]) };
+                    let ctx = Context {
+                        kind: row["kind"],
+                        c: number(row["c"]),
+                        p: number(row["p"]),
+                    };
                     let points = list::<$t>(row["points"]);
                     let mut o = Options::<$t>::default();
                     o.epsabs = number(row["epsabs"]);
                     o.epsrel = number(row["epsrel"]);
                     o.max_evaluations = row["max_evals"].parse().unwrap();
-                    let co = RmQuadOptions { epsabs: o.epsabs, epsrel: o.epsrel,
-                        max_evaluations: o.max_evaluations };
-                    let core = quad::qags::qagp(|x| ctx.eval(x), 0.0, 1.0, &points, &o,
-                        &mut Workspace::<$t, 50>::new());
+                    let co = RmQuadOptions {
+                        epsabs: o.epsabs,
+                        epsrel: o.epsrel,
+                        max_evaluations: o.max_evaluations,
+                    };
+                    let core = quad::qags::qagp(
+                        |x| ctx.eval(x),
+                        0.0,
+                        1.0,
+                        &points,
+                        &o,
+                        &mut Workspace::<$t, 50>::new(),
+                    );
                     let mut out = RmQuadIntegral::<$t>::default();
                     let mut d = detail();
                     // SAFETY: all inputs remain live; disjoint outputs are exclusively writable.
-                    let code = unsafe { $qagp(Some(callback), std::ptr::from_ref(&ctx).cast_mut().cast(),
-                        0.0, 1.0, points.as_ptr(), points.len(), 50, &co, &mut out, &mut d) };
+                    let code = unsafe {
+                        $qagp(
+                            Some(callback),
+                            std::ptr::from_ref(&ctx).cast_mut().cast(),
+                            0.0,
+                            1.0,
+                            points.as_ptr(),
+                            points.len(),
+                            50,
+                            &co,
+                            &mut out,
+                            &mut d,
+                        )
+                    };
                     let expected = match row["expect"] {
                         "converged" => 0,
                         "points" => 3,
@@ -266,8 +301,14 @@ macro_rules! replay {
                     }
                 }
                 assert_eq!(rows.len(), 13);
-                assert_eq!(counts, BTreeMap::from([(("converged", 0), 10),
-                    (("points", 3), 2), (("nonfinite", 2), 1)]));
+                assert_eq!(
+                    counts,
+                    BTreeMap::from([
+                        (("converged", 0), 10),
+                        (("points", 3), 2),
+                        (("nonfinite", 2), 1)
+                    ])
+                );
             }
             fn rules(r: &mut Report) {
                 let mut calls = 0;

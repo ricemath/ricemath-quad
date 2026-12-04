@@ -2,3 +2,4 @@ Implement the two QAGP C exports using the existing C boundary conventions.
 Add unit and fixture replay coverage first, then header, link, smoke, and API documentation updates.
 Verify focused C API tests and the declared project gate; preserve the existing error model and fixture sources.
 Read the plan, provenance, QAGP core and current ABI helpers; next add macro-based contract and replay tests before exports.
+Added precision-shared contract tests, fixture replay and C smoke coverage; running the expected missing-export failure before implementing the macro.

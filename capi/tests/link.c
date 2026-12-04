@@ -9,6 +9,7 @@ static const any_fn all[] = {
     (any_fn)rm_quad_qag,
     (any_fn)rm_quad_qags,
     (any_fn)rm_quad_qagi,
+    (any_fn)rm_quad_qagp,
     (any_fn)rm_quad_tanh_sinh,
     (any_fn)rm_quad_exp_sinh,
     (any_fn)rm_quad_sinh_sinh,
@@ -24,6 +25,7 @@ static const any_fn all[] = {
     (any_fn)rm_quad_qag_f32,
     (any_fn)rm_quad_qags_f32,
     (any_fn)rm_quad_qagi_f32,
+    (any_fn)rm_quad_qagp_f32,
     (any_fn)rm_quad_tanh_sinh_f32,
     (any_fn)rm_quad_exp_sinh_f32,
     (any_fn)rm_quad_sinh_sinh_f32,
@@ -44,7 +46,7 @@ static const any_fn all[] = {
 int main(void)
 {
     size_t i;
-    if (sizeof all / sizeof all[0] != 36) {
+    if (sizeof all / sizeof all[0] != 38) {
         return 1;
     }
     for (i = 0; i < sizeof all / sizeof all[0]; ++i) {
