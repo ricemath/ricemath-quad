@@ -1104,7 +1104,7 @@ mod mutation_tests {
         for rule in ["trapezoid", "trapezoid_x", "simpson"] {
             let n = replay_samples::<f64, _>(rule, |c| match rule {
                 "trapezoid" => ricemath_quad::sampled::trapezoid(&c.y, c.dx.unwrap()),
-                "trapezoid_x" => ricemath_quad::sampled::trapezoid_x(&c.y, &c.x),
+                "trapezoid_x" => ricemath_quad::sampled::trapezoid_x(&c.x, &c.y),
                 _ => ricemath_quad::sampled::simpson(&c.y, c.dx.unwrap()),
             });
             assert_eq!(
