@@ -12,6 +12,7 @@ use File::Spec;
 use File::Temp qw(tempdir);
 use FindBin    qw($Bin);
 use Archive::Tar;
+use ExtUtils::Manifest qw(manicheck filecheck);
 
 my $make  = $Config{make} || 'make';
 my @paths = File::Spec->path;
@@ -45,6 +46,8 @@ sub run_command {
 
 my $cwd = getcwd;
 chdir $temp or croak "chdir $temp: $!";
+is( [ manicheck() ], [], 'Every manifest entry exists' );
+is( [ filecheck() ], [], 'Every distribution file is in the manifest' );
 run_command( $^X, 'Makefile.PL' );
 my $check = run_command( $make, 'distcheck' );
 unlike( $check, qr{(?:Not\ in\ MANIFEST|No\ such\ file)}msx, 'The manifest is complete' );

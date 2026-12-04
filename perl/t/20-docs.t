@@ -4,6 +4,7 @@ use warnings;
 use Test2::V0;
 use Carp qw(croak);
 use File::Spec;
+use Cwd     qw(abs_path);
 use FindBin qw($Bin);
 use Math::RiceMath::Quad;
 
@@ -28,7 +29,7 @@ my ( undef, $tail ) = split /\Q$marker\E/msx, $text, 2;
 my ($expected) = ( $tail // q{} ) =~ m{\A\n```text\n(.*?)^```$}msx;
 ok( defined $expected, 'The marked expected output block exists' );
 
-open my $child, '-|', $^X, '-I', File::Spec->catdir( $Bin, qw(.. lib) ), $script
+open my $child, '-|', $^X, '-I', abs_path( File::Spec->catdir( $Bin, qw(.. lib) ) ), $script
     or croak "run example: $!";
 my $actual = do { local $/ = undef; <$child> };
 ok( close($child), 'The example exits successfully' );
