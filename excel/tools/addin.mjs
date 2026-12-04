@@ -50,9 +50,8 @@ function metadata() {
       const parameters = args.trim()
         ? args.split(",").map((arg) => {
             const [parameter, type] = arg.trim().split(/\s*:\s*/);
-            const text = doc
-              .match(new RegExp(`@param ${parameter}[^\\S\\n]+([^\\n]+)`))?.[1]
-              ?.trim();
+            const parameterDoc = doc.match(new RegExp(`@param ${parameter}[^\\S\\n]+([^\\n]+)`));
+            const text = parameterDoc?.[1]?.trim();
             if (!text || text.startsWith("@")) fail(`${id}: missing @param ${parameter} text`);
             return { name: parameter, description: text, ...shape(type) };
           })
@@ -78,12 +77,8 @@ function functionsJson(check) {
   const lines = expected.split("\n");
   const difference = lines.findIndex((value, i) => value !== actual.split("\n")[i]);
   const line = difference < 0 ? lines.length : difference;
-  const id =
-    lines
-      .slice(0, line + 1)
-      .join("\n")
-      .match(/"id": "([^"]+)"/g)
-      ?.at(-1) ?? "functions.json";
+  const preceding = lines.slice(0, line + 1).join("\n");
+  const id = preceding.match(/"id": "([^"]+)"/g)?.at(-1) ?? "functions.json";
   fail(`${id}: functions.json differs at line ${line + 1}`);
 }
 // Strict XML subset used by this manifest; reject unsupported declarations and entities.
