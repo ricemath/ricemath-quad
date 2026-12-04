@@ -1086,11 +1086,12 @@ mod mutation_tests {
             "reversed",
         );
         for row in read_problems::<f64>() {
-            if row.id == "power.k2" {
-                assert!(row.ends_finite);
-            }
-            if row.id == "power.am0.5" {
-                assert!(!row.ends_finite);
+            if row.id == "power.k2" || row.id == "power.am0.5" {
+                let expected = ProblemRow {
+                    ends_finite: row.id == "power.k2",
+                    ..row.clone()
+                };
+                assert_eq!(row, expected);
             }
         }
         let r = replay_kronrod::<f64, _>("gk15", |c, p| {
