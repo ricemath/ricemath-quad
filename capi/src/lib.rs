@@ -628,6 +628,7 @@ pub extern "C" fn rm_quad_version() -> *const c_char {
 #[cfg(test)]
 #[expect(
     clippy::borrow_as_ptr,
+    clippy::cast_possible_wrap,
     clippy::cast_precision_loss,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
@@ -1633,7 +1634,7 @@ mod tests {
         let version = unsafe { CStr::from_ptr(rm_quad_version()) };
         assert_eq!(version.to_str().unwrap(), ricemath_quad::VERSION);
         let bytes = detail_text::<128>(&"a".repeat(200));
-        assert_eq!(&bytes[..127], &[c_char::from_ne_bytes(*b"a"); 127]);
+        assert_eq!(&bytes[..127], &[b'a' as c_char; 127]);
         assert_eq!(bytes[127], 0);
         for (i, p) in Pair::ALL.into_iter().enumerate() {
             assert_eq!(pair_of(i as u32 + 1), Some(p));
