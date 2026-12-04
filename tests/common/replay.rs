@@ -807,6 +807,12 @@ mod mutation_tests {
         }
     }
 
+    fn sequence(terms: &[f64]) -> (f64, f64) {
+        let mut t = ricemath_quad::extrapolation::EpsilonTable::new();
+        let last = terms.iter().map(|&v| t.push(v)).last().unwrap();
+        (last.value, last.abserr)
+    }
+
     #[test]
     fn parsing_and_failure_aggregation() {
         // Given parser boundaries, when parsed, then values and diagnostics remain exact.
@@ -1042,11 +1048,7 @@ mod mutation_tests {
             rejects(
                 || {
                     replay_sequences::<f64, _>(|terms| {
-                        let mut t = ricemath_quad::extrapolation::EpsilonTable::new();
-                        let mut v = 0.0;
-                        for &term in terms {
-                            v = t.push(term).value;
-                        }
+                        let v = sequence(terms).0;
                         (v, error)
                     });
                 },
@@ -1139,13 +1141,8 @@ mod mutation_tests {
             assert_eq!(r.evaluations, evaluations);
             assert_eq!(r.converged_extra, extra);
             assert_eq!(r.max_o_ratio.to_bits(), ratio.to_bits());
-            assert_eq!(
-                r.rows,
-                read_cases::<f64>()
-                    .iter()
-                    .filter(|r| r.routine == routine)
-                    .count()
-            );
+            let rows = cases.iter().filter(|r| r.routine == routine);
+            assert_eq!(r.rows, rows.count());
             assert!(r.converged_rows > 0 && r.evaluations > 0 && r.max_o_ratio > 0.0);
         }
         for rule in ["trapezoid", "trapezoid_x", "simpson"] {
@@ -1154,23 +1151,13 @@ mod mutation_tests {
                 "trapezoid_x" => ricemath_quad::sampled::trapezoid_x(&c.x, &c.y),
                 _ => ricemath_quad::sampled::simpson(&c.y, c.dx.unwrap()),
             });
-            assert_eq!(
-                n,
-                read_samples::<f64>()
-                    .iter()
-                    .filter(|r| r.rule == rule)
-                    .count()
-            );
+            let rows = read_samples::<f64>();
+            assert_eq!(n, rows.iter().filter(|r| r.rule == rule).count());
         }
         assert_eq!(
             replay_sequences::<f64, _>(|terms| {
-                let mut t = ricemath_quad::extrapolation::EpsilonTable::new();
-                let mut last = None;
-                for &term in terms {
-                    last = Some(t.push(term));
-                }
-                let last = last.unwrap();
-                (last.value, 0.0)
+                let last = sequence(terms);
+                (last.0, 0.0)
             }),
             read_sequences::<f64>().len()
         );
