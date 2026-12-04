@@ -1,6 +1,5 @@
 #![expect(
     clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
     clippy::expect_used,
     clippy::needless_pass_by_value,
     clippy::std_instead_of_core,
@@ -148,6 +147,14 @@ macro_rules! replay {
             fn bits(r: &mut Report, field: &str, got: $t, want: $t) {
                 r.equal(field, got.to_bits(), want.to_bits());
             }
+            fn case_names(routine: &str) -> &'static [&'static str] {
+                match routine {
+                    "qag" => &["f", "ctx", "a", "b", "pair", "limit", "options", "out"],
+                    "qags" | "qagi" => &["f", "ctx", "a", "b", "limit", "options", "out"],
+                    "sinh_sinh" => &["f", "ctx", "options", "out"],
+                    _ => &["f", "ctx", "a", "b", "options", "out"],
+                }
+            }
             fn cases(r: &mut Report) {
                 let rows = rows(include_str!($cases));
                 let mut counts = BTreeMap::new();
@@ -185,12 +192,7 @@ macro_rules! replay {
                         _ => panic!("unknown routine {routine}"),
                     };
                     let mut out = RmQuadIntegral::<$t>::default();
-                    let names: &[&str] = match routine {
-                        "qag" => &["f", "ctx", "a", "b", "pair", "limit", "options", "out"],
-                        "qags" | "qagi" => &["f", "ctx", "a", "b", "limit", "options", "out"],
-                        "sinh_sinh" => &["f", "ctx", "options", "out"],
-                        _ => &["f", "ctx", "a", "b", "options", "out"],
-                    };
+                    let names = case_names(routine);
                     let (code, d) = run(r, &core, names, |d| {
                         let (f, ctx) = (
                             Some(callback as unsafe extern "C" fn($t, *mut c_void) -> $t),
