@@ -28,7 +28,7 @@ static void precision##S(void) { \
     rm_quad_options##S options; \
     rm_quad_integral##S out = {0}; \
     rm_quad_integral##S marker = {(T)123, (T)456, 789, 12, 3}; \
-    rm_quad_error##S detail; \
+    rm_quad_error_detail detail; \
     rm_quad_rule##S rule = {0}; \
     rm_quad_extrapolation##S extrapolation = {0}; \
     const T points[] = {(T)0.5}; \
@@ -78,7 +78,7 @@ static void precision##S(void) { \
     code = rm_quad_qags##S(callback##S, &count, 0, 1, 51, &options, &out, &detail); \
     CHECK(code == 1283); \
     CHECK(strcmp(detail.reason, "limit must be 50, 200 or 1000") == 0); \
-    CHECK(detail.status == code); \
+    CHECK(detail.code == code); \
     CHECK(out.value == marker.value && out.abserr == marker.abserr && \
           out.evaluations == marker.evaluations && out.steps == marker.steps && out.status == marker.status); \
     CHECK(rm_quad_qags##S(callback##S, &count, 0, 1, 51, &options, &out, NULL) == code); \
@@ -88,8 +88,8 @@ static void precision##S(void) { \
     CHECK(detail.reason[0] != 0); \
     CHECK(rm_quad_options_default##S(&options) == 0); \
     CHECK(rm_quad_qags##S(nan_callback##S, NULL, 0, 1, 50, &options, &out, &detail) == 258); \
-    CHECK(detail.status == 258); \
-    CHECK(isnan(detail.value)); \
+    CHECK(detail.code == 258); \
+    CHECK(isnan(detail.found_value)); \
     CHECK(rm_quad_qags##S(callback##S, &count, 0, 1, 50, &options, NULL, &detail) == 1797); \
     CHECK(rm_quad_qags##S(NULL, &count, 0, 1, 50, &options, &out, &detail) == 261); \
     CHECK(rm_quad_simpson##S(y, 0, 1, &value, &detail) == 3); \
@@ -119,10 +119,10 @@ int main(void) {
     SIZE(rm_quad_rule, 40); OFFSET(rm_quad_rule, evaluations, 32);
     SIZE(rm_quad_rule_f32, 20); OFFSET(rm_quad_rule_f32, evaluations, 16);
     SIZE(rm_quad_extrapolation, 16); SIZE(rm_quad_extrapolation_f32, 8);
-    SIZE(rm_quad_error, 120); OFFSET(rm_quad_error, x, 8);
-    OFFSET(rm_quad_error, value, 16); OFFSET(rm_quad_error, reason, 24);
-    SIZE(rm_quad_error_f32, 108); OFFSET(rm_quad_error_f32, x, 4);
-    OFFSET(rm_quad_error_f32, value, 8); OFFSET(rm_quad_error_f32, reason, 12);
+    SIZE(rm_quad_error_detail, 208); OFFSET(rm_quad_error_detail, code, 0);
+    OFFSET(rm_quad_error_detail, set, 4); OFFSET(rm_quad_error_detail, index, 24);
+    OFFSET(rm_quad_error_detail, expected_value, 32); OFFSET(rm_quad_error_detail, found_value, 40);
+    OFFSET(rm_quad_error_detail, field, 48); OFFSET(rm_quad_error_detail, reason, 80);
     precision();
     precision_f32();
     for (i = 0; i < 7; ++i) {

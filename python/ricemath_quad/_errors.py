@@ -37,7 +37,7 @@ def check(code: int, detail: ct.Structure) -> None:
     code &= 0xFF
     match code:
         case 2:
-            raise NonFiniteValueError(detail.x, detail.value)
+            raise NonFiniteValueError(detail.expected_value, detail.found_value)
         case 3:
             raise InvalidInputError(detail.reason.decode())
         case _ if code:

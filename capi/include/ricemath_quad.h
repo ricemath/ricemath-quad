@@ -8,10 +8,10 @@
  * 3 bad integrand; 4 no convergence; 5 divergent; 6 evaluation limit;
  * 7 unknown. Statuses 1 through 5 are the QUADPACK ier codes.
  * Code 0 writes *out, including the best value when integral.status is nonzero.
- * Every other return code leaves *out unchanged. When detail is non-null, it
- * is written for every code: status is the return code, kind 2 supplies x and
- * value, and kind 3 supplies a NUL-terminated reason (at most 95 bytes).
- * Otherwise x and value are NaN and reason is zeroed.
+ * Every other return code leaves *out unchanged.
+ * The last argument, detail, may be null; otherwise it is written for every
+ * outcome, with all fields zero on success. Use one struct per call in progress.
+ * Detail must not overlap any other argument; overlap is not checked.
  * A null f, options, out, or array with n > 0 returns kind 5 with its position.
  * ctx and detail may be null. Null points with npoints > 0 returns kind 5
  * with its position; empty points may be null.
@@ -61,6 +61,24 @@ extern "C" {
 #define RM_QUAD_PAIR_GK51 5
 #define RM_QUAD_PAIR_GK61 6
 
+#define RM_QUAD_DETAIL_EXPECTED 1u
+#define RM_QUAD_DETAIL_FOUND 2u
+#define RM_QUAD_DETAIL_INDEX 4u
+#define RM_QUAD_DETAIL_EXPECTED_VALUE 8u
+#define RM_QUAD_DETAIL_FOUND_VALUE 16u
+
+typedef struct rm_quad_error_detail {
+    int32_t code;
+    uint32_t set;
+    uint64_t expected;
+    uint64_t found;
+    uint64_t index;
+    double expected_value;
+    double found_value;
+    char field[32];
+    char reason[128];
+} rm_quad_error_detail;
+
 typedef double (*rm_quad_fn)(double x, void *ctx);
 typedef float (*rm_quad_fn_f32)(float x, void *ctx);
 
@@ -87,12 +105,6 @@ typedef struct rm_quad_extrapolation {
     double value;
     double abserr;
 } rm_quad_extrapolation;
-typedef struct rm_quad_error {
-    int32_t status;
-    double x;
-    double value;
-    char reason[96];
-} rm_quad_error;
 
 typedef struct rm_quad_options_f32 {
     float epsabs;
@@ -117,158 +129,152 @@ typedef struct rm_quad_extrapolation_f32 {
     float value;
     float abserr;
 } rm_quad_extrapolation_f32;
-typedef struct rm_quad_error_f32 {
-    int32_t status;
-    float x;
-    float value;
-    char reason[96];
-} rm_quad_error_f32;
 
 /* Default tolerances and budget. Returns 0, 5, 6 or 7. */
 int32_t rm_quad_options_default(rm_quad_options *out);
 
 /* Gauss-Legendre; tables from tools/oracle/rules.py. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_gauss_legendre(rm_quad_fn f, void *ctx, double a, double b,
-    uint32_t n, double *out, rm_quad_error *detail);
+    uint32_t n, double *out, rm_quad_error_detail *detail);
 
 /* Gauss-Kronrod; dqk15.f, dqk21.f, dqk31.f, dqk41.f, dqk51.f, dqk61.f.
  * Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_gauss_kronrod(rm_quad_fn f, void *ctx, double a, double b,
-    uint32_t pair, rm_quad_rule *out, rm_quad_error *detail);
+    uint32_t pair, rm_quad_rule *out, rm_quad_error_detail *detail);
 
 /* QAG adaptive bisection; dqag.f, dqage.f, dqpsrt.f. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_qag(rm_quad_fn f, void *ctx, double a, double b,
     uint32_t pair, uint32_t limit, const rm_quad_options *options,
-    rm_quad_integral *out, rm_quad_error *detail);
+    rm_quad_integral *out, rm_quad_error_detail *detail);
 
 /* QAGS extrapolation; dqags.f, dqagse.f, dqpsrt.f, dqelg.f.
  * Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_qags(rm_quad_fn f, void *ctx, double a, double b,
     uint32_t limit, const rm_quad_options *options, rm_quad_integral *out,
-    rm_quad_error *detail);
+    rm_quad_error_detail *detail);
 
 /* QAGI infinite ranges; dqagi.f, dqagie.f, dqk15i.f. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_qagi(rm_quad_fn f, void *ctx, double a, double b,
     uint32_t limit, const rm_quad_options *options, rm_quad_integral *out,
-    rm_quad_error *detail);
+    rm_quad_error_detail *detail);
 
 /* QAGP break points; dqagpe.f, dqk21.f, dqpsrt.f, dqelg.f. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_qagp(rm_quad_fn f, void *ctx, double a, double b,
     const double *points, size_t npoints, uint32_t limit,
     const rm_quad_options *options, rm_quad_integral *out,
-    rm_quad_error *detail);
+    rm_quad_error_detail *detail);
 
 /* Tanh-sinh finite-range double exponential rule. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_tanh_sinh(rm_quad_fn f, void *ctx, double a, double b,
-    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error *detail);
+    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error_detail *detail);
 
 /* Exp-sinh half-infinite double exponential rule. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_exp_sinh(rm_quad_fn f, void *ctx, double a, double b,
-    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error *detail);
+    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error_detail *detail);
 
 /* Sinh-sinh whole-line double exponential rule. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_sinh_sinh(rm_quad_fn f, void *ctx, const rm_quad_options *options,
-    rm_quad_integral *out, rm_quad_error *detail);
+    rm_quad_integral *out, rm_quad_error_detail *detail);
 
 /* Romberg trapezoid/Richardson extrapolation. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_romberg(rm_quad_fn f, void *ctx, double a, double b,
-    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error *detail);
+    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error_detail *detail);
 
 /* Adaptive Simpson rules with reused samples. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_adaptive_simpson(rm_quad_fn f, void *ctx, double a, double b,
-    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error *detail);
+    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error_detail *detail);
 
 /* Equally spaced trapezoid rule. Returns 0, 3, 5, 6 or 7. */
 int32_t rm_quad_trapezoid(const double *y, size_t n, double dx,
-    double *out, rm_quad_error *detail);
+    double *out, rm_quad_error_detail *detail);
 
 /* Trapezoid rule with supplied coordinates. Returns 0, 3, 5, 6 or 7. */
 int32_t rm_quad_trapezoid_x(const double *x, const double *y, size_t n,
-    double *out, rm_quad_error *detail);
+    double *out, rm_quad_error_detail *detail);
 
 /* Sampled Simpson rule with scipy 1.16.3 even-count correction.
  * Returns 0, 3, 5, 6 or 7. */
 int32_t rm_quad_simpson(const double *y, size_t n, double dx,
-    double *out, rm_quad_error *detail);
+    double *out, rm_quad_error_detail *detail);
 
 /* Wynn epsilon extrapolation; QUADPACK dqelg. Returns 0, 3, 5, 6 or 7. */
 int32_t rm_quad_epsilon_limit(const double *terms, size_t n,
-    rm_quad_extrapolation *out, rm_quad_error *detail);
+    rm_quad_extrapolation *out, rm_quad_error_detail *detail);
 
 /* Float default tolerances and budget. Returns 0, 5, 6 or 7. */
 int32_t rm_quad_options_default_f32(rm_quad_options_f32 *out);
 
 /* Float Gauss-Legendre; tools/oracle/rules.py tables. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_gauss_legendre_f32(rm_quad_fn_f32 f, void *ctx, float a, float b,
-    uint32_t n, float *out, rm_quad_error_f32 *detail);
+    uint32_t n, float *out, rm_quad_error_detail *detail);
 
 /* Float Gauss-Kronrod; dqk15.f, dqk21.f, dqk31.f, dqk41.f, dqk51.f, dqk61.f.
  * Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_gauss_kronrod_f32(rm_quad_fn_f32 f, void *ctx, float a, float b,
-    uint32_t pair, rm_quad_rule_f32 *out, rm_quad_error_f32 *detail);
+    uint32_t pair, rm_quad_rule_f32 *out, rm_quad_error_detail *detail);
 
 /* Float QAG; dqag.f, dqage.f, dqpsrt.f. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_qag_f32(rm_quad_fn_f32 f, void *ctx, float a, float b,
     uint32_t pair, uint32_t limit, const rm_quad_options_f32 *options,
-    rm_quad_integral_f32 *out, rm_quad_error_f32 *detail);
+    rm_quad_integral_f32 *out, rm_quad_error_detail *detail);
 
 /* Float QAGS; dqags.f, dqagse.f, dqpsrt.f, dqelg.f. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_qags_f32(rm_quad_fn_f32 f, void *ctx, float a, float b,
     uint32_t limit, const rm_quad_options_f32 *options, rm_quad_integral_f32 *out,
-    rm_quad_error_f32 *detail);
+    rm_quad_error_detail *detail);
 
 /* Float QAGI; dqagi.f, dqagie.f, dqk15i.f. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_qagi_f32(rm_quad_fn_f32 f, void *ctx, float a, float b,
     uint32_t limit, const rm_quad_options_f32 *options, rm_quad_integral_f32 *out,
-    rm_quad_error_f32 *detail);
+    rm_quad_error_detail *detail);
 
 /* QAGP break points; dqagpe.f, dqk21.f, dqpsrt.f, dqelg.f. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_qagp_f32(rm_quad_fn_f32 f, void *ctx, float a, float b,
     const float *points, size_t npoints, uint32_t limit,
     const rm_quad_options_f32 *options, rm_quad_integral_f32 *out,
-    rm_quad_error_f32 *detail);
+    rm_quad_error_detail *detail);
 
 /* Float tanh-sinh finite-range rule. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_tanh_sinh_f32(rm_quad_fn_f32 f, void *ctx, float a, float b,
     const rm_quad_options_f32 *options, rm_quad_integral_f32 *out,
-    rm_quad_error_f32 *detail);
+    rm_quad_error_detail *detail);
 
 /* Float exp-sinh half-infinite rule. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_exp_sinh_f32(rm_quad_fn_f32 f, void *ctx, float a, float b,
     const rm_quad_options_f32 *options, rm_quad_integral_f32 *out,
-    rm_quad_error_f32 *detail);
+    rm_quad_error_detail *detail);
 
 /* Float sinh-sinh whole-line rule. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_sinh_sinh_f32(rm_quad_fn_f32 f, void *ctx,
     const rm_quad_options_f32 *options, rm_quad_integral_f32 *out,
-    rm_quad_error_f32 *detail);
+    rm_quad_error_detail *detail);
 
 /* Float Romberg trapezoid/Richardson extrapolation. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_romberg_f32(rm_quad_fn_f32 f, void *ctx, float a, float b,
     const rm_quad_options_f32 *options, rm_quad_integral_f32 *out,
-    rm_quad_error_f32 *detail);
+    rm_quad_error_detail *detail);
 
 /* Float adaptive Simpson rule with reused samples. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_adaptive_simpson_f32(rm_quad_fn_f32 f, void *ctx, float a, float b,
     const rm_quad_options_f32 *options, rm_quad_integral_f32 *out,
-    rm_quad_error_f32 *detail);
+    rm_quad_error_detail *detail);
 
 /* Float equally spaced trapezoid rule. Returns 0, 3, 5, 6 or 7. */
 int32_t rm_quad_trapezoid_f32(const float *y, size_t n, float dx,
-    float *out, rm_quad_error_f32 *detail);
+    float *out, rm_quad_error_detail *detail);
 
 /* Float trapezoid rule with supplied coordinates. Returns 0, 3, 5, 6 or 7. */
 int32_t rm_quad_trapezoid_x_f32(const float *x, const float *y, size_t n,
-    float *out, rm_quad_error_f32 *detail);
+    float *out, rm_quad_error_detail *detail);
 
 /* Float sampled Simpson rule with scipy 1.16.3 even-count correction.
  * Returns 0, 3, 5, 6 or 7. */
 int32_t rm_quad_simpson_f32(const float *y, size_t n, float dx,
-    float *out, rm_quad_error_f32 *detail);
+    float *out, rm_quad_error_detail *detail);
 
 /* Float Wynn epsilon extrapolation; QUADPACK dqelg. Returns 0, 3, 5, 6 or 7. */
 int32_t rm_quad_epsilon_limit_f32(const float *terms, size_t n,
-    rm_quad_extrapolation_f32 *out, rm_quad_error_f32 *detail);
+    rm_quad_extrapolation_f32 *out, rm_quad_error_detail *detail);
 
 /* Supported Gauss-Legendre order count; returns a count, not a return code. */
 uint32_t rm_quad_gauss_legendre_order_count(void);

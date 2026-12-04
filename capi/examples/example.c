@@ -21,7 +21,7 @@ int main(void) {
     rm_quad_options_f32 options_f32;
     rm_quad_integral result;
     rm_quad_integral_f32 result_f32;
-    rm_quad_error detail;
+    rm_quad_error_detail detail;
     const double y[] = {1, 4, 9, 16, 25};
     double value;
     int32_t code;

@@ -1,6 +1,5 @@
 #![expect(
     clippy::doc_markdown,
-    clippy::cast_possible_wrap,
     clippy::std_instead_of_core,
     clippy::cast_possible_truncation,
     clippy::indexing_slicing,
@@ -33,14 +32,6 @@ record! { RmQuadRule [Default] "One Gauss-Kronrod estimate." {
 } }
 record! { RmQuadExtrapolation [Default] "Extrapolated value and error estimate." {
 value: T => "Extrapolated value.", abserr: T => "Absolute error estimate.", } }
-record! { RmQuadError [] "Detail written once on every return when supplied, including success and null inputs.
-Status is the return code; x and value are NaN and reason is zeroed by default.
-Kind 2 records the offending x and value. Kind 3 records at most 95 reason bytes,
-followed by a NUL byte. Other codes retain the defaults." {
-    status: i32 => "Function return code.", x: T => "Offending callback argument, or NaN.",
-    value: T => "Offending callback result, or NaN.",
-    reason: [c_char; 96] => "NUL-terminated reason, zero padded to 96 bytes.",
-} }
 /// Caller-owned error detail shared by both callback precisions.
 /// Numeric fields are valid only when their corresponding `set` bit is present;
 /// otherwise they are zero. This crate leaves integer detail fields zero.
@@ -236,13 +227,6 @@ statuses!(
     Divergent, RM_QUAD_STATUS_DIVERGENT = 5, c"divergent";
     EvaluationLimit, RM_QUAD_STATUS_EVALUATION_LIMIT = 6, c"evaluation_limit";
 );
-fn reason_bytes(text: &str) -> [c_char; 96] {
-    let mut bytes = [0; 96];
-    for (out, &byte) in bytes[..95].iter_mut().zip(text.as_bytes()) {
-        *out = byte as c_char;
-    }
-    bytes
-}
 fn pair_of(key: u32) -> Option<Pair> {
     Pair::ALL.into_iter().find(|p| p.key() == key)
 }
@@ -265,58 +249,51 @@ fn error_code(kind: i32, name: &str, arguments: &[&str]) -> i32 {
         .and_then(|position| i32::try_from(position).ok())
         .map_or(kind, |position| kind + 256 * (position + 1))
 }
+// SAFETY contract: a non-null detail must be valid, aligned, writable and disjoint.
+fn finish(result: Result<(), Fault>, detail: *mut RmQuadErrorDetail) -> i32 {
+    let d = result
+        .err()
+        .unwrap_or_else(|| fault_at(0, "", "", &[]))
+        .detail();
+    if !detail.is_null() {
+        // SAFETY: the calling export guarantees writable, disjoint detail storage.
+        unsafe {
+            detail.write(d);
+        }
+    }
+    d.code
+}
 // SAFETY contract: non-null outputs must be valid, aligned, writable and disjoint.
 unsafe fn guarded<T: Float, R>(
-    nulls: &[(&str, bool)],
+    nulls: &[(&'static str, bool)],
     arguments: &[&str],
     out: *mut R,
-    detail: *mut RmQuadError<T>,
     call: impl FnOnce() -> Result<R, Failure<T>>,
-) -> i32 {
-    let mut d = RmQuadError {
-        status: RM_QUAD_OK,
-        x: T::from_f64(f64::NAN),
-        value: T::from_f64(f64::NAN),
-        reason: [0; 96],
-    };
+) -> Result<(), Fault> {
     if let Some(name) = nulls
         .iter()
         .find_map(|&(name, null)| null.then_some(name))
         .or_else(|| out.is_null().then_some("out"))
     {
-        d.status = error_code(RM_QUAD_NULL_POINTER, name, arguments);
-    } else {
-        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(call)) {
-            Ok(Ok(value)) => {
-                // SAFETY: caller guarantees writable output; null was checked.
-                unsafe {
-                    out.write(value);
-                }
-            }
-            Ok(Err(Failure::Core(Error::NonFiniteValue { x, value }))) => {
-                d.status = error_code(RM_QUAD_NON_FINITE_VALUE, "f", arguments);
-                d.x = x;
-                d.value = value;
-            }
-            Ok(Err(Failure::Core(Error::InvalidInput { reason }))) => {
-                d.status = RM_QUAD_INVALID_INPUT;
-                d.reason = reason_bytes(reason);
-            }
-            Ok(Err(Failure::Argument { name, reason })) => {
-                d.status = error_code(RM_QUAD_INVALID_INPUT, name, arguments);
-                d.reason = reason_bytes(reason);
-            }
-            Ok(Err(_)) => d.status = RM_QUAD_UNKNOWN_ERROR,
-            Err(_) => d.status = RM_QUAD_PANIC,
-        }
+        return Err(fault_at(5, name, "the pointer is null", arguments));
     }
-    if !detail.is_null() {
-        // SAFETY: caller guarantees writable detail when non-null.
-        unsafe {
-            detail.write(d);
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(call)) {
+        Ok(Ok(value)) => {
+            // SAFETY: caller guarantees writable output; null was checked.
+            unsafe {
+                out.write(value);
+            }
+            Ok(())
         }
+        Ok(Err(Failure::Core(e))) => Err(fault_of(&e, arguments)),
+        Ok(Err(Failure::Argument { name, reason })) => Err(fault_at(3, name, reason, arguments)),
+        Err(_) => Err(fault_at(
+            6,
+            "",
+            "the library had an internal error",
+            arguments,
+        )),
     }
-    d.status
 }
 macro_rules! exports {
     ($($t:ty, $defaults:ident, $gl:ident, $gk:ident);* $(;)?) => { $(
@@ -326,43 +303,49 @@ macro_rules! exports {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $defaults(out: *mut RmQuadOptions<$t>) -> i32 {
             // SAFETY: output contract is forwarded to the shared guard.
-            unsafe { guarded::<$t, _>(&[], &[stringify!(out)], out, core::ptr::null_mut(), || {
+            finish(unsafe { guarded::<$t, _>(&[], &[stringify!(out)], out, || {
                 let o = Options::<$t>::default();
                 Ok(RmQuadOptions { epsabs: o.epsabs, epsrel: o.epsrel, max_evaluations: o.max_evaluations })
-            }) }
+            }) }, core::ptr::null_mut())
         }
         /// Applies Gauss-Legendre; writes output only on code 0, detail on every return.
         /// Null callback or output returns kind 5 with its position without calling f; context and detail may be null.
         /// # Safety
         /// Non-null outputs must be aligned, writable, exclusive and disjoint. The callback
         /// must accept this context and every sample, and must not unwind or invalidate outputs.
+        /// `detail` is null or aligned and valid for a write of one struct, and does not
+        /// overlap another argument; the library does not check overlap. Each thread or
+        /// task uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $gl(
             f: RmQuadFn<$t>, ctx: *mut c_void, a: $t, b: $t, n: u32,
-            out: *mut $t, detail: *mut RmQuadError<$t>,
+            out: *mut $t, detail: *mut RmQuadErrorDetail,
         ) -> i32 {
             // SAFETY: caller guarantees output and callback contracts; guard checks nulls.
-            unsafe { guarded(&[(stringify!(f), f.is_none())], &[stringify!(f), stringify!(ctx), stringify!(a), stringify!(b), stringify!(n), stringify!(out)], out, detail, || {
+            finish(unsafe { guarded(&[(stringify!(f), f.is_none())], &[stringify!(f), stringify!(ctx), stringify!(a), stringify!(b), stringify!(n), stringify!(out)], out, || {
                 ricemath_quad::gauss_legendre(|x| f.unwrap()(x, ctx), a, b, n).map_err(Failure::from)
-            }) }
+            }) }, detail)
         }
         /// Applies Gauss-Kronrod; writes output only on code 0, detail on every return.
         /// Null callback or output returns kind 5 with its position without calling f; context and detail may be null.
         /// # Safety
         /// Non-null outputs must be aligned, writable, exclusive and disjoint. The callback
         /// must accept this context and every sample, and must not unwind or invalidate outputs.
+        /// `detail` is null or aligned and valid for a write of one struct, and does not
+        /// overlap another argument; the library does not check overlap. Each thread or
+        /// task uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $gk(
             f: RmQuadFn<$t>, ctx: *mut c_void, a: $t, b: $t, pair: u32,
-            out: *mut RmQuadRule<$t>, detail: *mut RmQuadError<$t>,
+            out: *mut RmQuadRule<$t>, detail: *mut RmQuadErrorDetail,
         ) -> i32 {
             // SAFETY: caller guarantees output and callback contracts; guard checks nulls.
-            unsafe { guarded(&[(stringify!(f), f.is_none())], &[stringify!(f), stringify!(ctx), stringify!(a), stringify!(b), stringify!(pair), stringify!(out)], out, detail, || {
+            finish(unsafe { guarded(&[(stringify!(f), f.is_none())], &[stringify!(f), stringify!(ctx), stringify!(a), stringify!(b), stringify!(pair), stringify!(out)], out, || {
                 let pair = pair_of(pair).ok_or(Failure::Argument { name: "pair", reason: "pair must be 1 to 6" })?;
                 let r = ricemath_quad::gauss_kronrod(|x| f.unwrap()(x, ctx), a, b, pair)?;
                 Ok(RmQuadRule { result: r.result, abserr: r.abserr, resabs: r.resabs,
                     resasc: r.resasc, evaluations: r.evaluations })
-            }) }
+            }) }, detail)
         }
     )* };
 }
@@ -403,15 +386,18 @@ macro_rules! adaptive_export {
         /// Options must be aligned and readable. Outputs must be aligned, writable, exclusive
         /// and disjoint from options. The callback must accept the context and all samples,
         /// and must not unwind or invalidate options or outputs.
+        /// `detail` is null or aligned and valid for a write of one struct, and does not
+        /// overlap another argument; the library does not check overlap. Each thread or
+        /// task uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(
             f: RmQuadFn<$t>, ctx: *mut c_void, $($arg: $ty,)*
             options: *const RmQuadOptions<$t>, out: *mut RmQuadIntegral<$t>,
-            detail: *mut RmQuadError<$t>,
+            detail: *mut RmQuadErrorDetail,
         ) -> i32 {
             // SAFETY: caller supplies valid pointers and callback; guard checks nulls before use.
-            unsafe { guarded(&[(stringify!(f), f.is_none()), (stringify!(options), options.is_null())],
-                &[stringify!(f), stringify!(ctx), $(stringify!($arg),)* stringify!(options), stringify!(out)], out, detail, || {
+            finish(unsafe { guarded(&[(stringify!(f), f.is_none()), (stringify!(options), options.is_null())],
+                &[stringify!(f), stringify!(ctx), $(stringify!($arg),)* stringify!(options), stringify!(out)], out, || {
                 let input = &*options;
                 let mut $o = Options::<$t>::default();
                 $o.epsabs = input.epsabs;
@@ -419,7 +405,7 @@ macro_rules! adaptive_export {
                 $o.max_evaluations = input.max_evaluations;
                 let $f = |x| f.unwrap()(x, ctx);
                 ($call).map(RmQuadIntegral::from).map_err(Failure::from)
-            }) }
+            }) }, detail)
         }
     };
 }
@@ -475,12 +461,15 @@ macro_rules! qagp_exports {
         /// and readable. Outputs must be aligned, writable, exclusive and disjoint from
         /// inputs and each other. The callback must accept the context and every sample,
         /// and must not unwind or invalidate inputs or outputs.
+        /// `detail` is null or aligned and valid for a write of one struct, and does not
+        /// overlap another argument; the library does not check overlap. Each thread or
+        /// task uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(
             f: RmQuadFn<$t>, ctx: *mut c_void, a: $t, b: $t,
             points: *const $t, npoints: usize, limit: u32,
             options: *const RmQuadOptions<$t>, out: *mut RmQuadIntegral<$t>,
-            detail: *mut RmQuadError<$t>,
+            detail: *mut RmQuadErrorDetail,
         ) -> i32 {
             let call = || {
                 // SAFETY: the guard checks null options; the caller guarantees readability.
@@ -501,10 +490,10 @@ macro_rules! qagp_exports {
                 })
             };
             // SAFETY: caller guarantees output validity; guard checks nulls before calling.
-            unsafe { guarded(&[(stringify!(f), f.is_none()), (stringify!(points), npoints > 0 && points.is_null()),
+            finish(unsafe { guarded(&[(stringify!(f), f.is_none()), (stringify!(points), npoints > 0 && points.is_null()),
                 (stringify!(options), options.is_null())],
                 &[stringify!(f), stringify!(ctx), stringify!(a), stringify!(b), stringify!(points),
-                  stringify!(npoints), stringify!(limit), stringify!(options), stringify!(out)], out, detail, call) }
+                  stringify!(npoints), stringify!(limit), stringify!(options), stringify!(out)], out, call) }, detail)
         }
     )* };
 }
@@ -529,18 +518,21 @@ macro_rules! array_export {
         /// with total size at most isize::MAX, and remain valid throughout the call.
         /// For n = 0 arrays may be null. Non-null outputs must be aligned, writable,
         /// exclusively accessible and disjoint from each other and the arrays.
+        /// `detail` is null or aligned and valid for a write of one struct, and does not
+        /// overlap another argument; the library does not check overlap. Each thread or
+        /// task uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(
             $($array: *const $t,)+ n: usize, $($arg: $ty,)*
-            out: *mut $result, detail: *mut RmQuadError<$t>,
+            out: *mut $result, detail: *mut RmQuadErrorDetail,
         ) -> i32 {
             // SAFETY: caller supplies valid arrays and outputs; guard checks nulls
             // before constructing slices, and empty arrays never dereference pointers.
-            unsafe { guarded(&[$((stringify!($array), n > 0 && $array.is_null())),+],
-                &[$(stringify!($array),)+ stringify!(n), $(stringify!($arg),)* stringify!(out)], out, detail, || {
+            finish(unsafe { guarded(&[$((stringify!($array), n > 0 && $array.is_null())),+],
+                &[$(stringify!($array),)+ stringify!(n), $(stringify!($arg),)* stringify!(out)], out, || {
                 $(let $array = array_slice($array, n);)+
                 ($call).map_err(Failure::from)
-            }) }
+            }) }, detail)
         }
     };
 }
@@ -636,6 +628,7 @@ pub extern "C" fn rm_quad_version() -> *const c_char {
 #[cfg(test)]
 #[expect(
     clippy::borrow_as_ptr,
+    clippy::cast_possible_wrap,
     clippy::cast_precision_loss,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
@@ -645,6 +638,12 @@ pub extern "C" fn rm_quad_version() -> *const c_char {
 )]
 mod tests {
     use super::*;
+    #[rustfmt::skip]
+    fn dirty_detail() -> RmQuadErrorDetail {
+        RmQuadErrorDetail { code: -1, set: u32::MAX, expected: u64::MAX, found: u64::MAX,
+            index: u64::MAX, expected_value: -1.0, found_value: -1.0, field: [1; 32], reason: [1; 128] }
+    }
+
     use core::{
         ffi::CStr,
         mem::{offset_of, size_of},
@@ -809,6 +808,96 @@ mod tests {
         assert_detail_text(detail.reason, "é");
     }
 
+    #[rustfmt::skip]
+    macro_rules! detail_contract {
+        ($name:ident, $t:ty, $qags:ident, $qag:ident, $eps:ident, $gl:ident, $trap:ident) => {
+            #[test]
+            fn $name() {
+                unsafe extern "C" fn identity(x: $t, _: *mut c_void) -> $t { x }
+                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t { <$t>::NAN }
+                let defaults = Options::<$t>::default();
+                let o = RmQuadOptions { epsabs: defaults.epsabs, epsrel: defaults.epsrel, max_evaluations: defaults.max_evaluations };
+                let mut out = RmQuadIntegral::<$t>::default(); let saved = out; let mut scalar = -9.0;
+                let mut extrapolation = RmQuadExtrapolation::<$t>::default();
+                let x = [0.0]; let core = gl_core(|x: $t| x, 0.0, 1.0, 21).unwrap_err();
+                let Error::InvalidInput { reason: order_reason } = core else { panic!() };
+                for (case, code, field, reason) in [
+                    (0, 1283, "limit", "limit must be 50, 200 or 1000"),
+                    (1, 1283, "pair", "pair must be 1 to 6"),
+                    (2, 515, "n", "at least one term is required"),
+                    (3, 3, "", order_reason),
+                    (4, 1797, "out", "the pointer is null"),
+                    (5, 261, "f", "the pointer is null"),
+                    (6, 517, "y", "the pointer is null"),
+                    (7, 258, "f", ""),
+                ] {
+                    let mut d = dirty_detail();
+                    for detail in [core::ptr::from_mut(&mut d), null_mut()] {
+                        let got = match case {
+                            // SAFETY: all objects are live and disjoint; nulls are checked before use.
+                            0 => unsafe { $qags(Some(identity), null_mut(), 0.0, 1.0, 51, &o, &mut out, detail) },
+                            // SAFETY: invalid pair is checked before calling the callback.
+                            1 => unsafe { $qag(Some(identity), null_mut(), 0.0, 1.0, 0, 50, &o, &mut out, detail) },
+                            // SAFETY: empty terms are not read; outputs are disjoint.
+                            2 => unsafe { $eps(core::ptr::null(), 0, &mut extrapolation, detail) },
+                            // SAFETY: callback accepts its context; outputs are live and disjoint.
+                            3 => unsafe { $gl(Some(identity), null_mut(), 0.0, 1.0, 21, &mut scalar, detail) },
+                            // SAFETY: null output is rejected before callback evaluation.
+                            4 => unsafe { $qags(Some(identity), null_mut(), 0.0, 1.0, 50, &o, null_mut(), detail) },
+                            // SAFETY: null callback is rejected before evaluation.
+                            5 => unsafe { $qags(None, null_mut(), 0.0, 1.0, 50, &o, &mut out, detail) },
+                            // SAFETY: null y is rejected before reading arrays; outputs are disjoint.
+                            6 => unsafe { $trap(x.as_ptr(), core::ptr::null(), 1, &mut scalar, detail) },
+                            // SAFETY: callback never unwinds and outputs are live and disjoint.
+                            _ => unsafe { $qags(Some(nan), null_mut(), 0.0, 1.0, 50, &o, &mut out, detail) },
+                        };
+                        assert_eq!(got, code); assert_eq!((out, scalar), (saved, -9.0));
+                        assert_eq!(extrapolation, RmQuadExtrapolation::default());
+                    }
+                    assert_eq!((d.code, d.set), (code, if case == 7 { 24 } else { 0 }));
+                    assert_detail_text(d.field, field); assert_detail_text(d.reason, reason);
+                    assert_unused_detail_numbers(&d);
+                    if case == 7 {
+                        let error = ricemath_quad::qags(|_: $t| <$t>::NAN, 0.0, 1.0,
+                            &Options::default(), &mut ricemath_quad::Workspace::<$t, 50>::new()).unwrap_err();
+                        let Error::NonFiniteValue { x, .. } = error else { panic!() };
+                        assert_eq!(d.expected_value.to_bits(), x.to_f64().to_bits()); assert!(d.found_value.is_nan());
+                    }
+                    // SAFETY: callback accepts the null context; local outputs are disjoint.
+                    let code = unsafe { $qags(Some(identity), null_mut(), 0.0, 1.0, 50, &o, &mut out, &mut d) };
+                    assert_eq!(code, 0); assert_eq!(d, fault_at(0, "", "", &[]).detail());
+                    out = saved;
+                }
+                let barrier = std::sync::Barrier::new(4);
+                std::thread::scope(|scope| {
+                    for (case, code, field) in [(0, 1283, "limit"), (1, 1283, "pair"),
+                        (2, 1797, "out"), (3, 515, "n")] {
+                        let barrier = &barrier;
+                        scope.spawn(move || {
+                            let mut d = dirty_detail(); let mut out = RmQuadIntegral::<$t>::default();
+                            let mut extrapolation = RmQuadExtrapolation::<$t>::default();
+                            let got = match case {
+                                // SAFETY: each thread owns its outputs; invalid limit prevents callback use.
+                                0 => unsafe { $qags( Some(identity), null_mut(), 0.0, 1.0, 51, &o, &mut out, &mut d) },
+                                // SAFETY: each thread owns its outputs; invalid pair prevents callback use.
+                                1 => unsafe { $qag( Some(identity), null_mut(), 0.0, 1.0, 0, 50, &o, &mut out, &mut d) },
+                                // SAFETY: null output is checked before evaluation; detail is thread-local.
+                                2 => unsafe { $qags( Some(identity), null_mut(), 0.0, 1.0, 50, &o, null_mut(), &mut d) },
+                                // SAFETY: empty terms are not read; detail and output are thread-local.
+                                _ => unsafe { $eps(core::ptr::null(), 0, &mut extrapolation, &mut d) },
+                            };
+                            barrier.wait(); assert_eq!((got, d.code), (code, code));
+                            assert_detail_text(d.field, field);
+                        });
+                    }
+                });
+            }
+        };
+    }
+    #[rustfmt::skip]
+    detail_contract!(details_f64, f64, rm_quad_qags, rm_quad_qag, rm_quad_epsilon_limit, rm_quad_gauss_legendre, rm_quad_trapezoid_x);
+    #[rustfmt::skip]
+    detail_contract!(details_f32, f32, rm_quad_qags_f32, rm_quad_qag_f32, rm_quad_epsilon_limit_f32, rm_quad_gauss_legendre_f32, rm_quad_trapezoid_x_f32);
     macro_rules! precision_tests {
         ($($name:ident, $t:ty, $gl:ident, $gk:ident, $default:ident, $layout:expr);* $(;)?) => { $(
             #[test]
@@ -825,7 +914,7 @@ mod tests {
                 let ctx = core::ptr::from_mut(&mut count).cast();
                 let mut v = -9.0;
                 let mut r = RmQuadRule::<$t>::default();
-                let mut d = RmQuadError { status: -1, x: 0.0, value: 0.0, reason: [1; 96] };
+                let mut d = dirty_detail();
                 let mut o = RmQuadOptions::<$t>::default();
                 let integrand = |x: $t| 1.0 / (1.0 + x * x);
                 // SAFETY: live exclusive outputs, matching context; callbacks never unwind.
@@ -840,9 +929,9 @@ mod tests {
                     let e = gl_core(integrand, 0.0, 1.0, 10).unwrap();
                     assert_eq!(v.to_bits(), e.to_bits());
                     assert_eq!(count, 10);
-                    assert_eq!(d.status, 0);
-                    assert!(d.x.is_nan() && d.value.is_nan());
-                    assert_eq!(d.reason, [0; 96]);
+                    assert_eq!(d.code, 0);
+                    assert_unused_detail_numbers(&d);
+                    assert_eq!(d.reason, [0; 128]);
                     for p in Pair::ALL {
                         count = 0;
                         assert_eq!(gk(f, ctx, 0.0, 1.0, p.key(), &mut r, &mut d), 0);
@@ -857,9 +946,9 @@ mod tests {
                     let saved = (v, r);
                     for (cb, code) in [(None, 261), (f, 1541)] {
                         assert_eq!(gl(cb, ctx, 0.0, 1.0, 10, null_mut(), &mut d), code);
-                        assert_eq!(d.status, code);
+                        assert_eq!(d.code, code);
                         assert_eq!(gk(cb, ctx, 0.0, 1.0, 1, null_mut(), &mut d), code);
-                        assert_eq!(d.status, code);
+                        assert_eq!(d.code, code);
                     }
                     assert_eq!(gl(None, ctx, 0.0, 1.0, 10, &mut v, &mut d), 261);
                     assert_eq!(gk(None, ctx, 0.0, 1.0, 1, &mut r, &mut d), 261);
@@ -868,8 +957,8 @@ mod tests {
                     assert_reason!(d, err);
                     for p in [0, 7] {
                         assert_eq!(gk(f, ctx, 0.0, 1.0, p, &mut r, &mut d), 1283);
-                        assert_eq!(d.status, 1283);
-                        assert_eq!(d.reason, reason_bytes("pair must be 1 to 6"));
+                        assert_eq!(d.code, 1283);
+                        assert_eq!(d.reason, detail_text("pair must be 1 to 6"));
                     }
                     assert_eq!(gk(f, ctx, <$t>::NAN, 1.0, 1, &mut r, &mut d), 3);
                     let err = gk_core(integrand, <$t>::NAN, 1.0, Pair::Gk15).unwrap_err();
@@ -879,15 +968,16 @@ mod tests {
                     assert_eq!(gl(Some(nan), null_mut(), 0.0, 1.0, 10, &mut v, &mut d), 258);
                     let err = gl_core(|_: $t| <$t>::NAN, 0.0, 1.0, 10).unwrap_err();
                     let Error::NonFiniteValue { x, .. } = err else { panic!() };
-                    assert_eq!(d.x.to_bits(), x.to_bits());
-                    assert_eq!(d.status, 258);
-                    assert!(d.value.is_nan());
+                    assert_eq!(d.expected_value.to_bits(), x.to_f64().to_bits());
+                    assert_eq!(d.code, 258);
+                    assert!(d.found_value.is_nan());
                     assert_eq!(gl(Some(nan), null_mut(), 0.0, 1.0, 10, &mut v, null_mut()), 258);
                     assert_eq!(v, saved.0);
-                    assert_eq!(guarded::<$t, _>(&[], &[], &mut v, &mut d, || panic!("guard probe")), 6);
-                    assert_eq!((v, d.status), (saved.0, 6));
-                    assert!(d.x.is_nan() && d.value.is_nan());
-                    assert_eq!(d.reason, [0; 96]);
+                    assert_eq!(finish(guarded::<$t, _>(&[], &[], &mut v, || panic!("guard probe")), &mut d), 6);
+                    assert_eq!((v, d.code), (saved.0, 6));
+                    assert_unused_detail_numbers(&d);
+                    assert_detail_text(d.field, "");
+                    assert_detail_text(d.reason, "the library had an internal error");
                     assert_eq!(gl(f, ctx, 0.0, 1.0, 10, &mut v, null_mut()), 0);
                     assert_eq!(v.to_bits(), e.to_bits());
                     assert_eq!(gk(f, ctx, 0.0, 1.0, 1, &mut r, null_mut()), 0);
@@ -897,9 +987,9 @@ mod tests {
                     size_of::<RmQuadIntegral<$t>>(), offset_of!(RmQuadIntegral<$t>, evaluations),
                     offset_of!(RmQuadIntegral<$t>, steps), offset_of!(RmQuadIntegral<$t>, status),
                     size_of::<RmQuadRule<$t>>(), offset_of!(RmQuadRule<$t>, evaluations),
-                    size_of::<RmQuadExtrapolation<$t>>(), size_of::<RmQuadError<$t>>(),
-                    offset_of!(RmQuadError<$t>, x), offset_of!(RmQuadError<$t>, value),
-                    offset_of!(RmQuadError<$t>, reason),
+                    size_of::<RmQuadExtrapolation<$t>>(), size_of::<RmQuadErrorDetail>(),
+                    offset_of!(RmQuadErrorDetail, expected_value), offset_of!(RmQuadErrorDetail, found_value),
+                    offset_of!(RmQuadErrorDetail, reason),
                 ], $layout);
             }
         )* };
@@ -909,14 +999,14 @@ mod tests {
             let Error::InvalidInput { reason } = $err else {
                 panic!()
             };
-            assert_eq!(($d.status, $d.reason), (3, reason_bytes(reason)));
+            assert_eq!(($d.code, $d.reason), (3, detail_text(reason)));
         };
     }
     precision_tests!(
         f64_contract, f64, rm_quad_gauss_legendre, rm_quad_gauss_kronrod,
-        rm_quad_options_default, [24,16,32,16,20,24,40,32,16,120,8,16,24];
+        rm_quad_options_default, [24,16,32,16,20,24,40,32,16,208,32,40,80];
         f32_contract, f32, rm_quad_gauss_legendre_f32, rm_quad_gauss_kronrod_f32,
-        rm_quad_options_default_f32, [12,8,20,8,12,16,20,16,8,108,4,8,12];
+        rm_quad_options_default_f32, [12,8,20,8,12,16,20,16,8,208,32,40,80];
     );
     macro_rules! adaptive_tests {
         ($name:ident, $t:ty, $qag:ident, $qags:ident, $qagi:ident, $tanh:ident,
@@ -947,12 +1037,7 @@ mod tests {
                     max_evaluations: defaults.max_evaluations,
                 };
                 let mut out = RmQuadIntegral::<$t>::default();
-                let mut d = RmQuadError {
-                    status: -1,
-                    x: 0.0,
-                    value: 0.0,
-                    reason: [1; 96],
-                };
+                let mut d = dirty_detail();
                 let core = |i, a, b, o: &Options<$t>| {
                     let mut w = Workspace::<$t, 50>::new();
                     match i {
@@ -1003,9 +1088,9 @@ mod tests {
                         assert_eq!(call(i, Some(lorentz), a, b, &o, &mut out, &mut d), 0);
                         same(out, core(i, a, b, &defaults).unwrap());
                         assert_eq!(count, out.evaluations);
-                        assert_eq!(d.status, 0);
-                        assert!(d.x.is_nan() && d.value.is_nan());
-                        assert_eq!(d.reason, [0; 96]);
+                        assert_eq!(d.code, 0);
+                        assert_unused_detail_numbers(&d);
+                        assert_eq!(d.reason, [0; 128]);
                         let saved = out;
                         count = 0;
                         for (f, op, dest, code) in [
@@ -1034,9 +1119,9 @@ mod tests {
                             ),
                         ] {
                             assert_eq!(call(i, f, a, b, op, dest, &mut d), code);
-                            assert_eq!(d.status, code);
-                            assert!(d.x.is_nan() && d.value.is_nan());
-                            assert_eq!(d.reason, [0; 96]);
+                            assert_eq!(d.code, code);
+                            assert_unused_detail_numbers(&d);
+                            assert_detail_text(d.reason, "the pointer is null");
                         }
                         o.max_evaluations = 0;
                         assert_eq!(call(i, Some(lorentz), a, b, &o, &mut out, &mut d), 3);
@@ -1081,12 +1166,12 @@ mod tests {
                         $qags(Some(lorentz), ctx, 0.0, 1.0, 51, &o, &mut out, &mut d),
                         1283
                     );
-                    assert_eq!(d.reason, reason_bytes("limit must be 50, 200 or 1000"));
+                    assert_eq!(d.reason, detail_text("limit must be 50, 200 or 1000"));
                     assert_eq!(
                         $qag(Some(lorentz), ctx, 0.0, 1.0, 0, 51, &o, &mut out, &mut d),
                         1283
                     );
-                    assert_eq!(d.reason, reason_bytes("pair must be 1 to 6"));
+                    assert_eq!(d.reason, detail_text("pair must be 1 to 6"));
                     assert_eq!(
                         $qag(
                             Some(lorentz),
@@ -1105,7 +1190,7 @@ mod tests {
                         $qag(Some(lorentz), ctx, 0.0, 1.0, 2, 51, &o, &mut out, &mut d),
                         1539
                     );
-                    assert_eq!(d.status, 1539);
+                    assert_eq!(d.code, 1539);
                     assert_eq!(
                         $qagi(
                             Some(lorentz),
@@ -1119,7 +1204,7 @@ mod tests {
                         ),
                         1283
                     );
-                    assert_eq!(d.status, 1283);
+                    assert_eq!(d.code, 1283);
                     assert_eq!(
                         $qagi(
                             Some(nan),
@@ -1133,7 +1218,7 @@ mod tests {
                         ),
                         258
                     );
-                    assert_eq!(d.status, 258);
+                    assert_eq!(d.code, 258);
                     assert_eq!(
                         $qag(
                             None,
@@ -1148,7 +1233,7 @@ mod tests {
                         ),
                         261
                     );
-                    assert_eq!(d.status, 261);
+                    assert_eq!(d.code, 261);
                     for (i, a, b) in [(3, 0.0, <$t>::INFINITY), (2, 0.0, 1.0)] {
                         assert_eq!(call(i, Some(lorentz), a, b, &o, &mut out, &mut d), 3);
                         let err = core(i, a, b, &defaults).unwrap_err();
@@ -1171,10 +1256,10 @@ mod tests {
                     let Error::NonFiniteValue { x, .. } = err else {
                         panic!()
                     };
-                    assert_eq!(d.x.to_bits(), x.to_bits());
-                    assert_eq!(d.status, 258);
-                    assert!(d.value.is_nan());
-                    assert_eq!(d.reason, [0; 96]);
+                    assert_eq!(d.expected_value.to_bits(), x.to_f64().to_bits());
+                    assert_eq!(d.code, 258);
+                    assert!(d.found_value.is_nan());
+                    assert_eq!(d.reason, [0; 128]);
                     assert_eq!(out, saved);
                     o.max_evaluations = 1;
                     let mut limited = defaults;
@@ -1263,12 +1348,7 @@ mod tests {
                 let mut count = 0_u32;
                 let ctx = core::ptr::from_mut(&mut count).cast();
                 let mut out = RmQuadIntegral::<$t>::default();
-                let mut d = RmQuadError {
-                    status: -1,
-                    x: 0.0,
-                    value: 0.0,
-                    reason: [1; 96],
-                };
+                let mut d = dirty_detail();
                 let call = |f, points, n, limit, options, out, detail| {
                     // SAFETY: tests supply live disjoint objects or null pointers checked by the ABI.
                     unsafe { $qagp(f, ctx, 0.0, 1.0, points, n, limit, options, out, detail) }
@@ -1296,9 +1376,9 @@ mod tests {
                         (e.evaluations, e.steps, e.status)
                     );
                     assert_eq!(count, out.evaluations);
-                    assert_eq!(d.status, 0);
-                    assert!(d.x.is_nan() && d.value.is_nan());
-                    assert_eq!(d.reason, [0; 96]);
+                    assert_eq!(d.code, 0);
+                    assert_unused_detail_numbers(&d);
+                    assert_eq!(d.reason, [0; 128]);
                 }
                 let saved = out;
                 let calls = count;
@@ -1327,7 +1407,7 @@ mod tests {
                         assert_eq!(out, saved);
                         assert_eq!(count, calls);
                         if !detail.is_null() {
-                            assert_eq!(d.status, code);
+                            assert_eq!(d.code, code);
                         }
                     }
                     let bad = [0.75, 0.25];
@@ -1336,14 +1416,14 @@ mod tests {
                         3
                     );
                     if !detail.is_null() {
-                        assert_eq!(d.reason, reason_bytes("points"));
+                        assert_eq!(d.reason, detail_text("points"));
                     }
                     assert_eq!(
                         call(Some(lorentz), points.as_ptr(), 2, 51, &o, &mut out, detail),
                         1795
                     );
                     if !detail.is_null() {
-                        assert_eq!(d.reason, reason_bytes("limit must be 50, 200 or 1000"));
+                        assert_eq!(d.reason, detail_text("limit must be 50, 200 or 1000"));
                     }
                     assert_eq!(
                         call(Some(nan), points.as_ptr(), 2, 50, &o, &mut out, detail),
@@ -1362,9 +1442,9 @@ mod tests {
                         let Error::NonFiniteValue { x, .. } = err else {
                             panic!()
                         };
-                        assert_eq!(d.x.to_bits(), x.to_bits());
-                        assert_eq!(d.status, 258);
-                        assert!(d.value.is_nan());
+                        assert_eq!(d.expected_value.to_bits(), x.to_f64().to_bits());
+                        assert_eq!(d.code, 258);
+                        assert!(d.found_value.is_nan());
                     }
                     assert_eq!(out, saved);
                     assert_eq!(count, calls);
@@ -1382,12 +1462,7 @@ mod tests {
                 let y: [$t; 5] = [1.0, 4.0, 9.0, 16.0, 25.0];
                 let x: [$t; 5] = [0.0, 0.5, 2.0, 3.0, 5.0];
                 let mut out: $t = -9.0;
-                let mut d = RmQuadError {
-                    status: -1,
-                    x: 0.0,
-                    value: 0.0,
-                    reason: [1; 96],
-                };
+                let mut d = dirty_detail();
                 // SAFETY: arrays are readable and outputs live, aligned and disjoint;
                 // null pointers are supplied only to exercise boundary validation.
                 unsafe {
@@ -1405,9 +1480,9 @@ mod tests {
                         for n in [4, 5] {
                             assert_eq!(call(i, x.as_ptr(), y.as_ptr(), n, &mut out, &mut d), 0);
                             assert_eq!(out.to_bits(), core(i, &x[..n], &y[..n]).unwrap().to_bits());
-                            assert_eq!(d.status, 0);
-                            assert!(d.x.is_nan() && d.value.is_nan());
-                            assert_eq!(d.reason, [0; 96]);
+                            assert_eq!(d.code, 0);
+                            assert_unused_detail_numbers(&d);
+                            assert_eq!(d.reason, [0; 128]);
                         }
                         let saved = out.to_bits();
                         assert_eq!(
@@ -1421,10 +1496,10 @@ mod tests {
                             call(i, x.as_ptr(), core::ptr::null(), 3, &mut out, &mut d),
                             if i == 2 { 517 } else { 261 }
                         );
-                        assert_eq!(d.status, if i == 2 { 517 } else { 261 });
+                        assert_eq!(d.code, if i == 2 { 517 } else { 261 });
                         assert_eq!(out.to_bits(), saved);
                         assert_eq!(call(i, x.as_ptr(), y.as_ptr(), 3, null_mut(), &mut d), 1029);
-                        assert_eq!(d.status, 1029);
+                        assert_eq!(d.code, 1029);
                         if i == 2 {
                             assert_eq!(
                                 call(i, core::ptr::null(), y.as_ptr(), 3, &mut out, &mut d),
@@ -1455,20 +1530,20 @@ mod tests {
                         assert_eq!($eps(terms.as_ptr(), n, &mut result, &mut d), 0);
                         assert_eq!(result.value.to_bits(), expected.value.to_bits());
                         assert_eq!(result.abserr.to_bits(), expected.abserr.to_bits());
-                        assert_eq!(d.status, 0);
-                        assert!(d.x.is_nan() && d.value.is_nan());
-                        assert_eq!(d.reason, [0; 96]);
+                        assert_eq!(d.code, 0);
+                        assert_unused_detail_numbers(&d);
+                        assert_eq!(d.reason, [0; 128]);
                     }
                     let saved = result;
                     assert_eq!($eps(core::ptr::null(), 0, &mut result, &mut d), 515);
-                    assert_eq!(d.status, 515);
-                    assert_eq!(d.reason, reason_bytes("at least one term is required"));
+                    assert_eq!(d.code, 515);
+                    assert_eq!(d.reason, detail_text("at least one term is required"));
                     assert_eq!(result, saved);
                     assert_eq!($eps(core::ptr::null(), 3, &mut result, &mut d), 261);
-                    assert_eq!(d.status, 261);
+                    assert_eq!(d.code, 261);
                     assert_eq!(result, saved);
                     assert_eq!($eps(terms.as_ptr(), 3, null_mut(), &mut d), 773);
-                    assert_eq!(d.status, 773);
+                    assert_eq!(d.code, 773);
                     assert_eq!($eps(terms.as_ptr(), 10, &mut result, null_mut()), 0);
                     assert_eq!(result, saved);
                 }
@@ -1548,9 +1623,9 @@ mod tests {
         // SAFETY: version is static and NUL-terminated.
         let version = unsafe { CStr::from_ptr(rm_quad_version()) };
         assert_eq!(version.to_str().unwrap(), ricemath_quad::VERSION);
-        let bytes = reason_bytes(&"a".repeat(200));
-        assert_eq!(&bytes[..95], &[b'a' as c_char; 95]);
-        assert_eq!(bytes[95], 0);
+        let bytes = detail_text::<128>(&"a".repeat(200));
+        assert_eq!(&bytes[..127], &[b'a' as c_char; 127]);
+        assert_eq!(bytes[127], 0);
         for (i, p) in Pair::ALL.into_iter().enumerate() {
             assert_eq!(pair_of(i as u32 + 1), Some(p));
         }
