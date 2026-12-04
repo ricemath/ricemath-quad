@@ -29,7 +29,7 @@ def load() -> ct.CDLL:
         raise LibraryNotFoundError(message) from error
 
 
-class rm_quad_error_detail(ct.Structure):
+class RmQuadErrorDetail(ct.Structure):
     """Caller-owned error detail, shared by both precisions."""
 
     _fields_ = [
@@ -45,7 +45,6 @@ class rm_quad_error_detail(ct.Structure):
     ]
 
 
-rm_quad_fn = ct.CFUNCTYPE(ct.c_double, ct.c_double, ct.c_void_p)
 rm_quad_fn_f32 = ct.CFUNCTYPE(ct.c_float, ct.c_float, ct.c_void_p)
 lib = load()
 for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
