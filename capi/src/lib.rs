@@ -818,8 +818,7 @@ mod tests {
                 let defaults = Options::<$t>::default();
                 let o = RmQuadOptions { epsabs: defaults.epsabs, epsrel: defaults.epsrel, max_evaluations: defaults.max_evaluations };
                 let mut out = RmQuadIntegral::<$t>::default();
-                let saved = out;
-                let mut scalar = -9.0;
+                let saved = out; let mut scalar = -9.0;
                 let mut extrapolation = RmQuadExtrapolation::<$t>::default();
                 let x = [0.0];
                 let core = gl_core(|x: $t| x, 0.0, 1.0, 21).unwrap_err();
@@ -855,13 +854,11 @@ mod tests {
                             _ => unsafe { $qags(Some(nan), null_mut(), 0.0, 1.0, 50, &o, &mut out, detail) },
                         };
                         assert_eq!(got, code);
-                        assert_eq!(out, saved);
-                        assert_eq!(scalar, -9.0);
+                        assert_eq!((out, scalar), (saved, -9.0));
                         assert_eq!(extrapolation, RmQuadExtrapolation::default());
                     }
                     assert_eq!((d.code, d.set), (code, if case == 7 { 24 } else { 0 }));
-                    assert_detail_text(d.field, field);
-                    assert_detail_text(d.reason, reason);
+                    assert_detail_text(d.field, field); assert_detail_text(d.reason, reason);
                     assert_unused_detail_numbers(&d);
                     if case == 7 {
                         let error = ricemath_quad::qags(|_: $t| <$t>::NAN, 0.0, 1.0,
@@ -872,8 +869,7 @@ mod tests {
                     }
                     // SAFETY: callback accepts the null context; local outputs are disjoint.
                     let code = unsafe { $qags(Some(identity), null_mut(), 0.0, 1.0, 50, &o, &mut out, &mut d) };
-                    assert_eq!(code, 0);
-                    assert_eq!(d, fault_at(0, "", "", &[]).detail());
+                    assert_eq!(code, 0); assert_eq!(d, fault_at(0, "", "", &[]).detail());
                     out = saved;
                 }
                 let barrier = std::sync::Barrier::new(4);

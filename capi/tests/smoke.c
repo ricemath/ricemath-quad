@@ -119,10 +119,10 @@ int main(void) {
     SIZE(rm_quad_rule, 40); OFFSET(rm_quad_rule, evaluations, 32);
     SIZE(rm_quad_rule_f32, 20); OFFSET(rm_quad_rule_f32, evaluations, 16);
     SIZE(rm_quad_extrapolation, 16); SIZE(rm_quad_extrapolation_f32, 8);
-    SIZE(rm_quad_error, 120); OFFSET(rm_quad_error, x, 8);
-    OFFSET(rm_quad_error, value, 16); OFFSET(rm_quad_error, reason, 24);
-    SIZE(rm_quad_error_f32, 108); OFFSET(rm_quad_error_f32, x, 4);
-    OFFSET(rm_quad_error_f32, value, 8); OFFSET(rm_quad_error_f32, reason, 12);
+    SIZE(rm_quad_error_detail, 208); OFFSET(rm_quad_error_detail, code, 0);
+    OFFSET(rm_quad_error_detail, set, 4); OFFSET(rm_quad_error_detail, index, 24);
+    OFFSET(rm_quad_error_detail, expected_value, 32); OFFSET(rm_quad_error_detail, found_value, 40);
+    OFFSET(rm_quad_error_detail, field, 48); OFFSET(rm_quad_error_detail, reason, 80);
     precision();
     precision_f32();
     for (i = 0; i < 7; ++i) {
