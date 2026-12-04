@@ -32,3 +32,28 @@ export function trapezoid_x(x: number[][], y: number[][]): number {
 export function simpson(y: number[][], dx: number): number {
   return call(() => engine().f64.simpson(y.flat(), dx));
 }
+
+/**
+ * Return the default integration tolerances and evaluation limit.
+ * @customfunction DEFAULTS
+ * @returns One row: epsabs in integral units, epsrel dimensionless, maxEvaluations in calls.
+ */
+export function defaults(): number[][] {
+  return call(() => {
+    const { epsabs, epsrel, maxEvaluations } = engine().f64.defaults();
+    return [[epsabs, epsrel, maxEvaluations]];
+  });
+}
+
+/**
+ * Extrapolate the limit of a sequence with the epsilon algorithm.
+ * @customfunction EPSILON_LIMIT
+ * @param terms Sequence terms in limit units, in supplied order; nonempty and finite.
+ * @returns One row: value and abserr in limit units; the largest finite double means unknown error.
+ */
+export function epsilon_limit(terms: number[][]): number[][] {
+  return call(() => {
+    const { value, abserr } = engine().f64.epsilonLimit(terms.flat());
+    return [[value, abserr]];
+  });
+}
