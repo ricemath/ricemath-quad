@@ -14,3 +14,4 @@ Prettier changed only layout in the requested TypeScript test. I am running the 
 - 2026-12-04T12:23:47Z launcher: no commit for 60 s; 577 s elapsed. Files changed so far: docs/worker-notes/demand-5ab4fd8b77cc461bb85f4b038bfd7e5f.md, excel/tests/addin.test.ts.
 The first gate run stopped at staticcheck because its home cache is read-only; I am retrying with XDG_CACHE_HOME under /tmp.
 - 2026-12-04T12:25:51Z launcher: no commit for 60 s; 701 s elapsed. Files changed so far: docs/worker-notes/demand-5ab4fd8b77cc461bb85f4b038bfd7e5f.md, excel/tests/addin.test.ts.
+- 2026-12-04T12:26:52Z launcher: no commit for 60 s; 762 s elapsed. Files changed so far: docs/worker-notes/demand-5ab4fd8b77cc461bb85f4b038bfd7e5f.md, excel/tests/addin.test.ts.
