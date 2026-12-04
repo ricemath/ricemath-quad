@@ -1,0 +1,100 @@
+{
+  "functions": [
+    {
+      "id": "TRAPEZOID",
+      "name": "TRAPEZOID",
+      "description": "Integrate evenly spaced samples with the trapezoid rule.",
+      "parameters": [
+        {
+          "name": "y",
+          "description": "Sample values on a uniform grid, in sample units; at least one finite value.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dx",
+          "description": "Spacing between adjacent samples, in coordinate units; finite.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TRAPEZOID_X",
+      "name": "TRAPEZOID_X",
+      "description": "Integrate samples at explicit coordinates with the trapezoid rule.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Coordinates in coordinate units; nonempty and finite; repeats and decreases allowed.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Sample values in sample units; finite and the same nonzero length as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SIMPSON",
+      "name": "SIMPSON",
+      "description": "Integrate evenly spaced samples with Simpson's rule.",
+      "parameters": [
+        {
+          "name": "y",
+          "description": "Sample values on a uniform grid, in sample units; at least one finite value.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dx",
+          "description": "Adjacent spacing in coordinate units; finite, including zero or negative values.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DEFAULTS",
+      "name": "DEFAULTS",
+      "description": "Return the default integration tolerances and evaluation limit.",
+      "parameters": [],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EPSILON_LIMIT",
+      "name": "EPSILON_LIMIT",
+      "description": "Extrapolate the limit of a sequence with the epsilon algorithm.",
+      "parameters": [
+        {
+          "name": "terms",
+          "description": "Sequence terms in limit units, in supplied order; nonempty and finite.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    }
+  ]
+}
