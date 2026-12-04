@@ -77,13 +77,17 @@ mod cases {
 #[test]
 fn batch_paths_have_equal_bits() {
     if std::env::var_os("RICEMATH_QUAD_COMPARE_CHILD").is_some() {
-        println!("batch bits: {:?} {:?}",
-            cases::snapshot_f64(), cases::snapshot_f32());
+        println!(
+            "batch bits: {:?} {:?}",
+            cases::snapshot_f64(),
+            cases::snapshot_f32()
+        );
         return;
     }
     let run = |scalar| {
         let mut child = std::process::Command::new(std::env::current_exe().unwrap());
-        child.args(["--exact", "batch_paths_have_equal_bits", "--nocapture"])
+        child
+            .args(["--exact", "batch_paths_have_equal_bits", "--nocapture"])
             .env("RICEMATH_QUAD_COMPARE_CHILD", "1");
         if scalar {
             child.env("RICEMATH_QUAD_BATCH_KERNEL", "scalar");
@@ -92,8 +96,12 @@ fn batch_paths_have_equal_bits() {
         }
         let output = child.output().unwrap();
         assert!(output.status.success());
-        String::from_utf8(output.stdout).unwrap().lines()
-            .find(|line| line.starts_with("batch bits: ")).unwrap().to_owned()
+        String::from_utf8(output.stdout)
+            .unwrap()
+            .lines()
+            .find(|line| line.starts_with("batch bits: "))
+            .unwrap()
+            .to_owned()
     };
     assert_eq!(run(false), run(true));
 }

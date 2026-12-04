@@ -73,6 +73,9 @@ EXPECT_RE = re.compile(r"#!?\[(?:cfg_attr\([^\]]*?,\s*)?expect\s*\(([^\]]*)\]", 
 MARKERS = ("NOLINTNEXTLINE", "NOLINT", "cppcheck-suppress", "//nolint:")
 OTHER = (".c", ".h", ".js", ".mjs", ".go", ".cpp")
 FAULT = "check_lints: {}: {}"
+UNSAFE_POLICY = ('#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]',
+                 '#![cfg_attr(feature = "simd", deny(unsafe_code))]')
+SIMD_GATE = '#[cfg(feature = "simd")]'
 SIGNIF = r"[A-Za-z_][A-Za-z0-9_:]*"
 NORM = re.compile(r"(?m)^[ \t]*(?:#.*)?\n|[ \t]+$")
 
@@ -108,11 +111,13 @@ def config_faults(root: Path) -> list[str]:
     unsafe_expects = [(p, m) for p in files(root / "src", (".rs",))
                       for m in EXPECT_RE.finditer(p.read_text(encoding="utf-8"))
                       if re.search(r"\bunsafe_code\b", m.group(1).split("reason")[0])]
+    lib = text["src/lib.rs"]
     simd_only = (len(unsafe_expects) == 1 and unsafe_expects[0][0] == root / "src/lib.rs"
-                 and re.match(r"\s*mod simd;", text["src/lib.rs"][unsafe_expects[0][1].end():]))
-    out += [FAULT.format("src/lib.rs", "unsafe policy must forbid, or deny with one SIMD expect")
-            for _ in range(1) if "#![forbid(unsafe_code)]" not in text["src/lib.rs"]
-            and not ("#![deny(unsafe_code)]" in text["src/lib.rs"] and simd_only)]
+                 and lib[:unsafe_expects[0][1].start()].endswith(SIMD_GATE + "\n")
+                 and re.match(r"\s*mod simd;", lib[unsafe_expects[0][1].end():]))
+    policy = re.findall(r"^#!\[[^\n]*\bunsafe_code\b[^\n]*\]$", lib, re.MULTILINE)
+    out += [FAULT.format("src/lib.rs", "unsafe policy must forbid by default with one gated SIMD expect")
+            for _ in range(1) if policy != list(UNSAFE_POLICY) or not simd_only]
     out += [FAULT.format(tsc, "compilerOptions differ") for _ in range(1) if opts != TSCONFIG]
     return out
 
@@ -187,7 +192,7 @@ def check(root: Path) -> tuple[list[str], int]:
 
 
 def self_test(root: Path) -> int:
-    """Check a temporary copy, then break it four ways."""
+    """Check a temporary copy, then reject lint and unsafe-policy regressions."""
     ignore = shutil.ignore_patterns("target", ".git", "node_modules")
     cases = [
         ("allow", "src/lib.rs", lambda t: t + "\n#[allow(dead_code)]\nfn x() {}\n"),
@@ -197,6 +202,12 @@ def self_test(root: Path) -> int:
          lambda t: t + '\n#[expect(clippy::unwrap_used, reason = "x")]\nfn y() {}\n'),
         ("unsafe", "src/batch.rs",
          lambda t: t + '\n#[expect(unsafe_code, reason = "x")]\nfn z() {}\n'),
+        ("unsafe-old-policy", "src/lib.rs",
+         lambda t: t.replace("\n".join(UNSAFE_POLICY), "#![deny(unsafe_code)]")),
+        ("unsafe-ungated", "src/lib.rs", lambda t: t.replace(SIMD_GATE + "\n", "")),
+        ("unsafe-missing-deny", "src/lib.rs", lambda t: t.replace(UNSAFE_POLICY[1], "")),
+        ("unsafe-wrong-feature", "src/lib.rs",
+         lambda t: t.replace(SIMD_GATE, '#[cfg(feature = "std")]')),
     ]
     with tempfile.TemporaryDirectory() as tmp:
         good = Path(tmp) / "good"
@@ -209,7 +220,7 @@ def self_test(root: Path) -> int:
             shutil.copytree(good, bad)
             target = bad / rel
             target.write_text(edit(target.read_text(encoding="utf-8")), encoding="utf-8")
-            if not check(bad)[0] or (name == "unsafe" and not config_faults(bad)):
+            if not check(bad)[0] or (name.startswith("unsafe") and not config_faults(bad)):
                 print(f"check_lints: self-test: {name} case passes")
                 return 1
     print("lint standard v1 self-test: ok")
