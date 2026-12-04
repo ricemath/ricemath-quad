@@ -60,9 +60,21 @@ fn first_probe(row: &str) -> (f64, f64, f64) {
     let probes = row.split('\t').next_back().unwrap_or("");
     let probe = probes.split(',').next().unwrap_or("");
     let mut parts = probe.split(':');
-    let x = parts.next().unwrap_or("").parse::<f64>().unwrap_or(f64::NAN);
-    let y = parts.next().unwrap_or("").parse::<f64>().unwrap_or(f64::NAN);
-    let t = parts.next().unwrap_or("").parse::<f64>().unwrap_or(f64::NAN);
+    let x = parts
+        .next()
+        .unwrap_or("")
+        .parse::<f64>()
+        .unwrap_or(f64::NAN);
+    let y = parts
+        .next()
+        .unwrap_or("")
+        .parse::<f64>()
+        .unwrap_or(f64::NAN);
+    let t = parts
+        .next()
+        .unwrap_or("")
+        .parse::<f64>()
+        .unwrap_or(f64::NAN);
     assert!(parts.next().is_none(), "probe {probe}");
     assert!(x.is_finite() && y.is_finite() && t >= 0.0, "probe {probe}");
     (x, y, t)
@@ -95,14 +107,14 @@ fn exported_catalog_len_is_the_problem_count() {
         n,
         "rm_quad_catalog_len returned {got}"
     );
-    let row0 = rows.first().unwrap_or("");
-    let row1 = rows.get(1).unwrap_or("");
+    let first = rows.first().copied().unwrap_or("");
+    let second = rows.get(1).copied().unwrap_or("");
     assert!(
-        !row0.is_empty() && !row1.is_empty(),
+        !first.is_empty() && !second.is_empty(),
         "fixture is missing the problems at indexes 0 and 1"
     );
-    matches_probe(0, row0);
-    matches_probe(1, row1);
+    matches_probe(0, first);
+    matches_probe(1, second);
     assert!(
         eval_at(0.25, got).is_nan(),
         "index {got} is a valid problem"
