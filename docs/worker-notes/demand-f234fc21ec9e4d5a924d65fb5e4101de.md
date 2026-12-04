@@ -4,3 +4,4 @@ Reproduce the retained gate finding, make the smallest authorized correction, an
 Preserve the acceptance criteria, public behavior, and protected paths.
 Reproduced Ruff N801 on the lowercase ctypes class; renamed the class and preserved its ABI-facing alias. C API unit, replay, and thread tests pass; next run the full gate.
 Python lint now passes and Ruff formatting is corrected in the same allowed file. Full gate has passed fixture/spec checks, lint baseline checks, and C API contract tests; broader checks are running.
+Full gate continues through no_std and SIMD checks; no failures so far. Python ABI alias and callback declarations are intact, and all 30 header detail parameters are present.
