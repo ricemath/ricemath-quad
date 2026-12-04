@@ -2,6 +2,7 @@ package Math::RiceMath::Quad::FFI;
 use strict;
 use warnings;
 use FFI::Platypus 2.00;
+## no critic (Modules::ProhibitMultiplePackages) -- the assigned file owns all internal C record classes
 use File::Basename qw(dirname);
 use File::Spec;
 use POSIX qw(nan);
@@ -41,10 +42,19 @@ sub library {
     $ffi = $loaded;
     return $ffi;
 }
-sub record {
+sub new_record {
     my ($name, $small) = @_;
     my $class = __PACKAGE__ . '::' . $name . ($small ? '32' : q{});
     return $class->new;
+}
+sub options_record {
+    my ($lib, $small, $opts) = @_;
+    my $v = new_record('Options', $small);
+    $lib->function('rm_quad_options_default' . ($small ? '_f32' : q{}),
+        ['record(' . ref($v) . ')*'], 'sint32')->call($v);
+    $opts //= {};
+    $v->$_($opts->{$_}) for keys %{$opts};
+    return $v;
 }
 sub invoke {
     my ($cname, $names, $kind, $small, @values) = @_;
@@ -67,14 +77,10 @@ sub invoke {
             next;
         }
         if ($name eq 'options') {
-            $v = record('Options', $small);
-            $lib->function('rm_quad_options_default' . ($small ? '_f32' : q{}),
-                ['record(' . ref($v) . ')*'], 'sint32')->call($v);
-            my $opts = $values{$name} // {};
-            $v->$_($opts->{$_}) for keys %{$opts};
+            $v = options_record($lib, $small, $v);
             push @types, 'record(' . ref($v) . ')*';
         } elsif ($name =~ m{\A(?:points|x|y)\z}msx) {
-            push @types, "$real\[\]";
+            push @types, "${real}[]";
         } else {
             push @types, $name =~ m{\A(?:n|pair|work)\z}msx ? 'uint32' : $real;
         }
@@ -84,7 +90,7 @@ sub invoke {
             push @types, 'size_t'; push @args, scalar @{$v};
         }
     }
-    my $out = $kind eq 'Scalar' ? 0 : record($kind, $small);
+    my $out = $kind eq 'Scalar' ? 0 : new_record($kind, $small);
     my $detail = Math::RiceMath::Quad::FFI::Detail->new;
     push @types, $kind eq 'Scalar' ? "$real*" : 'record(' . ref($out) . ')*',
         'record(Math::RiceMath::Quad::FFI::Detail)*';
