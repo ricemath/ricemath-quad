@@ -13,14 +13,19 @@ class LibraryNotFoundError(OSError):
 
 def load() -> ct.CDLL:
     """Load the explicit override or the repository release library."""
-    filenames = {"darwin": "libricemath_quad_capi.dylib", "win32": "ricemath_quad_capi.dll"}
+    filenames = {
+        "darwin": "libricemath_quad_capi.dylib",
+        "win32": "ricemath_quad_capi.dll",
+    }
     filename = filenames.get(sys.platform, "libricemath_quad_capi.so")
     default = Path(__file__).resolve().parents[2] / "target/release" / filename
     override = os.environ.get("RICEMATH_QUAD_LIB")
     try:
         return ct.CDLL(override if override is not None else str(default))
     except OSError as error:
-        message = f"Cannot load RICEMATH_QUAD_LIB={override!r}; repository library: {default}"
+        message = (
+            f"Cannot load RICEMATH_QUAD_LIB={override!r}; repository library: {default}"
+        )
         raise LibraryNotFoundError(message) from error
 
 
@@ -28,10 +33,15 @@ class rm_quad_error_detail(ct.Structure):
     """Caller-owned error detail, shared by both precisions."""
 
     _fields_ = [
-        ("code", ct.c_int32), ("set", ct.c_uint32),
-        ("expected", ct.c_uint64), ("found", ct.c_uint64), ("index", ct.c_uint64),
-        ("expected_value", ct.c_double), ("found_value", ct.c_double),
-        ("field", ct.c_char * 32), ("reason", ct.c_char * 128),
+        ("code", ct.c_int32),
+        ("set", ct.c_uint32),
+        ("expected", ct.c_uint64),
+        ("found", ct.c_uint64),
+        ("index", ct.c_uint64),
+        ("expected_value", ct.c_double),
+        ("found_value", ct.c_double),
+        ("field", ct.c_char * 32),
+        ("reason", ct.c_char * 128),
     ]
 
 
@@ -47,7 +57,9 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
     }
     abi = {"f": scalar, "u": ct.c_uint32, "i": ct.c_int32}
     for name, schema in schemas.items():
-        fields = [(key, abi[tag]) for key, tag in (item.split(":") for item in schema.split())]
+        fields = [
+            (key, abi[tag]) for key, tag in (item.split(":") for item in schema.split())
+        ]
         typename = f"rm_quad_{name}{suffix}"
         globals()[typename] = type(typename, (ct.Structure,), {"_fields_": fields})
     pointer = ct.POINTER(scalar)
@@ -71,7 +83,9 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
         "exp_sinh sinh_sinh romberg adaptive_simpson"
     )
     for name in rule_names.split():
-        arguments = [callback, ct.c_void_p] + ([] if name == "sinh_sinh" else [scalar, scalar])
+        arguments = [callback, ct.c_void_p] + (
+            [] if name == "sinh_sinh" else [scalar, scalar]
+        )
         if name in ("gauss_legendre", "gauss_kronrod", "qag"):
             arguments += [ct.c_uint32]
         if name in ("qag", "qags", "qagi"):
@@ -85,7 +99,10 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
         if not name.startswith("gauss_"):
             arguments += [options_pointer]
         function = getattr(lib, f"rm_quad_{name}{suffix}")
-        function.argtypes, function.restype = [*arguments, output, error_pointer], ct.c_int32
+        function.argtypes, function.restype = (
+            [*arguments, output, error_pointer],
+            ct.c_int32,
+        )
 for name, arguments, result in (
     ("gauss_legendre_order_count", [], ct.c_uint32),
     ("gauss_legendre_order", [ct.c_uint32], ct.c_uint32),
