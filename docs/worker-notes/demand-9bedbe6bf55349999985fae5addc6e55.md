@@ -12,3 +12,4 @@ Writable cache resolved staticcheck failure. Gate now passes Go static analysis 
 Go race tests and benchmarks pass; cross builds are running. Excel implementation and replay remain unchanged after successful focused checks.
 Go cross builds and Python ctypes tests pass (36 tests). Full gate is building the existing PyO3 package; Excel checks are pending at the end.
 PyO3 lint, release build, and wheel build pass. Its tests are running; the full gate still has no source failures.
+Finished: full tools/gate.sh exits 0 with final line GATE GREEN using XDG_CACHE_HOME=/tmp/quad-excel-2-cache. Excel passes 12 tests in 0.369 seconds; 175 f64 rows replayed, 318 callback rows excluded, zero unbound members. Added sampled boundary coverage and clarified coordinate documentation; no git writes or publishing.
