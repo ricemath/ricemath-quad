@@ -36,7 +36,10 @@ export function bitList(field: string): number[] {
 
 /** Read the Rust producer's C (cases), S (samples), Q (sequences) records. */
 export function results(path: string): string[][] {
-  const lines = readFileSync(path, "utf8").trim().split(/\r?\n/).map((line) => line.split("\t"));
+  const lines = readFileSync(path, "utf8")
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => line.split("\t"));
   const records = lines.filter(([tag]) => tag === "C" || tag === "S" || tag === "Q");
   assert.ok(records.length > 0, "results contain no C/S/Q records");
   assert.equal(Number(lines.at(-1)?.[1]), records.length, "END count must include every result");

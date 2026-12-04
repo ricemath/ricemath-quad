@@ -16,7 +16,9 @@ function binding(rule: string): SampleFunction {
 
 function range(values: number[]): number[][] {
   // A two-column shape also verifies row-by-row flattening.
-  return Array.from({ length: Math.ceil(values.length / 2) }, (_, i) => values.slice(i * 2, i * 2 + 2));
+  return Array.from({ length: Math.ceil(values.length / 2) }, (_, i) =>
+    values.slice(i * 2, i * 2 + 2),
+  );
 }
 
 test("Given no optional bits, when decoded, then the value is absent", (): void => {
@@ -55,17 +57,24 @@ test("Given Rust results, when replayed through Excel, then bits or Excel errors
       continue;
     }
     const [, , rule = "", dx = "-", xs = "-", ys = "-", code, expected = "-"] = fields;
-    const invoke = (): number => rule === "trapezoid_x"
-      ? binding(rule)(range(bitList(xs)), range(bitList(ys)))
-      : binding(rule)(range(bitList(ys)), requiredNumber(dx));
+    const invoke = (): number =>
+      rule === "trapezoid_x"
+        ? binding(rule)(range(bitList(xs)), range(bitList(ys)))
+        : binding(rule)(range(bitList(ys)), requiredNumber(dx));
     if (code === "0") {
       assert.ok(Object.is(invoke(), requiredNumber(expected)), `${rule}: value bits`);
     } else {
-      assert.throws(invoke, (error: unknown): boolean =>
-        error instanceof Error && error.name === (code === "3" ? "#NUM!" : "#VALUE!"), rule);
+      assert.throws(
+        invoke,
+        (error: unknown): boolean =>
+          error instanceof Error && error.name === (code === "3" ? "#NUM!" : "#VALUE!"),
+        rule,
+      );
     }
     replayed++;
   }
   assert.equal(replayed, fixtures("samples.tsv").length, "every sampled result was replayed");
-  t.diagnostic(`Excel replay: ${String(replayed)} f64 rows with equal bits or mapped errors; ${String(unbound)} unbound rows`);
+  t.diagnostic(
+    `Excel replay: ${String(replayed)} f64 rows with equal bits or mapped errors; ${String(unbound)} unbound rows`,
+  );
 });
