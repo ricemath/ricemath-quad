@@ -99,3 +99,12 @@
 | `tools/oracle/` | The rules, the problems and the generator (mpmath, numpy, scipy) |
 | `spec/` | One spec per public function |
 | `docs/` | Generated reports (made by rows) |
+
+## 7. C library error details
+
+- Computing functions take `rm_quad_error_detail *detail` last; null is allowed.
+- No detail: `rm_quad_options_default`, `rm_quad_options_default_f32`, `rm_quad_error_kind`, `rm_quad_error_kind_name`, `rm_quad_code_name`, `rm_quad_status_name`, `rm_quad_version`, `rm_quad_gauss_legendre_order_count`, `rm_quad_gauss_legendre_order`, `rm_quad_pair_points`.
+- Use `Fault` for errors, `fault_of` for core errors, `fault_at` for C checks and `finish` to write the whole detail once (zero on success) and return its code; never read detail.
+- Write order: null checks, C checks, core call, output, detail, return.
+- Field: `f` for non-finite callback values; argument name for null pointers; `pair`, `limit` or `n` for C checks; empty for core invalid input, panic or unknown errors.
+- No stored state; each call in progress owns disjoint output and detail storage.
