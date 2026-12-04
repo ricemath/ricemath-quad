@@ -143,6 +143,7 @@ Only the opt-in `simd` feature compiles the unsafe architecture kernels.
 - [Excel add-in](docs/excel.md)
 - [Go](docs/go.md): standard-library port for `float32` and `float64` in `go/`.
 - [Python](docs/python.md): package `ricemath_quad` in `python/` binds the C library with ctypes (standard library only), every routine in f64 and f32, replayed bit for bit against the fixtures; not published.
+- Perl: `Math::RiceMath::Quad` in `perl/` binds the C library with FFI::Platypus; see [docs/perl.md](docs/perl.md). Not on CPAN.
 
 ## Citations and licence
 
