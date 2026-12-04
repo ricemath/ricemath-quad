@@ -6,32 +6,43 @@ use Exporter 'import';
 use Math::RiceMath::Quad::FFI;
 our @EXPORT_OK;
 my @functions = (
-    ['adaptive_simpson', 'rm_quad_adaptive_simpson', [qw(f a b options)], [qw(f a b options)], 'Integral'],
-    ['exp_sinh', 'rm_quad_exp_sinh', [qw(f a b options)], [qw(f a b options)], 'Integral'],
-    ['gauss_legendre', 'rm_quad_gauss_legendre', [qw(f a b n)], [qw(f a b n)], 'Scalar'],
-    ['gauss_kronrod', 'rm_quad_gauss_kronrod', [qw(f a b pair)], [qw(f a b pair)], 'Rule'],
-    ['qag', 'rm_quad_qag', [qw(f a b pair options work)], [qw(f a b pair work options)], 'Integral'],
-    ['qags', 'rm_quad_qags', [qw(f a b options work)], [qw(f a b work options)], 'Integral'],
-    ['qagp', 'rm_quad_qagp', [qw(f a b points options work)], [qw(f a b points work options)], 'Integral'],
-    ['qagi', 'rm_quad_qagi', [qw(f a b options work)], [qw(f a b work options)], 'Integral'],
-    ['romberg', 'rm_quad_romberg', [qw(f a b options)], [qw(f a b options)], 'Integral'],
-    ['trapezoid', 'rm_quad_trapezoid', [qw(y dx)], [qw(y dx)], 'Scalar'],
-    ['trapezoid_x', 'rm_quad_trapezoid_x', [qw(x y)], [qw(x y)], 'Scalar'],
-    ['simpson', 'rm_quad_simpson', [qw(y dx)], [qw(y dx)], 'Scalar'],
-    ['sinh_sinh', 'rm_quad_sinh_sinh', [qw(f options)], [qw(f options)], 'Integral'],
-    ['tanh_sinh', 'rm_quad_tanh_sinh', [qw(f a b options)], [qw(f a b options)], 'Integral'],
- );
+    [   'adaptive_simpson',  'rm_quad_adaptive_simpson',
+        [qw(f a b options)], [qw(f a b options)],
+        'Integral'
+    ],
+    [ 'exp_sinh',       'rm_quad_exp_sinh', [qw(f a b options)], [qw(f a b options)], 'Integral' ],
+    [ 'gauss_legendre', 'rm_quad_gauss_legendre', [qw(f a b n)],    [qw(f a b n)],    'Scalar' ],
+    [ 'gauss_kronrod',  'rm_quad_gauss_kronrod',  [qw(f a b pair)], [qw(f a b pair)], 'Rule' ],
+    [   'qag',                         'rm_quad_qag',
+        [qw(f a b pair options work)], [qw(f a b pair work options)],
+        'Integral'
+    ],
+    [ 'qags', 'rm_quad_qags', [qw(f a b options work)], [qw(f a b work options)], 'Integral' ],
+    [   'qagp',                          'rm_quad_qagp',
+        [qw(f a b points options work)], [qw(f a b points work options)],
+        'Integral'
+    ],
+    [ 'qagi', 'rm_quad_qagi', [qw(f a b options work)], [qw(f a b work options)],     'Integral' ],
+    [ 'romberg',     'rm_quad_romberg',     [qw(f a b options)], [qw(f a b options)], 'Integral' ],
+    [ 'trapezoid',   'rm_quad_trapezoid',   [qw(y dx)],          [qw(y dx)],          'Scalar' ],
+    [ 'trapezoid_x', 'rm_quad_trapezoid_x', [qw(x y)],           [qw(x y)],           'Scalar' ],
+    [ 'simpson',     'rm_quad_simpson',     [qw(y dx)],          [qw(y dx)],          'Scalar' ],
+    [ 'sinh_sinh',   'rm_quad_sinh_sinh',   [qw(f options)],     [qw(f options)],     'Integral' ],
+    [ 'tanh_sinh',   'rm_quad_tanh_sinh',   [qw(f a b options)], [qw(f a b options)], 'Integral' ],
+);
+
 for my $row (@functions) {
-    my ($name, $cname, $public, $cargs, $kind) = @{$row};
-    for my $small (0, 1) {
+    my ( $name, $cname, $public, $cargs, $kind ) = @{$row};
+    for my $small ( 0, 1 ) {
         my $suffix = $small ? '_f32' : q{};
         my $export = $name . $suffix;
         push @EXPORT_OK, $export;
-        no strict 'refs'; ## no critic (TestingAndDebugging::ProhibitNoStrict) -- generate the public API from one table
+        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- generate the public API from one table
         *{$export} = sub {
-            my %values; @values{@{$public}} = @_;
-            return Math::RiceMath::Quad::FFI::invoke($cname . $suffix, $cargs, $kind,
-                $small, @values{@{$cargs}});
+            my %values;
+            @values{ @{$public} } = @_;
+            return Math::RiceMath::Quad::FFI::invoke( $cname . $suffix,
+                $cargs, $kind, $small, @values{ @{$cargs} } );
         };
     }
 }
