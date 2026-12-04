@@ -1,4 +1,11 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -43,7 +50,9 @@ function metadata() {
       const parameters = args.trim()
         ? args.split(",").map((arg) => {
             const [parameter, type] = arg.trim().split(/\s*:\s*/);
-            const text = doc.match(new RegExp(`@param ${parameter}[^\\S\\n]+([^\\n]+)`))?.[1]?.trim();
+            const text = doc
+              .match(new RegExp(`@param ${parameter}[^\\S\\n]+([^\\n]+)`))?.[1]
+              ?.trim();
             if (!text || text.startsWith("@")) fail(`${id}: missing @param ${parameter} text`);
             return { name: parameter, description: text, ...shape(type) };
           })
@@ -99,7 +108,9 @@ function xml(text) {
       if (stack.pop() !== close[1]) fail("Malformed XML closing tag");
       continue;
     }
-    const tag = token.match(/^<([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"<&]*"|'[^'<&]*'))*)\s*(\/?)>$/);
+    const tag = token.match(
+      /^<([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"<&]*"|'[^'<&]*'))*)\s*(\/?)>$/,
+    );
     if (!tag) fail("Malformed XML tag");
     if (!stack.length && ++roots > 1) fail("Multiple XML roots");
     const attrs = {};
@@ -116,7 +127,8 @@ function xml(text) {
 function checkManifest() {
   const text = read("excel/manifest.xml");
   const nodes = xml(text);
-  if (!/<Id>[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}<\/Id>/i.test(text)) fail("Manifest Id must be a GUID");
+  if (!/<Id>[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}<\/Id>/i.test(text))
+    fail("Manifest Id must be a GUID");
   if (!text.includes(`<Version>${JSON.parse(read("excel/package.json")).version}.0</Version>`))
     fail("Manifest Version mismatch");
   const ns = nodes.find((node) => node.name === "Namespace")?.attrs.resid;
@@ -144,7 +156,16 @@ function build(out) {
   const dest = resolve(out ?? fail("build requires an output directory"));
   const result = spawnSync(
     "tsc",
-    ["-p", resolve(root, "excel/tsconfig.json"), "--noEmit", "false", "--rootDir", root, "--outDir", dest],
+    [
+      "-p",
+      resolve(root, "excel/tsconfig.json"),
+      "--noEmit",
+      "false",
+      "--rootDir",
+      root,
+      "--outDir",
+      dest,
+    ],
     { stdio: "inherit" },
   );
   if (result.error || result.status !== 0) fail("tsc failed");

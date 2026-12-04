@@ -50,7 +50,10 @@ await test("Given invalid manifests, when validated, then they fail", (): void =
   unlinkSync(join(missing, "excel/src/functions.html"));
   assert.notEqual(run(missing, "check-manifest").status, 0);
   for (const [from, to] of [
-    ['id="Functions.Namespace" DefaultValue="QUAD"', 'id="Functions.Namespace" DefaultValue="OTHER"'],
+    [
+      'id="Functions.Namespace" DefaultValue="QUAD"',
+      'id="Functions.Namespace" DefaultValue="OTHER"',
+    ],
     ["excel/src/register.js", "missing.js"],
     ["</Hosts>", "</Hostz>"],
     ["0.1.0.0", "0.2.0.0"],
@@ -62,47 +65,55 @@ await test("Given invalid manifests, when validated, then they fail", (): void =
   }
 });
 
-await test("Given metadata, when registered, then the map covers every function", async (): Promise<void> => {
-  const ids: string[] = [];
-  let ready: (() => Promise<void>) | undefined;
-  Object.assign(globalThis, {
-    Office: {
-      onReady: (callback: () => Promise<void>): void => {
-        ready = callback;
+await test(
+  "Given metadata, when registered, then the map covers every function",
+  async (): Promise<void> => {
+    const ids: string[] = [];
+    let ready: (() => Promise<void>) | undefined;
+    Object.assign(globalThis, {
+      Office: {
+        onReady: (callback: () => Promise<void>): void => {
+          ready = callback;
+        },
       },
-    },
-    CustomFunctions: {
-      associate: (id: string): void => {
-        ids.push(id);
+      CustomFunctions: {
+        associate: (id: string): void => {
+          ids.push(id);
+        },
+        Error: class extends Error {},
+        ErrorCode: { invalidNumber: "#NUM!", notAvailable: "#N/A", invalidValue: "#VALUE!" },
       },
-      Error: class extends Error {},
-      ErrorCode: { invalidNumber: "#NUM!", notAvailable: "#N/A", invalidValue: "#VALUE!" },
-    },
-  });
-  const { registrations } = await import("../src/register.ts");
-  const metadata = JSON.parse(readFileSync(join(root, "excel/generated/functions.json"), "utf8")) as {
-    functions: { id: string; result: { dimensionality: string } }[];
-  };
-  assert.deepEqual(
-    Object.keys(registrations).sort(),
-    metadata.functions.map((fn) => fn.id).sort(),
-  );
-  assert.equal(metadata.functions.length, 5);
-  assert.ok(ready);
-  globalThis.fetch = (): Promise<Response> => Promise.resolve(new Response("", { status: 503 }));
-  await assert.rejects(ready(), /module fetch failed: 503/);
-  assert.deepEqual(ids, []);
-  const wasm = join(root, "target/wasm/ricemath_quad_wasm.wasm");
-  if (existsSync(wasm)) {
-    globalThis.fetch = (): Promise<Response> =>
-      Promise.resolve(new Response(new Uint8Array(readFileSync(wasm)).buffer));
-    await ready();
-    assert.deepEqual(ids.sort(), Object.keys(registrations).sort());
-    assert.equal(registrations.TRAPEZOID([[0, 1, 2]], 1), 2);
-    assert.throws(() => registrations.TRAPEZOID([], 1), /#NUM!/);
-  }
-  assert.equal(metadata.functions.find((fn) => fn.id === "DEFAULTS")?.result.dimensionality, "matrix");
-});
+    });
+    const { registrations } = await import("../src/register.ts");
+    const metadata = JSON.parse(
+      readFileSync(join(root, "excel/generated/functions.json"), "utf8"),
+    ) as {
+      functions: { id: string; result: { dimensionality: string } }[];
+    };
+    assert.deepEqual(
+      Object.keys(registrations).sort(),
+      metadata.functions.map((fn) => fn.id).sort(),
+    );
+    assert.equal(metadata.functions.length, 5);
+    assert.ok(ready);
+    globalThis.fetch = (): Promise<Response> => Promise.resolve(new Response("", { status: 503 }));
+    await assert.rejects(ready(), /module fetch failed: 503/);
+    assert.deepEqual(ids, []);
+    const wasm = join(root, "target/wasm/ricemath_quad_wasm.wasm");
+    if (existsSync(wasm)) {
+      globalThis.fetch = (): Promise<Response> =>
+        Promise.resolve(new Response(new Uint8Array(readFileSync(wasm)).buffer));
+      await ready();
+      assert.deepEqual(ids.sort(), Object.keys(registrations).sort());
+      assert.equal(registrations.TRAPEZOID([[0, 1, 2]], 1), 2);
+      assert.throws(() => registrations.TRAPEZOID([], 1), /#NUM!/);
+    }
+    assert.equal(
+      metadata.functions.find((fn) => fn.id === "DEFAULTS")?.result.dimensionality,
+      "matrix",
+    );
+  },
+);
 
 await test("Given the sources, when built, then manifest resources and wrapper exist", (): void => {
   const out = mkdtempSync(join(tmpdir(), "quad-build-"));
