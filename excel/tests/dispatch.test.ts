@@ -5,17 +5,17 @@ import { load } from "../../wasm/js/quad.js";
 import { call, engine, setEngine } from "../src/engine.ts";
 import { trapezoid } from "../src/functions.ts";
 
-const wasmPath = process.env["RICEMATH_QUAD_WASM"];
+const wasmPath = process.env.RICEMATH_QUAD_WASM;
 
-test("engine() before setEngine throws", (): void => {
+await test("engine() before setEngine throws", (): void => {
   assert.throws(() => engine(), /setEngine/);
 });
 
-test("RICEMATH_QUAD_WASM is set", (): void => {
+await test("RICEMATH_QUAD_WASM is set", (): void => {
   assert.ok(wasmPath !== undefined && wasmPath !== "", "RICEMATH_QUAD_WASM must name the module");
 });
 
-test("trapezoid equals the wrapper f64 member bit for bit", async (): Promise<void> => {
+await test("trapezoid equals the wrapper f64 member bit for bit", async (): Promise<void> => {
   assert.ok(wasmPath !== undefined && wasmPath !== "", "RICEMATH_QUAD_WASM must name the module");
   const quad = await load(await readFile(wasmPath));
   setEngine(quad);
@@ -23,7 +23,13 @@ test("trapezoid equals the wrapper f64 member bit for bit", async (): Promise<vo
     [[[0], [1], [2]], 1],
     [[[0.1, 0.2, 0.7]], 0.3],
     [[[5]], 2],
-    [[[1, 4], [9, 16]], -0.25],
+    [
+      [
+        [1, 4],
+        [9, 16],
+      ],
+      -0.25,
+    ],
   ];
   for (const [y, dx] of cases) {
     const expected = quad.f64.trapezoid(y.flat(), dx);
@@ -31,13 +37,13 @@ test("trapezoid equals the wrapper f64 member bit for bit", async (): Promise<vo
   }
 });
 
-test("an invalid input throws #NUM! naming the input", async (): Promise<void> => {
+await test("an invalid input throws #NUM! naming the input", async (): Promise<void> => {
   assert.ok(wasmPath !== undefined && wasmPath !== "", "RICEMATH_QUAD_WASM must name the module");
   setEngine(await load(await readFile(wasmPath)));
   assert.throws(
     () => trapezoid([[1, 2, 3]], Number.NaN),
     (error: unknown): boolean =>
-      error instanceof Error && error.name === "#NUM!" && /invalid input/.test(error.message),
+      error instanceof Error && error.name === "#NUM!" && error.message.includes("invalid input"),
   );
   assert.throws(
     () => trapezoid([], 1),
@@ -45,11 +51,12 @@ test("an invalid input throws #NUM! naming the input", async (): Promise<void> =
   );
 });
 
-test("other exceptions pass through call", (): void => {
+await test("other exceptions pass through call", (): void => {
   assert.throws(
-    () => call((): number => {
-      throw new RangeError("plain");
-    }),
+    () =>
+      call((): number => {
+        throw new RangeError("plain");
+      }),
     RangeError,
   );
 });
