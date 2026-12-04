@@ -131,10 +131,10 @@ sub invoke {
             $v = defined $v
                 ? $lib->closure(
                 sub {
-                    return nan(q{}) if $failed;
+                    return nan(0) if $failed;
                     my $r;
                     my $ok = eval { $r = $values{f}->( $_[0] ); 1 };
-                    if ( !$ok ) { $exception = $@; $failed = 1; return nan(q{}); }
+                    if ( !$ok ) { $exception = $@; $failed = 1; return nan(0); }
                     return $r;
                 }
                 )
