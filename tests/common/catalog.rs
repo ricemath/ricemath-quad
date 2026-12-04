@@ -909,3 +909,93 @@ pub static PROBLEMS: [Problem; 82] = [
         hard: true,
     },
 ];
+
+#[cfg(test)]
+mod mutation_tests {
+    use super::{Family, PROBLEMS, problem};
+
+    fn number(text: &str) -> f64 {
+        text.parse()
+            .unwrap_or_else(|_| panic!("invalid fixture number: {text}"))
+    }
+
+    #[test]
+    fn generated_metadata_and_probes_match_catalog() {
+        // Given independent generated metadata and probes, when each problem is
+        // looked up and evaluated, then every field and probe matches the oracle.
+        let mut rows = include_str!("../fixtures/problems.tsv")
+            .lines()
+            .filter(|line| !line.starts_with('#'));
+        assert!(rows.next().is_some());
+        let mut count = 0;
+        for (line, p) in rows.by_ref().zip(PROBLEMS.iter()) {
+            let mut fields = line.split('\t');
+            let id = fields.next().unwrap_or_default();
+            let family = fields.next().unwrap_or_default();
+            let params = fields.next().unwrap_or_default();
+            let a = fields.next().unwrap_or_default();
+            let b = fields.next().unwrap_or_default();
+            let class = fields.next().unwrap_or_default();
+            let hard = fields.next().unwrap_or_default();
+            assert_eq!(p.id, id);
+            assert!(core::ptr::eq(problem(id), p), "{id}: lookup identity");
+            assert_eq!(p.family.name(), family, "{id}: family");
+            let params: Vec<_> = if params == "-" {
+                Vec::new()
+            } else {
+                params.split(',').map(number).collect()
+            };
+            assert_eq!(p.params, params, "{id}: parameters");
+            assert_eq!(p.a.to_bits(), number(a).to_bits(), "{id}: lower bound");
+            assert_eq!(p.b.to_bits(), number(b).to_bits(), "{id}: upper bound");
+            assert_eq!(p.class.name(), class, "{id}: class");
+            assert_eq!(p.hard, hard == "1", "{id}: difficulty");
+            let probes = fields.last().unwrap_or_default();
+            for probe in probes.split(',') {
+                let mut values = probe.split(':').map(number);
+                let x = values.next().unwrap_or_default();
+                let expected = values.next().unwrap_or_default();
+                let tolerance = values.next().unwrap_or_default();
+                assert!(values.next().is_none());
+                assert!(
+                    (p.f(x) - expected).abs() <= tolerance,
+                    "{id}: f({x}) differs from generated probe {expected}"
+                );
+            }
+            count += 1;
+        }
+        assert_eq!(count, PROBLEMS.len());
+        assert!(rows.next().is_none());
+    }
+
+    #[test]
+    fn step_at_and_immediately_around_each_threshold() {
+        // Given each catalog step threshold, when evaluated at adjacent floats
+        // and at equality, then the jump includes the threshold on the right.
+        let mut count = 0;
+        for p in &PROBLEMS {
+            if p.family == Family::Step {
+                let threshold = *p.params.first().unwrap_or(&f64::NAN);
+                assert!(threshold > 0.0 && threshold.is_finite());
+                assert_eq!(
+                    p.f(f64::from_bits(threshold.to_bits() - 1)).to_bits(),
+                    0.0_f64.to_bits()
+                );
+                assert_eq!(p.f(threshold).to_bits(), 1.0_f64.to_bits());
+                assert_eq!(
+                    p.f(f64::from_bits(threshold.to_bits() + 1)).to_bits(),
+                    1.0_f64.to_bits()
+                );
+                count += 1;
+            }
+        }
+        assert!(count > 0);
+    }
+
+    #[test]
+    #[should_panic(expected = "not in the catalog")]
+    fn unknown_problem_id_is_rejected() {
+        // Given an absent ID, when looked up, then lookup rejects it.
+        let _ = problem("not-a-catalog-id");
+    }
+}
