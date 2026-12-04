@@ -177,5 +177,6 @@ Verification: workspace tests, Clippy, and host no_std tests pass.
 The final-source mutation repeat also passed: 139 caught, one unviable,
 zero missed, zero timeouts. The gate passed Rust, C, Go, ctypes (36 tests), pyo3 (56 tests), and Perl
 checks, then failed Prettier on unchanged `excel/tests/addin.test.ts`, outside
-this row's permitted paths. GATE GREEN was not reached. A post-mutation gate
-repeat is in progress.
+this row's permitted paths. GATE GREEN was not reached. The required post-mutation gate
+repeat reached the same Prettier failure after the same preceding checks passed.
+The protected Excel test file was not changed.
