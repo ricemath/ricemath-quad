@@ -66,6 +66,58 @@ for path in sorted(Path(".github/workflows").glob("*.yml")):
             sys.exit(1)
 PYTHON
 
+step "release files: CITATION.cff and .zenodo.json"
+python3 -I - <<'PYTHON'
+import json
+from pathlib import Path
+import re
+import sys
+
+
+def require(condition, message):
+    if not condition:
+        sys.exit(f"release files: {message}")
+
+
+# Read the seed's scalar CFF fields without a third-party YAML dependency.
+def scalar(value):
+    value = value.strip()
+    if value.startswith('"'):
+        return json.loads(value)
+    if value.startswith("'") and value.endswith("'"):
+        return value[1:-1].replace("''", "'")
+    return value
+
+
+try:
+    citation = Path("CITATION.cff").read_text()
+    fields = {}
+    for line in citation.splitlines():
+        match = re.fullmatch(r"([\w-]+):\s*(.*)", line)
+        if match:
+            key, value = match.groups()
+            require(key not in fields, f"duplicate CFF field {key}")
+            fields[key] = scalar(value)
+        owner = re.fullmatch(r"\s*(?:-\s*)?(orcid|doi|date-released):\s*(.*)", line)
+        if owner:
+            require(owner[2].strip() in ('""', "''"), f"CFF {owner[1]} must be empty")
+    require(fields.get("cff-version") == "1.2.0", "CFF cff-version must be 1.2.0")
+    require(isinstance(fields.get("title"), str) and bool(fields["title"]), "CFF title is required")
+    require(fields.get("license") == "MIT OR Apache-2.0", "CFF license must be MIT OR Apache-2.0")
+    zenodo = json.loads(Path(".zenodo.json").read_text())
+    require(isinstance(zenodo, dict), "Zenodo metadata must be an object")
+    require(zenodo.get("title") == fields["title"], "release titles must match")
+    require(zenodo.get("license") == "MIT OR Apache-2.0", "Zenodo license must be MIT OR Apache-2.0")
+    for key in ("doi", "publication_date"):
+        require(zenodo.get(key) == "", f"Zenodo {key} must be empty")
+    creators = zenodo.get("creators")
+    require(isinstance(creators, list) and bool(creators), "Zenodo creators are required")
+    for creator in creators:
+        require(isinstance(creator, dict) and creator.get("orcid") == "", "creator orcid must be empty")
+except (OSError, ValueError) as error:
+    sys.exit(f"release files: {error}")
+PYTHON
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
