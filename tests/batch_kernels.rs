@@ -85,7 +85,20 @@ fn batch_paths_have_equal_bits() {
         return;
     }
     let run = |scalar| {
-        let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+        let executable = std::env::current_exe().unwrap();
+        #[cfg(target_arch = "aarch64")]
+        let mut child =
+            if let Ok(runner) = std::env::var("CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER") {
+                // Cargo's QEMU runner must also launch the comparison subprocesses.
+                let mut args = runner.split_whitespace();
+                let mut command = std::process::Command::new(args.next().unwrap());
+                command.args(args).arg(&executable);
+                command
+            } else {
+                std::process::Command::new(&executable)
+            };
+        #[cfg(not(target_arch = "aarch64"))]
+        let mut child = std::process::Command::new(executable);
         child
             .args(["--exact", "batch_paths_have_equal_bits", "--nocapture"])
             .env("RICEMATH_QUAD_COMPARE_CHILD", "1");
