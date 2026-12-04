@@ -97,14 +97,13 @@ sub callback {
 
 sub invoke {
     my ( $cname, $names, $kind, $small, @values ) = @_;
-    Math::RiceMath::Quad::Error::InvalidInput->throw(
-        {   status    => 3,
-            kind      => 3,
-            kind_name => 'invalid_input',
-            field     => q{},
-            reason    => 'x and y lengths differ'
-        }
-    ) if $cname =~ m{trapezoid_x}msx && @{ $values[0] } != @{ $values[1] };
+    my %bad = (
+        qw(status 3 kind 3 kind_name invalid_input),
+        field  => q{},
+        reason => 'x and y lengths differ'
+    );
+    Math::RiceMath::Quad::Error::InvalidInput->throw( \%bad )
+        if $cname =~ m{trapezoid_x}msx && @{ $values[0] } != @{ $values[1] };
     my $lib  = library();
     my $real = $small ? 'float' : 'double';
     my ( @types, @args );
@@ -151,9 +150,6 @@ __END__
 
 Math::RiceMath::Quad::FFI - Internal caller-owned C records and invocation
 
-=head1 DESCRIPTION
-
-Loads the library from RICEMATH_QUAD_LIB or the repository release directory.
-Each invocation retains its own records, arrays and callback until C returns.
+Loads RICEMATH_QUAD_LIB or the repository release library. Calls own their records.
 
 =cut

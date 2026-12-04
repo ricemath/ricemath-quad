@@ -10,14 +10,9 @@ sub from_detail {
     my ( $class, $code, $detail, $lib ) = @_;
     my $kind   = $lib->function( 'rm_quad_error_kind',      ['sint32'], 'sint32' )->call($code);
     my $name   = $lib->function( 'rm_quad_error_kind_name', ['sint32'], 'string' )->call($code);
-    my %fields = (
-        status    => $code,
-        kind      => $kind,
-        kind_name => $name,
-        field     => $detail->field,
-        reason    => $detail->reason,
-        position  => $code >= 256 ? ( $code >> 8 ) - 1 : undef
-    );
+    my %fields = map { ( $_ => $detail->$_ ) } qw(field reason);
+    @fields{qw(status kind kind_name position)}
+        = ( $code, $kind, $name, $code >= 256 ? ( $code >> 8 ) - 1 : undef );
     $fields{$_} =~ s{\x00.*\z}{}msx for qw(field reason);
     my @numbers = qw(expected found index expected_value found_value);
     for my $i ( 0 .. $#numbers ) {
@@ -46,11 +41,8 @@ __END__
 
 Math::RiceMath::Quad::Error - Typed C return codes and optional error detail
 
-=head1 DESCRIPTION
-
-Accessors expose status (the complete C code), kind, kind_name, field, reason,
-position and the five optional number fields. An unset number returns undef.
-Subclasses are NonFiniteValue, InvalidInput, NullPointer, Panic, UnknownError
-and LibraryNotFound. Stringification gives the C reason or kind name.
+Subclasses: NonFiniteValue, InvalidInput, NullPointer, Panic, UnknownError,
+and LibraryNotFound. Accessors return the C detail; unmarked numbers are undef.
+Stringification returns reason or kind_name.
 
 =cut
