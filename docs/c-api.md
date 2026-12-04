@@ -42,7 +42,7 @@ The common adaptive form is `(f, ctx, a, b, options, out, detail)`.
 writable result and error structs. In the table, parameters are in call order;
 “adds” means after `b` and before `options`. Fixed rules have no `options`.
 Scalar results use `double *out` or `float *out`.
-All 36 exported functions are listed below; the header gives full declarations.
+All 38 exported functions are listed below; the header gives full declarations.
 
 | C function | Core function or data | Differences from common form |
 |---|---|---|
@@ -58,6 +58,8 @@ All 36 exported functions are listed below; the header gives full declarations.
 | `rm_quad_qags_f32` | `qags` | Adds `limit` |
 | `rm_quad_qagi` | `qagi` | Adds `limit`; infinite endpoints allowed |
 | `rm_quad_qagi_f32` | `qagi` | Adds `limit`; infinite endpoints allowed |
+| `rm_quad_qagp` | `qags::qagp` | `(f, ctx, a, b, points, npoints, limit, options, out, detail)` |
+| `rm_quad_qagp_f32` | `qags::qagp` | `(f, ctx, a, b, points, npoints, limit, options, out, detail)` |
 | `rm_quad_tanh_sinh` | `tanh_sinh` | Common form |
 | `rm_quad_tanh_sinh_f32` | `tanh_sinh` | Common form |
 | `rm_quad_exp_sinh` | `exp_sinh` | Common form; one infinite endpoint |
@@ -104,6 +106,10 @@ Tolerances must be finite and nonnegative; the budget must be at least 1.
 If `epsabs` is zero, `epsrel` must be at least
 `max(50 * EPSILON, 0.5e-28)` for the selected precision.
 The convergence test is `abserr <= max(epsabs, epsrel * abs(value))`.
+
+QAGP points must be strictly ordered from `a` toward `b`, inside the interval,
+with fewer than `limit` points. With `npoints == 0`, QAGP gives the result of
+`qags`; `points` may be null when `npoints` is 0.
 
 ## Results, return codes and detail
 
