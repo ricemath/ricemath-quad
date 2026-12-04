@@ -7,26 +7,27 @@ use File::Basename qw(dirname);
 use File::Spec;
 use POSIX qw(nan);
 use Math::RiceMath::Quad::Error;
-{ package Math::RiceMath::Quad::FFI::Options; use FFI::Platypus::Record;
-record_layout_1('double' => 'epsabs', 'double' => 'epsrel', 'uint32' => 'max_evaluations'); }
-{ package Math::RiceMath::Quad::FFI::Integral; use FFI::Platypus::Record;
-record_layout_1('double' => 'value', 'double' => 'abserr', 'uint32' => 'evaluations', 'uint32' => 'steps', 'sint32' => 'status'); }
-{ package Math::RiceMath::Quad::FFI::Rule; use FFI::Platypus::Record;
-record_layout_1('double' => 'result', 'double' => 'abserr', 'double' => 'resabs', 'double' => 'resasc', 'uint32' => 'evaluations'); }
-{ package Math::RiceMath::Quad::FFI::Extrapolation; use FFI::Platypus::Record;
-record_layout_1('double' => 'value', 'double' => 'abserr'); }
-{ package Math::RiceMath::Quad::FFI::Options32; use FFI::Platypus::Record;
-record_layout_1('float' => 'epsabs', 'float' => 'epsrel', 'uint32' => 'max_evaluations'); }
-{ package Math::RiceMath::Quad::FFI::Integral32; use FFI::Platypus::Record;
-record_layout_1('float' => 'value', 'float' => 'abserr', 'uint32' => 'evaluations', 'uint32' => 'steps', 'sint32' => 'status'); }
-{ package Math::RiceMath::Quad::FFI::Rule32; use FFI::Platypus::Record;
-record_layout_1('float' => 'result', 'float' => 'abserr', 'float' => 'resabs', 'float' => 'resasc', 'uint32' => 'evaluations'); }
-{ package Math::RiceMath::Quad::FFI::Extrapolation32; use FFI::Platypus::Record;
-record_layout_1('float' => 'value', 'float' => 'abserr'); }
-{ package Math::RiceMath::Quad::FFI::Detail; use FFI::Platypus::Record;
+package Math::RiceMath::Quad::FFI::Options; use FFI::Platypus::Record;
+record_layout_1('double' => 'epsabs', 'double' => 'epsrel', 'uint32' => 'max_evaluations');
+package Math::RiceMath::Quad::FFI::Integral; use FFI::Platypus::Record;
+record_layout_1('double' => 'value', 'double' => 'abserr', 'uint32' => 'evaluations', 'uint32' => 'steps', 'sint32' => 'status');
+package Math::RiceMath::Quad::FFI::Rule; use FFI::Platypus::Record;
+record_layout_1('double' => 'result', 'double' => 'abserr', 'double' => 'resabs', 'double' => 'resasc', 'uint32' => 'evaluations');
+package Math::RiceMath::Quad::FFI::Extrapolation; use FFI::Platypus::Record;
+record_layout_1('double' => 'value', 'double' => 'abserr');
+package Math::RiceMath::Quad::FFI::Options32; use FFI::Platypus::Record;
+record_layout_1('float' => 'epsabs', 'float' => 'epsrel', 'uint32' => 'max_evaluations');
+package Math::RiceMath::Quad::FFI::Integral32; use FFI::Platypus::Record;
+record_layout_1('float' => 'value', 'float' => 'abserr', 'uint32' => 'evaluations', 'uint32' => 'steps', 'sint32' => 'status');
+package Math::RiceMath::Quad::FFI::Rule32; use FFI::Platypus::Record;
+record_layout_1('float' => 'result', 'float' => 'abserr', 'float' => 'resabs', 'float' => 'resasc', 'uint32' => 'evaluations');
+package Math::RiceMath::Quad::FFI::Extrapolation32; use FFI::Platypus::Record;
+record_layout_1('float' => 'value', 'float' => 'abserr');
+package Math::RiceMath::Quad::FFI::Detail; use FFI::Platypus::Record;
 record_layout_1('sint32'=>'code','uint32'=>'set','uint64'=>'expected','uint64'=>'found',
 'uint64'=>'index','double'=>'expected_value','double'=>'found_value',
-'string(32)'=>'field','string(128)'=>'reason'); }
+'string(32)'=>'field','string(128)'=>'reason');
+package Math::RiceMath::Quad::FFI;
 my $ffi;
 sub library {
     return $ffi if $ffi;
@@ -69,7 +70,7 @@ sub invoke {
             $v = defined $v ? $lib->closure(sub {
                 return nan(q{}) if $failed;
                 my $r; my $ok = eval { $r = $values{f}->($_[0]); 1 };
-                if (!$ok) { $exception = $@; $failed = 1; return nan(q{}); }
+                if (!$ok) { $exception = $@; $failed = 1; return nan(q{});
                 return $r;
             }) : undef;
             push @types, "($real,opaque)->$real", 'opaque';
