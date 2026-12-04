@@ -9,3 +9,4 @@ Gate is compiling the workspace; generated TSV parser and sampled replay are in 
 Strict ESLint from the repository root fails on unchanged engine.ts because config globs do not supply parser options; requested authorization for the protected config fix. Also checking TypeScript and lint from excel/ to separate new-code errors.
 Excel test TypeScript check passes. ESLint from excel/ confirms required tests/lib/fixtures.ts is outside allowDefaultProject and existing tests lack Node types; config changes are needed but not authorized by this row.
 Applied the explicitly permitted formatting-only fix to dispatch.test.ts. Gate is compiling Rust tests; owner decisions remain pending on full non-callback coverage and the ESLint configuration restriction.
+The three focused replay-parser/binding tests now pass in 0.43 seconds; TypeScript passed. Full bit replay awaits the gate-generated Wasm/results, and the gate still runs.
