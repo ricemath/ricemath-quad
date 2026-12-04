@@ -5,3 +5,4 @@ Read the plan, provenance, QAGP core and current ABI helpers; next add macro-bas
 Added precision-shared contract tests, fixture replay and C smoke coverage; running the expected missing-export failure before implementing the macro.
 Confirmed tests fail on missing QAGP symbols, then added the shared export macro and C declarations/docs/link entries; focused C API tests pass, including 26 QAGP fixture rows. Full gate is running.
 The first gate caught the replay helper exceeding the 80-line lint limit. Moved its context and callback to module scope; the rerun passes clippy and the unchanged lint baseline, and is running workspace checks.
+C99/C11/C++11 header checks, 38-symbol link check, 169-check C smoke, and Rust/WASM checks passed. Gate stopped on a read-only staticcheck cache; rerun with XDG_CACHE_HOME in writable /tmp.
