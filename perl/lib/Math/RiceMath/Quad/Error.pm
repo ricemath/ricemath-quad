@@ -24,14 +24,9 @@ sub from_detail {
         my $key = $numbers[$i];
         $fields{$key} = $detail->$key if $detail->set & ( 1 << $i );
     }
-    my %classes = (
-        2 => 'NonFiniteValue',
-        3 => 'InvalidInput',
-        5 => 'NullPointer',
-        6 => 'Panic',
-        7 => 'UnknownError'
-    );
-    return ( __PACKAGE__ . '::' . ( $classes{$kind} // 'UnknownError' ) )->throw( \%fields );
+    my @classes = qw(UnknownError UnknownError NonFiniteValue InvalidInput UnknownError
+        NullPointer Panic UnknownError);
+    return ( __PACKAGE__ . '::' . ( $classes[$kind] // 'UnknownError' ) )->throw( \%fields );
 }
 
 # Named accessors preserve absent optional numeric fields as undef.

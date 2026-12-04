@@ -6,6 +6,14 @@ use POSIX qw(HUGE_VAL nan);
 use Math::RiceMath::Quad;
 use FindBin qw($Bin);
 use Carp    qw(croak);
+{
+    local $ENV{RICEMATH_QUAD_LIB} = "$Bin/no-library";
+    my $missing = dies {
+        Math::RiceMath::Quad::gauss_legendre( sub {1}, 0, 1, 8 )
+    };
+    isa_ok( $missing, ['Math::RiceMath::Quad::Error::LibraryNotFound'] );
+    like( "$missing", qr{RICEMATH_QUAD_LIB.*repository library}msx, 'both library locations' );
+}
 sub round_f32 { my ($v) = @_; return unpack 'f', pack 'f', $v; }
 
 # Given two inputs per precision, compare all result fields to one direct Rust core run.
@@ -95,6 +103,8 @@ for my $small ( q{}, '_f32' ) {
         ok( length $e->reason, 'reason supplied' );
     }
 }
+isa_ok( dies { Math::RiceMath::Quad::trapezoid_x( [0], [ 0, 1 ] ) },
+    ['Math::RiceMath::Quad::Error::InvalidInput'] );
 my $e = dies { Math::RiceMath::Quad::gauss_legendre( undef, 0, 1, 8 ) };
 isa_ok( $e, ['Math::RiceMath::Quad::Error::NullPointer'] );
 is( [ $e->status, $e->field, $e->reason ], [ 261, 'f', 'the pointer is null' ], 'null detail' );

@@ -53,13 +53,9 @@ sub library {
     return $ffi if $ffi;
     my $root = dirname(__FILE__);
     $root = dirname($root) for 1 .. 5;
-    my $fallback = File::Spec->rel2abs(
-        File::Spec->catfile(
-            $root, 'target', 'release',
-            $^O eq 'darwin' ? 'libricemath_quad_capi.dylib' : 'libricemath_quad_capi.so'
-        )
-    );
-    my $path = $ENV{RICEMATH_QUAD_LIB} // $fallback;
+    my $file     = $^O eq 'darwin' ? 'libricemath_quad_capi.dylib' : 'libricemath_quad_capi.so';
+    my $fallback = File::Spec->rel2abs( File::Spec->catfile( $root, qw(target release), $file ) );
+    my $path     = $ENV{RICEMATH_QUAD_LIB} // $fallback;
     Math::RiceMath::Quad::Error::LibraryNotFound->throw(
         { reason => "Cannot load RICEMATH_QUAD_LIB ($path); repository library ($fallback)" } )
         if !-f $path;
@@ -87,7 +83,7 @@ sub options_record {
 
 sub callback {
     my ( $lib, $f, $state ) = @_;
-    return undef if !defined $f;
+    return if !defined $f;
     return $lib->closure(
         sub {
             return nan(0) if $state->[0];
@@ -124,17 +120,11 @@ sub invoke {
             push @args,  $v,                      undef;
             next;
         }
-        if ( $name eq 'options' ) {
-            $v = options_record( $lib, $small, $v );
-            push @types, 'record(' . ref($v) . ')*';
-        }
-        elsif ( $name =~ m{\A(?:points|x|y)\z}msx ) {
-            push @types, "${real}[]";
-        }
-        else {
-            push @types, $name =~ m{\A(?:n|pair|work)\z}msx ? 'uint32' : $real;
-        }
-        push @args, $v;
+        $v = options_record( $lib, $small, $v ) if $name eq 'options';
+        my %types = ( map { ( $_ => 'uint32' ) } qw(n pair work) );
+        @types{qw(x y points)} = ("${real}[]") x 3;
+        push @types, $name eq 'options' ? 'record(' . ref($v) . ')*' : $types{$name} // $real;
+        push @args,  $v;
         if ( $name eq 'points' || $name eq 'y' ) {
             push @types, 'size_t';
             push @args,  scalar @{$v};
