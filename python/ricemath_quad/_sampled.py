@@ -27,7 +27,7 @@ def _call(
 ) -> tuple[float, float]:
     scalar = ct.c_float if suffix else ct.c_double
     array = (scalar * len(y))(*y)
-    detail = getattr(native, "rm_quad_error" + suffix)()
+    detail = native.rm_quad_error_detail()
     output = (
         getattr(native, "rm_quad_extrapolation" + suffix)() if name == "epsilon_limit" else scalar()
     )

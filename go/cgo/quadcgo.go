@@ -9,9 +9,9 @@ package quadcgo
 #include <string.h>
 extern double quadCallback(double, void *);
 extern float quadCallbackF32(float, void *);
-typedef struct { double value, abserr, resabs, resasc, x, bad; uint32_t evaluations, steps; int32_t status, code; char reason[96]; } bridge_result;
+typedef struct { double value, abserr, resabs, resasc, x, bad; uint32_t evaluations, steps; int32_t status, code; char reason[128]; } bridge_result;
 #define DISPATCH(S, T, CALLBACK) static bridge_result dispatch##S(int op, void *ctx, T a, T b, uint32_t n, uint32_t limit, T ea, T er, uint32_t budget, const T *x, const T *y, size_t count) { \
- bridge_result r = {0}; rm_quad_error##S d = {0}; rm_quad_integral##S i = {0}; rm_quad_rule##S k = {0}; rm_quad_extrapolation##S e = {0}; T v = 0; rm_quad_options##S o = {ea, er, budget}; \
+ bridge_result r = {0}; rm_quad_error_detail d = {0}; rm_quad_integral##S i = {0}; rm_quad_rule##S k = {0}; rm_quad_extrapolation##S e = {0}; T v = 0; rm_quad_options##S o = {ea, er, budget}; \
  switch(op) { \
  case 0: r.code = rm_quad_gauss_legendre##S(CALLBACK, ctx, a, b, n, &v, &d); break; \
  case 1: r.code = rm_quad_gauss_kronrod##S(CALLBACK, ctx, a, b, n, &k, &d); v=k.result; r.abserr=k.abserr; r.resabs=k.resabs; r.resasc=k.resasc; r.evaluations=k.evaluations; break; \
@@ -29,7 +29,7 @@ typedef struct { double value, abserr, resabs, resasc, x, bad; uint32_t evaluati
  case 13: r.code = rm_quad_epsilon_limit##S(y, count, &e, &d); v=e.value; r.abserr=e.abserr; break; \
  } \
  if(op>=2 && op<=9) { v=i.value; r.abserr=i.abserr; r.evaluations=i.evaluations; r.steps=i.steps; r.status=i.status; } \
- r.value=v; r.x=d.x; r.bad=d.value; memcpy(r.reason,d.reason,96); return r; \
+ r.value=v; r.x=d.expected_value; r.bad=d.found_value; memcpy(r.reason,d.reason,128); return r; \
 }
 DISPATCH(, double, quadCallback)
 DISPATCH(_f32, float, quadCallbackF32)
