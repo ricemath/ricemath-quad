@@ -48,7 +48,8 @@ function functionsJson(check) {
   const actual = existsSync(path) ? readFileSync(path, "utf8") : "";
   if (actual === expected) return;
   const lines = expected.split("\n");
-  const line = lines.findIndex((value, i) => value !== actual.split("\n")[i]);
+  const difference = lines.findIndex((value, i) => value !== actual.split("\n")[i]);
+  const line = difference < 0 ? lines.length : difference;
   const id = lines.slice(0, line + 1).join("\n").match(/"id": "([^"]+)"/g)?.at(-1) ?? "functions.json";
   fail(`${id}: functions.json differs at line ${line + 1}`);
 }
@@ -56,7 +57,9 @@ function functionsJson(check) {
 function xml(text) {
   const stack = [], nodes = [];
   let roots = 0;
-  for (const token of text.match(/<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<[^>]*>|[^<]+/g) ?? []) {
+  const tokens = text.match(/<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<[^>]*>|[^<]+/g) ?? [];
+  if (tokens.join("") !== text) fail("Malformed XML delimiter");
+  for (const token of tokens) {
     if (token.startsWith("<!--") || token.startsWith("<?xml ")) continue;
     if (!token.startsWith("<")) {
       if ((!stack.length && token.trim()) || /&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[\da-fA-F]+;)/.test(token)) fail("Malformed XML text");
@@ -108,6 +111,7 @@ function build(out) {
   const wasm = "target/wasm/ricemath_quad_wasm.wasm";
   if (existsSync(resolve(root, wasm))) copy(wasm, "excel/src/ricemath_quad_wasm.wasm");
   else console.log("SKIPPED: wasm module is not built; add-in module copy");
+  for (const path of Object.keys(files)) if (!existsSync(resolve(dest, path))) fail(`Missing built resource: ${path}`);
 }
 try {
   const [command, arg] = process.argv.slice(2);

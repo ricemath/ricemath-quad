@@ -53,13 +53,18 @@ await test("Given a manifest, when validated, then wrong namespace, missing reso
 
 await test("Given generated metadata, when registered, then the map covers every annotated function exactly", async (): Promise<void> => {
   const ids: string[] = [];
+  let ready: (() => Promise<void>) | undefined;
   Object.assign(globalThis, {
-    Office: { onReady: (): void => {} },
+    Office: { onReady: (callback: () => Promise<void>): void => { ready = callback; } },
     CustomFunctions: { associate: (id: string): void => { ids.push(id); } },
   });
   const { registrations } = await import("../src/register.ts");
   const metadata = JSON.parse(readFileSync(join(root, "excel/generated/functions.json"), "utf8")) as { functions: { id: string; result: { dimensionality: string } }[] };
   assert.deepEqual(Object.keys(registrations).sort(), metadata.functions.map((fn) => fn.id).sort());
   assert.equal(metadata.functions.length, 5);
+  assert.ok(ready);
+  globalThis.fetch = (): Promise<Response> => Promise.resolve(new Response("", { status: 503 }));
+  await assert.rejects(ready(), /module fetch failed: 503/);
+  assert.deepEqual(ids, []);
   assert.equal(metadata.functions.find((fn) => fn.id === "DEFAULTS")?.result.dimensionality, "matrix");
 });
