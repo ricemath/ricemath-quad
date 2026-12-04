@@ -1078,4 +1078,54 @@ mod mutation_tests {
             "O:",
         );
     }
+    #[test]
+    fn correct_kernels_pass_all_routes() {
+        if env!("CARGO_PKG_NAME") != "ricemath-quad" {
+            return;
+        }
+        // Given real kernels, replay accepts both precisions and reports populated routes.
+        let r = replay_kronrod::<f64, _>("gk15", |c, p| {
+            ricemath_quad::gauss_kronrod(|x| p.f(x), c.a, c.b, ricemath_quad::Pair::Gk15)
+        });
+        assert_eq!(r.rows, 58);
+        assert!(r.est_rows > 0 && r.max_o_ratio > 0.0 && r.max_o_ratio <= 1.0);
+        let r = replay_routine::<f64, _>("qags", |c, p, o| {
+            let mut w = ricemath_quad::Workspace::<_, 50>::new();
+            ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)
+        });
+        assert_eq!(
+            r.rows,
+            read_cases::<f64>()
+                .iter()
+                .filter(|r| r.routine == "qags")
+                .count()
+        );
+        assert!(r.converged_rows > 0 && r.evaluations > 0 && r.max_o_ratio > 0.0);
+        for rule in ["trapezoid", "trapezoid_x", "simpson"] {
+            let n = replay_samples::<f64, _>(rule, |c| match rule {
+                "trapezoid" => ricemath_quad::sampled::trapezoid(&c.y, c.dx.unwrap()),
+                "trapezoid_x" => ricemath_quad::sampled::trapezoid_x(&c.y, &c.x),
+                _ => ricemath_quad::sampled::simpson(&c.y, c.dx.unwrap()),
+            });
+            assert_eq!(
+                n,
+                read_samples::<f64>()
+                    .iter()
+                    .filter(|r| r.rule == rule)
+                    .count()
+            );
+        }
+        assert_eq!(
+            replay_sequences::<f64, _>(|terms| {
+                let mut t = ricemath_quad::extrapolation::EpsilonTable::new();
+                let mut last = None;
+                for &term in terms {
+                    last = Some(t.push(term));
+                }
+                let last = last.unwrap();
+                (last.value, last.abserr)
+            }),
+            read_sequences::<f64>().len()
+        );
+    }
 }
