@@ -6,3 +6,4 @@ Read all Excel sources and tests; five non-callback IDs exist. The #VALUE! examp
 The new documentation test fails on the missing document as required. Added the example and started the offline wasm build; next write the document and generate its example block from actual execution.
 Wrote the complete document and single README bullet. Captured expected output from the built wasm module; documentation tests now check line-specific drift, source equality, IDs, and sections. Starting full gate next.
 All four focused documentation tests pass in about 0.2 seconds; strict TypeScript checking of the new files also passes using system Node types. Full gate is progressing through Rust validation; README diff against the initial head is exactly one added bullet.
+Gate has passed Rust tests, no_std validation, rustdoc, fixture checks, and README/guide checks; SIMD and language-binding steps remain. No project sources or generated fixtures were changed.

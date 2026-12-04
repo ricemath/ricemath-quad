@@ -29,10 +29,11 @@ function compareOutput(document: string, output: string): void {
 function exampleOutput(): string {
   const wasm = process.env.RICEMATH_QUAD_WASM;
   assert.ok(wasm, "RICEMATH_QUAD_WASM must name the module");
-  const result = spawnSync(process.execPath, ["--experimental-strip-types", fileURLToPath(sourceUrl), wasm], {
-    encoding: "utf8",
-    timeout: 10_000,
-  });
+  const result = spawnSync(
+    process.execPath,
+    ["--experimental-strip-types", fileURLToPath(sourceUrl), wasm],
+    { encoding: "utf8", timeout: 10_000 },
+  );
   assert.equal(result.status, 0, result.stderr);
   return result.stdout;
 }
@@ -41,21 +42,27 @@ await test("Given the module, when the example runs, then the document output ag
   compareOutput(readFileSync(documentUrl, "utf8"), exampleOutput());
 });
 
-await test("Given an altered output line, when compared, then its document line is named", (): void => {
+await test("Given changed output, when compared, then the document line is named", (): void => {
   const document = readFileSync(documentUrl, "utf8");
   const output = exampleOutput();
   const first = block(document, "text", marker).split("\n")[0];
   assert.ok(first);
   const changed = document.replace(first, `${first} changed`);
   const line = document.slice(0, document.indexOf(first)).split("\n").length;
-  assert.throws(() => compareOutput(changed, output), new RegExp(`docs/excel.md line ${String(line)}`));
+  assert.throws(
+    () => compareOutput(changed, output),
+    new RegExp(`docs/excel.md line ${String(line)}`),
+  );
 });
 
-await test("Given the example source, when documented, then the ts block is identical", (): void => {
-  assert.equal(block(readFileSync(documentUrl, "utf8"), "ts", marker), readFileSync(sourceUrl, "utf8"));
+await test("Given the source, when documented, then the ts block is identical", (): void => {
+  assert.equal(
+    block(readFileSync(documentUrl, "utf8"), "ts", marker),
+    readFileSync(sourceUrl, "utf8"),
+  );
 });
 
-await test("Given metadata, when documented, then every ID and required section appears", (): void => {
+await test("Given metadata, when documented, then every ID and section appears", (): void => {
   const document = readFileSync(documentUrl, "utf8");
   const metadata = JSON.parse(
     readFileSync(new URL("../generated/functions.json", import.meta.url), "utf8"),
