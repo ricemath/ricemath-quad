@@ -101,10 +101,10 @@ sub invoke {
         {   status    => 3,
             kind      => 3,
             kind_name => 'invalid_input',
-            reason    => 'x and y lengths differ',
-            field     => q{}
+            field     => q{},
+            reason    => 'x and y lengths differ'
         }
-    ) if $values[0] && $cname =~ m{trapezoid_x}msx && @{ $values[0] } != @{ $values[1] };
+    ) if $cname =~ m{trapezoid_x}msx && @{ $values[0] } != @{ $values[1] };
     my $lib  = library();
     my $real = $small ? 'float' : 'double';
     my ( @types, @args );
