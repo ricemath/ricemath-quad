@@ -194,14 +194,8 @@ for tool in gofumpt goimports; do
   if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; fi
 done
 step "Go: staticcheck and golangci-lint"
-if have_go "static analysis"; then
-  for tool in staticcheck golangci-lint; do
-    if command -v "$tool" >/dev/null 2>&1; then
-      if [ "$tool" = staticcheck ]; then (cd go && staticcheck ./...)
-      else (cd go && golangci-lint run ./...); fi
-    else printf 'SKIPPED: %s is not installed\n' "$tool"; fi
-  done
-fi
+(cd go && staticcheck ./...)
+(cd go && golangci-lint run ./...)
 step "Go: tests with the race detector, benchmarks once"
 (cd go && CGO_ENABLED=1 go test -race -count=1 ./...)
 (cd go && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
