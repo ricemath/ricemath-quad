@@ -21,11 +21,13 @@ plan skip_all => 'make is not installed'
 
 my $root = File::Spec->rel2abs( File::Spec->catdir( $Bin, '..' ) );
 my $temp = tempdir( TMPDIR => 1, CLEANUP => 1 );
+my @original;
 find(
     {   wanted => sub {
             return if !-f $File::Find::name;
             my $relative = File::Spec->abs2rel( $File::Find::name, $root );
-            my $dest     = File::Spec->catfile( $temp, $relative );
+            push @original, $relative;
+            my $dest = File::Spec->catfile( $temp, $relative );
             my ( $volume, $dirs ) = File::Spec->splitpath($dest);
             make_path( File::Spec->catpath( $volume, $dirs, q{} ) );
             copy( $File::Find::name, $dest ) or croak "copy $relative: $!";
@@ -63,5 +65,16 @@ if (@archives) {
     }
 }
 chdir $cwd or croak "restore directory: $!";
+my @after;
+find(
+    {   wanted => sub {
+            push @after, File::Spec->abs2rel( $File::Find::name, $root )
+                if -f $File::Find::name;
+        },
+        no_chdir => 1,
+    },
+    $root
+);
+is( [ sort @after ], [ sort @original ], 'The dist check leaves no files in the source tree' );
 done_testing;
 1;
