@@ -1,22 +1,32 @@
 /*
- * Return codes: 0 success; 2 non-finite callback value; 3 invalid input;
- * 5 null pointer; 6 caught Rust panic; 7 unknown error. Codes 1 and 4 are unused.
+ * Return code: 0 on success, otherwise kind + 256 * (position + 1).
+ * Position is zero-based among all arguments except detail; ctx and out count.
+ * With no named argument, the code is the kind alone. Error kinds:
+ * 0 success; 2 non-finite callback value; 3 invalid input;
+ * 5 null pointer; 6 caught Rust panic; 7 unknown error. Kinds 1 and 4 are unused.
  * rm_quad_integral.status: 0 converged; 1 subdivision limit; 2 roundoff;
  * 3 bad integrand; 4 no convergence; 5 divergent; 6 evaluation limit;
  * 7 unknown. Statuses 1 through 5 are the QUADPACK ier codes.
  * Code 0 writes *out, including the best value when integral.status is nonzero.
  * Every other return code leaves *out unchanged. When detail is non-null, it
- * is written for every code: status is the return code, code 2 supplies x and
- * value, and code 3 supplies a NUL-terminated reason (at most 95 bytes).
+ * is written for every code: status is the return code, kind 2 supplies x and
+ * value, and kind 3 supplies a NUL-terminated reason (at most 95 bytes).
  * Otherwise x and value are NaN and reason is zeroed.
- * A null f, options, out, or array with n > 0 returns 5; ctx and detail may be
- * null. Null points with npoints > 0 returns 5; empty points may be null.
+ * A null f, options, out, or array with n > 0 returns kind 5 with its position.
+ * ctx and detail may be null. Null points with npoints > 0 returns kind 5
+ * with its position; empty points may be null.
+ * The first null in argument order wins. Non-finite callback values name f.
+ * C checks name pair, limit, or n (empty epsilon terms); core invalid input,
+ * panic and unknown errors have no name. rm_quad_error_kind extracts code & 255;
+ * rm_quad_error_kind_name names that kind. rm_quad_code_name takes a kind.
  * Arrays with n == 0 may be null. Workspace limit is 50, 200 or 1000.
  * Non-null inputs must be aligned, initialized and readable; outputs must be
  * aligned, writable, exclusively accessible and disjoint from inputs and each
  * other. Arrays span n elements in one allocation and stay valid for the call.
  * Callbacks must accept ctx and all samples, preserve inputs and outputs,
  * and must not unwind or longjmp out of the library.
+ * Error codes carry no reason, x or value; those remain in detail.
+ * There is no error state; a code can be decoded on any thread.
  * There is no global state; calls on separate data can run at the same time.
  * Returned strings are static, NUL-terminated and must not be freed.
  */
@@ -271,6 +281,8 @@ uint32_t rm_quad_pair_points(uint32_t pair);
 
 /* Static return-code name; unknown codes return "unknown". */
 const char *rm_quad_code_name(int32_t code);
+int32_t rm_quad_error_kind(int32_t code);
+const char *rm_quad_error_kind_name(int32_t code);
 
 /* Static integral-status name; unknown statuses return "unknown". */
 const char *rm_quad_status_name(int32_t status);

@@ -101,7 +101,7 @@ macro_rules! replay {
             ) -> Option<R> {
                 let expected = match &core {
                     Ok(_) => 0,
-                    Err(Error::NonFiniteValue { .. }) => 2,
+                    Err(Error::NonFiniteValue { .. }) => 258,
                     Err(Error::InvalidInput { .. }) => 3,
                     _ => panic!("unmapped error"),
                 };
@@ -287,7 +287,7 @@ macro_rules! replay {
                     let expected = match row["expect"] {
                         "converged" => 0,
                         "points" => 3,
-                        "nonfinite" => 2,
+                        "nonfinite" => 258,
                         other => panic!("unknown qagp expectation {other}"),
                     };
                     r.equal("fixture return code", code, expected);
@@ -306,7 +306,7 @@ macro_rules! replay {
                     BTreeMap::from([
                         (("converged", 0), 10),
                         (("points", 3), 2),
-                        (("nonfinite", 2), 1)
+                        (("nonfinite", 258), 1)
                     ])
                 );
             }
