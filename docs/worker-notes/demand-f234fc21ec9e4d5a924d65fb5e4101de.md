@@ -7,3 +7,4 @@ Python lint now passes and Ruff formatting is corrected in the same allowed file
 Full gate continues through no_std and SIMD checks; no failures so far. Python ABI alias and callback declarations are intact, and all 30 header detail parameters are present.
 Gate passed C smoke/examples and WebAssembly smoke/replay, then Staticcheck failed writing its cache outside the writable checkout. Rerun with XDG_CACHE_HOME under target; no source or gate change is needed for this environment restriction.
 Writable cache resolved Staticcheck: Go lint reports 0 issues and Go race tests pass. Full gate is continuing through cross builds and remaining language checks.
+Completed: full gate exited 0 with final line GATE GREEN using a writable XDG cache. Python ctypes tests (36), pyo3 tests (56), C API contracts/replay/threads, WebAssembly replay, and Go race checks passed; no lint baseline count increased.
