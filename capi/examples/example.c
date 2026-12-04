@@ -51,7 +51,7 @@ int main(void) {
     }
     printf("simpson: %.12g\n", value);
     code = rm_quad_qags(integrand, NULL, 0, 1, 51, &options, &result, &detail);
-    printf("error: %" PRId32 " %s: %s\n", code, rm_quad_code_name(code),
-           detail.reason);
+    printf("error: %" PRId32 " %s position %" PRId32 ": %s\n",
+           code, rm_quad_error_kind_name(code), (code >> 8) - 1, detail.reason);
     return 0;
 }

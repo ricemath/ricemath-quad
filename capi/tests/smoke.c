@@ -44,7 +44,7 @@ static void precision##S(void) { \
     FINITE(S, rm_quad_qag##S(callback##S, &count, 0, 1, 2, 50, &options, &out, &detail), bound); \
     FINITE(S, rm_quad_qags##S(callback##S, &count, 0, 1, 50, &options, &out, &detail), bound); \
     FINITE(S, rm_quad_qagp##S(callback##S, &count, 0, 1, points, 1, 50, &options, &out, &detail), bound); \
-    CHECK(rm_quad_qagp##S(callback##S, &count, 0, 1, NULL, 1, 50, &options, &out, &detail) == 5); \
+    CHECK(rm_quad_qagp##S(callback##S, &count, 0, 1, NULL, 1, 50, &options, &out, &detail) == 1285); \
     FINITE(S, rm_quad_tanh_sinh##S(callback##S, &count, 0, 1, &options, &out, &detail), bound); \
     FINITE(S, rm_quad_romberg##S(callback##S, &count, 0, 1, &options, &out, &detail), bound); \
     FINITE(S, rm_quad_adaptive_simpson##S(callback##S, &count, 0, 1, &options, &out, &detail), bound); \
@@ -76,22 +76,22 @@ static void precision##S(void) { \
     CHECK(fabs((double)extrapolation.value - 0.6931471805599453) <= 1e-3); \
     out = marker; \
     code = rm_quad_qags##S(callback##S, &count, 0, 1, 51, &options, &out, &detail); \
-    CHECK(code == 3); \
+    CHECK(code == 1283); \
     CHECK(strcmp(detail.reason, "limit must be 50, 200 or 1000") == 0); \
-    CHECK(detail.status == 3); \
+    CHECK(detail.status == code); \
     CHECK(out.value == marker.value && out.abserr == marker.abserr && \
           out.evaluations == marker.evaluations && out.steps == marker.steps && out.status == marker.status); \
     CHECK(rm_quad_qags##S(callback##S, &count, 0, 1, 51, &options, &out, NULL) == code); \
-    CHECK(rm_quad_qag##S(callback##S, &count, 0, 1, 9, 50, &options, &out, &detail) == 3); \
+    CHECK(rm_quad_qag##S(callback##S, &count, 0, 1, 9, 50, &options, &out, &detail) == 1283); \
     options.max_evaluations = 0; \
     CHECK(rm_quad_qags##S(callback##S, &count, 0, 1, 50, &options, &out, &detail) == 3); \
     CHECK(detail.reason[0] != 0); \
     CHECK(rm_quad_options_default##S(&options) == 0); \
-    CHECK(rm_quad_qags##S(nan_callback##S, NULL, 0, 1, 50, &options, &out, &detail) == 2); \
-    CHECK(detail.status == 2); \
+    CHECK(rm_quad_qags##S(nan_callback##S, NULL, 0, 1, 50, &options, &out, &detail) == 258); \
+    CHECK(detail.status == 258); \
     CHECK(isnan(detail.value)); \
-    CHECK(rm_quad_qags##S(callback##S, &count, 0, 1, 50, &options, NULL, &detail) == 5); \
-    CHECK(rm_quad_qags##S(NULL, &count, 0, 1, 50, &options, &out, &detail) == 5); \
+    CHECK(rm_quad_qags##S(callback##S, &count, 0, 1, 50, &options, NULL, &detail) == 1797); \
+    CHECK(rm_quad_qags##S(NULL, &count, 0, 1, 50, &options, &out, &detail) == 261); \
     CHECK(rm_quad_simpson##S(y, 0, 1, &value, &detail) == 3); \
 }
 #define FINITE(S, call, bound) do { \
@@ -127,6 +127,9 @@ int main(void) {
     precision_f32();
     for (i = 0; i < 7; ++i) {
         check(strcmp(rm_quad_code_name(codes[i]), names[i]) == 0, names[i]);
+        CHECK(rm_quad_error_kind(codes[i] + 256) == codes[i]);
+        check(strcmp(rm_quad_error_kind_name(codes[i] + 256), names[i]) == 0, names[i]);
+        check(strcmp(rm_quad_error_kind_name(codes[i]), names[i]) == 0, names[i]);
         check(strcmp(rm_quad_status_name((int)i), statuses[i]) == 0, statuses[i]);
     }
     CHECK(rm_quad_version()[0] != '\0');
