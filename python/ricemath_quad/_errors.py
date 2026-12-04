@@ -34,6 +34,7 @@ class InvalidInputError(QuadError):
 
 def check(code: int, detail: ct.Structure) -> None:
     """Raise the exception described by a native error detail."""
+    code &= 0xFF
     match code:
         case 2:
             raise NonFiniteValueError(detail.x, detail.value)
