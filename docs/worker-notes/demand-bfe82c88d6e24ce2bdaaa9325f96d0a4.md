@@ -11,3 +11,4 @@ Full gate passed SIMD including aarch64 emulation, C smoke/examples, wasm smoke,
 The gate stopped at Go staticcheck because its default cache is read-only in this sandbox. Retry with cache environment variables pointing under the project target directory; no protected file changes are needed.
 The complete Excel suite passes: 21 tests, including 175 fixture rows and all four documentation checks. Retrying the full gate with writable cache environment settings; no source changes needed for the sandbox failure.
 The gate retry reached Go static analysis with writable caches. Scope audit shows only the three named new files, the one-line README addition, and this required worker note; all changes pass git diff --check.
+Writable-cache gate retry passed Go static analysis, race tests, cross builds, and Python ctypes tests. The gate is building the Python extension before Perl and Excel; the Excel suite already passed separately.
