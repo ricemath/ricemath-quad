@@ -6,3 +6,5 @@ Excel lint and formatting pass. Added sampled boundary regression checks for rep
 Boundary checks pass strict TypeScript, ESLint, and Prettier after explicit callback return types. Confirming an unset results variable fails without skipping; gate Rust tests are passing.
 Unset RICEMATH_QUAD_RESULTS correctly fails the selected replay test (one failure, zero skips). Full gate continues through no_std checks; no protected files changed.
 Gate passed Rust, cross-target SIMD, C, and wasm replay, then staticcheck failed writing its read-only cache. Rerunning with XDG_CACHE_HOME under /tmp; no source workaround.
+Focused Excel suite passes all 12 tests in 0.525 seconds: 175 f64 rows replayed with equal bits or mapped errors, 318 callback rows counted, zero unbound non-callback members.
+Gate rerun passes the repeated workspace checks with the writable cache setting; focused replay and boundary tests are green, with no further source edits planned.
