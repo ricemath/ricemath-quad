@@ -994,9 +994,9 @@ mod mutation_tests {
                             _ => {
                                 if (c.a.to_bits() != c.row.a.to_bits()
                                     || c.b.to_bits() != c.row.b.to_bits())
-                                    && c.a < c.b
+                                    && c.a == c.row.a
                                 {
-                                    r.value += 1.0;
+                                    r.status = Status::Roundoff;
                                 }
                             }
                         }
@@ -1102,38 +1102,52 @@ mod mutation_tests {
         });
         assert_eq!(r.rows, 58);
         assert!(r.est_rows > 0 && r.max_o_ratio > 0.0 && r.max_o_ratio <= 1.0);
-        let cases = read_cases::<f64>();
-        let mut extra = 0;
-        let mut evaluations = 0_u64;
-        let mut ratio = 0.0_f64;
-        let r = replay_routine::<f64, _>("qags", |c, p, o| {
-            let mut w = ricemath_quad::Workspace::<_, 50>::new();
-            let result = ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)?;
-            if c.a == c.row.a && c.b == c.row.b {
-                let row = cases
-                    .iter()
-                    .find(|r| r.routine == "qags" && r.id == c.row.id)
-                    .unwrap();
-                evaluations += u64::from(result.evaluations);
-                if row.converged {
-                    ratio = ratio.max((result.value - c.row.o).abs() / row.tol);
-                } else if result.status == Status::Converged {
-                    extra += 1;
+        for routine in ["qags", "qagi"] {
+            let cases = read_cases::<f64>();
+            let mut extra = 0;
+            let mut evaluations = 0_u64;
+            let mut ratio = 0.0_f64;
+            let r = replay_routine::<f64, _>(routine, |c, p, o| {
+                let mut w = ricemath_quad::Workspace::<_, 50>::new();
+                if (c.a, c.b) != (c.row.a, c.row.b) {
+                    assert!(c.row.a.is_finite() && c.row.b.is_finite());
+                    if (c.a, c.b) != (c.row.b, c.row.a) {
+                        assert_eq!(c.row.class, "smooth");
+                        let m = 0.5 * (c.row.a + c.row.b);
+                        assert!((c.a, c.b) == (c.row.a, m) || (c.a, c.b) == (m, c.row.b));
+                    }
                 }
-            }
-            Ok(result)
-        });
-        assert_eq!(r.evaluations, evaluations);
-        assert_eq!(r.converged_extra, extra);
-        assert_eq!(r.max_o_ratio.to_bits(), ratio.to_bits());
-        assert_eq!(
-            r.rows,
-            read_cases::<f64>()
-                .iter()
-                .filter(|r| r.routine == "qags")
-                .count()
-        );
-        assert!(r.converged_rows > 0 && r.evaluations > 0 && r.max_o_ratio > 0.0);
+                let result = if routine == "qagi" {
+                    ricemath_quad::qagi::qagi(|x| p.f(x), c.a, c.b, o, &mut w)
+                } else {
+                    ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)
+                }?;
+                if c.a == c.row.a && c.b == c.row.b {
+                    let row = cases
+                        .iter()
+                        .find(|r| r.routine == routine && r.id == c.row.id)
+                        .unwrap();
+                    evaluations += u64::from(result.evaluations);
+                    if row.converged {
+                        ratio = ratio.max((result.value - c.row.o).abs() / row.tol);
+                    } else if result.status == Status::Converged {
+                        extra += 1;
+                    }
+                }
+                Ok(result)
+            });
+            assert_eq!(r.evaluations, evaluations);
+            assert_eq!(r.converged_extra, extra);
+            assert_eq!(r.max_o_ratio.to_bits(), ratio.to_bits());
+            assert_eq!(
+                r.rows,
+                read_cases::<f64>()
+                    .iter()
+                    .filter(|r| r.routine == routine)
+                    .count()
+            );
+            assert!(r.converged_rows > 0 && r.evaluations > 0 && r.max_o_ratio > 0.0);
+        }
         for rule in ["trapezoid", "trapezoid_x", "simpson"] {
             let n = replay_samples::<f64, _>(rule, |c| match rule {
                 "trapezoid" => ricemath_quad::sampled::trapezoid(&c.y, c.dx.unwrap()),
