@@ -5,3 +5,4 @@ Inherited implementation uses the current producer C/S/Q format; checking replay
 Excel lint and formatting pass. Added sampled boundary regression checks for repeated/decreasing coordinates, spacing, singleton/even counts, and invalid inputs; gate is building artifacts.
 Boundary checks pass strict TypeScript, ESLint, and Prettier after explicit callback return types. Confirming an unset results variable fails without skipping; gate Rust tests are passing.
 Unset RICEMATH_QUAD_RESULTS correctly fails the selected replay test (one failure, zero skips). Full gate continues through no_std checks; no protected files changed.
+Gate passed Rust, cross-target SIMD, C, and wasm replay, then staticcheck failed writing its read-only cache. Rerunning with XDG_CACHE_HOME under /tmp; no source workaround.
