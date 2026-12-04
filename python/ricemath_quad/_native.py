@@ -23,9 +23,7 @@ def load() -> ct.CDLL:
     try:
         return ct.CDLL(override if override is not None else str(default))
     except OSError as error:
-        message = (
-            f"Cannot load RICEMATH_QUAD_LIB={override!r}; repository library: {default}"
-        )
+        message = f"Cannot load RICEMATH_QUAD_LIB={override!r}; repository library: {default}"
         raise LibraryNotFoundError(message) from error
 
 
@@ -45,6 +43,8 @@ class RmQuadErrorDetail(ct.Structure):
     ]
 
 
+rm_quad_error_detail = RmQuadErrorDetail
+rm_quad_fn = ct.CFUNCTYPE(ct.c_double, ct.c_double, ct.c_void_p)
 rm_quad_fn_f32 = ct.CFUNCTYPE(ct.c_float, ct.c_float, ct.c_void_p)
 lib = load()
 for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
@@ -56,9 +56,7 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
     }
     abi = {"f": scalar, "u": ct.c_uint32, "i": ct.c_int32}
     for name, schema in schemas.items():
-        fields = [
-            (key, abi[tag]) for key, tag in (item.split(":") for item in schema.split())
-        ]
+        fields = [(key, abi[tag]) for key, tag in (item.split(":") for item in schema.split())]
         typename = f"rm_quad_{name}{suffix}"
         globals()[typename] = type(typename, (ct.Structure,), {"_fields_": fields})
     pointer = ct.POINTER(scalar)
@@ -82,9 +80,7 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
         "exp_sinh sinh_sinh romberg adaptive_simpson"
     )
     for name in rule_names.split():
-        arguments = [callback, ct.c_void_p] + (
-            [] if name == "sinh_sinh" else [scalar, scalar]
-        )
+        arguments = [callback, ct.c_void_p] + ([] if name == "sinh_sinh" else [scalar, scalar])
         if name in ("gauss_legendre", "gauss_kronrod", "qag"):
             arguments += [ct.c_uint32]
         if name in ("qag", "qags", "qagi"):
