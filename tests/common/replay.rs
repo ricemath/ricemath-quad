@@ -814,7 +814,7 @@ mod mutation_tests {
         assert_eq!(num("2.5", "number").to_bits(), 2.5_f64.to_bits());
         assert_eq!(opt("-", "option"), None);
         assert_eq!(opt("2.5", "option"), Some(2.5));
-        assert!(list("-", "list").is_empty());
+        assert_eq!(list("-", "list"), []);
         assert_eq!(list("2.5,-3", "list"), vec![2.5, -3.0]);
         assert_eq!(file_of::<f64>("rules"), "rules.tsv");
         assert_eq!(file_of::<f32>("rules"), "rules_f32.tsv");
@@ -831,7 +831,7 @@ mod mutation_tests {
             || finish("file", &["first".into(), "second".into()]),
             "file: 2 failed rows:\nfirst\nsecond",
         );
-        let p = Probe::<f64>::new(problem("poly.k2"));
+        let p = Probe::<f64>::new(problem("power.k2"));
         assert_eq!(p.calls(), 0);
         for x in [0.25, 0.5] {
             assert_eq!(p.f(x).to_bits(), p.problem.f(x).to_bits());
@@ -890,7 +890,7 @@ mod mutation_tests {
             let mut fails = Vec::new();
             assert_eq!(check_run(Ok(r), calls, &o, "case", &mut fails), Some(r));
             if expected.is_empty() {
-                assert!(fails.is_empty());
+                assert_eq!(fails, Vec::<String>::new());
             } else {
                 assert_eq!(fails.len(), 1);
                 assert!(fails[0].contains(expected));
@@ -1010,12 +1010,11 @@ mod mutation_tests {
                                 }
                             }
                             _ => {
-                                if c.a.to_bits() != c.row.a.to_bits()
-                                    || c.b.to_bits() != c.row.b.to_bits()
+                                if (c.a.to_bits() != c.row.a.to_bits()
+                                    || c.b.to_bits() != c.row.b.to_bits())
+                                    && c.a < c.b
                                 {
-                                    if c.a < c.b {
-                                        r.value += 1.0;
-                                    }
+                                    r.value += 1.0;
                                 }
                             }
                         }
