@@ -114,7 +114,7 @@ A full workspace returns `SubdivisionLimit`; choose its capacity with `Workspace
 All scalar routines support `f32` and `f64` through the sealed `Float` trait.
 Choose the type on the closure, samples, or options. Disable the default `std` feature with
 `default-features = false` in the dependency entry for `no_std` use.
-The Rust crate allocates nothing and forbids unsafe code. Transcendental math uses `libm`.
+The Rust crate allocates nothing and forbids unsafe code in the default build. Transcendental math uses `libm`.
 
 ## Check accuracy and validation
 
@@ -125,6 +125,9 @@ The Rust crate allocates nothing and forbids unsafe code. Transcendental math us
 - For example, QAGS converges on 57/58 rows for each type: f64 has 57 required and 0 extra; f32 has 28 required and 29 extra. `max_o_ratio` is error divided by the route tolerance on the rows that route checks, not relative error or a promised accuracy.
 
 ## Batch API and SIMD
+
+Batch kernels are scalar by default; enable SIMD with `cargo add ricemath-quad --features simd`.
+Only the opt-in `simd` feature compiles the unsafe architecture kernels.
 
 - `gauss_legendre_batch` applies one rule to many intervals; the callback evaluates up to 64 lanes at once.
 - `trapezoid_batch` and `simpson_batch` integrate many series of equal length in sample-major layout.

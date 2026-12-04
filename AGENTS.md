@@ -53,7 +53,7 @@
    this.
 4. A row adds at most 800 lines outside `tests/fixtures/` and `src/generated/`, and at most 3 new
    files. No `unsafe`, no new `allow` of a lint, no `todo!()`, no `unimplemented!()`.
-   Exception: the crates `capi/` (the C library) and `wasm/` (the WebAssembly module) use `unsafe` only at the C boundary or the WebAssembly boundary, each time with a `// SAFETY:` comment; the core crate keeps `unsafe_code = "forbid"`.
+   Exception: the crates `capi/` (the C library) and `wasm/` (the WebAssembly module) use `unsafe` only at the C boundary or the WebAssembly boundary, each time with a `// SAFETY:` comment; the core crate keeps `forbid(unsafe_code)` in the default build; only the opt-in feature `simd` compiles `src/simd/`, each unsafe block with `// SAFETY:`.
 5. A row puts each new file in a folder (`src/`, `tests/`, `spec/`, `docs/`, `examples/`). A new
    file in the repository root is not saved by the factory. Every root file of release 0.1 is in
    the seed.

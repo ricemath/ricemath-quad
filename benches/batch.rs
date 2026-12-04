@@ -1,4 +1,5 @@
 //! Benchmark of the batch API: scalar loop, batch with the scalar kernel, batch with the SIMD kernel.
+//! Enable `--features simd` for SIMD timings; without it the kernel is scalar.
 //! Standard library only. Batch ways use child processes because kernel choice is cached.
 use core::fmt::Write as _;
 use core::hint::black_box;
@@ -282,6 +283,8 @@ fn report(quick: bool, note: &str) -> Result<String, String> {
         doc,
         "# Benchmarks of the batch API\n\n\
          ## How to rerun\n\n\
+         ```\ncargo bench --offline --locked --features simd --bench batch -- --write docs/benchmarks.md --note \"$(rustc -V)\"\n```\n\n\
+         Without `--features simd`, both batch runs use the scalar kernel:\n\n\
          ```\ncargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note \"$(rustc -V)\"\n```\n\n\
          ## What is measured\n\n\
          - `gauss_legendre_batch`: order 20 over `lanes` intervals `[0, 1 + k / lanes]` of `f(x) = x * x * x - x`, a cheap callback.\n\
