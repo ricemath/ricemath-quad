@@ -817,11 +817,9 @@ mod tests {
                 unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t { <$t>::NAN }
                 let defaults = Options::<$t>::default();
                 let o = RmQuadOptions { epsabs: defaults.epsabs, epsrel: defaults.epsrel, max_evaluations: defaults.max_evaluations };
-                let mut out = RmQuadIntegral::<$t>::default();
-                let saved = out; let mut scalar = -9.0;
+                let mut out = RmQuadIntegral::<$t>::default(); let saved = out; let mut scalar = -9.0;
                 let mut extrapolation = RmQuadExtrapolation::<$t>::default();
-                let x = [0.0];
-                let core = gl_core(|x: $t| x, 0.0, 1.0, 21).unwrap_err();
+                let x = [0.0]; let core = gl_core(|x: $t| x, 0.0, 1.0, 21).unwrap_err();
                 let Error::InvalidInput { reason: order_reason } = core else { panic!() };
                 for (case, code, field, reason) in [
                     (0, 1283, "limit", "limit must be 50, 200 or 1000"),
@@ -853,8 +851,7 @@ mod tests {
                             // SAFETY: callback never unwinds and outputs are live and disjoint.
                             _ => unsafe { $qags(Some(nan), null_mut(), 0.0, 1.0, 50, &o, &mut out, detail) },
                         };
-                        assert_eq!(got, code);
-                        assert_eq!((out, scalar), (saved, -9.0));
+                        assert_eq!(got, code); assert_eq!((out, scalar), (saved, -9.0));
                         assert_eq!(extrapolation, RmQuadExtrapolation::default());
                     }
                     assert_eq!((d.code, d.set), (code, if case == 7 { 24 } else { 0 }));
@@ -864,8 +861,7 @@ mod tests {
                         let error = ricemath_quad::qags(|_: $t| <$t>::NAN, 0.0, 1.0,
                             &Options::default(), &mut ricemath_quad::Workspace::<$t, 50>::new()).unwrap_err();
                         let Error::NonFiniteValue { x, .. } = error else { panic!() };
-                        assert_eq!(d.expected_value.to_bits(), x.to_f64().to_bits());
-                        assert!(d.found_value.is_nan());
+                        assert_eq!(d.expected_value.to_bits(), x.to_f64().to_bits()); assert!(d.found_value.is_nan());
                     }
                     // SAFETY: callback accepts the null context; local outputs are disjoint.
                     let code = unsafe { $qags(Some(identity), null_mut(), 0.0, 1.0, 50, &o, &mut out, &mut d) };
@@ -878,8 +874,7 @@ mod tests {
                         (2, 1797, "out"), (3, 515, "n")] {
                         let barrier = &barrier;
                         scope.spawn(move || {
-                            let mut d = dirty_detail();
-                            let mut out = RmQuadIntegral::<$t>::default();
+                            let mut d = dirty_detail(); let mut out = RmQuadIntegral::<$t>::default();
                             let mut extrapolation = RmQuadExtrapolation::<$t>::default();
                             let got = match case {
                                 // SAFETY: each thread owns its outputs; invalid limit prevents callback use.
@@ -891,8 +886,7 @@ mod tests {
                                 // SAFETY: empty terms are not read; detail and output are thread-local.
                                 _ => unsafe { $eps(core::ptr::null(), 0, &mut extrapolation, &mut d) },
                             };
-                            barrier.wait();
-                            assert_eq!((got, d.code), (code, code));
+                            barrier.wait(); assert_eq!((got, d.code), (code, code));
                             assert_detail_text(d.field, field);
                         });
                     }
