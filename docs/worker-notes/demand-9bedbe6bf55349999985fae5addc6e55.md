@@ -10,3 +10,4 @@ Focused Excel suite passes all 12 tests in 0.525 seconds: 175 f64 rows replayed 
 Gate rerun passes the repeated workspace checks with the writable cache setting; focused replay and boundary tests are green, with no further source edits planned.
 Writable cache resolved staticcheck failure. Gate now passes Go static analysis (zero issues) and continues through remaining language checks before Excel.
 Go race tests and benchmarks pass; cross builds are running. Excel implementation and replay remain unchanged after successful focused checks.
+Go cross builds and Python ctypes tests pass (36 tests). Full gate is building the existing PyO3 package; Excel checks are pending at the end.
