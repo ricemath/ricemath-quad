@@ -89,12 +89,15 @@ macro_rules! replay {
                 mut call: impl FnMut(*mut RmQuadErrorDetail) -> i32,
             ) -> (i32, RmQuadErrorDetail) {
                 let mut d = RmQuadErrorDetail {
-                    code: 0x5a5a_5a5a, set: 0x5a5a_5a5a,
-                    expected: 0x5a5a_5a5a_5a5a_5a5a, found: 0x5a5a_5a5a_5a5a_5a5a,
+                    code: 0x5a5a_5a5a,
+                    set: 0x5a5a_5a5a,
+                    expected: 0x5a5a_5a5a_5a5a_5a5a,
+                    found: 0x5a5a_5a5a_5a5a_5a5a,
                     index: 0x5a5a_5a5a_5a5a_5a5a,
                     expected_value: f64::from_bits(0x5a5a_5a5a_5a5a_5a5a),
                     found_value: f64::from_bits(0x5a5a_5a5a_5a5a_5a5a),
-                    field: [0x5a; 32], reason: [0x5a; 128],
+                    field: [0x5a; 32],
+                    reason: [0x5a; 128],
                 };
                 let code = call(&mut d);
                 let want = match core {
@@ -109,8 +112,16 @@ macro_rules! replay {
                 r.equal("detail.expected", d.expected, want.expected);
                 r.equal("detail.found", d.found, want.found);
                 r.equal("detail.index", d.index, want.index);
-                r.equal("detail.expected_value bits", d.expected_value.to_bits(), want.expected_value.to_bits());
-                r.equal("detail.found_value bits", d.found_value.to_bits(), want.found_value.to_bits());
+                r.equal(
+                    "detail.expected_value bits",
+                    d.expected_value.to_bits(),
+                    want.expected_value.to_bits(),
+                );
+                r.equal(
+                    "detail.found_value bits",
+                    d.found_value.to_bits(),
+                    want.found_value.to_bits(),
+                );
                 r.equal("detail.field", d.field, want.field);
                 r.equal("detail.reason", d.reason, want.reason);
                 (code, d)
@@ -181,7 +192,6 @@ macro_rules! replay {
                         _ => &["f", "ctx", "a", "b", "options", "out"],
                     };
                     let (code, d) = run(r, &core, names, |d| {
-
                         let (f, ctx) = (
                             Some(callback as unsafe extern "C" fn($t, *mut c_void) -> $t),
                             context(p),
@@ -202,7 +212,9 @@ macro_rules! replay {
                             // SAFETY: live disjoint inputs and outputs; callback reads p.
                             "romberg" => unsafe { $romberg(f, ctx, a, b, &co, &mut out, d) },
                             // SAFETY: live disjoint inputs and outputs; callback reads p.
-                            "adaptive_simpson" => unsafe { $adaptive(f, ctx, a, b, &co, &mut out, d) },
+                            "adaptive_simpson" => unsafe {
+                                $adaptive(f, ctx, a, b, &co, &mut out, d)
+                            },
                             _ => unreachable!(),
                         }
                     });
@@ -286,23 +298,30 @@ macro_rules! replay {
                         &mut Workspace::<$t, 50>::new(),
                     );
                     let mut out = RmQuadIntegral::<$t>::default();
-                    let (code, d) = run(r, &core,
-                        &["f", "ctx", "a", "b", "points", "npoints", "limit", "options", "out"], |d| {
-                    // SAFETY: all inputs remain live; disjoint outputs are exclusively writable.
-                    unsafe {
-                        $qagp(
-                            Some(qagp_callback),
-                            std::ptr::from_ref(&ctx).cast_mut().cast(),
-                            0.0,
-                            1.0,
-                            points.as_ptr(),
-                            points.len(),
-                            50,
-                            &co,
-                            &mut out,
-                            d,
-                        )
-                    }});
+                    let (code, d) = run(
+                        r,
+                        &core,
+                        &[
+                            "f", "ctx", "a", "b", "points", "npoints", "limit", "options", "out",
+                        ],
+                        |d| {
+                            // SAFETY: all inputs remain live; disjoint outputs are exclusively writable.
+                            unsafe {
+                                $qagp(
+                                    Some(qagp_callback),
+                                    std::ptr::from_ref(&ctx).cast_mut().cast(),
+                                    0.0,
+                                    1.0,
+                                    points.as_ptr(),
+                                    points.len(),
+                                    50,
+                                    &co,
+                                    &mut out,
+                                    d,
+                                )
+                            }
+                        },
+                    );
                     let expected = match row["expect"] {
                         "converged" => 0,
                         "points" => 3,
@@ -346,8 +365,10 @@ macro_rules! replay {
                         let mut out = 0.0;
                         let core = quad::gauss_legendre(f, a, b, n);
                         // SAFETY: callback reads p; disjoint writable outputs remain live throughout.
-                        let (code, d) = run(r, &core, &["f", "ctx", "a", "b", "n", "out"], |d|
-                            unsafe { $gl(Some(callback), context(p), a, b, n, &mut out, d) });
+                        let (code, d) =
+                            run(r, &core, &["f", "ctx", "a", "b", "n", "out"], |d| unsafe {
+                                $gl(Some(callback), context(p), a, b, n, &mut out, d)
+                            });
                         if let Some(e) = checked(r, code, &d, core) {
                             bits(r, "value bits", out, e);
                         }
@@ -358,17 +379,14 @@ macro_rules! replay {
                         let mut out = RmQuadRule::<$t>::default();
                         let core = quad::gauss_kronrod(f, a, b, pair);
                         // SAFETY: callback reads p; disjoint writable outputs remain live throughout.
-                        let (code, d) = run(r, &core, &["f", "ctx", "a", "b", "pair", "out"], |d| unsafe {
-                            $gk(
-                                Some(callback),
-                                context(p),
-                                a,
-                                b,
-                                pair.key(),
-                                &mut out,
-                                d,
-                            )
-                        });
+                        let (code, d) = run(
+                            r,
+                            &core,
+                            &["f", "ctx", "a", "b", "pair", "out"],
+                            |d| unsafe {
+                                $gk(Some(callback), context(p), a, b, pair.key(), &mut out, d)
+                            },
+                        );
                         if let Some(e) = checked(r, code, &d, core) {
                             bits(r, "result bits", out.result, e.result);
                             bits(r, "abserr bits", out.abserr, e.abserr);
@@ -450,8 +468,10 @@ macro_rules! replay {
                     let mut out = RmQuadExtrapolation::<$t>::default();
                     let core = Ok(e);
                     // SAFETY: terms is a live readable slice; outputs are disjoint and exclusively writable.
-                    let (code, d) = run(r, &core, &["terms", "n", "out"], |d| unsafe { $epsilon(terms.as_ptr(), terms.len(), &mut out, d) };
-                    r.equal("required success", code, 0));
+                    let (code, d) = run(r, &core, &["terms", "n", "out"], |d| unsafe {
+                        $epsilon(terms.as_ptr(), terms.len(), &mut out, d)
+                    });
+                    r.equal("required success", code, 0);
                     if let Some(e) = checked(r, code, &d, core) {
                         bits(r, "value bits", out.value, e.value);
                         bits(r, "abserr bits", out.abserr, e.abserr);
