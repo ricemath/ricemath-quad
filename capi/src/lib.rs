@@ -1,6 +1,5 @@
 #![expect(
     clippy::doc_markdown,
-    clippy::cast_possible_wrap,
     clippy::std_instead_of_core,
     clippy::cast_possible_truncation,
     clippy::indexing_slicing,
@@ -969,29 +968,62 @@ mod tests {
                 }
                 let barrier = std::sync::Barrier::new(4);
                 std::thread::scope(|scope| {
-                    for (limit, pair, code, field) in [
-                        (51, 2, 1539, "limit"),
-                        (50, 0, 1283, "pair"),
-                        (50, 7, 1283, "pair"),
-                        (2000, 2, 1539, "limit"),
+                    for (case, code, field) in [
+                        (0, 1283, "limit"),
+                        (1, 1283, "pair"),
+                        (2, 1797, "out"),
+                        (3, 515, "n"),
                     ] {
                         let barrier = &barrier;
                         scope.spawn(move || {
                             let mut d = dirty_detail();
                             let mut out = RmQuadIntegral::<$t>::default();
-                            // SAFETY: each thread owns disjoint inputs and outputs; invalid arguments prevent callback use.
-                            let got = unsafe {
-                                $qag(
-                                    Some(identity),
-                                    null_mut(),
-                                    0.0,
-                                    1.0,
-                                    pair,
-                                    limit,
-                                    &o,
-                                    &mut out,
-                                    &mut d,
-                                )
+                            let mut extrapolation = RmQuadExtrapolation::<$t>::default();
+                            let got = match case {
+                                // SAFETY: each thread owns its outputs; invalid limit prevents callback use.
+                                0 => unsafe {
+                                    $qags(
+                                        Some(identity),
+                                        null_mut(),
+                                        0.0,
+                                        1.0,
+                                        51,
+                                        &o,
+                                        &mut out,
+                                        &mut d,
+                                    )
+                                },
+                                // SAFETY: each thread owns its outputs; invalid pair prevents callback use.
+                                1 => unsafe {
+                                    $qag(
+                                        Some(identity),
+                                        null_mut(),
+                                        0.0,
+                                        1.0,
+                                        0,
+                                        50,
+                                        &o,
+                                        &mut out,
+                                        &mut d,
+                                    )
+                                },
+                                // SAFETY: null output is checked before evaluation; detail is thread-local.
+                                2 => unsafe {
+                                    $qags(
+                                        Some(identity),
+                                        null_mut(),
+                                        0.0,
+                                        1.0,
+                                        50,
+                                        &o,
+                                        null_mut(),
+                                        &mut d,
+                                    )
+                                },
+                                // SAFETY: empty terms are not read; detail and output are thread-local.
+                                _ => unsafe {
+                                    $eps(core::ptr::null(), 0, &mut extrapolation, &mut d)
+                                },
                             };
                             barrier.wait();
                             assert_eq!((got, d.code), (code, code));
