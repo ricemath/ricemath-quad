@@ -42,6 +42,13 @@ python3 -c 'import pytest' >/dev/null 2>&1 || fail "required Python module pytes
 cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is missing"
 cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is missing"
 
+for tool in eslint prettier; do
+  require_tool "$tool"
+done
+for package in @types/node typescript-eslint; do
+  [ -d "$JS_TOOLS/node_modules/$package" ] || fail "required JavaScript package $package is missing"
+done
+
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
@@ -275,7 +282,6 @@ fi
 
 step "Excel: tsc --strict --noEmit"
 tsc -p excel/tsconfig.json --noEmit
-[ -d "$JS_TOOLS/node_modules/@types/node" ] || fail "required JavaScript package @types/node is missing"
 tsc --noEmit --strict --erasableSyntaxOnly --allowImportingTsExtensions --module nodenext \
   --moduleResolution nodenext --target es2022 --skipLibCheck --verbatimModuleSyntax \
   --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" \
@@ -286,9 +292,6 @@ if grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -v
   echo "FAIL: an 'eslint-disable' line lacks a named rule and ' -- ' reason" >&2
   exit 1
 fi
-require_tool eslint
-require_tool prettier
-[ -d "$JS_TOOLS/node_modules/typescript-eslint" ] || fail "required JavaScript package typescript-eslint is missing"
 eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
 prettier --config excel/package.json --check excel
 
