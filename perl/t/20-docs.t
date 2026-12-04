@@ -15,9 +15,9 @@ sub read_text {
     return $text;
 }
 
-my $doc = File::Spec->catfile( $Bin, qw(.. .. docs perl.md) );
+my $doc    = File::Spec->catfile( $Bin, qw(.. .. docs perl.md) );
 my $script = File::Spec->catfile( $Bin, qw(.. examples example.pl) );
-ok( -f $doc, 'Given the checkout, the Perl guide exists' );
+ok( -f $doc,    'Given the checkout, the Perl guide exists' );
 ok( -f $script, 'Given the checkout, the example exists' );
 if ( !-f $doc || !-f $script ) { done_testing; exit; }
 my $text = read_text($doc);
@@ -34,7 +34,7 @@ open my $child, '-|', $^X, '-I', File::Spec->catdir( $Bin, qw(.. lib) ), $script
 my $actual = do { local $/ = undef; <$child> };
 ok( close($child), 'The example exits successfully' );
 my @expected = split /\n/msx, $expected // q{}, -1;
-my @actual = split /\n/msx, $actual // q{}, -1;
+my @actual   = split /\n/msx, $actual   // q{}, -1;
 is( scalar @actual, scalar @expected, 'Output line counts match' );
 for my $i ( 0 .. $#expected ) {
     is( $actual[$i], $expected[$i], 'Example output line ' . ( $i + 1 ) );

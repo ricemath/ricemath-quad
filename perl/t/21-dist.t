@@ -4,16 +4,16 @@ use warnings;
 use Test2::V0;
 use Carp qw(croak);
 use Config;
-use Cwd qw(getcwd);
+use Cwd        qw(getcwd);
 use File::Copy qw(copy);
 use File::Find;
 use File::Path qw(make_path);
 use File::Spec;
 use File::Temp qw(tempdir);
-use FindBin qw($Bin);
+use FindBin    qw($Bin);
 use Archive::Tar;
 
-my $make = $Config{make} || 'make';
+my $make  = $Config{make} || 'make';
 my @paths = File::Spec->path;
 plan skip_all => 'make is not installed'
     if !grep { -x File::Spec->catfile( $_, $make ) } @paths;
@@ -24,7 +24,7 @@ find(
     {   wanted => sub {
             return if !-f $File::Find::name;
             my $relative = File::Spec->abs2rel( $File::Find::name, $root );
-            my $dest = File::Spec->catfile( $temp, $relative );
+            my $dest     = File::Spec->catfile( $temp, $relative );
             my ( $volume, $dirs ) = File::Spec->splitpath($dest);
             make_path( File::Spec->catpath( $volume, $dirs, q{} ) );
             copy( $File::Find::name, $dest ) or croak "copy $relative: $!";
@@ -37,7 +37,7 @@ find(
 sub run_command {
     my (@command) = @_;
     open my $pipe, '-|', @command or croak "run @command: $!";
-    my $output = do { local $/ = undef; <$pipe> };
+    my $output  = do { local $/ = undef; <$pipe> };
     my $success = close $pipe;
     ok( $success, "Temporary dist: @command" ) or diag $output;
     return $output;
@@ -51,11 +51,12 @@ unlike( $check, qr{(?:Not\ in\ MANIFEST|No\ such\ file)}msx, 'The manifest is co
 run_command( $make, 'dist' );
 my @archives = glob 'Math-RiceMath-Quad-*.tar.gz';
 is( scalar @archives, 1, 'One distribution tarball was built' );
+
 if (@archives) {
-    my $tar = Archive::Tar->new( $archives[0], 1 );
+    my $tar   = Archive::Tar->new( $archives[0], 1 );
     my @files = $tar->list_files;
     for my $file (qw(examples/example.pl t/20-docs.t t/21-dist.t)) {
-        ok( scalar( grep { m{ /\Q$file\E\z }msx } @files ), "Tarball includes $file" );
+        ok( scalar( grep {m{ /\Q$file\E\z }msx} @files ), "Tarball includes $file" );
     }
 }
 chdir $cwd or croak "restore directory: $!";
