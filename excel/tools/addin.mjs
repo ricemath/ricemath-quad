@@ -8,7 +8,6 @@ import {
 } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
-
 const root = resolve(import.meta.dirname, "../..");
 const read = (path) => readFileSync(resolve(root, path), "utf8");
 const fail = (message) => {
@@ -149,20 +148,9 @@ function build(out) {
   checkManifest();
   functionsJson(true);
   const dest = resolve(out ?? fail("build requires an output directory"));
-  const result = spawnSync(
-    "tsc",
-    [
-      "-p",
-      resolve(root, "excel/tsconfig.json"),
-      "--noEmit",
-      "false",
-      "--rootDir",
-      root,
-      "--outDir",
-      dest,
-    ],
-    { stdio: "inherit" },
-  );
+  const args = ["-p", resolve(root, "excel/tsconfig.json"), "--noEmit", "false"];
+  args.push("--rootDir", root, "--outDir", dest);
+  const result = spawnSync("tsc", args, { stdio: "inherit" });
   if (result.error || result.status !== 0) fail("tsc failed");
   const copy = (source, target = source) => {
     mkdirSync(dirname(resolve(dest, target)), { recursive: true });
