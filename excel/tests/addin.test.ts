@@ -58,9 +58,15 @@ await test("Given metadata, when registered, then the map covers every function"
   const ids: string[] = [];
   let ready: (() => Promise<void>) | undefined;
   Object.assign(globalThis, {
-    Office: { onReady: (callback: () => Promise<void>): void => { ready = callback; } },
+    Office: {
+      onReady: (callback: () => Promise<void>): void => {
+        ready = callback;
+      },
+    },
     CustomFunctions: {
-      associate: (id: string): void => { ids.push(id); },
+      associate: (id: string): void => {
+        ids.push(id);
+      },
       Error: class extends Error {},
       ErrorCode: { invalidNumber: "#NUM!", notAvailable: "#N/A", invalidValue: "#VALUE!" },
     },

@@ -4,7 +4,9 @@ import { spawnSync } from "node:child_process";
 
 const root = resolve(import.meta.dirname, "../..");
 const read = (path) => readFileSync(resolve(root, path), "utf8");
-const fail = (message) => { throw new Error(message); };
+const fail = (message) => {
+  throw new Error(message);
+};
 const files = {
   "excel/src/functions.html": "excel/src/functions.html",
   "excel/src/register.js": "excel/src/register.ts",
@@ -12,7 +14,10 @@ const files = {
 };
 function shape(type) {
   if (!/^(number|string|boolean)(\[\]\[\])?$/.test(type)) fail(`Unsupported type: ${type}`);
-  return { type: type.replace("[][]", ""), dimensionality: type.endsWith("[][]") ? "matrix" : "scalar" };
+  return {
+    type: type.replace("[][]", ""),
+    dimensionality: type.endsWith("[][]") ? "matrix" : "scalar",
+  };
 }
 function metadata() {
   const functions = [];
@@ -44,7 +49,11 @@ function functionsJson(check) {
   const data = metadata();
   const expected = JSON.stringify(data, null, 2) + "\n";
   const path = resolve(root, "excel/generated/functions.json");
-  if (!check) { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, expected); return; }
+  if (!check) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, expected);
+    return;
+  }
   const actual = existsSync(path) ? readFileSync(path, "utf8") : "";
   if (actual === expected) return;
   const lines = expected.split("\n");
@@ -55,7 +64,8 @@ function functionsJson(check) {
 }
 // Strict XML subset used by this manifest; reject unsupported declarations and entities.
 function xml(text) {
-  const stack = [], nodes = [];
+  const stack = [];
+  const nodes = [];
   let roots = 0;
   const tokens = text.match(/<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<[^>]*>|[^<]+/g) ?? [];
   if (tokens.join("") !== text) fail("Malformed XML delimiter");
@@ -66,7 +76,10 @@ function xml(text) {
       continue;
     }
     const close = token.match(/^<\/([\w:.-]+)\s*>$/);
-    if (close) { if (stack.pop() !== close[1]) fail("Malformed XML closing tag"); continue; }
+    if (close) {
+      if (stack.pop() !== close[1]) fail("Malformed XML closing tag");
+      continue;
+    }
     const tag = token.match(/^<([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"<&]*"|'[^'<&]*'))*)\s*(\/?)>$/);
     if (!tag) fail("Malformed XML tag");
     if (!stack.length && ++roots > 1) fail("Multiple XML roots");
@@ -119,4 +132,7 @@ try {
   else if (command === "check-manifest") checkManifest();
   else if (command === "build") build(arg);
   else fail("Expected functions-json [--check], check-manifest, or build <out>");
-} catch (error) { console.error(error.message); process.exitCode = 1; }
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}
