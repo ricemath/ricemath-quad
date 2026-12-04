@@ -60,7 +60,7 @@ class RuleEstimate:
 def _defaults(suffix: str) -> Options:
     """Read the native default tolerances and budget."""
     output = getattr(native, "rm_quad_options" + suffix)()
-    detail = getattr(native, "rm_quad_error" + suffix)()
+    detail = native.rm_quad_error_detail()
     check(getattr(native.lib, "rm_quad_options_default" + suffix)(ct.byref(output)), detail)
     return Options(output.epsabs, output.epsrel, output.max_evaluations)
 
@@ -111,7 +111,7 @@ def _call_native(
         options_type = getattr(native, "rm_quad_options" + suffix)
         options = options_type(options.epsabs, options.epsrel, options.max_evaluations)
         arguments.append(ct.byref(options))
-    detail = getattr(native, "rm_quad_error" + suffix)()
+    detail = native.rm_quad_error_detail()
     function = getattr(native.lib, "rm_quad_" + name + suffix)
     code = function(callback, ctx, *arguments, ct.byref(output), ct.byref(detail))
     check(code, detail)

@@ -27,8 +27,24 @@ use core::{
     ffi::{c_char, c_void},
 };
 use ricemath_quad_capi::{
-    self as capi, RmQuadError, RmQuadExtrapolation, RmQuadIntegral, RmQuadOptions, RmQuadRule,
+    self as capi, RmQuadErrorDetail, RmQuadExtrapolation, RmQuadIntegral, RmQuadOptions, RmQuadRule,
 };
+/// Detail written once on every return when supplied, including success and null inputs.
+/// Status is the return code; x and value are NaN and reason is zeroed by default.
+/// Kind 2 records the offending x and value. Kind 3 records at most 95 reason bytes,
+/// followed by a NUL byte. Other codes retain the defaults.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmQuadError<T> {
+    /// Function return code.
+    pub status: i32,
+    /// Offending callback argument, or NaN.
+    pub x: T,
+    /// Offending callback result, or NaN.
+    pub value: T,
+    /// NUL-terminated reason, zero padded to 96 bytes.
+    pub reason: [c_char; 96],
+}
 /// Return code for an unsupported routine or sampled rule.
 pub const RM_QUAD_WASM_UNKNOWN_ROUTINE: i32 = 100;
 /// Shared results; read them before another call overwrites them.
@@ -123,20 +139,20 @@ macro_rules! typed {
                     &options, &mut out, &mut detail, ), _ => RM_QUAD_WASM_UNKNOWN_ROUTINE, } };
             let code = capi::rm_quad_error_kind(code);
             // SAFETY: no reference into shared storage exists during callbacks.
-            unsafe { let p = $buffers() as *mut RmQuadWasmBuffers<$t>; detail.status = code; (*p).error = detail; if code == 0 { (*p).integral = out; } }
+            unsafe { let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = module_error(code, &detail); if code == 0 { (*p).integral = out; } }
             code }
         /// Applies Gauss-Legendre, writing `scalar[0]` on success.
         #[unsafe(no_mangle)]
         pub extern "C" fn $gl(handle: u32, a: $t, b: $t, n: u32) -> i32 { let mut out = 0.0; let mut detail = detail();
             // SAFETY: local outputs are exclusive and the trampoline accepts the opaque handle.
             unsafe { let code = capi::$legendre( Some($trampoline), core::ptr::without_provenance_mut(handle as usize), a, b, n, &mut out, &mut detail, );
-                let code = capi::rm_quad_error_kind(code); detail.status = code; let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = detail; if code == 0 { (*p).scalar[0] = out; } code } }
+                let code = capi::rm_quad_error_kind(code); let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = module_error(code, &detail); if code == 0 { (*p).scalar[0] = out; } code } }
         /// Applies Gauss-Kronrod, writing rule on success.
         #[unsafe(no_mangle)]
         pub extern "C" fn $gk(handle: u32, a: $t, b: $t, pair: u32) -> i32 { let mut out = RmQuadRule::default(); let mut detail = detail();
             // SAFETY: local outputs are exclusive and the trampoline accepts the opaque handle.
             unsafe { let code = capi::$kronrod( Some($trampoline), core::ptr::without_provenance_mut(handle as usize), a, b, pair, &mut out, &mut detail, );
-                let code = capi::rm_quad_error_kind(code); detail.status = code; let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = detail; if code == 0 { (*p).rule = out; } code } }
+                let code = capi::rm_quad_error_kind(code); let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = module_error(code, &detail); if code == 0 { (*p).rule = out; } code } }
         /// Applies sampled rule 0 (trapezoid), 1 (trapezoid_x), or 2 (Simpson).
         /// # Safety
         /// Required arrays must contain n aligned readable elements for the entire call.
@@ -147,7 +163,7 @@ macro_rules! typed {
             // SAFETY: caller supplies valid arrays; all C outputs are local and disjoint.
             unsafe { let code = match rule { 0 => capi::$trap(y, n as usize, dx, &mut out, &mut detail),
                     1 => capi::$trapx(x, y, n as usize, &mut out, &mut detail), 2 => capi::$simp(y, n as usize, dx, &mut out, &mut detail),
-                    _ => RM_QUAD_WASM_UNKNOWN_ROUTINE, }; let code = capi::rm_quad_error_kind(code); let p = $buffers() as *mut RmQuadWasmBuffers<$t>; detail.status = code; (*p).error = detail; if code == 0 {
+                    _ => RM_QUAD_WASM_UNKNOWN_ROUTINE, }; let code = capi::rm_quad_error_kind(code); let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = module_error(code, &detail); if code == 0 {
                     (*p).scalar[0] = out; } code } }
         /// Extrapolates terms, writing value and abserr to scalar on success.
         /// # Safety
@@ -155,15 +171,27 @@ macro_rules! typed {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $epsilon(terms: *const $t, n: u32) -> i32 { let mut out = RmQuadExtrapolation::default(); let mut detail = detail();
             // SAFETY: caller supplies valid terms; all C outputs are local and disjoint.
-            unsafe { let code = capi::$eps(terms, n as usize, &mut out, &mut detail); let code = capi::rm_quad_error_kind(code); detail.status = code; let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = detail;
+            unsafe { let code = capi::$eps(terms, n as usize, &mut out, &mut detail); let code = capi::rm_quad_error_kind(code); let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = module_error(code, &detail);
                 if code == 0 { (*p).scalar = [out.value, out.abserr]; } code } } }; }
-fn detail<T: ricemath_quad::Float>() -> RmQuadError<T> {
-    RmQuadError {
-        status: 0,
+fn detail() -> RmQuadErrorDetail {
+    capi::fault_at(0, "", "", &[]).detail()
+}
+fn module_error<T: ricemath_quad::Float>(kind: i32, detail: &RmQuadErrorDetail) -> RmQuadError<T> {
+    let mut error = RmQuadError {
+        status: kind,
         x: T::from_f64(f64::NAN),
         value: T::from_f64(f64::NAN),
         reason: [0; 96],
+    };
+    if kind == 2 {
+        error.x = T::from_f64(detail.expected_value);
+        error.value = T::from_f64(detail.found_value);
+    } else if kind == 3 {
+        for (out, byte) in error.reason.iter_mut().take(95).zip(detail.reason) {
+            *out = c_char::from_ne_bytes(byte.to_ne_bytes());
+        }
     }
+    error
 }
 #[rustfmt::skip]
 typed!(f64, 0, trampoline, rm_quad_wasm_buffers, rm_quad_wasm_defaults, rm_quad_wasm_integrate, rm_quad_wasm_gauss_legendre, rm_quad_wasm_gauss_kronrod,
