@@ -794,6 +794,54 @@ mod tests {
                         ),
                         1797
                     );
+                    assert_eq!(
+                        $qag(Some(lorentz), ctx, 0.0, 1.0, 2, 51, &o, &mut out, &mut d),
+                        1539
+                    );
+                    assert_eq!(d.status, 1539);
+                    assert_eq!(
+                        $qagi(
+                            Some(lorentz),
+                            ctx,
+                            0.0,
+                            <$t>::INFINITY,
+                            51,
+                            &o,
+                            &mut out,
+                            &mut d
+                        ),
+                        1283
+                    );
+                    assert_eq!(d.status, 1283);
+                    assert_eq!(
+                        $qagi(
+                            Some(nan),
+                            null_mut(),
+                            0.0,
+                            <$t>::INFINITY,
+                            50,
+                            &o,
+                            &mut out,
+                            &mut d
+                        ),
+                        258
+                    );
+                    assert_eq!(d.status, 258);
+                    assert_eq!(
+                        $qag(
+                            None,
+                            ctx,
+                            0.0,
+                            1.0,
+                            0,
+                            51,
+                            core::ptr::null(),
+                            null_mut(),
+                            &mut d
+                        ),
+                        261
+                    );
+                    assert_eq!(d.status, 261);
                     for (i, a, b) in [(3, 0.0, <$t>::INFINITY), (2, 0.0, 1.0)] {
                         assert_eq!(call(i, Some(lorentz), a, b, &o, &mut out, &mut d), 3);
                         let err = core(i, a, b, &defaults).unwrap_err();
@@ -1164,6 +1212,8 @@ mod tests {
         names!(rm_quad_code_name; 0 => "ok", 2 => "non_finite_value", 3 => "invalid_input",
             5 => "null_pointer", 6 => "panic", 7 => "unknown_error",
             1 => "unknown", 4 => "unknown", 99 => "unknown");
+        assert_eq!(error_code(3, "missing", &["f", "out"]), 3);
+        assert_eq!(error_code(3, "out", &["f", "out"]), 515);
         assert_eq!(rm_quad_error_kind(1283), 3);
         for (kind, text) in [
             (0, c"ok"),

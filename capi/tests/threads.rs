@@ -163,8 +163,8 @@ fn error_code_decodes_after_thread_exit_and_another_failure() {
         };
         let x = [0.0_f64];
         let mut out = 0.0;
-        // SAFETY: null y is checked before reading; x and output are live and disjoint.
         assert_eq!(
+            // SAFETY: null y is checked before reading; x and output are live and disjoint.
             unsafe {
                 rm_quad_trapezoid_x(
                     x.as_ptr(),
@@ -177,8 +177,8 @@ fn error_code_decodes_after_thread_exit_and_another_failure() {
             517
         );
         assert_eq!(rm_quad_error_kind(code), 3);
-        // SAFETY: the name has static storage and is NUL-terminated.
         assert_eq!(
+            // SAFETY: the name has static storage and is NUL-terminated.
             unsafe { core::ffi::CStr::from_ptr(rm_quad_error_kind_name(code)) },
             c"invalid_input"
         );
