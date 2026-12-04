@@ -99,13 +99,20 @@ fn pair_of(key: u32) -> Option<Pair> {
 }
 enum Failure<T> {
     Core(Error<T>),
-    Argument { name: &'static str, reason: &'static str },
+    Argument {
+        name: &'static str,
+        reason: &'static str,
+    },
 }
 impl<T> From<Error<T>> for Failure<T> {
-    fn from(error: Error<T>) -> Self { Self::Core(error) }
+    fn from(error: Error<T>) -> Self {
+        Self::Core(error)
+    }
 }
 fn error_code(kind: i32, name: &str, arguments: &[&str]) -> i32 {
-    arguments.iter().position(|&argument| argument == name)
+    arguments
+        .iter()
+        .position(|&argument| argument == name)
         .and_then(|position| i32::try_from(position).ok())
         .map_or(kind, |position| kind + 256 * (position + 1))
 }
@@ -123,8 +130,11 @@ unsafe fn guarded<T: Float, R>(
         value: T::from_f64(f64::NAN),
         reason: [0; 96],
     };
-    if let Some(name) = nulls.iter().find_map(|&(name, null)| null.then_some(name))
-        .or_else(|| out.is_null().then_some("out")) {
+    if let Some(name) = nulls
+        .iter()
+        .find_map(|&(name, null)| null.then_some(name))
+        .or_else(|| out.is_null().then_some("out"))
+    {
         d.status = error_code(RM_QUAD_NULL_POINTER, name, arguments);
     } else {
         match std::panic::catch_unwind(std::panic::AssertUnwindSafe(call)) {
@@ -228,7 +238,8 @@ macro_rules! with_workspace {
                 ($call).map_err(Failure::from)
             }
             _ => Err(Failure::Argument {
-                name: "limit", reason: "limit must be 50, 200 or 1000",
+                name: "limit",
+                reason: "limit must be 50, 200 or 1000",
             }),
         }
     };
@@ -451,7 +462,9 @@ pub extern "C" fn rm_quad_code_name(code: i32) -> *const c_char {
 }
 /// Extracts the error kind from a stateless return code.
 #[unsafe(no_mangle)]
-pub extern "C" fn rm_quad_error_kind(code: i32) -> i32 { code & 255 }
+pub extern "C" fn rm_quad_error_kind(code: i32) -> i32 {
+    code & 255
+}
 /// Returns a static NUL-terminated name for the kind in a return code.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_quad_error_kind_name(code: i32) -> *const c_char {
@@ -694,9 +707,24 @@ mod tests {
                                 Some(lorentz as unsafe extern "C" fn($t, *mut c_void) -> $t),
                                 core::ptr::null(),
                                 &mut out,
-                                match i { 0 => 1797, 1 | 2 => 1541, 5 => 773, _ => 1285 },
+                                match i {
+                                    0 => 1797,
+                                    1 | 2 => 1541,
+                                    5 => 773,
+                                    _ => 1285,
+                                },
                             ),
-                            (Some(lorentz), &o, null_mut(), match i { 0 => 2053, 1 | 2 => 1797, 5 => 1029, _ => 1541 }),
+                            (
+                                Some(lorentz),
+                                &o,
+                                null_mut(),
+                                match i {
+                                    0 => 2053,
+                                    1 | 2 => 1797,
+                                    5 => 1029,
+                                    _ => 1541,
+                                },
+                            ),
                         ] {
                             assert_eq!(call(i, f, a, b, op, dest, &mut d), code);
                             assert_eq!(d.status, code);
@@ -1136,6 +1164,27 @@ mod tests {
         names!(rm_quad_code_name; 0 => "ok", 2 => "non_finite_value", 3 => "invalid_input",
             5 => "null_pointer", 6 => "panic", 7 => "unknown_error",
             1 => "unknown", 4 => "unknown", 99 => "unknown");
+        assert_eq!(rm_quad_error_kind(1283), 3);
+        for (kind, text) in [
+            (0, c"ok"),
+            (1, c"unknown"),
+            (2, c"non_finite_value"),
+            (3, c"invalid_input"),
+            (4, c"unknown"),
+            (5, c"null_pointer"),
+            (6, c"panic"),
+            (7, c"unknown_error"),
+            (99, c"unknown"),
+        ] {
+            for code in [kind, kind + 256] {
+                assert_eq!(rm_quad_error_kind(code), kind);
+                // SAFETY: names have static storage and are NUL-terminated.
+                assert_eq!(
+                    unsafe { CStr::from_ptr(rm_quad_error_kind_name(code)) },
+                    text
+                );
+            }
+        }
         names!(rm_quad_status_name; 0 => "converged", 1 => "subdivision_limit", 2 => "roundoff",
             3 => "bad_integrand", 4 => "no_convergence", 5 => "divergent",
             6 => "evaluation_limit", 7 => "unknown", -1 => "unknown");

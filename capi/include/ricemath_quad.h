@@ -271,6 +271,8 @@ uint32_t rm_quad_pair_points(uint32_t pair);
 
 /* Static return-code name; unknown codes return "unknown". */
 const char *rm_quad_code_name(int32_t code);
+int32_t rm_quad_error_kind(int32_t code);
+const char *rm_quad_error_kind_name(int32_t code);
 
 /* Static integral-status name; unknown statuses return "unknown". */
 const char *rm_quad_status_name(int32_t status);

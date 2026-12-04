@@ -149,7 +149,7 @@ def reference_gl(lib: ct.CDLL, precision: str, index: int, ends: tuple, n: int) 
         scalar(ends[1]),
     )
     code = function(*args, n, ct.byref(out), detail)
-    return code, None if code else bits(out.value, precision)
+    return code & 0xFF, None if code else bits(out.value, precision)
 
 
 def gauss_lanes(precision: str, problems: dict, lib: ct.CDLL) -> list[str]:

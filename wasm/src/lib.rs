@@ -121,6 +121,7 @@ macro_rules! typed {
                     Some($trampoline), ctx, a, b, &options, &mut out, &mut detail, ), 5 => capi::$sinh(Some($trampoline), ctx, &options, &mut out, &mut detail),
                     6 => capi::$romberg( Some($trampoline), ctx, a, b, &options, &mut out, &mut detail, ), 7 => capi::$simpson( Some($trampoline), ctx, a, b,
                     &options, &mut out, &mut detail, ), _ => RM_QUAD_WASM_UNKNOWN_ROUTINE, } };
+            let code = capi::rm_quad_error_kind(code);
             // SAFETY: no reference into shared storage exists during callbacks.
             unsafe { let p = $buffers() as *mut RmQuadWasmBuffers<$t>; detail.status = code; (*p).error = detail; if code == 0 { (*p).integral = out; } }
             code }
@@ -129,13 +130,13 @@ macro_rules! typed {
         pub extern "C" fn $gl(handle: u32, a: $t, b: $t, n: u32) -> i32 { let mut out = 0.0; let mut detail = detail();
             // SAFETY: local outputs are exclusive and the trampoline accepts the opaque handle.
             unsafe { let code = capi::$legendre( Some($trampoline), core::ptr::without_provenance_mut(handle as usize), a, b, n, &mut out, &mut detail, );
-                let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = detail; if code == 0 { (*p).scalar[0] = out; } code } }
+                let code = capi::rm_quad_error_kind(code); detail.status = code; let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = detail; if code == 0 { (*p).scalar[0] = out; } code } }
         /// Applies Gauss-Kronrod, writing rule on success.
         #[unsafe(no_mangle)]
         pub extern "C" fn $gk(handle: u32, a: $t, b: $t, pair: u32) -> i32 { let mut out = RmQuadRule::default(); let mut detail = detail();
             // SAFETY: local outputs are exclusive and the trampoline accepts the opaque handle.
             unsafe { let code = capi::$kronrod( Some($trampoline), core::ptr::without_provenance_mut(handle as usize), a, b, pair, &mut out, &mut detail, );
-                let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = detail; if code == 0 { (*p).rule = out; } code } }
+                let code = capi::rm_quad_error_kind(code); detail.status = code; let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = detail; if code == 0 { (*p).rule = out; } code } }
         /// Applies sampled rule 0 (trapezoid), 1 (trapezoid_x), or 2 (Simpson).
         /// # Safety
         /// Required arrays must contain n aligned readable elements for the entire call.
@@ -146,7 +147,7 @@ macro_rules! typed {
             // SAFETY: caller supplies valid arrays; all C outputs are local and disjoint.
             unsafe { let code = match rule { 0 => capi::$trap(y, n as usize, dx, &mut out, &mut detail),
                     1 => capi::$trapx(x, y, n as usize, &mut out, &mut detail), 2 => capi::$simp(y, n as usize, dx, &mut out, &mut detail),
-                    _ => RM_QUAD_WASM_UNKNOWN_ROUTINE, }; let p = $buffers() as *mut RmQuadWasmBuffers<$t>; detail.status = code; (*p).error = detail; if code == 0 {
+                    _ => RM_QUAD_WASM_UNKNOWN_ROUTINE, }; let code = capi::rm_quad_error_kind(code); let p = $buffers() as *mut RmQuadWasmBuffers<$t>; detail.status = code; (*p).error = detail; if code == 0 {
                     (*p).scalar[0] = out; } code } }
         /// Extrapolates terms, writing value and abserr to scalar on success.
         /// # Safety
@@ -154,7 +155,7 @@ macro_rules! typed {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $epsilon(terms: *const $t, n: u32) -> i32 { let mut out = RmQuadExtrapolation::default(); let mut detail = detail();
             // SAFETY: caller supplies valid terms; all C outputs are local and disjoint.
-            unsafe { let code = capi::$eps(terms, n as usize, &mut out, &mut detail); let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = detail;
+            unsafe { let code = capi::$eps(terms, n as usize, &mut out, &mut detail); let code = capi::rm_quad_error_kind(code); detail.status = code; let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = detail;
                 if code == 0 { (*p).scalar = [out.value, out.abserr]; } code } } }; }
 fn detail<T: ricemath_quad::Float>() -> RmQuadError<T> {
     RmQuadError {
