@@ -637,18 +637,10 @@ pub extern "C" fn rm_quad_version() -> *const c_char {
 )]
 mod tests {
     use super::*;
+    #[rustfmt::skip]
     fn dirty_detail() -> RmQuadErrorDetail {
-        RmQuadErrorDetail {
-            code: -1,
-            set: u32::MAX,
-            expected: u64::MAX,
-            found: u64::MAX,
-            index: u64::MAX,
-            expected_value: -1.0,
-            found_value: -1.0,
-            field: [1; 32],
-            reason: [1; 128],
-        }
+        RmQuadErrorDetail { code: -1, set: u32::MAX, expected: u64::MAX, found: u64::MAX,
+            index: u64::MAX, expected_value: -1.0, found_value: -1.0, field: [1; 32], reason: [1; 128] }
     }
 
     use core::{
@@ -885,12 +877,8 @@ mod tests {
                 }
                 let barrier = std::sync::Barrier::new(4);
                 std::thread::scope(|scope| {
-                    for (case, code, field) in [
-                        (0, 1283, "limit"),
-                        (1, 1283, "pair"),
-                        (2, 1797, "out"),
-                        (3, 515, "n"),
-                    ] {
+                    for (case, code, field) in [(0, 1283, "limit"), (1, 1283, "pair"),
+                        (2, 1797, "out"), (3, 515, "n")] {
                         let barrier = &barrier;
                         scope.spawn(move || {
                             let mut d = dirty_detail();
@@ -915,24 +903,10 @@ mod tests {
             }
         };
     }
-    detail_contract!(
-        details_f64,
-        f64,
-        rm_quad_qags,
-        rm_quad_qag,
-        rm_quad_epsilon_limit,
-        rm_quad_gauss_legendre,
-        rm_quad_trapezoid_x
-    );
-    detail_contract!(
-        details_f32,
-        f32,
-        rm_quad_qags_f32,
-        rm_quad_qag_f32,
-        rm_quad_epsilon_limit_f32,
-        rm_quad_gauss_legendre_f32,
-        rm_quad_trapezoid_x_f32
-    );
+    #[rustfmt::skip]
+    detail_contract!(details_f64, f64, rm_quad_qags, rm_quad_qag, rm_quad_epsilon_limit, rm_quad_gauss_legendre, rm_quad_trapezoid_x);
+    #[rustfmt::skip]
+    detail_contract!(details_f32, f32, rm_quad_qags_f32, rm_quad_qag_f32, rm_quad_epsilon_limit_f32, rm_quad_gauss_legendre_f32, rm_quad_trapezoid_x_f32);
     macro_rules! precision_tests {
         ($($name:ident, $t:ty, $gl:ident, $gk:ident, $default:ident, $layout:expr);* $(;)?) => { $(
             #[test]
@@ -1659,7 +1633,7 @@ mod tests {
         let version = unsafe { CStr::from_ptr(rm_quad_version()) };
         assert_eq!(version.to_str().unwrap(), ricemath_quad::VERSION);
         let bytes = detail_text::<128>(&"a".repeat(200));
-        assert_eq!(&bytes[..127], &[c_char::from_ne_bytes([b'a']); 127]);
+        assert_eq!(&bytes[..127], &[c_char::from_ne_bytes(*b"a"); 127]);
         assert_eq!(bytes[127], 0);
         for (i, p) in Pair::ALL.into_iter().enumerate() {
             assert_eq!(pair_of(i as u32 + 1), Some(p));
