@@ -74,7 +74,7 @@ fn code<T: Float, R>(result: &Result<R, Error<T>>) -> u8 {
         _ => panic!("unmapped error"),
     }
 }
-fn cases<T: Bits>(kind: &str, text: &str) -> usize {
+fn cases<T: Bits>(kind: &str, text: &str, replay: bool) -> usize {
     let rows = rows(text);
     for row in &rows {
         let p = problem(row["id"]);
@@ -98,23 +98,38 @@ fn cases<T: Bits>(kind: &str, text: &str) -> usize {
             "adaptive_simpson" => quad::adaptive_simpson(f, a, b, &options),
             _ => panic!("unknown routine"),
         };
-        let fields = match &result {
-            Ok(v) => {
-                let status = if v.status == Status::EvaluationLimit {
-                    6
-                } else {
-                    v.status.ier()
-                };
-                format!(
-                    "{}\t{}\t{}\t{}\t{status}",
-                    v.value.bits(),
-                    v.abserr.bits(),
-                    v.evaluations,
-                    v.steps
-                )
-            }
-            Err(_) => "-\t-\t-\t-\t-".into(),
+        let fields = if result.is_ok() {
+            integral_fields(&result).replace(',', "\t")
+        } else {
+            "-\t-\t-\t-\t-".into()
         };
+        if replay {
+            let opts = format!(
+                "{},{},{}",
+                options.epsabs.bits(),
+                options.epsrel.bits(),
+                options.max_evaluations
+            );
+            let mut args = vec![index.to_string()];
+            if routine != "sinh_sinh" {
+                args.extend([a.bits(), b.bits()]);
+            }
+            if routine == "qag" {
+                args.push("2".into());
+            }
+            args.push(opts);
+            if matches!(routine, "qag" | "qags" | "qagi") {
+                args.push("50".into());
+            }
+            emit(kind, routine, &args, &result, fields.replace('\t', ","));
+            if routine == "qags" {
+                let points = [a + (b - a) * T::HALF];
+                let result = quad::qags::qagp(f, a, b, &points, &options, &mut w);
+                args.insert(3, joined(&points));
+                emit(kind, "qagp", &args, &result, integral_fields(&result));
+            }
+            continue;
+        }
         println!(
             "C\t{kind}\t{index}\t{routine}\t{}\t{}\t{}\t{}\t{fields}",
             options.epsabs.bits(),
@@ -124,8 +139,13 @@ fn cases<T: Bits>(kind: &str, text: &str) -> usize {
         );
     }
     rows.len()
+        + if replay {
+            rows.iter().filter(|r| r["routine"] == "qags").count()
+        } else {
+            0
+        }
 }
-fn samples<T: Bits>(kind: &str, text: &str) -> usize {
+fn samples<T: Bits>(kind: &str, text: &str, replay: bool) -> usize {
     let rows = rows(text);
     for row in &rows {
         let x = list::<T>(row["xs"]);
@@ -148,6 +168,15 @@ fn samples<T: Bits>(kind: &str, text: &str) -> usize {
             dx.bits()
         };
         let value = result.as_ref().map_or_else(|_| "-".into(), |v| v.bits());
+        if replay {
+            let args = if rule == "trapezoid_x" {
+                vec![joined(&x), joined(&y)]
+            } else {
+                vec![joined(&y), spacing]
+            };
+            emit(kind, rule, &args, &result, value);
+            continue;
+        }
         println!(
             "S\t{kind}\t{rule}\t{spacing}\t{}\t{}\t{}\t{value}",
             joined(&x),
@@ -172,7 +201,98 @@ fn sequences<T: Bits>(kind: &str, text: &str) -> usize {
     }
     rows.len()
 }
+// R: precision, public name, pipe-separated arguments, code, result fields,
+// then field, reason, expected_value/found_value (f64 bits), expected/found/index.
+fn emit<T: Bits, R>(
+    kind: &str,
+    name: &str,
+    args: &[String],
+    result: &Result<R, Error<T>>,
+    values: String,
+) {
+    let (code, field, reason, x, value) = match result {
+        Ok(_) => (0, "", "", "-".into(), "-".into()),
+        Err(Error::NonFiniteValue { x, value }) => {
+            (258, "f", "", x.to_f64().bits(), value.to_f64().bits())
+        }
+        Err(Error::InvalidInput { reason }) => (3, "", *reason, "-".into(), "-".into()),
+        _ => panic!("unmapped error"),
+    };
+    let values = if code == 0 { values } else { "-".into() };
+    println!(
+        "R\t{kind}\t{name}\t{}\t{code}\t{values}\t{field}\t{reason}\t{x}\t{value}\t-\t-\t-",
+        args.join("|")
+    );
+}
+fn integral_fields<T: Bits>(result: &Result<quad::Integral<T>, Error<T>>) -> String {
+    result.as_ref().map_or_else(
+        |_| "-".into(),
+        |v| {
+            format!(
+                "{},{},{},{},{}",
+                v.value.bits(),
+                v.abserr.bits(),
+                v.evaluations,
+                v.steps,
+                if v.status == Status::EvaluationLimit {
+                    6
+                } else {
+                    v.status.ier()
+                }
+            )
+        },
+    )
+}
+fn rules<T: Bits>(kind: &str, text: &str) -> usize {
+    let rows = rows(text);
+    for row in &rows {
+        let p = problem(row["id"]);
+        let index = PROBLEMS.iter().position(|v| v.id == p.id).unwrap();
+        let (a, b) = (T::from_f64(p.a), T::from_f64(p.b));
+        let f = |x: T| T::from_f64(p.f(x.to_f64()));
+        let rule = row["rule"];
+        let n: u32 = rule[2..].parse().unwrap();
+        let mut args = vec![index.to_string(), a.bits(), b.bits()];
+        if rule.starts_with("gl") {
+            args.push(n.to_string());
+            let result = quad::gauss_legendre(f, a, b, n);
+            let value = result.as_ref().map_or_else(|_| "-".into(), |v| v.bits());
+            emit(kind, "gauss_legendre", &args, &result, value);
+        } else {
+            let pairs = [
+                Pair::Gk15,
+                Pair::Gk21,
+                Pair::Gk31,
+                Pair::Gk41,
+                Pair::Gk51,
+                Pair::Gk61,
+            ];
+            let i = [15, 21, 31, 41, 51, 61]
+                .iter()
+                .position(|&v| v == n)
+                .unwrap();
+            args.push((i + 1).to_string());
+            let result = quad::gauss_kronrod(f, a, b, *pairs.get(i).unwrap());
+            let values = result.as_ref().map_or_else(
+                |_| "-".into(),
+                |v| {
+                    format!(
+                        "{},{},{},{},{}",
+                        v.result.bits(),
+                        v.abserr.bits(),
+                        v.resabs.bits(),
+                        v.resasc.bits(),
+                        v.evaluations
+                    )
+                },
+            );
+            emit(kind, "gauss_kronrod", &args, &result, values);
+        }
+    }
+    rows.len()
+}
 fn main() {
+    let replay = std::env::args().any(|a| a == "--perl-replay");
     for (index, p) in PROBLEMS.iter().enumerate() {
         println!(
             "P\t{index}\t{}\t{}\t{}\t{}\t{}",
@@ -183,14 +303,31 @@ fn main() {
             joined(p.params)
         );
     }
-    let count = cases::<f64>("f64", include_str!("../../tests/fixtures/cases.tsv"))
-        + cases::<f32>("f32", include_str!("../../tests/fixtures/cases_f32.tsv"))
-        + samples::<f64>("f64", include_str!("../../tests/fixtures/samples.tsv"))
-        + samples::<f32>("f32", include_str!("../../tests/fixtures/samples_f32.tsv"))
-        + sequences::<f64>("f64", include_str!("../../tests/fixtures/sequences.tsv"))
-        + sequences::<f32>(
-            "f32",
-            include_str!("../../tests/fixtures/sequences_f32.tsv"),
-        );
+    let count = cases::<f64>(
+        "f64",
+        include_str!("../../tests/fixtures/cases.tsv"),
+        replay,
+    ) + cases::<f32>(
+        "f32",
+        include_str!("../../tests/fixtures/cases_f32.tsv"),
+        replay,
+    ) + samples::<f64>(
+        "f64",
+        include_str!("../../tests/fixtures/samples.tsv"),
+        replay,
+    ) + samples::<f32>(
+        "f32",
+        include_str!("../../tests/fixtures/samples_f32.tsv"),
+        replay,
+    ) + if replay {
+        rules::<f64>("f64", include_str!("../../tests/fixtures/rules.tsv"))
+            + rules::<f32>("f32", include_str!("../../tests/fixtures/rules_f32.tsv"))
+    } else {
+        sequences::<f64>("f64", include_str!("../../tests/fixtures/sequences.tsv"))
+            + sequences::<f32>(
+                "f32",
+                include_str!("../../tests/fixtures/sequences_f32.tsv"),
+            )
+    };
     println!("END\t{count}");
 }
