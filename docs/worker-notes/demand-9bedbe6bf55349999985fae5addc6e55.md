@@ -3,3 +3,5 @@ Write failing coverage before source fixes; keep changes within authorized Excel
 Run focused Node checks and the declared project gate, recording replay counts and limits.
 Inherited implementation uses the current producer C/S/Q format; checking replay completeness and edge cases before edits.
 Excel lint and formatting pass. Added sampled boundary regression checks for repeated/decreasing coordinates, spacing, singleton/even counts, and invalid inputs; gate is building artifacts.
+Boundary checks pass strict TypeScript, ESLint, and Prettier after explicit callback return types. Confirming an unset results variable fails without skipping; gate Rust tests are passing.
+Unset RICEMATH_QUAD_RESULTS correctly fails the selected replay test (one failure, zero skips). Full gate continues through no_std checks; no protected files changed.
