@@ -1,5 +1,6 @@
 #![expect(
     clippy::cast_possible_wrap,
+    clippy::cast_sign_loss,
     clippy::expect_used,
     clippy::needless_pass_by_value,
     clippy::std_instead_of_core,
@@ -122,7 +123,11 @@ macro_rules! replay {
                     want.found_value.to_bits(),
                 );
                 r.equal("detail.field", d.field, want.field);
-                r.equal("detail.reason", d.reason, want.reason);
+                r.equal(
+                    "detail.reason",
+                    d.reason.map(|c| c as u8),
+                    want.reason.map(|c| c as u8),
+                );
                 (code, d)
             }
             fn context(p: &Problem) -> *mut c_void {
