@@ -53,7 +53,14 @@ impl core::error::Error for BatchError {}
 /// - [`trapezoid_batch`]: the batched trapezoid rule.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
-    crate::simd::kernel_name()
+    #[cfg(feature = "simd")]
+    {
+        crate::simd::kernel_name()
+    }
+    #[cfg(not(feature = "simd"))]
+    {
+        "scalar"
+    }
 }
 /// Integrates each interval with one fixed Gauss-Legendre rule.
 ///
