@@ -6,33 +6,27 @@ use Exporter 'import';
 use Math::RiceMath::Quad::FFI;
 our @EXPORT_OK;
 my @functions = (
-    [   'adaptive_simpson',  'rm_quad_adaptive_simpson',
-        [qw(f a b options)], [qw(f a b options)],
-        'Integral'
-    ],
-    [ 'exp_sinh',       'rm_quad_exp_sinh', [qw(f a b options)], [qw(f a b options)], 'Integral' ],
-    [ 'gauss_legendre', 'rm_quad_gauss_legendre', [qw(f a b n)],    [qw(f a b n)],    'Scalar' ],
-    [ 'gauss_kronrod',  'rm_quad_gauss_kronrod',  [qw(f a b pair)], [qw(f a b pair)], 'Rule' ],
-    [   'qag',                         'rm_quad_qag',
-        [qw(f a b pair options work)], [qw(f a b pair work options)],
-        'Integral'
-    ],
-    [ 'qags', 'rm_quad_qags', [qw(f a b options work)], [qw(f a b work options)], 'Integral' ],
-    [   'qagp',                          'rm_quad_qagp',
-        [qw(f a b points options work)], [qw(f a b points work options)],
-        'Integral'
-    ],
-    [ 'qagi', 'rm_quad_qagi', [qw(f a b options work)], [qw(f a b work options)],     'Integral' ],
-    [ 'romberg',     'rm_quad_romberg',     [qw(f a b options)], [qw(f a b options)], 'Integral' ],
-    [ 'trapezoid',   'rm_quad_trapezoid',   [qw(y dx)],          [qw(y dx)],          'Scalar' ],
-    [ 'trapezoid_x', 'rm_quad_trapezoid_x', [qw(x y)],           [qw(x y)],           'Scalar' ],
-    [ 'simpson',     'rm_quad_simpson',     [qw(y dx)],          [qw(y dx)],          'Scalar' ],
-    [ 'sinh_sinh',   'rm_quad_sinh_sinh',   [qw(f options)],     [qw(f options)],     'Integral' ],
-    [ 'tanh_sinh',   'rm_quad_tanh_sinh',   [qw(f a b options)], [qw(f a b options)], 'Integral' ],
+    [ 'adaptive_simpson', 'rm_quad_adaptive_simpson', 'f a b options',             'Integral' ],
+    [ 'exp_sinh',         'rm_quad_exp_sinh',         'f a b options',             'Integral' ],
+    [ 'gauss_legendre',   'rm_quad_gauss_legendre',   'f a b n',                   'Scalar' ],
+    [ 'gauss_kronrod',    'rm_quad_gauss_kronrod',    'f a b pair',                'Rule' ],
+    [ 'qag',              'rm_quad_qag',              'f a b pair options work',   'Integral' ],
+    [ 'qags',             'rm_quad_qags',             'f a b options work',        'Integral' ],
+    [ 'qagp',             'rm_quad_qagp',             'f a b points options work', 'Integral' ],
+    [ 'qagi',             'rm_quad_qagi',             'f a b options work',        'Integral' ],
+    [ 'romberg',          'rm_quad_romberg',          'f a b options',             'Integral' ],
+    [ 'trapezoid',        'rm_quad_trapezoid',        'y dx',                      'Scalar' ],
+    [ 'trapezoid_x',      'rm_quad_trapezoid_x',      'x y',                       'Scalar' ],
+    [ 'simpson',          'rm_quad_simpson',          'y dx',                      'Scalar' ],
+    [ 'sinh_sinh',        'rm_quad_sinh_sinh',        'f options',                 'Integral' ],
+    [ 'tanh_sinh',        'rm_quad_tanh_sinh',        'f a b options',             'Integral' ],
 );
 
 for my $row (@functions) {
-    my ( $name, $cname, $public, $cargs, $kind ) = @{$row};
+    my ( $name, $cname, $arguments, $kind ) = @{$row};
+    my @public = split / /msx, $arguments;
+    $arguments =~ s{options work}{work options}msx;
+    my @cargs = split / /msx, $arguments;
     for my $small ( 0, 1 ) {
         my $suffix = $small ? '_f32' : q{};
         my $export = $name . $suffix;
@@ -40,9 +34,9 @@ for my $row (@functions) {
         no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- generate the public API from one table
         *{$export} = sub {
             my %values;
-            @values{ @{$public} } = @_;
+            @values{@public} = @_;
             return Math::RiceMath::Quad::FFI::invoke( $cname . $suffix,
-                $cargs, $kind, $small, @values{ @{$cargs} } );
+                \@cargs, $kind, $small, @values{@cargs} );
         };
     }
 }
@@ -68,37 +62,20 @@ an error code. Each _f32 function uses C float inputs and outputs.
 
 =head1 FUNCTIONS
 
-=over
-
-=item adaptive_simpson(f, a, b, options), adaptive_simpson_f32
-
-=item exp_sinh(f, a, b, options), exp_sinh_f32
-
-=item gauss_legendre(f, a, b, n), gauss_legendre_f32
-
-=item gauss_kronrod(f, a, b, pair), gauss_kronrod_f32
-
-=item qag(f, a, b, pair, options, work), qag_f32
-
-=item qags(f, a, b, options, work), qags_f32
-
-=item qagp(f, a, b, points, options, work), qagp_f32
-
-=item qagi(f, a, b, options, work), qagi_f32
-
-=item romberg(f, a, b, options), romberg_f32
-
-=item trapezoid(y, dx), trapezoid_f32
-
-=item trapezoid_x(x, y), trapezoid_x_f32
-
-=item simpson(y, dx), simpson_f32
-
-=item sinh_sinh(f, options), sinh_sinh_f32
-
-=item tanh_sinh(f, a, b, options), tanh_sinh_f32
-
-=back
+    adaptive_simpson(f, a, b, options), adaptive_simpson_f32
+    exp_sinh(f, a, b, options), exp_sinh_f32
+    gauss_legendre(f, a, b, n), gauss_legendre_f32
+    gauss_kronrod(f, a, b, pair), gauss_kronrod_f32
+    qag(f, a, b, pair, options, work), qag_f32
+    qags(f, a, b, options, work), qags_f32
+    qagp(f, a, b, points, options, work), qagp_f32
+    qagi(f, a, b, options, work), qagi_f32
+    romberg(f, a, b, options), romberg_f32
+    trapezoid(y, dx), trapezoid_f32
+    trapezoid_x(x, y), trapezoid_x_f32
+    simpson(y, dx), simpson_f32
+    sinh_sinh(f, options), sinh_sinh_f32
+    tanh_sinh(f, a, b, options), tanh_sinh_f32
 
 =head1 ERRORS
 
