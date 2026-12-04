@@ -67,7 +67,7 @@ func call[T q.Float](op int, f func(T) T, a, b T, n, limit uint32, o q.Options[T
 	if panicValue != nil {
 		panic(panicValue)
 	}
-	switch r.code {
+	switch r.code & 0xff {
 	case C.RM_QUAD_OK:
 		return r, nil
 	case C.RM_QUAD_INVALID_INPUT:
@@ -75,7 +75,7 @@ func call[T q.Float](op int, f func(T) T, a, b T, n, limit uint32, o q.Options[T
 	case C.RM_QUAD_NON_FINITE_VALUE:
 		return r, &q.NonFiniteValueError[T]{X: T(r.x), Value: T(r.bad)}
 	default:
-		return r, fmt.Errorf("quadcgo: %s (code %d)", C.GoString(C.rm_quad_code_name(r.code)), r.code)
+		return r, fmt.Errorf("quadcgo: %s (code %d)", C.GoString(C.rm_quad_code_name(r.code & 0xff)), r.code)
 	}
 }
 
