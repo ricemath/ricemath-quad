@@ -3,8 +3,10 @@
 ## How to rerun
 
 ```
-cargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note "$(rustc -V)"
+cargo bench --offline --locked --features simd --bench batch -- --write docs/benchmarks.md --note "$(rustc -V)"
 ```
+
+Without `--features simd`, both batch runs use the scalar kernel.
 
 ## What is measured
 

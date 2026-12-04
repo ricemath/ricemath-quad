@@ -114,7 +114,7 @@ mod cases {
     }
     #[test] fn kernel_name() {
         let expected = "scalar";
-        #[cfg(all(feature = "std", target_arch = "x86_64"))]
+        #[cfg(all(feature = "simd", feature = "std", target_arch = "x86_64"))]
         let expected = if std::env::var("RICEMATH_QUAD_BATCH_KERNEL").as_deref() != Ok("scalar")
             && std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma") {
             "x86-64-v3 avx2"
