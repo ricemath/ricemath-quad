@@ -18,6 +18,7 @@ sub from_detail {
         reason    => $detail->reason,
         position  => $code >= 256 ? ( $code >> 8 ) - 1 : undef
     );
+    $fields{$_} =~ s{\x00.*\z}{}msx for qw(field reason);
     my @numbers = qw(expected found index expected_value found_value);
     for my $i ( 0 .. $#numbers ) {
         my $key = $numbers[$i];
