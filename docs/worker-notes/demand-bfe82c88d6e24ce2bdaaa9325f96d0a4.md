@@ -4,3 +4,4 @@ Start with a failing documentation test, then verify the example and document to
 Run the focused Excel checks and tools/gate.sh; leave commits to the launcher.
 Read all Excel sources and tests; five non-callback IDs exist. The #VALUE! example will explicitly demonstrate an injected wrapper failure, since normal invalid inputs map to #NUM!.
 The new documentation test fails on the missing document as required. Added the example and started the offline wasm build; next write the document and generate its example block from actual execution.
+Wrote the complete document and single README bullet. Captured expected output from the built wasm module; documentation tests now check line-specific drift, source equality, IDs, and sections. Starting full gate next.
