@@ -24,8 +24,8 @@ mod common;
 use common::catalog::{PROBLEMS, Problem};
 use core::ffi::c_void;
 use ricemath_quad_capi::{
-    RmQuadIntegral, RmQuadOptions, RmQuadRule, rm_quad_gauss_kronrod, rm_quad_qags,
-    rm_quad_tanh_sinh,
+    RmQuadErrorDetail, RmQuadIntegral, RmQuadOptions, RmQuadRule, fault_at, rm_quad_gauss_kronrod,
+    rm_quad_qags, rm_quad_tanh_sinh,
 };
 
 unsafe extern "C" fn callback(x: f64, ctx: *mut c_void) -> f64 {
@@ -44,7 +44,29 @@ fn integral_bits(out: RmQuadIntegral<f64>) -> [u64; 5] {
     ]
 }
 
-fn measure(problem: &Problem) -> [(i32, [u64; 5]); 3] {
+#[derive(Debug, PartialEq)]
+struct DetailBits {
+    code: i32,
+    set: u32,
+    integers: [u64; 3],
+    values: [u64; 2],
+    field: [core::ffi::c_char; 32],
+    reason: [core::ffi::c_char; 128],
+}
+impl From<RmQuadErrorDetail> for DetailBits {
+    fn from(d: RmQuadErrorDetail) -> Self {
+        Self {
+            code: d.code,
+            set: d.set,
+            integers: [d.expected, d.found, d.index],
+            values: [d.expected_value.to_bits(), d.found_value.to_bits()],
+            field: d.field,
+            reason: d.reason,
+        }
+    }
+}
+
+fn measure(problem: &Problem) -> [(i32, [u64; 5], DetailBits); 3] {
     let ctx = core::ptr::from_ref(problem).cast_mut().cast();
     let mut options = RmQuadOptions {
         epsabs: 1e-12,
@@ -55,8 +77,11 @@ fn measure(problem: &Problem) -> [(i32, [u64; 5]); 3] {
     let mut qags = RmQuadIntegral::default();
     let mut tanh = RmQuadIntegral::default();
     let mut rule = RmQuadRule::default();
+    let mut qags_detail = fault_at(0, "", "", &[]).detail();
+    let mut tanh_detail = qags_detail;
+    let mut rule_detail = qags_detail;
     // SAFETY: each call has separate writable outputs and live, disjoint inputs.
-    // The callback only reads problem, and detail may be null.
+    // The callback only reads problem; each detail belongs to this call.
     let (qags_code, tanh_code, rule_code) = unsafe {
         let qags_code = rm_quad_qags(
             Some(callback),
@@ -66,7 +91,7 @@ fn measure(problem: &Problem) -> [(i32, [u64; 5]); 3] {
             50,
             &options,
             &mut qags,
-            core::ptr::null_mut(),
+            &mut qags_detail,
         );
         options.max_evaluations = 4096;
         let tanh_code = rm_quad_tanh_sinh(
@@ -76,7 +101,7 @@ fn measure(problem: &Problem) -> [(i32, [u64; 5]); 3] {
             problem.b,
             &options,
             &mut tanh,
-            core::ptr::null_mut(),
+            &mut tanh_detail,
         );
         let rule_code = rm_quad_gauss_kronrod(
             Some(callback),
@@ -85,13 +110,13 @@ fn measure(problem: &Problem) -> [(i32, [u64; 5]); 3] {
             problem.b,
             2,
             &mut rule,
-            core::ptr::null_mut(),
+            &mut rule_detail,
         );
         (qags_code, tanh_code, rule_code)
     };
     [
-        (qags_code, integral_bits(qags)),
-        (tanh_code, integral_bits(tanh)),
+        (qags_code, integral_bits(qags), qags_detail.into()),
+        (tanh_code, integral_bits(tanh), tanh_detail.into()),
         (
             rule_code,
             [
@@ -101,6 +126,7 @@ fn measure(problem: &Problem) -> [(i32, [u64; 5]); 3] {
                 rule.resasc.to_bits(),
                 rule.evaluations.into(),
             ],
+            rule_detail.into(),
         ),
     ]
 }

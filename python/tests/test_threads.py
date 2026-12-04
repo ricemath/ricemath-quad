@@ -155,6 +155,7 @@ def test_document_api_and_example_output() -> None:
     python_lines = document.split("```text\n")[1].split("```")[0].splitlines()
     c_lines = c_document.split("```text\n")[1].split("```")[0].splitlines()
     # The success lines agree; the error line differs: C prints the full code and position.
-    expect(python_lines[:-1] == c_lines[:-1])
+    expect(python_lines[:-1] == c_lines[:-2])
     expect(python_lines[-1] == "error: 3 invalid_input: limit must be 50, 200 or 1000")
-    expect(c_lines[-1] == "error: 1283 invalid_input position 4: limit must be 50, 200 or 1000")
+    expect(c_lines[-2] == "error: 1283 invalid_input position 4: limit must be 50, 200 or 1000")
+    expect(c_lines[-1] == "detail: limit: limit must be 50, 200 or 1000")

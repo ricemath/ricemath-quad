@@ -53,5 +53,6 @@ int main(void) {
     code = rm_quad_qags(integrand, NULL, 0, 1, 51, &options, &result, &detail);
     printf("error: %" PRId32 " %s position %" PRId32 ": %s\n",
            code, rm_quad_error_kind_name(code), (code >> 8) - 1, detail.reason);
+    printf("detail: %s: %s\n", detail.field, detail.reason);
     return 0;
 }
