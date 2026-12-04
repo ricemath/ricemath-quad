@@ -202,7 +202,7 @@ fn sequences<T: Bits>(kind: &str, text: &str) -> usize {
     rows.len()
 }
 // R: precision, public name, pipe-separated arguments, code, result fields,
-// then field, reason, expected_value and found_value (f64 bits, or absent).
+// then field, reason, expected_value/found_value (f64 bits), expected/found/index.
 fn emit<T: Bits, R>(
     kind: &str,
     name: &str,
@@ -220,7 +220,7 @@ fn emit<T: Bits, R>(
     };
     let values = if code == 0 { values } else { "-".into() };
     println!(
-        "R\t{kind}\t{name}\t{}\t{code}\t{values}\t{field}\t{reason}\t{x}\t{value}",
+        "R\t{kind}\t{name}\t{}\t{code}\t{values}\t{field}\t{reason}\t{x}\t{value}\t-\t-\t-",
         args.join("|")
     );
 }
