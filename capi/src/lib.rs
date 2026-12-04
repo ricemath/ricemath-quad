@@ -815,34 +815,22 @@ mod tests {
         assert_detail_text(detail.reason, "é");
     }
 
+    #[rustfmt::skip]
     macro_rules! detail_contract {
         ($name:ident, $t:ty, $qags:ident, $qag:ident, $eps:ident, $gl:ident, $trap:ident) => {
             #[test]
             fn $name() {
-                unsafe extern "C" fn identity(x: $t, _: *mut c_void) -> $t {
-                    x
-                }
-                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t {
-                    <$t>::NAN
-                }
+                unsafe extern "C" fn identity(x: $t, _: *mut c_void) -> $t { x }
+                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t { <$t>::NAN }
                 let defaults = Options::<$t>::default();
-                let o = RmQuadOptions {
-                    epsabs: defaults.epsabs,
-                    epsrel: defaults.epsrel,
-                    max_evaluations: defaults.max_evaluations,
-                };
+                let o = RmQuadOptions { epsabs: defaults.epsabs, epsrel: defaults.epsrel, max_evaluations: defaults.max_evaluations };
                 let mut out = RmQuadIntegral::<$t>::default();
                 let saved = out;
                 let mut scalar = -9.0;
                 let mut extrapolation = RmQuadExtrapolation::<$t>::default();
                 let x = [0.0];
                 let core = gl_core(|x: $t| x, 0.0, 1.0, 21).unwrap_err();
-                let Error::InvalidInput {
-                    reason: order_reason,
-                } = core
-                else {
-                    panic!()
-                };
+                let Error::InvalidInput { reason: order_reason } = core else { panic!() };
                 for (case, code, field, reason) in [
                     (0, 1283, "limit", "limit must be 50, 200 or 1000"),
                     (1, 1283, "pair", "pair must be 1 to 6"),
@@ -857,71 +845,21 @@ mod tests {
                     for detail in [core::ptr::from_mut(&mut d), null_mut()] {
                         let got = match case {
                             // SAFETY: all objects are live and disjoint; nulls are checked before use.
-                            0 => unsafe {
-                                $qags(
-                                    Some(identity),
-                                    null_mut(),
-                                    0.0,
-                                    1.0,
-                                    51,
-                                    &o,
-                                    &mut out,
-                                    detail,
-                                )
-                            },
+                            0 => unsafe { $qags(Some(identity), null_mut(), 0.0, 1.0, 51, &o, &mut out, detail) },
                             // SAFETY: invalid pair is checked before calling the callback.
-                            1 => unsafe {
-                                $qag(
-                                    Some(identity),
-                                    null_mut(),
-                                    0.0,
-                                    1.0,
-                                    0,
-                                    50,
-                                    &o,
-                                    &mut out,
-                                    detail,
-                                )
-                            },
+                            1 => unsafe { $qag(Some(identity), null_mut(), 0.0, 1.0, 0, 50, &o, &mut out, detail) },
                             // SAFETY: empty terms are not read; outputs are disjoint.
                             2 => unsafe { $eps(core::ptr::null(), 0, &mut extrapolation, detail) },
                             // SAFETY: callback accepts its context; outputs are live and disjoint.
-                            3 => unsafe {
-                                $gl(
-                                    Some(identity),
-                                    null_mut(),
-                                    0.0,
-                                    1.0,
-                                    21,
-                                    &mut scalar,
-                                    detail,
-                                )
-                            },
+                            3 => unsafe { $gl(Some(identity), null_mut(), 0.0, 1.0, 21, &mut scalar, detail) },
                             // SAFETY: null output is rejected before callback evaluation.
-                            4 => unsafe {
-                                $qags(
-                                    Some(identity),
-                                    null_mut(),
-                                    0.0,
-                                    1.0,
-                                    50,
-                                    &o,
-                                    null_mut(),
-                                    detail,
-                                )
-                            },
+                            4 => unsafe { $qags(Some(identity), null_mut(), 0.0, 1.0, 50, &o, null_mut(), detail) },
                             // SAFETY: null callback is rejected before evaluation.
-                            5 => unsafe {
-                                $qags(None, null_mut(), 0.0, 1.0, 50, &o, &mut out, detail)
-                            },
+                            5 => unsafe { $qags(None, null_mut(), 0.0, 1.0, 50, &o, &mut out, detail) },
                             // SAFETY: null y is rejected before reading arrays; outputs are disjoint.
-                            6 => unsafe {
-                                $trap(x.as_ptr(), core::ptr::null(), 1, &mut scalar, detail)
-                            },
+                            6 => unsafe { $trap(x.as_ptr(), core::ptr::null(), 1, &mut scalar, detail) },
                             // SAFETY: callback never unwinds and outputs are live and disjoint.
-                            _ => unsafe {
-                                $qags(Some(nan), null_mut(), 0.0, 1.0, 50, &o, &mut out, detail)
-                            },
+                            _ => unsafe { $qags(Some(nan), null_mut(), 0.0, 1.0, 50, &o, &mut out, detail) },
                         };
                         assert_eq!(got, code);
                         assert_eq!(out, saved);
@@ -933,36 +871,15 @@ mod tests {
                     assert_detail_text(d.reason, reason);
                     assert_unused_detail_numbers(&d);
                     if case == 7 {
-                        let error = ricemath_quad::qags(
-                            |_: $t| <$t>::NAN,
-                            0.0,
-                            1.0,
-                            &Options::default(),
-                            &mut ricemath_quad::Workspace::<$t, 50>::new(),
-                        )
-                        .unwrap_err();
-                        let Error::NonFiniteValue { x, .. } = error else {
-                            panic!()
-                        };
+                        let error = ricemath_quad::qags(|_: $t| <$t>::NAN, 0.0, 1.0,
+                            &Options::default(), &mut ricemath_quad::Workspace::<$t, 50>::new()).unwrap_err();
+                        let Error::NonFiniteValue { x, .. } = error else { panic!() };
                         assert_eq!(d.expected_value.to_bits(), x.to_f64().to_bits());
                         assert!(d.found_value.is_nan());
                     }
                     // SAFETY: callback accepts the null context; local outputs are disjoint.
-                    assert_eq!(
-                        unsafe {
-                            $qags(
-                                Some(identity),
-                                null_mut(),
-                                0.0,
-                                1.0,
-                                50,
-                                &o,
-                                &mut out,
-                                &mut d,
-                            )
-                        },
-                        0
-                    );
+                    let code = unsafe { $qags(Some(identity), null_mut(), 0.0, 1.0, 50, &o, &mut out, &mut d) };
+                    assert_eq!(code, 0);
                     assert_eq!(d, fault_at(0, "", "", &[]).detail());
                     out = saved;
                 }
@@ -981,49 +898,13 @@ mod tests {
                             let mut extrapolation = RmQuadExtrapolation::<$t>::default();
                             let got = match case {
                                 // SAFETY: each thread owns its outputs; invalid limit prevents callback use.
-                                0 => unsafe {
-                                    $qags(
-                                        Some(identity),
-                                        null_mut(),
-                                        0.0,
-                                        1.0,
-                                        51,
-                                        &o,
-                                        &mut out,
-                                        &mut d,
-                                    )
-                                },
+                                0 => unsafe { $qags( Some(identity), null_mut(), 0.0, 1.0, 51, &o, &mut out, &mut d) },
                                 // SAFETY: each thread owns its outputs; invalid pair prevents callback use.
-                                1 => unsafe {
-                                    $qag(
-                                        Some(identity),
-                                        null_mut(),
-                                        0.0,
-                                        1.0,
-                                        0,
-                                        50,
-                                        &o,
-                                        &mut out,
-                                        &mut d,
-                                    )
-                                },
+                                1 => unsafe { $qag( Some(identity), null_mut(), 0.0, 1.0, 0, 50, &o, &mut out, &mut d) },
                                 // SAFETY: null output is checked before evaluation; detail is thread-local.
-                                2 => unsafe {
-                                    $qags(
-                                        Some(identity),
-                                        null_mut(),
-                                        0.0,
-                                        1.0,
-                                        50,
-                                        &o,
-                                        null_mut(),
-                                        &mut d,
-                                    )
-                                },
+                                2 => unsafe { $qags( Some(identity), null_mut(), 0.0, 1.0, 50, &o, null_mut(), &mut d) },
                                 // SAFETY: empty terms are not read; detail and output are thread-local.
-                                _ => unsafe {
-                                    $eps(core::ptr::null(), 0, &mut extrapolation, &mut d)
-                                },
+                                _ => unsafe { $eps(core::ptr::null(), 0, &mut extrapolation, &mut d) },
                             };
                             barrier.wait();
                             assert_eq!((got, d.code), (code, code));
@@ -1778,7 +1659,7 @@ mod tests {
         let version = unsafe { CStr::from_ptr(rm_quad_version()) };
         assert_eq!(version.to_str().unwrap(), ricemath_quad::VERSION);
         let bytes = detail_text::<128>(&"a".repeat(200));
-        assert_eq!(&bytes[..127], &[b'a' as c_char; 127]);
+        assert_eq!(&bytes[..127], &[c_char::from_ne_bytes([b'a']); 127]);
         assert_eq!(bytes[127], 0);
         for (i, p) in Pair::ALL.into_iter().enumerate() {
             assert_eq!(pair_of(i as u32 + 1), Some(p));
