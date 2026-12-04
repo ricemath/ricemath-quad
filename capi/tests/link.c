@@ -39,6 +39,8 @@ static const any_fn all[] = {
     (any_fn)rm_quad_gauss_legendre_order,
     (any_fn)rm_quad_pair_points,
     (any_fn)rm_quad_code_name,
+    (any_fn)rm_quad_error_kind,
+    (any_fn)rm_quad_error_kind_name,
     (any_fn)rm_quad_status_name,
     (any_fn)rm_quad_version
 };
@@ -46,7 +48,7 @@ static const any_fn all[] = {
 int main(void)
 {
     size_t i;
-    if (sizeof all / sizeof all[0] != 38) {
+    if (sizeof all / sizeof all[0] != 40) {
         return 1;
     }
     for (i = 0; i < sizeof all / sizeof all[0]; ++i) {

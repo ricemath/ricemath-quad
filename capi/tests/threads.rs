@@ -134,3 +134,56 @@ fn concurrent_calls_match_sequential_bits() {
         }
     });
 }
+
+#[test]
+fn error_code_decodes_after_thread_exit_and_another_failure() {
+    let code = std::thread::spawn(|| {
+        let options = RmQuadOptions::<f64>::default();
+        let mut out = RmQuadIntegral::default();
+        // SAFETY: invalid limit prevents callback use; inputs and output are live and disjoint.
+        unsafe {
+            rm_quad_qags(
+                Some(callback),
+                core::ptr::null_mut(),
+                0.0,
+                1.0,
+                51,
+                &options,
+                &mut out,
+                core::ptr::null_mut(),
+            )
+        }
+    })
+    .join()
+    .unwrap();
+    assert_eq!(code, 1283);
+    std::thread::spawn(move || {
+        use ricemath_quad_capi::{
+            rm_quad_error_kind, rm_quad_error_kind_name, rm_quad_trapezoid_x,
+        };
+        let x = [0.0_f64];
+        let mut out = 0.0;
+        assert_eq!(
+            // SAFETY: null y is checked before reading; x and output are live and disjoint.
+            unsafe {
+                rm_quad_trapezoid_x(
+                    x.as_ptr(),
+                    core::ptr::null(),
+                    1,
+                    &mut out,
+                    core::ptr::null_mut(),
+                )
+            },
+            517
+        );
+        assert_eq!(rm_quad_error_kind(code), 3);
+        assert_eq!(
+            // SAFETY: the name has static storage and is NUL-terminated.
+            unsafe { core::ffi::CStr::from_ptr(rm_quad_error_kind_name(code)) },
+            c"invalid_input"
+        );
+        assert_eq!((code >> 8) - 1, 4);
+    })
+    .join()
+    .unwrap();
+}
