@@ -43,11 +43,11 @@ await test("Given incomplete JSDoc, when generated, then it fails naming the fun
 
 await test("Given a manifest, when validated, then wrong namespace, missing resources and malformed XML fail", (): void => {
   assert.equal(run(root, "check-manifest").status, 0);
-  for (const [from, to] of [[ 'DefaultValue="QUAD"', 'DefaultValue="OTHER"' ], ["excel/src/register.js", "missing.js"], ["</Hosts>", "</Hostz>"], ["0.1.0.0", "0.2.0.0"]]) {
+  for (const [from, to] of [[ 'id="Functions.Namespace" DefaultValue="QUAD"', 'id="Functions.Namespace" DefaultValue="OTHER"' ], ["excel/src/register.js", "missing.js"], ["</Hosts>", "</Hostz>"], ["0.1.0.0", "0.2.0.0"]]) {
     const dir = sandbox();
     assert.ok(from !== undefined && to !== undefined);
     change(dir, "manifest.xml", from, to);
-    assert.notEqual(run(dir, "check-manifest").status, 0);
+    assert.notEqual(run(dir, "check-manifest").status, 0, from);
   }
 });
 
