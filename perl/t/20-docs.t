@@ -23,10 +23,9 @@ if ( !-f $doc || !-f $script ) { done_testing; exit; }
 my $text = read_text($doc);
 my ($source) = $text =~ m{^```perl\n(.*?)^```$}gmsx;
 is( $source, read_text($script), 'The Perl block equals the checked script' );
-my ($expected) = $text =~ m{
-    ^<!--\ expected\ output\ of\ perl/examples/example[.]pl\ -->\n
-    ```text\n(.*?)^```$
-}gmsx;
+my $marker = '<!-- expected output of perl/examples/example.pl -->';
+my ( undef, $tail ) = split /\Q$marker\E/msx, $text, 2;
+my ($expected) = ( $tail // q{} ) =~ m{\A\n```text\n(.*?)^```$}msx;
 ok( defined $expected, 'The marked expected output block exists' );
 
 open my $child, '-|', $^X, '-I', File::Spec->catdir( $Bin, qw(.. lib) ), $script
