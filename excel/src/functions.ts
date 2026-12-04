@@ -14,7 +14,7 @@ export function trapezoid(y: number[][], dx: number): number {
 /**
  * Integrate samples at explicit coordinates with the trapezoid rule.
  * @customfunction TRAPEZOID_X
- * @param x Coordinates in coordinate units; nonempty and finite, in supplied order.
+ * @param x Coordinates in coordinate units; nonempty and finite; repeats and decreases allowed.
  * @param y Sample values in sample units; finite and the same nonzero length as x.
  * @returns The integral, in sample units times coordinate units.
  */
