@@ -98,22 +98,10 @@ fn cases<T: Bits>(kind: &str, text: &str, replay: bool) -> usize {
             "adaptive_simpson" => quad::adaptive_simpson(f, a, b, &options),
             _ => panic!("unknown routine"),
         };
-        let fields = match &result {
-            Ok(v) => {
-                let status = if v.status == Status::EvaluationLimit {
-                    6
-                } else {
-                    v.status.ier()
-                };
-                format!(
-                    "{}\t{}\t{}\t{}\t{status}",
-                    v.value.bits(),
-                    v.abserr.bits(),
-                    v.evaluations,
-                    v.steps
-                )
-            }
-            Err(_) => "-\t-\t-\t-\t-".into(),
+        let fields = if result.is_ok() {
+            integral_fields(&result).replace(',', "\t")
+        } else {
+            "-\t-\t-\t-\t-".into()
         };
         if replay {
             let opts = format!(
@@ -129,7 +117,7 @@ fn cases<T: Bits>(kind: &str, text: &str, replay: bool) -> usize {
             if routine == "qag" {
                 args.push("2".into());
             }
-            args.push(opts.clone());
+            args.push(opts);
             if matches!(routine, "qag" | "qags" | "qagi") {
                 args.push("50".into());
             }
@@ -137,21 +125,8 @@ fn cases<T: Bits>(kind: &str, text: &str, replay: bool) -> usize {
             if routine == "qags" {
                 let points = [a + (b - a) * T::HALF];
                 let result = quad::qags::qagp(f, a, b, &points, &options, &mut w);
-                let values = integral_fields(&result);
-                emit(
-                    kind,
-                    "qagp",
-                    &[
-                        index.to_string(),
-                        a.bits(),
-                        b.bits(),
-                        joined(&points),
-                        opts,
-                        "50".into(),
-                    ],
-                    &result,
-                    values,
-                );
+                args.insert(3, joined(&points));
+                emit(kind, "qagp", &args, &result, integral_fields(&result));
             }
             continue;
         }
@@ -297,7 +272,7 @@ fn rules<T: Bits>(kind: &str, text: &str) -> usize {
                 .position(|&v| v == n)
                 .unwrap();
             args.push((i + 1).to_string());
-            let result = quad::gauss_kronrod(f, a, b, pairs[i]);
+            let result = quad::gauss_kronrod(f, a, b, *pairs.get(i).unwrap());
             let values = result.as_ref().map_or_else(
                 |_| "-".into(),
                 |v| {
