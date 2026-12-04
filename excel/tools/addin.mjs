@@ -21,23 +21,33 @@ function shape(type) {
 }
 function metadata() {
   const functions = [];
-  for (const file of readdirSync(resolve(root, "excel/src")).filter((f) => f.endsWith(".ts")).sort()) {
+  for (const file of readdirSync(resolve(root, "excel/src"))
+    .filter((f) => f.endsWith(".ts"))
+    .sort()) {
     const source = read(`excel/src/${file}`);
     for (const block of source.matchAll(/\/\*\*([\s\S]*?)\*\//g)) {
-      const doc = block[1].split("\n").map((line) => line.replace(/^\s*\* ?/, "").trim()).join("\n").trim();
+      const doc = block[1]
+        .split("\n")
+        .map((line) => line.replace(/^\s*\* ?/, "").trim())
+        .join("\n")
+        .trim();
       if (!doc.includes("@customfunction")) continue;
-      const signature = source.slice(block.index + block[0].length).match(/^\s*export function (\w+)\(([^)]*)\): ([\w\[\]]+)\s*\{/);
+      const signature = source
+        .slice(block.index + block[0].length)
+        .match(/^\s*export function (\w+)\(([^)]*)\): ([\w\[\]]+)\s*\{/);
       if (!signature) fail(`${file}: unsupported custom function signature`);
       const [, name, args, result] = signature;
       const id = doc.match(/@customfunction\s+(\w+)/)?.[1];
       const description = doc.split("@")[0].trim().replace(/\s+/g, " ");
       if (!id || !description) fail(`${id ?? name}: missing description or id`);
-      const parameters = args.trim() ? args.split(",").map((arg) => {
-        const [parameter, type] = arg.trim().split(/\s*:\s*/);
-        const text = doc.match(new RegExp(`@param ${parameter}[^\\S\\n]+([^\\n]+)`))?.[1]?.trim();
-        if (!text || text.startsWith("@")) fail(`${id}: missing @param ${parameter} text`);
-        return { name: parameter, description: text, ...shape(type) };
-      }) : [];
+      const parameters = args.trim()
+        ? args.split(",").map((arg) => {
+            const [parameter, type] = arg.trim().split(/\s*:\s*/);
+            const text = doc.match(new RegExp(`@param ${parameter}[^\\S\\n]+([^\\n]+)`))?.[1]?.trim();
+            if (!text || text.startsWith("@")) fail(`${id}: missing @param ${parameter} text`);
+            return { name: parameter, description: text, ...shape(type) };
+          })
+        : [];
       if (functions.some((fn) => fn.id === id)) fail(`${id}: duplicate id`);
       functions.push({ id, name: id, description, parameters, result: shape(result) });
     }
@@ -59,7 +69,12 @@ function functionsJson(check) {
   const lines = expected.split("\n");
   const difference = lines.findIndex((value, i) => value !== actual.split("\n")[i]);
   const line = difference < 0 ? lines.length : difference;
-  const id = lines.slice(0, line + 1).join("\n").match(/"id": "([^"]+)"/g)?.at(-1) ?? "functions.json";
+  const id =
+    lines
+      .slice(0, line + 1)
+      .join("\n")
+      .match(/"id": "([^"]+)"/g)
+      ?.at(-1) ?? "functions.json";
   fail(`${id}: functions.json differs at line ${line + 1}`);
 }
 // Strict XML subset used by this manifest; reject unsupported declarations and entities.
@@ -72,7 +87,11 @@ function xml(text) {
   for (const token of tokens) {
     if (token.startsWith("<!--") || token.startsWith("<?xml ")) continue;
     if (!token.startsWith("<")) {
-      if ((!stack.length && token.trim()) || /&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[\da-fA-F]+;)/.test(token)) fail("Malformed XML text");
+      if (
+        (!stack.length && token.trim()) ||
+        /&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[\da-fA-F]+;)/.test(token)
+      )
+        fail("Malformed XML text");
       continue;
     }
     const close = token.match(/^<\/([\w:.-]+)\s*>$/);
@@ -98,33 +117,53 @@ function checkManifest() {
   const text = read("excel/manifest.xml");
   const nodes = xml(text);
   if (!/<Id>[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}<\/Id>/i.test(text)) fail("Manifest Id must be a GUID");
-  if (!text.includes(`<Version>${JSON.parse(read("excel/package.json")).version}.0</Version>`)) fail("Manifest Version mismatch");
+  if (!text.includes(`<Version>${JSON.parse(read("excel/package.json")).version}.0</Version>`))
+    fail("Manifest Version mismatch");
   const ns = nodes.find((node) => node.name === "Namespace")?.attrs.resid;
-  if (!ns || !nodes.some((node) => node.attrs.id === ns && node.attrs.DefaultValue === "QUAD")) fail("Manifest namespace must be QUAD");
+  if (!ns || !nodes.some((node) => node.attrs.id === ns && node.attrs.DefaultValue === "QUAD"))
+    fail("Manifest namespace must be QUAD");
   for (const node of nodes) {
-    if (node.attrs.resid && !nodes.some((n) => n.attrs.id === node.attrs.resid)) fail(`Missing resource ${node.attrs.resid}`);
+    if (node.attrs.resid && !nodes.some((n) => n.attrs.id === node.attrs.resid))
+      fail(`Missing resource ${node.attrs.resid}`);
     const url = node.attrs.DefaultValue ?? "";
-    if (!(node.name === "bt:Url" || (node.name === "SourceLocation" && node.attrs.DefaultValue))) continue;
+    if (!(node.name === "bt:Url" || (node.name === "SourceLocation" && node.attrs.DefaultValue)))
+      continue;
     const parsed = new URL(url);
     const path = parsed.pathname.slice(1);
-    if (parsed.origin !== "https://localhost:3000" || !files[path] || !existsSync(resolve(root, files[path]))) fail(`Missing build resource: ${url}`);
+    if (
+      parsed.origin !== "https://localhost:3000" ||
+      !files[path] ||
+      !existsSync(resolve(root, files[path]))
+    )
+      fail(`Missing build resource: ${url}`);
   }
 }
 function build(out) {
   checkManifest();
   functionsJson(true);
   const dest = resolve(out ?? fail("build requires an output directory"));
-  const result = spawnSync("tsc", ["-p", resolve(root, "excel/tsconfig.json"), "--noEmit", "false", "--rootDir", root, "--outDir", dest], { stdio: "inherit" });
+  const result = spawnSync(
+    "tsc",
+    ["-p", resolve(root, "excel/tsconfig.json"), "--noEmit", "false", "--rootDir", root, "--outDir", dest],
+    { stdio: "inherit" },
+  );
   if (result.error || result.status !== 0) fail("tsc failed");
   const copy = (source, target = source) => {
     mkdirSync(dirname(resolve(dest, target)), { recursive: true });
     copyFileSync(resolve(root, source), resolve(dest, target));
   };
-  for (const path of ["wasm/js/quad.js", "excel/src/functions.html", "excel/generated/functions.json", "excel/manifest.xml"]) copy(path);
+  for (const path of [
+    "wasm/js/quad.js",
+    "excel/src/functions.html",
+    "excel/generated/functions.json",
+    "excel/manifest.xml",
+  ])
+    copy(path);
   const wasm = "target/wasm/ricemath_quad_wasm.wasm";
   if (existsSync(resolve(root, wasm))) copy(wasm, "excel/src/ricemath_quad_wasm.wasm");
   else console.log("SKIPPED: wasm module is not built; add-in module copy");
-  for (const path of Object.keys(files)) if (!existsSync(resolve(dest, path))) fail(`Missing built resource: ${path}`);
+  for (const path of Object.keys(files))
+    if (!existsSync(resolve(dest, path))) fail(`Missing built resource: ${path}`);
 }
 try {
   const [command, arg] = process.argv.slice(2);
