@@ -802,7 +802,10 @@ mod mutation_tests {
             || *error.downcast_ref::<&str>().expect("panic text"),
             String::as_str,
         );
-        assert!(message.contains(diagnostic), "{message:?} lacks {diagnostic:?}");
+        assert!(
+            message.contains(diagnostic),
+            "{message:?} lacks {diagnostic:?}"
+        );
     }
 
     #[test]
@@ -817,10 +820,17 @@ mod mutation_tests {
         assert_eq!(file_of::<f32>("rules"), "rules_f32.tsv");
         assert_eq!(eps::<f64>().to_bits(), f64::EPSILON.to_bits());
         assert_eq!(eps::<f32>().to_bits(), f64::from(f32::EPSILON).to_bits());
-        rejects(|| { num("bad", "number"); }, "number: bad number");
+        rejects(
+            || {
+                num("bad", "number");
+            },
+            "number: bad number",
+        );
         finish("empty", &[]);
-        rejects(|| finish("file", &["first".into(), "second".into()]),
-                "file: 2 failed rows:\nfirst\nsecond");
+        rejects(
+            || finish("file", &["first".into(), "second".into()]),
+            "file: 2 failed rows:\nfirst\nsecond",
+        );
         let p = Probe::<f64>::new(problem("poly.k2"));
         assert_eq!(p.calls(), 0);
         for x in [0.25, 0.5] {
@@ -834,109 +844,239 @@ mod mutation_tests {
         // Given independent faults, when checked, then exactly the matching check fails.
         let mut o = Options::<f64>::default();
         o.max_evaluations = 2;
-        let good = Integral { value: 1.0, abserr: 0.0, evaluations: 2,
-                              steps: 1, status: Status::Converged };
+        let good = Integral {
+            value: 1.0,
+            abserr: 0.0,
+            evaluations: 2,
+            steps: 1,
+            status: Status::Converged,
+        };
         for (calls, r, expected) in [
             (2, good, ""),
             (1, good, "evaluations 2 but 1 calls"),
-            (3, Integral { evaluations: 3, ..good }, "evaluations 3 > max 2"),
-            (2, Integral { value: f64::INFINITY, ..good }, "not finite"),
-            (2, Integral { abserr: f64::INFINITY, ..good }, "not finite"),
-            (2, Integral { abserr: -1.0, ..good }, "not finite"),
+            (
+                3,
+                Integral {
+                    evaluations: 3,
+                    ..good
+                },
+                "evaluations 3 > max 2",
+            ),
+            (
+                2,
+                Integral {
+                    value: f64::INFINITY,
+                    ..good
+                },
+                "not finite",
+            ),
+            (
+                2,
+                Integral {
+                    abserr: f64::INFINITY,
+                    ..good
+                },
+                "not finite",
+            ),
+            (
+                2,
+                Integral {
+                    abserr: -1.0,
+                    ..good
+                },
+                "not finite",
+            ),
         ] {
             let mut fails = Vec::new();
             assert_eq!(check_run(Ok(r), calls, &o, "case", &mut fails), Some(r));
-            if expected.is_empty() { assert!(fails.is_empty()); }
-            else { assert_eq!(fails.len(), 1); assert!(fails[0].contains(expected)); }
+            if expected.is_empty() {
+                assert!(fails.is_empty());
+            } else {
+                assert_eq!(fails.len(), 1);
+                assert!(fails[0].contains(expected));
+            }
         }
         let mut fails = Vec::new();
-        assert!(check_run(Err(Error::InvalidInput { reason: "bad" }), 0, &o,
-                          "case", &mut fails).is_none());
+        assert!(
+            check_run(
+                Err(Error::InvalidInput { reason: "bad" }),
+                0,
+                &o,
+                "case",
+                &mut fails
+            )
+            .is_none()
+        );
         assert_eq!(fails.len(), 1);
         assert!(fails[0].contains("case: error"));
     }
 
     #[test]
     fn replay_rejects_corrupt_fixed_rules() {
-        if env!("CARGO_PKG_NAME") != "ricemath-quad" { return; }
+        if env!("CARGO_PKG_NAME") != "ricemath-quad" {
+            return;
+        }
         // Given a correct kernel with one corrupt field, replay must name that field.
         for mode in 0..6 {
-            let label = ["O: result", "O: resabs", "O: resasc", "O: abserr",
-                         "P:", "P: reversed"][mode];
-            rejects(|| {
-                replay_kronrod::<f64, _>("gk15", |c, p| {
-                    let mut r = ricemath_quad::gauss_kronrod(|x| p.f(x), c.a, c.b,
-                                                          ricemath_quad::Pair::Gk15)?;
-                    match mode {
-                        0 => r.result += 1.0,
-                        1 => r.resabs += 1.0,
-                        2 => r.resasc += 1.0,
-                        3 => r.abserr = -1.0,
-                        4 => r.evaluations += 1,
-                        _ => if c.a > c.b { r.abserr += 1.0; },
-                    }
-                    Ok(r)
-                });
-            }, label);
+            let label = [
+                "O: result",
+                "O: resabs",
+                "O: resasc",
+                "O: abserr",
+                "P:",
+                "P: reversed",
+            ][mode];
+            rejects(
+                || {
+                    replay_kronrod::<f64, _>("gk15", |c, p| {
+                        let mut r = ricemath_quad::gauss_kronrod(
+                            |x| p.f(x),
+                            c.a,
+                            c.b,
+                            ricemath_quad::Pair::Gk15,
+                        )?;
+                        match mode {
+                            0 => r.result += 1.0,
+                            1 => r.resabs += 1.0,
+                            2 => r.resasc += 1.0,
+                            3 => r.abserr = -1.0,
+                            4 => r.evaluations += 1,
+                            _ => {
+                                if c.a > c.b {
+                                    r.abserr += 1.0;
+                                }
+                            }
+                        }
+                        Ok(r)
+                    });
+                },
+                label,
+            );
         }
-        rejects(|| { replay_gauss_legendre::<f64, _>(2, |c, p| {
-            ricemath_quad::gauss_legendre(|x| p.f(x), c.a, c.b, 2).map(|v| v + 1.0)
-        }); }, "O:");
-        rejects(|| { replay_gauss_legendre::<f64, _>(2, |_, _| {
-            Err(Error::InvalidInput { reason: "injected" })
-        }); }, "error");
-        rejects(|| { replay_kronrod::<f64, _>("gk15", |_, _| {
-            Err(Error::InvalidInput { reason: "injected" })
-        }); }, "error");
+        rejects(
+            || {
+                replay_gauss_legendre::<f64, _>(2, |c, p| {
+                    ricemath_quad::gauss_legendre(|x| p.f(x), c.a, c.b, 2).map(|v| v + 1.0)
+                });
+            },
+            "O:",
+        );
+        rejects(
+            || {
+                replay_gauss_legendre::<f64, _>(2, |_, _| {
+                    Err(Error::InvalidInput { reason: "injected" })
+                });
+            },
+            "error",
+        );
+        rejects(
+            || {
+                replay_kronrod::<f64, _>("gk15", |_, _| {
+                    Err(Error::InvalidInput { reason: "injected" })
+                });
+            },
+            "error",
+        );
     }
 
     #[test]
     fn replay_rejects_corrupt_routines() {
-        if env!("CARGO_PKG_NAME") != "ricemath-quad" { return; }
+        if env!("CARGO_PKG_NAME") != "ricemath-quad" {
+            return;
+        }
         // Given independent result faults, when replayed, then each route rejects them.
         for mode in 0..6 {
-            let label = ["O:", "status", "Converged with abserr", "evaluations",
-                         "reversed", "halves"][mode];
-            rejects(|| { replay_routine::<f64, _>("qags", |c, p, o| {
-                let mut w = ricemath_quad::Workspace::<_, 50>::new();
-                let mut r = ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)?;
-                match mode {
-                    0 => r.value += 1.0,
-                    1 => r.status = Status::Roundoff,
-                    2 => r.abserr = 1e10,
-                    3 => r.evaluations += 1,
-                    4 => if c.a > c.b { r.value += 1.0; },
-                    _ => if c.a.to_bits() != c.row.a.to_bits()
-                         || c.b.to_bits() != c.row.b.to_bits() {
-                             if c.a < c.b { r.value += 1.0; }
-                         },
-                }
-                Ok(r)
-            }); }, label);
+            let label = [
+                "O:",
+                "status",
+                "Converged with abserr",
+                "evaluations",
+                "reversed",
+                "halves",
+            ][mode];
+            rejects(
+                || {
+                    replay_routine::<f64, _>("qags", |c, p, o| {
+                        let mut w = ricemath_quad::Workspace::<_, 50>::new();
+                        let mut r = ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)?;
+                        match mode {
+                            0 => r.value += 1.0,
+                            1 => r.status = Status::Roundoff,
+                            2 => r.abserr = 1e10,
+                            3 => r.evaluations += 1,
+                            4 => {
+                                if c.a > c.b {
+                                    r.value += 1.0;
+                                }
+                            }
+                            _ => {
+                                if c.a.to_bits() != c.row.a.to_bits()
+                                    || c.b.to_bits() != c.row.b.to_bits()
+                                {
+                                    if c.a < c.b {
+                                        r.value += 1.0;
+                                    }
+                                }
+                            }
+                        }
+                        Ok(r)
+                    });
+                },
+                label,
+            );
         }
-        rejects(|| { replay_routine::<f64, _>("qags", |_, _, _| {
-            Err(Error::InvalidInput { reason: "injected" })
-        }); }, "error");
+        rejects(
+            || {
+                replay_routine::<f64, _>("qags", |_, _, _| {
+                    Err(Error::InvalidInput { reason: "injected" })
+                });
+            },
+            "error",
+        );
     }
 
     #[test]
     fn replay_rejects_corrupt_samples_and_sequences() {
-        if env!("CARGO_PKG_NAME") != "ricemath-quad" { return; }
+        if env!("CARGO_PKG_NAME") != "ricemath-quad" {
+            return;
+        }
         // Given bad values or errors, replay must reject every supported sampled rule.
         for rule in ["trapezoid", "trapezoid_x", "simpson"] {
-            rejects(|| { replay_samples::<f64, _>(rule, |_| Ok(1e20)); }, "O:");
-            rejects(|| { replay_samples::<f64, _>(rule, |_| {
-                Err(Error::InvalidInput { reason: "injected" })
-            }); }, "error");
+            rejects(
+                || {
+                    replay_samples::<f64, _>(rule, |_| Ok(1e20));
+                },
+                "O:",
+            );
+            rejects(
+                || {
+                    replay_samples::<f64, _>(rule, |_| {
+                        Err(Error::InvalidInput { reason: "injected" })
+                    });
+                },
+                "error",
+            );
         }
         for error in [-1.0, f64::NAN] {
-            rejects(|| { replay_sequences::<f64, _>(|terms| {
-                let mut t = ricemath_quad::epsilon::EpsilonTable::new();
-                let mut v = 0.0;
-                for &term in terms { v = t.push(term).unwrap().value; }
-                (v, error)
-            }); }, "P: abserr");
+            rejects(
+                || {
+                    replay_sequences::<f64, _>(|terms| {
+                        let mut t = ricemath_quad::extrapolation::EpsilonTable::new();
+                        let mut v = 0.0;
+                        for &term in terms {
+                            v = t.push(term).value;
+                        }
+                        (v, error)
+                    });
+                },
+                "P: abserr",
+            );
         }
-        rejects(|| { replay_sequences::<f64, _>(|_| (1e20, 0.0)); }, "O:");
+        rejects(
+            || {
+                replay_sequences::<f64, _>(|_| (1e20, 0.0));
+            },
+            "O:",
+        );
     }
 }
