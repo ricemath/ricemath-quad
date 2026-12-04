@@ -27,6 +27,7 @@ fn catalog_len() -> u32 {
     }
     #[cfg(all(not(feature = "catalog"), clippy))]
     {
+        // Clippy does not build the included source. This arm is not tested.
         0
     }
 }
