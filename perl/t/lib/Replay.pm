@@ -27,7 +27,8 @@ my %skip = map { $_ => 1 } qw(epsilon_limit epsilon_limit_f32);
 
 sub number {
     my ( $text, $small ) = @_;
-    return unpack $small ? 'f<' : 'd<', pack $small ? 'L<' : 'Q<', hex $text;
+    return unpack $small ? 'f<' : 'd<', pack $small ? 'L<' : 'Q<', unpack $small ? 'L>' : 'Q>',
+        pack 'H*', $text;
 }
 
 sub bits {
@@ -44,8 +45,8 @@ sub numbers {
 
 sub call_row {
     my ( $small, $name, $text ) = @_;
-    my @types = split / /msx,  $arguments{$name} // croak "Unknown function $name";
-    my @raw   = split /\|/msx, $text;
+    my @types = split /\s+/msx, $arguments{$name} // croak "Unknown function $name";
+    my @raw   = split /\|/msx,  $text;
     croak "Argument count for $name" if @raw != @types;
     my ( @args, $context );
     for my $type (@types) {
@@ -60,9 +61,9 @@ sub call_row {
                 [ $real, 'opaque' ], $real );
             $v = sub { return $eval->call( $_[0], $ptr ); };
         }
-        elsif ( $type eq 'r' ) { $v = number( $v, $small ); }
-        elsif ( $type eq 'a' ) { $v = numbers( $v, $small ); }
-        elsif ( $type eq 'o' ) {
+        if ( $type eq 'r' ) { $v = number( $v, $small ); }
+        if ( $type eq 'a' ) { $v = numbers( $v, $small ); }
+        if ( $type eq 'o' ) {
             my ( $ea, $er, $max ) = split /,/msx, $v;
             $v = {
                 epsabs          => number( $ea, $small ),
@@ -70,7 +71,7 @@ sub call_row {
                 max_evaluations => 0 + $max
             };
         }
-        else { $v = 0 + $v; }
+        $v = 0 + $v if $type eq 'i';
         push @args, $v;
     }
     my $fn = Math::RiceMath::Quad->can( $name . ( $small ? '_f32' : q{} ) );
@@ -103,9 +104,11 @@ sub actual {
 sub run {
     my ($file) = @_;
     open my $in, '<', $file or croak "Cannot read RICEMATH_QUAD_RESULTS ($file): $!";
+    my @lines = <$in>;
+    close $in or croak "Cannot close $file: $!";
     my $report = { count => 0, failures => 0, differences => [] };
     my %seen;
-    while ( my $line = <$in> ) {
+    for my $line (@lines) {
         chomp $line;
         croak 'Data after END' if defined $report->{end};
         my ( $tag, @fields ) = split /\t/msx, $line, -1;
@@ -132,7 +135,6 @@ sub run {
                 if @{ $report->{differences} } < 10;
         }
     }
-    close $in or croak "Cannot close $file: $!";
     croak 'Missing END' if !defined $report->{end};
     $report->{missing} = [ grep { !$skip{$_} && !$seen{$_} } @Math::RiceMath::Quad::EXPORT_OK ];
     return $report;

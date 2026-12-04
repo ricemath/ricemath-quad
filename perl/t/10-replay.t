@@ -17,3 +17,4 @@ is( $report->{count},    $report->{end}, 'R count equals END' );
 is( $report->{missing},  [],             'every public function has a line' );
 ok( $report->{count} > 0, 'reference is not empty' );
 done_testing;
+1;
