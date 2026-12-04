@@ -950,7 +950,7 @@ mod mutation_tests {
             assert_eq!(p.b.to_bits(), number(b).to_bits(), "{id}: upper bound");
             assert_eq!(p.class.name(), class, "{id}: class");
             assert_eq!(p.hard, hard == "1", "{id}: difficulty");
-            let probes = fields.last().unwrap_or_default();
+            let probes = fields.next_back().unwrap_or_default();
             for probe in probes.split(',') {
                 let mut values = probe.split(':').map(number);
                 let x = values.next().unwrap_or_default();
