@@ -3,3 +3,4 @@ Add unit and fixture replay coverage first, then header, link, smoke, and API do
 Verify focused C API tests and the declared project gate; preserve the existing error model and fixture sources.
 Read the plan, provenance, QAGP core and current ABI helpers; next add macro-based contract and replay tests before exports.
 Added precision-shared contract tests, fixture replay and C smoke coverage; running the expected missing-export failure before implementing the macro.
+Confirmed tests fail on missing QAGP symbols, then added the shared export macro and C declarations/docs/link entries; focused C API tests pass, including 26 QAGP fixture rows. Full gate is running.
