@@ -31,6 +31,7 @@ static void precision##S(void) { \
     rm_quad_error##S detail; \
     rm_quad_rule##S rule = {0}; \
     rm_quad_extrapolation##S extrapolation = {0}; \
+    const T points[] = {(T)0.5}; \
     T value = 0; \
     const T y[] = {1, 4, 9, 16, 25}; \
     const T x[] = {0, 1, 2, 3, 4}; \
@@ -42,6 +43,8 @@ static void precision##S(void) { \
     CHECK(rm_quad_options_default##S(&options) == 0); \
     FINITE(S, rm_quad_qag##S(callback##S, &count, 0, 1, 2, 50, &options, &out, &detail), bound); \
     FINITE(S, rm_quad_qags##S(callback##S, &count, 0, 1, 50, &options, &out, &detail), bound); \
+    FINITE(S, rm_quad_qagp##S(callback##S, &count, 0, 1, points, 1, 50, &options, &out, &detail), bound); \
+    CHECK(rm_quad_qagp##S(callback##S, &count, 0, 1, NULL, 1, 50, &options, &out, &detail) == 5); \
     FINITE(S, rm_quad_tanh_sinh##S(callback##S, &count, 0, 1, &options, &out, &detail), bound); \
     FINITE(S, rm_quad_romberg##S(callback##S, &count, 0, 1, &options, &out, &detail), bound); \
     FINITE(S, rm_quad_adaptive_simpson##S(callback##S, &count, 0, 1, &options, &out, &detail), bound); \

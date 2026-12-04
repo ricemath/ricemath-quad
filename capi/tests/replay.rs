@@ -71,8 +71,8 @@ fn status(s: Status) -> i32 {
     }
 }
 macro_rules! replay {
-    ($module:ident, $t:ty, $cases:literal, $samples:literal, $sequences:literal,
-     $gl:ident, $gk:ident, $qag:ident, $qags:ident, $qagi:ident,
+    ($module:ident, $t:ty, $cases:literal, $samples:literal, $sequences:literal, $points:literal,
+     $gl:ident, $gk:ident, $qag:ident, $qags:ident, $qagi:ident, $qagp:ident,
      $tanh:ident, $exp:ident, $sinh:ident, $romberg:ident, $adaptive:ident,
      $trap:ident, $trap_x:ident, $simpson:ident, $epsilon:ident) => {
         mod $module {
@@ -211,6 +211,63 @@ macro_rules! replay {
                 );
                 assert_eq!(rows.len(), 318);
                 println!("{} cases: {} calls", stringify!($t), rows.len());
+            }
+            fn qagp_rows(r: &mut Report) {
+                struct Context { kind: &'static str, c: $t, p: $t }
+                impl Context {
+                    fn eval(&self, x: $t) -> $t {
+                        match self.kind {
+                            "power" => Float::powf((x - self.c).abs(), self.p),
+                            "log" => Float::ln((x - self.c).abs()),
+                            "jump" => if x < self.c { 1.0 } else { 3.0 },
+                            "nonfinite" => <$t>::INFINITY,
+                            _ => x * x,
+                        }
+                    }
+                }
+                unsafe extern "C" fn callback(x: $t, ctx: *mut c_void) -> $t {
+                    // SAFETY: the caller supplies a live Context for the entire call.
+                    let ctx = unsafe { &*ctx.cast::<Context>() };
+                    ctx.eval(x)
+                }
+                let mut counts = BTreeMap::new();
+                let rows = rows(include_str!($points));
+                for (i, row) in rows.iter().enumerate() {
+                    r.at = format!("{} qagp row {}", stringify!($t), i + 1);
+                    let ctx = Context { kind: row["kind"], c: number(row["c"]), p: number(row["p"]) };
+                    let points = list::<$t>(row["points"]);
+                    let mut o = Options::<$t>::default();
+                    o.epsabs = number(row["epsabs"]);
+                    o.epsrel = number(row["epsrel"]);
+                    o.max_evaluations = row["max_evals"].parse().unwrap();
+                    let co = RmQuadOptions { epsabs: o.epsabs, epsrel: o.epsrel,
+                        max_evaluations: o.max_evaluations };
+                    let core = quad::qags::qagp(|x| ctx.eval(x), 0.0, 1.0, &points, &o,
+                        &mut Workspace::<$t, 50>::new());
+                    let mut out = RmQuadIntegral::<$t>::default();
+                    let mut d = detail();
+                    // SAFETY: all inputs remain live; disjoint outputs are exclusively writable.
+                    let code = unsafe { $qagp(Some(callback), std::ptr::from_ref(&ctx).cast_mut().cast(),
+                        0.0, 1.0, points.as_ptr(), points.len(), 50, &co, &mut out, &mut d) };
+                    let expected = match row["expect"] {
+                        "converged" => 0,
+                        "points" => 3,
+                        "nonfinite" => 2,
+                        other => panic!("unknown qagp expectation {other}"),
+                    };
+                    r.equal("fixture return code", code, expected);
+                    *counts.entry((row["expect"], code)).or_insert(0) += 1;
+                    if let Some(e) = checked(r, code, &d, core) {
+                        bits(r, "value bits", out.value, e.value);
+                        bits(r, "abserr bits", out.abserr, e.abserr);
+                        r.equal("evaluations", out.evaluations, e.evaluations);
+                        r.equal("steps", out.steps, e.steps);
+                        r.equal("status", out.status, status(e.status));
+                    }
+                }
+                assert_eq!(rows.len(), 13);
+                assert_eq!(counts, BTreeMap::from([(("converged", 0), 10),
+                    (("points", 3), 2), (("nonfinite", 2), 1)]));
             }
             fn rules(r: &mut Report) {
                 let mut calls = 0;
@@ -351,6 +408,7 @@ macro_rules! replay {
             fn all_fixture_rows_match_core_bits() {
                 let mut r = Report::default();
                 cases(&mut r);
+                qagp_rows(&mut r);
                 rules(&mut r);
                 samples(&mut r);
                 sequences(&mut r);
@@ -370,11 +428,13 @@ replay!(
     "../../tests/fixtures/cases.tsv",
     "../../tests/fixtures/samples.tsv",
     "../../tests/fixtures/sequences.tsv",
+    "../../tests/data/qagp.tsv",
     rm_quad_gauss_legendre,
     rm_quad_gauss_kronrod,
     rm_quad_qag,
     rm_quad_qags,
     rm_quad_qagi,
+    rm_quad_qagp,
     rm_quad_tanh_sinh,
     rm_quad_exp_sinh,
     rm_quad_sinh_sinh,
@@ -391,11 +451,13 @@ replay!(
     "../../tests/fixtures/cases_f32.tsv",
     "../../tests/fixtures/samples_f32.tsv",
     "../../tests/fixtures/sequences_f32.tsv",
+    "../../tests/data/qagp_f32.tsv",
     rm_quad_gauss_legendre_f32,
     rm_quad_gauss_kronrod_f32,
     rm_quad_qag_f32,
     rm_quad_qags_f32,
     rm_quad_qagi_f32,
+    rm_quad_qagp_f32,
     rm_quad_tanh_sinh_f32,
     rm_quad_exp_sinh_f32,
     rm_quad_sinh_sinh_f32,
