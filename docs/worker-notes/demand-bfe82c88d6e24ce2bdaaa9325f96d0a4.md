@@ -9,3 +9,4 @@ All four focused documentation tests pass in about 0.2 seconds; strict TypeScrip
 Gate has passed Rust tests, no_std validation, rustdoc, fixture checks, and README/guide checks; SIMD and language-binding steps remain. No project sources or generated fixtures were changed.
 Full gate passed SIMD including aarch64 emulation, C smoke/examples, wasm smoke, and bit replay. Tightened formatting of the new test; checking the complete Excel suite while the gate finishes the remaining bindings.
 The gate stopped at Go staticcheck because its default cache is read-only in this sandbox. Retry with cache environment variables pointing under the project target directory; no protected file changes are needed.
+The complete Excel suite passes: 21 tests, including 175 fixture rows and all four documentation checks. Retrying the full gate with writable cache environment settings; no source changes needed for the sandbox failure.
