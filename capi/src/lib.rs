@@ -1228,8 +1228,8 @@ mod tests {
         ] {
             for code in [kind, kind + 256] {
                 assert_eq!(rm_quad_error_kind(code), kind);
-                // SAFETY: names have static storage and are NUL-terminated.
                 assert_eq!(
+                    // SAFETY: names have static storage and are NUL-terminated.
                     unsafe { CStr::from_ptr(rm_quad_error_kind_name(code)) },
                     text
                 );

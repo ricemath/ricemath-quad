@@ -1,7 +1,8 @@
 /*
  * Return code: 0 on success, otherwise kind + 256 * (position + 1).
  * Position is zero-based among all arguments except detail; ctx and out count.
- * With no named argument, the code is the kind alone. Error kinds: 0 success; 2 non-finite callback value; 3 invalid input;
+ * With no named argument, the code is the kind alone. Error kinds:
+ * 0 success; 2 non-finite callback value; 3 invalid input;
  * 5 null pointer; 6 caught Rust panic; 7 unknown error. Kinds 1 and 4 are unused.
  * rm_quad_integral.status: 0 converged; 1 subdivision limit; 2 roundoff;
  * 3 bad integrand; 4 no convergence; 5 divergent; 6 evaluation limit;
@@ -11,8 +12,9 @@
  * is written for every code: status is the return code, kind 2 supplies x and
  * value, and kind 3 supplies a NUL-terminated reason (at most 95 bytes).
  * Otherwise x and value are NaN and reason is zeroed.
- * A null f, options, out, or array with n > 0 returns kind 5 with its position; ctx and detail may be
- * null. Null points with npoints > 0 returns kind 5 with its position; empty points may be null.
+ * A null f, options, out, or array with n > 0 returns kind 5 with its position.
+ * ctx and detail may be null. Null points with npoints > 0 returns kind 5
+ * with its position; empty points may be null.
  * The first null in argument order wins. Non-finite callback values name f.
  * C checks name pair, limit, or n (empty epsilon terms); core invalid input,
  * panic and unknown errors have no name. rm_quad_error_kind extracts code & 255;
