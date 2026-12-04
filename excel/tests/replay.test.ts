@@ -44,6 +44,35 @@ await test("Given sampled members, when bound, then each has a custom function",
   for (const rule of ["trapezoid", "trapezoid_x", "simpson"]) binding(rule);
 });
 
+await test("Given sampled boundaries, when called, then wrapper bits and input errors agree", async (): Promise<void> => {
+  const wasm = process.env.RICEMATH_QUAD_WASM;
+  assert.ok(wasm, "RICEMATH_QUAD_WASM must name the module");
+  const quad = await load(await readFile(wasm));
+  setEngine(quad);
+  for (const x of [[2], [2, 2, 0], [0, 1, 3, 4]]) {
+    const y = x.map((value) => value * value);
+    assert.ok(Object.is(functions.trapezoid_x(range(x), range(y)), quad.f64.trapezoidX(x, y)));
+    for (const dx of [0, -0.25, 1]) {
+      assert.ok(Object.is(functions.simpson(range(y), dx), quad.f64.simpson(y, dx)));
+    }
+  }
+  const invalid = [
+    () => functions.trapezoid_x([], []),
+    () => functions.trapezoid_x([[1]], [[1, 2]]),
+    () => functions.trapezoid_x([[Number.POSITIVE_INFINITY]], [[1]]),
+    () => functions.trapezoid_x([[1]], [[Number.NaN]]),
+    () => functions.simpson([], 1),
+    () => functions.simpson([[Number.NaN]], 1),
+    () => functions.simpson([[1]], Number.POSITIVE_INFINITY),
+  ];
+  for (const invoke of invalid) {
+    assert.throws(
+      invoke,
+      (error: unknown): boolean => error instanceof Error && error.name === "#NUM!",
+    );
+  }
+});
+
 function checkBindings(members: string[], available: Record<string, unknown>): void {
   const declarations = readFileSync(new URL("../../wasm/js/quad.d.ts", import.meta.url), "utf8");
   const callbacks = new Set(
