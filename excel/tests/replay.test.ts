@@ -57,13 +57,13 @@ await test("Given sampled boundaries, when called, then wrapper bits and input e
     }
   }
   const invalid = [
-    () => functions.trapezoid_x([], []),
-    () => functions.trapezoid_x([[1]], [[1, 2]]),
-    () => functions.trapezoid_x([[Number.POSITIVE_INFINITY]], [[1]]),
-    () => functions.trapezoid_x([[1]], [[Number.NaN]]),
-    () => functions.simpson([], 1),
-    () => functions.simpson([[Number.NaN]], 1),
-    () => functions.simpson([[1]], Number.POSITIVE_INFINITY),
+    (): number => functions.trapezoid_x([], []),
+    (): number => functions.trapezoid_x([[1]], [[1, 2]]),
+    (): number => functions.trapezoid_x([[Number.POSITIVE_INFINITY]], [[1]]),
+    (): number => functions.trapezoid_x([[1]], [[Number.NaN]]),
+    (): number => functions.simpson([], 1),
+    (): number => functions.simpson([[Number.NaN]], 1),
+    (): number => functions.simpson([[1]], Number.POSITIVE_INFINITY),
   ];
   for (const invoke of invalid) {
     assert.throws(
