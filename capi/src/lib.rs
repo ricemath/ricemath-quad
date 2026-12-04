@@ -284,6 +284,50 @@ adaptive_exports!(
     rm_quad_romberg_f32,
     rm_quad_adaptive_simpson_f32
 );
+macro_rules! qagp_exports {
+    ($($t:ty, $name:ident);* $(;)?) => { $(
+        /// Applies QAGP with interior break points and a stack workspace.
+        /// Writes output only on code 0; writes non-null detail on every return.
+        /// Null callback, options, output, or points with npoints > 0 returns 5.
+        /// Empty points are not read and may be null. Limits are 50, 200 or 1000.
+        /// # Safety
+        /// Points must hold npoints aligned, initialized, readable values in one allocation,
+        /// with total size at most isize::MAX, valid for the call. Options must be aligned
+        /// and readable. Outputs must be aligned, writable, exclusive and disjoint from
+        /// inputs and each other. The callback must accept the context and every sample,
+        /// and must not unwind or invalidate inputs or outputs.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(
+            f: RmQuadFn<$t>, ctx: *mut c_void, a: $t, b: $t,
+            points: *const $t, npoints: usize, limit: u32,
+            options: *const RmQuadOptions<$t>, out: *mut RmQuadIntegral<$t>,
+            detail: *mut RmQuadError<$t>,
+        ) -> i32 {
+            let call = || {
+                // SAFETY: the guard checks null options; the caller guarantees readability.
+                let input = unsafe { &*options };
+                let mut o = Options::<$t>::default();
+                o.epsabs = input.epsabs;
+                o.epsrel = input.epsrel;
+                o.max_evaluations = input.max_evaluations;
+                with_workspace!($t, limit, w, {
+                    // SAFETY: the guard checks nonempty points; caller guarantees slice validity.
+                    let points = unsafe { array_slice(points, npoints) };
+                    let f = |x| {
+                        // SAFETY: the guard checks f; caller guarantees its context and samples.
+                        unsafe { f.unwrap()(x, ctx) }
+                    };
+                    ricemath_quad::qags::qagp(f, a, b, points, &o, &mut w)
+                        .map(RmQuadIntegral::from)
+                })
+            };
+            // SAFETY: caller guarantees output validity; guard checks nulls before calling.
+            unsafe { guarded(f.is_some() && !options.is_null() &&
+                (npoints == 0 || !points.is_null()), out, detail, call) }
+        }
+    )* };
+}
+qagp_exports!(f64, rm_quad_qagp; f32, rm_quad_qagp_f32);
 // SAFETY contract: for n > 0, data spans n aligned, initialized, readable values
 // in one allocation, with total size at most isize::MAX; it stays valid for 'a.
 unsafe fn array_slice<'a, T>(data: *const T, n: usize) -> &'a [T] {
@@ -776,6 +820,144 @@ mod tests {
         rm_quad_romberg_f32,
         rm_quad_adaptive_simpson_f32
     );
+    macro_rules! qagp_tests {
+        ($name:ident, $t:ty, $qagp:ident) => {
+            #[test]
+            fn $name() {
+                use ricemath_quad::{
+                    Workspace,
+                    qags::{qagp, qags},
+                };
+                unsafe extern "C" fn lorentz(x: $t, ctx: *mut c_void) -> $t {
+                    // SAFETY: context points to the live exclusive test counter.
+                    unsafe {
+                        *ctx.cast::<u32>() += 1;
+                    }
+                    1.0 / (1.0 + x * x)
+                }
+                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t {
+                    <$t>::NAN
+                }
+                let integrand = |x: $t| 1.0 / (1.0 + x * x);
+                let defaults = Options::<$t>::default();
+                let o = RmQuadOptions {
+                    epsabs: defaults.epsabs,
+                    epsrel: defaults.epsrel,
+                    max_evaluations: defaults.max_evaluations,
+                };
+                let points = [0.25, 0.5];
+                let mut count = 0_u32;
+                let ctx = core::ptr::from_mut(&mut count).cast();
+                let mut out = RmQuadIntegral::<$t>::default();
+                let mut d = RmQuadError {
+                    status: -1,
+                    x: 0.0,
+                    value: 0.0,
+                    reason: [1; 96],
+                };
+                let call = |f, points, n, limit, options, out, detail| {
+                    // SAFETY: tests supply live disjoint objects or null pointers checked by the ABI.
+                    unsafe { $qagp(f, ctx, 0.0, 1.0, points, n, limit, options, out, detail) }
+                };
+                for empty in [false, true] {
+                    count = 0;
+                    let (p, n) = if empty {
+                        (core::ptr::null(), 0)
+                    } else {
+                        (points.as_ptr(), 2)
+                    };
+                    assert_eq!(call(Some(lorentz), p, n, 50, &o, &mut out, &mut d), 0);
+                    let mut w = Workspace::<$t, 50>::new();
+                    let e = if empty {
+                        qags(integrand, 0.0, 1.0, &defaults, &mut w)
+                    } else {
+                        qagp(integrand, 0.0, 1.0, &points, &defaults, &mut w)
+                    }
+                    .unwrap();
+                    assert_eq!(out.value.to_bits(), e.value.to_bits());
+                    assert_eq!(out.abserr.to_bits(), e.abserr.to_bits());
+                    let e = RmQuadIntegral::from(e);
+                    assert_eq!(
+                        (out.evaluations, out.steps, out.status),
+                        (e.evaluations, e.steps, e.status)
+                    );
+                    assert_eq!(count, out.evaluations);
+                    assert_eq!(d.status, 0);
+                    assert!(d.x.is_nan() && d.value.is_nan());
+                    assert_eq!(d.reason, [0; 96]);
+                }
+                let saved = out;
+                let calls = count;
+                for detail in [&mut d as *mut _, null_mut()] {
+                    for (f, p, n, options, output) in [
+                        (
+                            Some(lorentz as unsafe extern "C" fn($t, *mut c_void) -> $t),
+                            core::ptr::null(),
+                            1,
+                            &o as *const _,
+                            &mut out as *mut _,
+                        ),
+                        (None, points.as_ptr(), 2, &o, &mut out),
+                        (
+                            Some(lorentz),
+                            points.as_ptr(),
+                            2,
+                            core::ptr::null(),
+                            &mut out,
+                        ),
+                        (Some(lorentz), points.as_ptr(), 2, &o, null_mut()),
+                    ] {
+                        assert_eq!(call(f, p, n, 50, options, output, detail), 5);
+                        assert_eq!(out, saved);
+                        assert_eq!(count, calls);
+                        if !detail.is_null() {
+                            assert_eq!(d.status, 5);
+                        }
+                    }
+                    let bad = [0.75, 0.25];
+                    assert_eq!(
+                        call(Some(lorentz), bad.as_ptr(), 2, 50, &o, &mut out, detail),
+                        3
+                    );
+                    if !detail.is_null() {
+                        assert_eq!(d.reason, reason_bytes("points"));
+                    }
+                    assert_eq!(
+                        call(Some(lorentz), points.as_ptr(), 2, 51, &o, &mut out, detail),
+                        3
+                    );
+                    if !detail.is_null() {
+                        assert_eq!(d.reason, reason_bytes("limit must be 50, 200 or 1000"));
+                    }
+                    assert_eq!(
+                        call(Some(nan), points.as_ptr(), 2, 50, &o, &mut out, detail),
+                        2
+                    );
+                    if !detail.is_null() {
+                        let err = qagp(
+                            |_: $t| <$t>::NAN,
+                            0.0,
+                            1.0,
+                            &points,
+                            &defaults,
+                            &mut Workspace::<$t, 50>::new(),
+                        )
+                        .unwrap_err();
+                        let Error::NonFiniteValue { x, .. } = err else {
+                            panic!()
+                        };
+                        assert_eq!(d.x.to_bits(), x.to_bits());
+                        assert_eq!(d.status, 2);
+                        assert!(d.value.is_nan());
+                    }
+                    assert_eq!(out, saved);
+                    assert_eq!(count, calls);
+                }
+            }
+        };
+    }
+    qagp_tests!(qagp_f64, f64, rm_quad_qagp);
+    qagp_tests!(qagp_f32, f32, rm_quad_qagp_f32);
     macro_rules! array_tests {
         ($name:ident, $t:ty, $trap:ident, $trap_x:ident, $simp:ident, $eps:ident) => {
             #[test]

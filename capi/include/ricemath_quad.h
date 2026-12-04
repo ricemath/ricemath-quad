@@ -10,7 +10,8 @@
  * value, and code 3 supplies a NUL-terminated reason (at most 95 bytes).
  * Otherwise x and value are NaN and reason is zeroed.
  * A null f, options, out, or array with n > 0 returns 5; ctx and detail may be
- * null. Arrays with n == 0 may be null. Workspace limit is 50, 200 or 1000.
+ * null. Null points with npoints > 0 returns 5; empty points may be null.
+ * Arrays with n == 0 may be null. Workspace limit is 50, 200 or 1000.
  * Non-null inputs must be aligned, initialized and readable; outputs must be
  * aligned, writable, exclusively accessible and disjoint from inputs and each
  * other. Arrays span n elements in one allocation and stay valid for the call.
@@ -141,6 +142,12 @@ int32_t rm_quad_qagi(rm_quad_fn f, void *ctx, double a, double b,
     uint32_t limit, const rm_quad_options *options, rm_quad_integral *out,
     rm_quad_error *detail);
 
+/* QAGP break points; dqagpe.f, dqk21.f, dqpsrt.f, dqelg.f. Returns 0, 2, 3, 5, 6 or 7. */
+int32_t rm_quad_qagp(rm_quad_fn f, void *ctx, double a, double b,
+    const double *points, size_t npoints, uint32_t limit,
+    const rm_quad_options *options, rm_quad_integral *out,
+    rm_quad_error *detail);
+
 /* Tanh-sinh finite-range double exponential rule. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_tanh_sinh(rm_quad_fn f, void *ctx, double a, double b,
     const rm_quad_options *options, rm_quad_integral *out, rm_quad_error *detail);
@@ -203,6 +210,12 @@ int32_t rm_quad_qags_f32(rm_quad_fn_f32 f, void *ctx, float a, float b,
 /* Float QAGI; dqagi.f, dqagie.f, dqk15i.f. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_qagi_f32(rm_quad_fn_f32 f, void *ctx, float a, float b,
     uint32_t limit, const rm_quad_options_f32 *options, rm_quad_integral_f32 *out,
+    rm_quad_error_f32 *detail);
+
+/* QAGP break points; dqagpe.f, dqk21.f, dqpsrt.f, dqelg.f. Returns 0, 2, 3, 5, 6 or 7. */
+int32_t rm_quad_qagp_f32(rm_quad_fn_f32 f, void *ctx, float a, float b,
+    const float *points, size_t npoints, uint32_t limit,
+    const rm_quad_options_f32 *options, rm_quad_integral_f32 *out,
     rm_quad_error_f32 *detail);
 
 /* Float tanh-sinh finite-range rule. Returns 0, 2, 3, 5, 6 or 7. */
