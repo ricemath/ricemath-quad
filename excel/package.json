@@ -1,0 +1,12 @@
+{
+  "name": "ricemath-quad-excel",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Office.js custom functions over the ricemath-quad WebAssembly wrapper",
+  "license": "MIT OR Apache-2.0",
+  "prettier": {
+    "printWidth": 100,
+    "trailingComma": "all"
+  }
+}
