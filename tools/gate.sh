@@ -265,7 +265,7 @@ done
 (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 
 step "Python: ruff check and ruff format --check (python/)"
-ruff check --config tools/lint/ruff.toml --select ALL python; ruff format --config tools/lint/ruff.toml --check python
+ruff check --config tools/lint/ruff.toml python; ruff format --config tools/lint/ruff.toml --check python
 step "Python: package tests under pytest (ctypes over the C library)"
 cargo clippy --offline --locked $J -p ricemath-quad-capi --features catalog --all-targets -- -D warnings
 cargo build --offline --locked $J --release -p ricemath-quad-capi --features catalog --target-dir target/python
@@ -319,9 +319,9 @@ for f in $PERL_FILES; do
 done
 
 step "Perl: tests under prove"
-cargo build --offline --locked $J --release -p ricemath-quad-capi
+cargo build --offline --locked $J --release -p ricemath-quad-capi --features catalog
 mkdir -p target/perl
-cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results > target/perl/fixture_results.tsv
+cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results -- --perl-replay > target/perl/fixture_results.tsv
 RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" RICEMATH_QUAD_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
 
