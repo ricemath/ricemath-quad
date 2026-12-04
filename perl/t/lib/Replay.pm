@@ -87,7 +87,8 @@ sub actual {
         croak "$e" if !ref($e) || !$e->isa('Math::RiceMath::Quad::Error');
         my @detail
             = map { defined $e->$_ ? bits( $e->$_, 0 ) : '-' } qw(expected_value found_value);
-        return [ $e->status, '-', $e->field, $e->reason, @detail ];
+        my @integers = map { defined $e->$_ ? $e->$_ : '-' } qw(expected found index);
+        return [ $e->status, '-', $e->field, $e->reason, @detail, @integers ];
     }
     my @fields
         = $name eq 'gauss_kronrod'
@@ -98,7 +99,7 @@ sub actual {
         ? map { /evaluations|steps|status/msx ? $result->{$_} : bits( $result->{$_}, $small ) }
         @fields
         : bits( $result, $small );
-    return [ 0, join( ',', @values ), q{}, q{}, '-', '-' ];
+    return [ 0, join( ',', @values ), q{}, q{}, ('-') x 5 ];
 }
 
 sub run {
@@ -118,7 +119,7 @@ sub run {
             $report->{end} = 0 + $fields[0];
             next;
         }
-        croak "Expected R line, found $tag" if $tag ne 'R' || @fields != 9;
+        croak "Expected R line, found $tag" if $tag ne 'R' || @fields != 12;
         my ( $precision, $name, $args, @want ) = @fields;
         croak "Unknown precision $precision" if $precision !~ /\Af(?:32|64)\z/msx;
         my $small = $precision eq 'f32';
