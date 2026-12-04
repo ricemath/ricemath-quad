@@ -645,6 +645,12 @@ pub extern "C" fn rm_quad_version() -> *const c_char {
 )]
 mod tests {
     use super::*;
+    fn dirty_detail() -> RmQuadErrorDetail {
+        RmQuadErrorDetail { code: -1, set: u32::MAX, expected: u64::MAX,
+            found: u64::MAX, index: u64::MAX, expected_value: -1.0, found_value: -1.0,
+            field: [1; 32], reason: [1; 128] }
+    }
+
     use core::{
         ffi::CStr,
         mem::{offset_of, size_of},
@@ -825,7 +831,7 @@ mod tests {
                 let ctx = core::ptr::from_mut(&mut count).cast();
                 let mut v = -9.0;
                 let mut r = RmQuadRule::<$t>::default();
-                let mut d = RmQuadError { status: -1, x: 0.0, value: 0.0, reason: [1; 96] };
+                let mut d = dirty_detail();
                 let mut o = RmQuadOptions::<$t>::default();
                 let integrand = |x: $t| 1.0 / (1.0 + x * x);
                 // SAFETY: live exclusive outputs, matching context; callbacks never unwind.
@@ -840,9 +846,9 @@ mod tests {
                     let e = gl_core(integrand, 0.0, 1.0, 10).unwrap();
                     assert_eq!(v.to_bits(), e.to_bits());
                     assert_eq!(count, 10);
-                    assert_eq!(d.status, 0);
-                    assert!(d.x.is_nan() && d.value.is_nan());
-                    assert_eq!(d.reason, [0; 96]);
+                    assert_eq!(d.code, 0);
+                    assert_unused_detail_numbers(&d);
+                    assert_eq!(d.reason, [0; 128]);
                     for p in Pair::ALL {
                         count = 0;
                         assert_eq!(gk(f, ctx, 0.0, 1.0, p.key(), &mut r, &mut d), 0);
@@ -857,9 +863,9 @@ mod tests {
                     let saved = (v, r);
                     for (cb, code) in [(None, 261), (f, 1541)] {
                         assert_eq!(gl(cb, ctx, 0.0, 1.0, 10, null_mut(), &mut d), code);
-                        assert_eq!(d.status, code);
+                        assert_eq!(d.code, code);
                         assert_eq!(gk(cb, ctx, 0.0, 1.0, 1, null_mut(), &mut d), code);
-                        assert_eq!(d.status, code);
+                        assert_eq!(d.code, code);
                     }
                     assert_eq!(gl(None, ctx, 0.0, 1.0, 10, &mut v, &mut d), 261);
                     assert_eq!(gk(None, ctx, 0.0, 1.0, 1, &mut r, &mut d), 261);
@@ -868,8 +874,8 @@ mod tests {
                     assert_reason!(d, err);
                     for p in [0, 7] {
                         assert_eq!(gk(f, ctx, 0.0, 1.0, p, &mut r, &mut d), 1283);
-                        assert_eq!(d.status, 1283);
-                        assert_eq!(d.reason, reason_bytes("pair must be 1 to 6"));
+                        assert_eq!(d.code, 1283);
+                        assert_eq!(d.reason, detail_text("pair must be 1 to 6"));
                     }
                     assert_eq!(gk(f, ctx, <$t>::NAN, 1.0, 1, &mut r, &mut d), 3);
                     let err = gk_core(integrand, <$t>::NAN, 1.0, Pair::Gk15).unwrap_err();
@@ -879,15 +885,16 @@ mod tests {
                     assert_eq!(gl(Some(nan), null_mut(), 0.0, 1.0, 10, &mut v, &mut d), 258);
                     let err = gl_core(|_: $t| <$t>::NAN, 0.0, 1.0, 10).unwrap_err();
                     let Error::NonFiniteValue { x, .. } = err else { panic!() };
-                    assert_eq!(d.x.to_bits(), x.to_bits());
-                    assert_eq!(d.status, 258);
-                    assert!(d.value.is_nan());
+                    assert_eq!(d.expected_value.to_bits(), x.to_f64().to_bits());
+                    assert_eq!(d.code, 258);
+                    assert!(d.found_value.is_nan());
                     assert_eq!(gl(Some(nan), null_mut(), 0.0, 1.0, 10, &mut v, null_mut()), 258);
                     assert_eq!(v, saved.0);
-                    assert_eq!(guarded::<$t, _>(&[], &[], &mut v, &mut d, || panic!("guard probe")), 6);
-                    assert_eq!((v, d.status), (saved.0, 6));
-                    assert!(d.x.is_nan() && d.value.is_nan());
-                    assert_eq!(d.reason, [0; 96]);
+                    assert_eq!(finish(guarded::<$t, _>(&[], &[], &mut v, || panic!("guard probe")), &mut d), 6);
+                    assert_eq!((v, d.code), (saved.0, 6));
+                    assert_unused_detail_numbers(&d);
+                    assert_detail_text(d.field, "");
+                    assert_detail_text(d.reason, "the library had an internal error");
                     assert_eq!(gl(f, ctx, 0.0, 1.0, 10, &mut v, null_mut()), 0);
                     assert_eq!(v.to_bits(), e.to_bits());
                     assert_eq!(gk(f, ctx, 0.0, 1.0, 1, &mut r, null_mut()), 0);
@@ -897,9 +904,9 @@ mod tests {
                     size_of::<RmQuadIntegral<$t>>(), offset_of!(RmQuadIntegral<$t>, evaluations),
                     offset_of!(RmQuadIntegral<$t>, steps), offset_of!(RmQuadIntegral<$t>, status),
                     size_of::<RmQuadRule<$t>>(), offset_of!(RmQuadRule<$t>, evaluations),
-                    size_of::<RmQuadExtrapolation<$t>>(), size_of::<RmQuadError<$t>>(),
-                    offset_of!(RmQuadError<$t>, x), offset_of!(RmQuadError<$t>, value),
-                    offset_of!(RmQuadError<$t>, reason),
+                    size_of::<RmQuadExtrapolation<$t>>(), size_of::<RmQuadErrorDetail>(),
+                    offset_of!(RmQuadErrorDetail, expected_value), offset_of!(RmQuadErrorDetail, found_value),
+                    offset_of!(RmQuadErrorDetail, reason),
                 ], $layout);
             }
         )* };
@@ -909,14 +916,14 @@ mod tests {
             let Error::InvalidInput { reason } = $err else {
                 panic!()
             };
-            assert_eq!(($d.status, $d.reason), (3, reason_bytes(reason)));
+            assert_eq!(($d.code, $d.reason), (3, detail_text(reason)));
         };
     }
     precision_tests!(
         f64_contract, f64, rm_quad_gauss_legendre, rm_quad_gauss_kronrod,
-        rm_quad_options_default, [24,16,32,16,20,24,40,32,16,120,8,16,24];
+        rm_quad_options_default, [24,16,32,16,20,24,40,32,16,208,32,40,80];
         f32_contract, f32, rm_quad_gauss_legendre_f32, rm_quad_gauss_kronrod_f32,
-        rm_quad_options_default_f32, [12,8,20,8,12,16,20,16,8,108,4,8,12];
+        rm_quad_options_default_f32, [12,8,20,8,12,16,20,16,8,208,32,40,80];
     );
     macro_rules! adaptive_tests {
         ($name:ident, $t:ty, $qag:ident, $qags:ident, $qagi:ident, $tanh:ident,
@@ -947,12 +954,7 @@ mod tests {
                     max_evaluations: defaults.max_evaluations,
                 };
                 let mut out = RmQuadIntegral::<$t>::default();
-                let mut d = RmQuadError {
-                    status: -1,
-                    x: 0.0,
-                    value: 0.0,
-                    reason: [1; 96],
-                };
+                let mut d = dirty_detail();
                 let core = |i, a, b, o: &Options<$t>| {
                     let mut w = Workspace::<$t, 50>::new();
                     match i {
@@ -1003,9 +1005,9 @@ mod tests {
                         assert_eq!(call(i, Some(lorentz), a, b, &o, &mut out, &mut d), 0);
                         same(out, core(i, a, b, &defaults).unwrap());
                         assert_eq!(count, out.evaluations);
-                        assert_eq!(d.status, 0);
-                        assert!(d.x.is_nan() && d.value.is_nan());
-                        assert_eq!(d.reason, [0; 96]);
+                        assert_eq!(d.code, 0);
+                        assert_unused_detail_numbers(&d);
+                        assert_eq!(d.reason, [0; 128]);
                         let saved = out;
                         count = 0;
                         for (f, op, dest, code) in [
@@ -1034,9 +1036,9 @@ mod tests {
                             ),
                         ] {
                             assert_eq!(call(i, f, a, b, op, dest, &mut d), code);
-                            assert_eq!(d.status, code);
-                            assert!(d.x.is_nan() && d.value.is_nan());
-                            assert_eq!(d.reason, [0; 96]);
+                            assert_eq!(d.code, code);
+                            assert_unused_detail_numbers(&d);
+                            assert_eq!(d.reason, [0; 128]);
                         }
                         o.max_evaluations = 0;
                         assert_eq!(call(i, Some(lorentz), a, b, &o, &mut out, &mut d), 3);
@@ -1081,12 +1083,12 @@ mod tests {
                         $qags(Some(lorentz), ctx, 0.0, 1.0, 51, &o, &mut out, &mut d),
                         1283
                     );
-                    assert_eq!(d.reason, reason_bytes("limit must be 50, 200 or 1000"));
+                    assert_eq!(d.reason, detail_text("limit must be 50, 200 or 1000"));
                     assert_eq!(
                         $qag(Some(lorentz), ctx, 0.0, 1.0, 0, 51, &o, &mut out, &mut d),
                         1283
                     );
-                    assert_eq!(d.reason, reason_bytes("pair must be 1 to 6"));
+                    assert_eq!(d.reason, detail_text("pair must be 1 to 6"));
                     assert_eq!(
                         $qag(
                             Some(lorentz),
@@ -1105,7 +1107,7 @@ mod tests {
                         $qag(Some(lorentz), ctx, 0.0, 1.0, 2, 51, &o, &mut out, &mut d),
                         1539
                     );
-                    assert_eq!(d.status, 1539);
+                    assert_eq!(d.code, 1539);
                     assert_eq!(
                         $qagi(
                             Some(lorentz),
@@ -1119,7 +1121,7 @@ mod tests {
                         ),
                         1283
                     );
-                    assert_eq!(d.status, 1283);
+                    assert_eq!(d.code, 1283);
                     assert_eq!(
                         $qagi(
                             Some(nan),
@@ -1133,7 +1135,7 @@ mod tests {
                         ),
                         258
                     );
-                    assert_eq!(d.status, 258);
+                    assert_eq!(d.code, 258);
                     assert_eq!(
                         $qag(
                             None,
@@ -1148,7 +1150,7 @@ mod tests {
                         ),
                         261
                     );
-                    assert_eq!(d.status, 261);
+                    assert_eq!(d.code, 261);
                     for (i, a, b) in [(3, 0.0, <$t>::INFINITY), (2, 0.0, 1.0)] {
                         assert_eq!(call(i, Some(lorentz), a, b, &o, &mut out, &mut d), 3);
                         let err = core(i, a, b, &defaults).unwrap_err();
@@ -1171,10 +1173,10 @@ mod tests {
                     let Error::NonFiniteValue { x, .. } = err else {
                         panic!()
                     };
-                    assert_eq!(d.x.to_bits(), x.to_bits());
-                    assert_eq!(d.status, 258);
-                    assert!(d.value.is_nan());
-                    assert_eq!(d.reason, [0; 96]);
+                    assert_eq!(d.expected_value.to_bits(), x.to_f64().to_bits());
+                    assert_eq!(d.code, 258);
+                    assert!(d.found_value.is_nan());
+                    assert_eq!(d.reason, [0; 128]);
                     assert_eq!(out, saved);
                     o.max_evaluations = 1;
                     let mut limited = defaults;
@@ -1263,12 +1265,7 @@ mod tests {
                 let mut count = 0_u32;
                 let ctx = core::ptr::from_mut(&mut count).cast();
                 let mut out = RmQuadIntegral::<$t>::default();
-                let mut d = RmQuadError {
-                    status: -1,
-                    x: 0.0,
-                    value: 0.0,
-                    reason: [1; 96],
-                };
+                let mut d = dirty_detail();
                 let call = |f, points, n, limit, options, out, detail| {
                     // SAFETY: tests supply live disjoint objects or null pointers checked by the ABI.
                     unsafe { $qagp(f, ctx, 0.0, 1.0, points, n, limit, options, out, detail) }
@@ -1296,9 +1293,9 @@ mod tests {
                         (e.evaluations, e.steps, e.status)
                     );
                     assert_eq!(count, out.evaluations);
-                    assert_eq!(d.status, 0);
-                    assert!(d.x.is_nan() && d.value.is_nan());
-                    assert_eq!(d.reason, [0; 96]);
+                    assert_eq!(d.code, 0);
+                    assert_unused_detail_numbers(&d);
+                    assert_eq!(d.reason, [0; 128]);
                 }
                 let saved = out;
                 let calls = count;
@@ -1327,7 +1324,7 @@ mod tests {
                         assert_eq!(out, saved);
                         assert_eq!(count, calls);
                         if !detail.is_null() {
-                            assert_eq!(d.status, code);
+                            assert_eq!(d.code, code);
                         }
                     }
                     let bad = [0.75, 0.25];
@@ -1336,14 +1333,14 @@ mod tests {
                         3
                     );
                     if !detail.is_null() {
-                        assert_eq!(d.reason, reason_bytes("points"));
+                        assert_eq!(d.reason, detail_text("points"));
                     }
                     assert_eq!(
                         call(Some(lorentz), points.as_ptr(), 2, 51, &o, &mut out, detail),
                         1795
                     );
                     if !detail.is_null() {
-                        assert_eq!(d.reason, reason_bytes("limit must be 50, 200 or 1000"));
+                        assert_eq!(d.reason, detail_text("limit must be 50, 200 or 1000"));
                     }
                     assert_eq!(
                         call(Some(nan), points.as_ptr(), 2, 50, &o, &mut out, detail),
@@ -1362,9 +1359,9 @@ mod tests {
                         let Error::NonFiniteValue { x, .. } = err else {
                             panic!()
                         };
-                        assert_eq!(d.x.to_bits(), x.to_bits());
-                        assert_eq!(d.status, 258);
-                        assert!(d.value.is_nan());
+                        assert_eq!(d.expected_value.to_bits(), x.to_f64().to_bits());
+                        assert_eq!(d.code, 258);
+                        assert!(d.found_value.is_nan());
                     }
                     assert_eq!(out, saved);
                     assert_eq!(count, calls);
@@ -1382,12 +1379,7 @@ mod tests {
                 let y: [$t; 5] = [1.0, 4.0, 9.0, 16.0, 25.0];
                 let x: [$t; 5] = [0.0, 0.5, 2.0, 3.0, 5.0];
                 let mut out: $t = -9.0;
-                let mut d = RmQuadError {
-                    status: -1,
-                    x: 0.0,
-                    value: 0.0,
-                    reason: [1; 96],
-                };
+                let mut d = dirty_detail();
                 // SAFETY: arrays are readable and outputs live, aligned and disjoint;
                 // null pointers are supplied only to exercise boundary validation.
                 unsafe {
@@ -1405,9 +1397,9 @@ mod tests {
                         for n in [4, 5] {
                             assert_eq!(call(i, x.as_ptr(), y.as_ptr(), n, &mut out, &mut d), 0);
                             assert_eq!(out.to_bits(), core(i, &x[..n], &y[..n]).unwrap().to_bits());
-                            assert_eq!(d.status, 0);
-                            assert!(d.x.is_nan() && d.value.is_nan());
-                            assert_eq!(d.reason, [0; 96]);
+                            assert_eq!(d.code, 0);
+                            assert_unused_detail_numbers(&d);
+                            assert_eq!(d.reason, [0; 128]);
                         }
                         let saved = out.to_bits();
                         assert_eq!(
@@ -1421,10 +1413,10 @@ mod tests {
                             call(i, x.as_ptr(), core::ptr::null(), 3, &mut out, &mut d),
                             if i == 2 { 517 } else { 261 }
                         );
-                        assert_eq!(d.status, if i == 2 { 517 } else { 261 });
+                        assert_eq!(d.code, if i == 2 { 517 } else { 261 });
                         assert_eq!(out.to_bits(), saved);
                         assert_eq!(call(i, x.as_ptr(), y.as_ptr(), 3, null_mut(), &mut d), 1029);
-                        assert_eq!(d.status, 1029);
+                        assert_eq!(d.code, 1029);
                         if i == 2 {
                             assert_eq!(
                                 call(i, core::ptr::null(), y.as_ptr(), 3, &mut out, &mut d),
@@ -1455,20 +1447,20 @@ mod tests {
                         assert_eq!($eps(terms.as_ptr(), n, &mut result, &mut d), 0);
                         assert_eq!(result.value.to_bits(), expected.value.to_bits());
                         assert_eq!(result.abserr.to_bits(), expected.abserr.to_bits());
-                        assert_eq!(d.status, 0);
-                        assert!(d.x.is_nan() && d.value.is_nan());
-                        assert_eq!(d.reason, [0; 96]);
+                        assert_eq!(d.code, 0);
+                        assert_unused_detail_numbers(&d);
+                        assert_eq!(d.reason, [0; 128]);
                     }
                     let saved = result;
                     assert_eq!($eps(core::ptr::null(), 0, &mut result, &mut d), 515);
-                    assert_eq!(d.status, 515);
-                    assert_eq!(d.reason, reason_bytes("at least one term is required"));
+                    assert_eq!(d.code, 515);
+                    assert_eq!(d.reason, detail_text("at least one term is required"));
                     assert_eq!(result, saved);
                     assert_eq!($eps(core::ptr::null(), 3, &mut result, &mut d), 261);
-                    assert_eq!(d.status, 261);
+                    assert_eq!(d.code, 261);
                     assert_eq!(result, saved);
                     assert_eq!($eps(terms.as_ptr(), 3, null_mut(), &mut d), 773);
-                    assert_eq!(d.status, 773);
+                    assert_eq!(d.code, 773);
                     assert_eq!($eps(terms.as_ptr(), 10, &mut result, null_mut()), 0);
                     assert_eq!(result, saved);
                 }
@@ -1548,7 +1540,7 @@ mod tests {
         // SAFETY: version is static and NUL-terminated.
         let version = unsafe { CStr::from_ptr(rm_quad_version()) };
         assert_eq!(version.to_str().unwrap(), ricemath_quad::VERSION);
-        let bytes = reason_bytes(&"a".repeat(200));
+        let bytes = detail_text(&"a".repeat(200));
         assert_eq!(&bytes[..95], &[b'a' as c_char; 95]);
         assert_eq!(bytes[95], 0);
         for (i, p) in Pair::ALL.into_iter().enumerate() {
