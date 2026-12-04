@@ -1,6 +1,7 @@
 #![expect(
     clippy::borrow_as_ptr,
     clippy::cast_sign_loss,
+    clippy::multiple_unsafe_ops_per_block,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 //! Concurrent C boundary calls reproduce every sequential output field.
@@ -79,9 +80,10 @@ fn measure(problem: &Problem) -> [(i32, [u64; 5], DetailBits); 3] {
     let mut qags_detail = fault_at(0, "", "", &[]).detail();
     let mut tanh_detail = qags_detail;
     let mut rule_detail = qags_detail;
-    // SAFETY: live disjoint inputs and outputs; callback only reads problem.
-    let qags_code = unsafe {
-        rm_quad_qags(
+    // SAFETY: each call has separate writable outputs and live, disjoint inputs.
+    // The callback only reads problem; each detail belongs to this call.
+    let (qags_code, tanh_code, rule_code) = unsafe {
+        let qags_code = rm_quad_qags(
             Some(callback),
             ctx,
             problem.a,
@@ -90,12 +92,9 @@ fn measure(problem: &Problem) -> [(i32, [u64; 5], DetailBits); 3] {
             &options,
             &mut qags,
             &mut qags_detail,
-        )
-    };
-    options.max_evaluations = 4096;
-    // SAFETY: live disjoint inputs and outputs; callback only reads problem.
-    let tanh_code = unsafe {
-        rm_quad_tanh_sinh(
+        );
+        options.max_evaluations = 4096;
+        let tanh_code = rm_quad_tanh_sinh(
             Some(callback),
             ctx,
             problem.a,
@@ -103,11 +102,8 @@ fn measure(problem: &Problem) -> [(i32, [u64; 5], DetailBits); 3] {
             &options,
             &mut tanh,
             &mut tanh_detail,
-        )
-    };
-    // SAFETY: live disjoint inputs and outputs; callback only reads problem.
-    let rule_code = unsafe {
-        rm_quad_gauss_kronrod(
+        );
+        let rule_code = rm_quad_gauss_kronrod(
             Some(callback),
             ctx,
             problem.a,
@@ -115,7 +111,8 @@ fn measure(problem: &Problem) -> [(i32, [u64; 5], DetailBits); 3] {
             2,
             &mut rule,
             &mut rule_detail,
-        )
+        );
+        (qags_code, tanh_code, rule_code)
     };
     [
         (qags_code, integral_bits(qags), qags_detail.into()),
