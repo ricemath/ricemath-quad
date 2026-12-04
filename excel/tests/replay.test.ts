@@ -57,7 +57,9 @@ function checkBindings(members: string[], available: Record<string, unknown>): v
 }
 
 await test("Given a missing binding, when checked, then the wrapper member is named", (): void => {
-  assert.throws(() => { checkBindings(["epsilonLimit"], {}); }, /missing custom function: epsilonLimit/);
+  assert.throws(() => {
+    checkBindings(["epsilonLimit"], {});
+  }, /missing custom function: epsilonLimit/);
 });
 
 await test("Given wrapper members, when checked, then each non-callback has one custom function", async (): Promise<void> => {
