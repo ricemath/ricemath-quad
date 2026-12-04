@@ -1,7 +1,6 @@
 #![expect(
     clippy::borrow_as_ptr,
     clippy::cast_sign_loss,
-    clippy::multiple_unsafe_ops_per_block,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 //! Concurrent C boundary calls reproduce every sequential output field.

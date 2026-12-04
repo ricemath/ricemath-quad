@@ -311,4 +311,5 @@ qagi: 1.57079632679 error 2.58e-10 evaluations 45 converged
 tanh_sinh_f32: 0.7854 error 8.24e-05 evaluations 29 converged
 simpson: 41.3333333333
 error: 1283 invalid_input position 4: limit must be 50, 200 or 1000
+detail: limit: limit must be 50, 200 or 1000
 ```

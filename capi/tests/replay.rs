@@ -142,7 +142,7 @@ macro_rules! replay {
                     _ => panic!("unmapped error"),
                 };
                 r.equal("return code", code, expected);
-                r.equal("detail.status", d.code, expected);
+                r.equal("detail.code", d.code, expected);
                 core.ok().filter(|_| code == 0)
             }
             fn bits(r: &mut Report, field: &str, got: $t, want: $t) {
