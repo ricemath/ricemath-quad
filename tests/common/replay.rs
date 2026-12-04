@@ -1084,6 +1084,14 @@ mod mutation_tests {
             return;
         }
         // Given real kernels, replay accepts both precisions and reports populated routes.
+        for row in read_problems::<f64>() {
+            if row.id == "power.k2" {
+                assert!(row.ends_finite);
+            }
+            if row.id == "power.am0.5" {
+                assert!(!row.ends_finite);
+            }
+        }
         let r = replay_kronrod::<f64, _>("gk15", |c, p| {
             ricemath_quad::gauss_kronrod(|x| p.f(x), c.a, c.b, ricemath_quad::Pair::Gk15)
         });
