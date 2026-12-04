@@ -97,7 +97,7 @@ static void precision##S(void) { \
     CHECK(detail.set == 24); \
     CHECK(strcmp(detail.field, "f") == 0); \
     CHECK(rm_quad_qags##S(callback##S, &count, 0, 1, 50, &options, &out, &detail) == 0); \
-    CHECK(memcmp(&detail, &zero, sizeof detail) == 0); \
+    CHECK(memcmp((const unsigned char *)&detail, (const unsigned char *)&zero, sizeof detail) == 0); \
     CHECK(rm_quad_qags##S(callback##S, &count, 0, 1, 50, &options, NULL, &detail) == 1797); \
     CHECK(rm_quad_qags##S(NULL, &count, 0, 1, 50, &options, &out, &detail) == 261); \
     CHECK(rm_quad_simpson##S(y, 0, 1, &value, &detail) == 3); \
