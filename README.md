@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-04 15:56:03 UTC
+Updated: 2026-12-04 22:17:00 UTC
 Development branch: `dev-002`
-Commits main..dev-002: 64
-Commits to the 500 close: 436
+Commits main..dev-002: 72
+Commits to the 500 close: 428
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 89 | 2 | 0 | 1 |
+| 97 | 0 | 0 | 0 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `QUAD-PERL-2-FFI-ERRORS-ADAPTIVE-SIMPSON-EXP-SINH-GAUSS`
+- None.
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
