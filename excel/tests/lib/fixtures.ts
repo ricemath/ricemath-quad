@@ -26,8 +26,8 @@ export function fromBits(field: string): number | undefined {
 
 export function requiredNumber(field: string): number {
   const value = fromBits(field);
-  assert.notEqual(value, undefined, "required f64 field is absent");
-  return value as number;
+  assert.ok(value !== undefined, "required f64 field is absent");
+  return value;
 }
 
 export function bitList(field: string): number[] {

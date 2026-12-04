@@ -22,14 +22,14 @@ function range(values: number[]): number[][] {
   );
 }
 
-test("Given no optional bits, when decoded, then the value is absent", (): void => {
+await test("Given no optional bits, when decoded, then the value is absent", (): void => {
   assert.equal(fromBits("-"), undefined);
   assert.deepEqual(bitList("-"), []);
   assert.ok(Object.is(requiredNumber("8000000000000000"), -0));
   assert.throws(() => fromBits("not-hex"));
 });
 
-test("Given generated fixtures, when read, then all tabular rows have fields", (): void => {
+await test("Given generated fixtures, when read, then all tabular rows have fields", (): void => {
   for (const suffix of ["", "_f32"]) {
     for (const name of ["cases", "problems", "samples", "sequences", "rules"]) {
       const rows = fixtures(`${name}${suffix}.tsv`);
@@ -40,7 +40,7 @@ test("Given generated fixtures, when read, then all tabular rows have fields", (
   }
 });
 
-test("Given sampled members, when bound, then each has a custom function", (): void => {
+await test("Given sampled members, when bound, then each has a custom function", (): void => {
   for (const rule of ["trapezoid", "trapezoid_x", "simpson"]) binding(rule);
 });
 
@@ -56,12 +56,12 @@ function checkBindings(members: string[], available: Record<string, unknown>): v
   }
 }
 
-test("Given a missing binding, when checked, then the wrapper member is named", (): void => {
-  assert.throws(() => checkBindings(["epsilonLimit"], {}), /missing custom function: epsilonLimit/);
+await test("Given a missing binding, when checked, then the wrapper member is named", (): void => {
+  assert.throws(() => { checkBindings(["epsilonLimit"], {}); }, /missing custom function: epsilonLimit/);
 });
 
-test("Given wrapper members, when checked, then each non-callback has one custom function", async (): Promise<void> => {
-  const wasm = process.env["RICEMATH_QUAD_WASM"];
+await test("Given wrapper members, when checked, then each non-callback has one custom function", async (): Promise<void> => {
+  const wasm = process.env.RICEMATH_QUAD_WASM;
   assert.ok(wasm, "RICEMATH_QUAD_WASM must name the module");
   const quad = await load(await readFile(wasm));
   checkBindings(Object.keys(quad.f64), functions);
@@ -105,10 +105,10 @@ function replay(fields: string[]): void {
   assert.deepEqual(invoke(), expected, `${rule}: value bits and field order`);
 }
 
-test("Given Rust results, when replayed through Excel, then bits or Excel errors agree", async (t): Promise<void> => {
-  const path = process.env["RICEMATH_QUAD_RESULTS"];
+await test("Given Rust results, when replayed through Excel, then bits or Excel errors agree", async (t): Promise<void> => {
+  const path = process.env.RICEMATH_QUAD_RESULTS;
   assert.ok(path, "RICEMATH_QUAD_RESULTS must name the Rust results file");
-  const wasm = process.env["RICEMATH_QUAD_WASM"];
+  const wasm = process.env.RICEMATH_QUAD_WASM;
   assert.ok(wasm, "RICEMATH_QUAD_WASM must name the module");
   const quad = await load(await readFile(wasm));
   setEngine(quad);
