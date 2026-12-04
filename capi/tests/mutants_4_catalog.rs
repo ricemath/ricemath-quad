@@ -44,8 +44,7 @@ fn catalog_f(x: f64, ctx: *mut c_void) -> f64 {
     }
     #[cfg(all(not(feature = "catalog"), clippy))]
     {
-        let _unused = (x, ctx);
-        f64::NAN
+        if ctx.is_null() { f64::NAN } else { x }
     }
 }
 
