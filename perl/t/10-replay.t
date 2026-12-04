@@ -5,6 +5,7 @@ use Test2::V0;
 use FindBin qw($Bin);
 use lib "$Bin/lib";
 use Replay;
+use Carp       qw(croak);
 use IPC::Open3 qw(open3);
 use Symbol     qw(gensym);
 
@@ -27,8 +28,8 @@ ok( $report->{count} > 0, 'reference is not empty' );
     my $pid    = open3( undef, my $out, $error, $^X, '-Iperl/lib', __FILE__ );
     my @stdout = <$out>;
     my @stderr = <$error>;
-    close $out   or die "Cannot close child stdout: $!";
-    close $error or die "Cannot close child stderr: $!";
+    close $out   or croak "Cannot close child stdout: $!";
+    close $error or croak "Cannot close child stderr: $!";
     waitpid $pid, 0;
     isnt( $?, 0, 'missing reference fails' );
     like( join( q{}, @stderr ), qr/RICEMATH_QUAD_RESULTS/msx, 'failure names variable' );
