@@ -917,7 +917,7 @@ mod mutation_tests {
             return;
         }
         // Given a correct kernel with one corrupt field, replay must name that field.
-        for mode in 0..6 {
+        for mode in 0..7 {
             let label = [
                 "O: result",
                 "O: resabs",
@@ -925,6 +925,7 @@ mod mutation_tests {
                 "O: abserr",
                 "P:",
                 "P: reversed",
+                "P: true error",
             ][mode];
             rejects(
                 || {
@@ -936,7 +937,7 @@ mod mutation_tests {
                             ricemath_quad::Pair::Gk15,
                         )?;
                         match mode {
-                            0 => r.result += 1.0,
+                            0 | 6 => r.result += 1.0,
                             1 => r.resabs += 1.0,
                             2 => r.resasc += 1.0,
                             3 => r.abserr = -1.0,
