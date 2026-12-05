@@ -796,6 +796,12 @@ mod mutation_tests {
     use super::*;
     use std::panic::{AssertUnwindSafe, catch_unwind};
 
+    fn fixtures_available() -> bool {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .is_dir()
+    }
+
     fn rejects(f: impl FnOnce(), diagnostic: &str) {
         let error = catch_unwind(AssertUnwindSafe(f)).expect_err("bad result was accepted");
         let message = error.downcast_ref::<String>().map_or_else(
@@ -887,10 +893,7 @@ mod mutation_tests {
 
     #[test]
     fn replay_rejects_corrupt_fixed_rules() {
-        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures")
-            .is_dir()
-        {
+        if !fixtures_available() {
             return;
         }
         // Given a correct kernel with one corrupt field, replay must name that field.
@@ -959,10 +962,7 @@ mod mutation_tests {
 
     #[test]
     fn replay_rejects_corrupt_routines() {
-        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures")
-            .is_dir()
-        {
+        if !fixtures_available() {
             return;
         }
         // Given independent result faults, when replayed, then each route rejects them.
@@ -1021,10 +1021,7 @@ mod mutation_tests {
 
     #[test]
     fn replay_rejects_corrupt_samples_and_sequences() {
-        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures")
-            .is_dir()
-        {
+        if !fixtures_available() {
             return;
         }
         // Given bad values or errors, replay must reject every supported sampled rule.
@@ -1064,10 +1061,7 @@ mod mutation_tests {
     }
     #[test]
     fn correct_kernels_pass_all_routes() {
-        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures")
-            .is_dir()
-        {
+        if !fixtures_available() {
             return;
         }
         // Given real kernels, replay accepts both precisions and reports populated routes.
@@ -1221,10 +1215,7 @@ mod mutation_tests {
     #[test]
     fn reports_and_problem_flags_cover_both_precisions() {
         // Given generated rows, when replayed, then report counts and flags match their sources.
-        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures")
-            .is_dir()
-        {
+        if !fixtures_available() {
             return;
         }
         report_counts::<f64>();
@@ -1234,10 +1225,7 @@ mod mutation_tests {
     #[test]
     fn kronrod_deviation_tolerance_boundary() {
         // Given a constant-integrand row, when deviation reaches its bound, then only excess fails.
-        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures")
-            .is_dir()
-        {
+        if !fixtures_available() {
             return;
         }
         let row = read_rules::<f64>()
@@ -1300,10 +1288,7 @@ mod mutation_tests {
     #[test]
     fn legendre_tolerance_boundary() {
         // Given an exactly representable tolerance edge, when replayed, then equality passes.
-        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures")
-            .is_dir()
-        {
+        if !fixtures_available() {
             return;
         }
         let row = read_rules::<f64>()
@@ -1326,10 +1311,7 @@ mod mutation_tests {
     #[test]
     fn kronrod_honesty_equality_has_no_extra_diagnostic() {
         // Given a negative estimate with zero honesty margin, only its interval check fails.
-        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures")
-            .is_dir()
-        {
+        if !fixtures_available() {
             return;
         }
         let row = read_rules::<f64>()
@@ -1356,10 +1338,7 @@ mod mutation_tests {
     #[test]
     fn unexpected_convergence_is_counted() {
         // Given successful any-status rows, when replayed, then each contributes to the extra count.
-        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures")
-            .is_dir()
-        {
+        if !fixtures_available() {
             return;
         }
         let rows = read_cases::<f64>();
@@ -1391,10 +1370,7 @@ mod mutation_tests {
     #[test]
     fn routine_convergence_estimate_boundary() {
         // Given the convergence allowance, when an estimate exceeds it by one ULP, then replay rejects it.
-        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures")
-            .is_dir()
-        {
+        if !fixtures_available() {
             return;
         }
         for excess in [false, true] {
@@ -1422,10 +1398,7 @@ mod mutation_tests {
     #[test]
     fn routine_smooth_noise_rejects_underestimated_error() {
         // Given a smooth row below unit scale, when true error exceeds its noise allowance, replay rejects it.
-        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures")
-            .is_dir()
-        {
+        if !fixtures_available() {
             return;
         }
         let row = read_problems::<f64>()
