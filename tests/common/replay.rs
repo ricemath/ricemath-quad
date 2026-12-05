@@ -1144,16 +1144,27 @@ mod mutation_tests {
         }
         for rule in ["trapezoid", "trapezoid_x", "simpson"] {
             let calls = Cell::new(0_usize);
-            let n = replay_samples::<f64, _>(rule, |c| { calls.set(calls.get() + 1); match rule {
-                "trapezoid" => ricemath_quad::sampled::trapezoid(&c.y, c.dx.unwrap()),
-                "trapezoid_x" => ricemath_quad::sampled::trapezoid_x(&c.x, &c.y),
-                _ => ricemath_quad::sampled::simpson(&c.y, c.dx.unwrap()),
-            }});
+            let n = replay_samples::<f64, _>(rule, |c| {
+                calls.set(calls.get() + 1);
+                match rule {
+                    "trapezoid" => ricemath_quad::sampled::trapezoid(&c.y, c.dx.unwrap()),
+                    "trapezoid_x" => ricemath_quad::sampled::trapezoid_x(&c.x, &c.y),
+                    _ => ricemath_quad::sampled::simpson(&c.y, c.dx.unwrap()),
+                }
+            });
             let rows = read_samples::<f64>();
             assert_eq!(n, rows.iter().filter(|r| r.rule == rule).count());
-            let expected: usize = rows.iter().filter(|r| r.rule == rule).map(|r| {
-                if rule == "simpson" && r.y.chunks_exact(2).remainder().is_empty() { 1 } else { 2 }
-            }).sum();
+            let expected: usize = rows
+                .iter()
+                .filter(|r| r.rule == rule)
+                .map(|r| {
+                    if rule == "simpson" && r.y.chunks_exact(2).remainder().is_empty() {
+                        1
+                    } else {
+                        2
+                    }
+                })
+                .sum();
             assert_eq!(calls.get(), expected);
         }
         assert_eq!(
@@ -1432,23 +1443,27 @@ mod mutation_tests {
     #[test]
     fn routine_additivity_and_x_are_independent() {
         // Given one faulty route, when other rows remain correct, then its diagnostic is retained.
-        if !fixtures_available() { return; }
+        if !fixtures_available() {
+            return;
+        }
         for halves in [false, true] {
-            rejects(|| {
-                replay_routine::<f64, _>("qags", |c, p, o| {
-                    let mut w = ricemath_quad::Workspace::<_, 50>::new();
-                    let mut r = ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)?;
-                    if c.row.id == "power.k0" {
-                        if halves && (c.a, c.b) != (c.row.a, c.row.b) && c.a < c.b {
-                            r.value += 1e-4;
-                        } else if !halves && c.a == c.row.a && c.b == c.row.b {
-                            r.value += 1e-4;
+            rejects(
+                || {
+                    replay_routine::<f64, _>("qags", |c, p, o| {
+                        let mut w = ricemath_quad::Workspace::<_, 50>::new();
+                        let mut r = ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)?;
+                        if c.row.id == "power.k0" {
+                            if halves && (c.a, c.b) != (c.row.a, c.row.b) && c.a < c.b {
+                                r.value += 1e-4;
+                            } else if !halves && c.a == c.row.a && c.b == c.row.b {
+                                r.value += 1e-4;
+                            }
                         }
-                    }
-                    Ok(r)
-                });
-            }, if halves { "P: additivity" } else { "X:" });
+                        Ok(r)
+                    });
+                },
+                if halves { "P: additivity" } else { "X:" },
+            );
         }
     }
-
 }
