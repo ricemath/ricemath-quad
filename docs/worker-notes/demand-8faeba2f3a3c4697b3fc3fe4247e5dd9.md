@@ -32,3 +32,4 @@ The full scan is slow because it recompiles duplicate replay targets for every m
 The original scan checked 159 mutants (137 caught, 2 equivalent survivors, 20 unviable). Focused continuation: {'total_mutants': 168, 'caught': 146, 'missed': 2, 'timeout': 0, 'unviable': 20}. WebAssembly replay passed; the gate reached Go.
 - 2026-12-05T10:12:35Z launcher: no commit for 60 s; 1468 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
 The interrupt ended the command session but its scan worker continues, so the continuation correctly waits on its output lock. I left the lock intact. Current progress: {'total_mutants': 179, 'caught': 157, 'missed': 2, 'timeout': 0, 'unviable': 20}.
+- 2026-12-05T10:14:06Z launcher: no commit for 60 s; 1559 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
