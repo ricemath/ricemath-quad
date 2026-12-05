@@ -796,6 +796,24 @@ mod mutation_tests {
     use super::*;
     use std::panic::{AssertUnwindSafe, catch_unwind};
 
+    fn fixtures_available() -> bool {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .is_dir()
+    }
+
+    fn diagnostic(f: impl FnOnce()) -> String {
+        catch_unwind(AssertUnwindSafe(f))
+            .err()
+            .map_or_else(String::new, |e| *e.downcast::<String>().unwrap())
+    }
+
+    fn x_edge(o: f64, x: f64, tol: f64) -> Option<f64> {
+        let cap = tol + (x - o).abs();
+        let v = f64::from_bits((x + cap).to_bits().checked_sub(1)?);
+        (x + cap > 0.0 && (v - x).abs() <= cap && (v - x).abs() > tol - (x - o).abs()).then_some(v)
+    }
+
     fn rejects(f: impl FnOnce(), diagnostic: &str) {
         let error = catch_unwind(AssertUnwindSafe(f)).expect_err("bad result was accepted");
         let message = error.downcast_ref::<String>().map_or_else(
@@ -804,6 +822,18 @@ mod mutation_tests {
         );
         for part in diagnostic.split('|') {
             assert!(message.contains(part), "{message:?} lacks {part:?}");
+        }
+    }
+
+    fn kronrod<T: Float>(c: &Case<'_, T>, p: &Probe<'_, T>) -> Result<RuleEstimate<T>, Error<T>> {
+        ricemath_quad::gauss_kronrod(|x| p.f(x), c.a, c.b, ricemath_quad::Pair::Gk15)
+    }
+
+    fn sampled(s: &SampleCase<f64>) -> Result<f64, Error<f64>> {
+        match s.rule.as_str() {
+            "trapezoid" => ricemath_quad::sampled::trapezoid(&s.y, s.dx.unwrap()),
+            "trapezoid_x" => ricemath_quad::sampled::trapezoid_x(&s.x, &s.y),
+            _ => ricemath_quad::sampled::simpson(&s.y, s.dx.unwrap()),
         }
     }
 
@@ -887,7 +917,7 @@ mod mutation_tests {
 
     #[test]
     fn replay_rejects_corrupt_fixed_rules() {
-        if env!("CARGO_PKG_NAME") != "ricemath-quad" {
+        if !fixtures_available() {
             return;
         }
         // Given a correct kernel with one corrupt field, replay must name that field.
@@ -904,12 +934,7 @@ mod mutation_tests {
             rejects(
                 || {
                     replay_kronrod::<f64, _>("gk15", |c, p| {
-                        let mut r = ricemath_quad::gauss_kronrod(
-                            |x| p.f(x),
-                            c.a,
-                            c.b,
-                            ricemath_quad::Pair::Gk15,
-                        )?;
+                        let mut r = kronrod(c, p)?;
                         match mode {
                             0 | 6 => r.result += 1.0,
                             1 => r.resabs += 1.0,
@@ -956,11 +981,11 @@ mod mutation_tests {
 
     #[test]
     fn replay_rejects_corrupt_routines() {
-        if env!("CARGO_PKG_NAME") != "ricemath-quad" {
+        if !fixtures_available() {
             return;
         }
         // Given independent result faults, when replayed, then each route rejects them.
-        for mode in 0..6 {
+        for mode in 0..8 {
             let label = [
                 "O:|X:|P: true error",
                 "status",
@@ -968,6 +993,8 @@ mod mutation_tests {
                 "evaluations",
                 "reversed",
                 "halves",
+                "X:",
+                "halves sum",
             ][mode];
             rejects(
                 || {
@@ -988,12 +1015,18 @@ mod mutation_tests {
                                     r.value += 1.0;
                                 }
                             }
-                            _ => {
+                            5 => {
                                 if (c.a.to_bits() != c.row.a.to_bits()
                                     || c.b.to_bits() != c.row.b.to_bits())
                                     && c.a == c.row.a
                                 {
                                     r.status = Status::Roundoff;
+                                }
+                            }
+                            _ => {
+                                let primary = (c.a, c.b) == (c.row.a, c.row.b);
+                                if c.row.id == "power.k0" && c.a < c.b && primary == (mode == 6) {
+                                    r.value += 1e-4;
                                 }
                             }
                         }
@@ -1015,7 +1048,7 @@ mod mutation_tests {
 
     #[test]
     fn replay_rejects_corrupt_samples_and_sequences() {
-        if env!("CARGO_PKG_NAME") != "ricemath-quad" {
+        if !fixtures_available() {
             return;
         }
         // Given bad values or errors, replay must reject every supported sampled rule.
@@ -1035,6 +1068,42 @@ mod mutation_tests {
                 "error",
             );
         }
+        for rule in ["trapezoid", "trapezoid_x", "simpson"] {
+            rejects(
+                || {
+                    replay_samples::<f64, _>(rule, |s| {
+                        sampled(s).map(|v| if s.id == "power.k1" { v + 1e-4 } else { v })
+                    });
+                },
+                "X:",
+            );
+            rejects(
+                || {
+                    replay_samples::<f64, _>(rule, |s| {
+                        let reversed =
+                            s.dx.is_some_and(|d| d < 0.0) || s.x.windows(2).any(|w| w[0] > w[1]);
+                        sampled(s).map(|v| if reversed { v + 1.0 } else { v })
+                    });
+                },
+                "P: reversed",
+            );
+        }
+        let row = read_sequences::<f64>()
+            .into_iter()
+            .find(|r| r.o > 0.0)
+            .unwrap();
+        rejects(
+            || {
+                replay_sequences::<f64, _>(|terms| {
+                    if terms == row.terms {
+                        (row.o + 1e-4, 0.0)
+                    } else {
+                        sequence(terms)
+                    }
+                });
+            },
+            "X:",
+        );
         for error in [-1.0, f64::NAN] {
             rejects(
                 || {
@@ -1055,7 +1124,7 @@ mod mutation_tests {
     }
     #[test]
     fn correct_kernels_pass_all_routes() {
-        if env!("CARGO_PKG_NAME") != "ricemath-quad" {
+        if !fixtures_available() {
             return;
         }
         // Given real kernels, replay accepts both precisions and reports populated routes.
@@ -1072,6 +1141,13 @@ mod mutation_tests {
             ricemath_quad::gauss_legendre(|x| p.f(x), c.a, c.b, 2)
         });
         assert_eq!(gl.max_o_ratio.to_bits(), expected.to_bits());
+        assert_eq!(
+            gl.rows,
+            read_rules::<f64>()
+                .iter()
+                .filter(|r| r.rule == "gl2")
+                .count()
+        );
         rejects(
             || {
                 replay_gauss_legendre::<f64, _>(2, |c, p| {
@@ -1090,9 +1166,7 @@ mod mutation_tests {
                 assert_eq!(row, expected);
             }
         }
-        let r = replay_kronrod::<f64, _>("gk15", |c, p| {
-            ricemath_quad::gauss_kronrod(|x| p.f(x), c.a, c.b, ricemath_quad::Pair::Gk15)
-        });
+        let r = replay_kronrod::<f64, _>("gk15", kronrod);
         assert_eq!(r.rows, 58);
         assert!(r.est_rows > 0 && r.max_o_ratio > 0.0 && r.max_o_ratio <= 1.0);
         for routine in ["qags", "qagi"] {
@@ -1137,13 +1211,29 @@ mod mutation_tests {
             assert!(r.converged_rows > 0 && r.evaluations > 0 && r.max_o_ratio > 0.0);
         }
         for rule in ["trapezoid", "trapezoid_x", "simpson"] {
-            let n = replay_samples::<f64, _>(rule, |c| match rule {
-                "trapezoid" => ricemath_quad::sampled::trapezoid(&c.y, c.dx.unwrap()),
-                "trapezoid_x" => ricemath_quad::sampled::trapezoid_x(&c.x, &c.y),
-                _ => ricemath_quad::sampled::simpson(&c.y, c.dx.unwrap()),
+            let calls = Cell::new(0_usize);
+            let n = replay_samples::<f64, _>(rule, |c| {
+                calls.set(calls.get() + 1);
+                match rule {
+                    "trapezoid" => ricemath_quad::sampled::trapezoid(&c.y, c.dx.unwrap()),
+                    "trapezoid_x" => ricemath_quad::sampled::trapezoid_x(&c.x, &c.y),
+                    _ => ricemath_quad::sampled::simpson(&c.y, c.dx.unwrap()),
+                }
             });
             let rows = read_samples::<f64>();
             assert_eq!(n, rows.iter().filter(|r| r.rule == rule).count());
+            let expected: usize = rows
+                .iter()
+                .filter(|r| r.rule == rule)
+                .map(|r| {
+                    if rule == "simpson" && r.y.chunks_exact(2).remainder().is_empty() {
+                        1
+                    } else {
+                        2
+                    }
+                })
+                .sum();
+            assert_eq!(calls.get(), expected);
         }
         assert_eq!(
             replay_sequences::<f64, _>(|terms| {
@@ -1152,5 +1242,229 @@ mod mutation_tests {
             }),
             read_sequences::<f64>().len()
         );
+    }
+
+    #[test]
+    fn kronrod_deviation_tolerance_boundary() {
+        // Given the deviation bound, equality passes and values above it fail for zero and positive means.
+        if !fixtures_available() {
+            return;
+        }
+        let rows = read_rules::<f64>();
+        let zero = rows
+            .iter()
+            .find(|r| r.rule == "gk15" && r.resasc == Some(0.0))
+            .unwrap();
+        let positive = rows
+            .iter()
+            .find(|r| r.rule == "gk15" && r.resasc.unwrap() > 0.0)
+            .unwrap();
+        for row in [zero, positive] {
+            let base = row.resasc.unwrap();
+            let bound = 3.0 * row.tol + 256.0 * f64::EPSILON * base;
+            let deviations = if base == 0.0 {
+                vec![bound, f64::from_bits(bound.to_bits() + 1)]
+            } else {
+                vec![base + 2.0 * bound]
+            };
+            for deviation in deviations {
+                let run = || {
+                    replay_kronrod::<f64, _>("gk15", |c, p| {
+                        let mut r = kronrod(c, p)?;
+                        if c.row.id == row.id {
+                            r.resasc = deviation;
+                        }
+                        Ok(r)
+                    });
+                };
+                if (deviation - base).abs() > bound {
+                    rejects(run, "O: resasc");
+                } else {
+                    run();
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn legendre_tolerance_boundary() {
+        // Given an exactly representable tolerance edge, when replayed, then equality passes.
+        if !fixtures_available() {
+            return;
+        }
+        let row = read_rules::<f64>()
+            .into_iter()
+            .find(|r| r.rule.starts_with("gl") && ((r.o_rule + r.tol) - r.o_rule).abs() == r.tol)
+            .unwrap();
+        let n = row.rule[2..].parse().unwrap();
+        let edge = row.o_rule + row.tol;
+        replay_gauss_legendre::<f64, _>(n, |c, p| {
+            ricemath_quad::gauss_legendre(|x| p.f(x), c.a, c.b, n).map(|value| {
+                if c.row.id == row.id {
+                    if c.a > c.b { -edge } else { edge }
+                } else {
+                    value
+                }
+            })
+        });
+    }
+
+    #[test]
+    fn kronrod_honesty_equality_has_no_extra_diagnostic() {
+        // Given a negative estimate with zero honesty margin, only its interval check fails.
+        if !fixtures_available() {
+            return;
+        }
+        let row = read_rules::<f64>()
+            .into_iter()
+            .find(|r| r.rule == "gk15" && r.est_ok)
+            .unwrap();
+        let error = catch_unwind(AssertUnwindSafe(|| {
+            replay_kronrod::<f64, _>("gk15", |c, p| {
+                let mut r = kronrod(c, p)?;
+                if c.row.id == row.id {
+                    r.result = if c.a > c.b { -c.row.o } else { c.row.o };
+                    r.abserr = -row.tol;
+                }
+                Ok(r)
+            });
+        }))
+        .expect_err("negative estimate passed");
+        let message = error.downcast::<String>().unwrap();
+        assert!(message.contains("O: abserr"));
+        assert!(!message.contains("P: true error"), "{message}");
+    }
+
+    #[test]
+    fn unexpected_convergence_is_counted() {
+        // Given successful any-status rows, when replayed, then each contributes to the extra count.
+        if !fixtures_available() {
+            return;
+        }
+        let rows = read_cases::<f64>();
+        let report = replay_routine::<f64, _>("qags", |c, p, o| {
+            let row = rows
+                .iter()
+                .find(|r| r.routine == "qags" && r.id == c.row.id)
+                .unwrap();
+            if !row.converged {
+                return Ok(Integral {
+                    value: 0.0,
+                    abserr: 0.0,
+                    evaluations: 0,
+                    steps: 0,
+                    status: Status::Converged,
+                });
+            }
+            let mut workspace = ricemath_quad::Workspace::<_, 50>::new();
+            ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut workspace)
+        });
+        let expected = rows
+            .iter()
+            .filter(|r| r.routine == "qags" && !r.converged)
+            .count();
+        assert!(expected > 0);
+        assert_eq!(report.converged_extra, expected);
+    }
+
+    #[test]
+    fn routine_error_estimate_boundaries() {
+        // Given convergence and noise bounds, equality never adds a false diagnostic and excess is rejected.
+        if !fixtures_available() {
+            return;
+        }
+        for mode in 0..4 {
+            let message = diagnostic(|| {
+                replay_routine::<f64, _>("qags", |c, p, o| {
+                    let mut w = ricemath_quad::Workspace::<_, 50>::new();
+                    let mut r = ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)?;
+                    let bound = 2.0 * o.tolerance(r.value);
+                    if mode < 2 {
+                        r.abserr = if mode == 0 {
+                            bound
+                        } else {
+                            f64::from_bits(bound.to_bits() + 1)
+                        };
+                    } else if c.row.id == "power.k2" && (c.a, c.b) == (c.row.a, c.row.b) {
+                        let noise = 64.0 * f64::EPSILON * c.row.l1.max(c.row.nf);
+                        r.value = c.row.o + if mode == 2 { 2.0 * noise } else { 0.0 };
+                        r.abserr = if mode == 2 { 0.0 } else { -noise };
+                    }
+                    Ok(r)
+                });
+            });
+            match mode {
+                0 => assert!(message.is_empty(), "{message}"),
+                1 => assert!(message.contains("Converged with abserr"), "{message}"),
+                2 => assert!(message.contains("P: true error"), "{message}"),
+                _ => assert!(
+                    !message.contains("P: true error") && message.contains("not finite"),
+                    "{message}"
+                ),
+            }
+        }
+    }
+
+    #[test]
+    fn x_allowances_keep_the_oracle_discrepancy() {
+        // Given a value inside the X allowance but outside a reduced allowance, no X diagnostic is emitted.
+        if !fixtures_available() {
+            return;
+        }
+        let row = read_cases::<f64>()
+            .into_iter()
+            .find(|r| r.routine == "qags" && r.id == "power.k2")
+            .unwrap();
+        let message = diagnostic(|| {
+            replay_routine::<f64, _>("qags", |c, p, o| {
+                let mut w = ricemath_quad::Workspace::<_, 50>::new();
+                let mut r = ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)?;
+                if c.row.id == row.id && (c.a, c.b) == (c.row.a, c.row.b) {
+                    r.value = x_edge(c.row.o, row.x.unwrap(), row.tol).unwrap();
+                }
+                Ok(r)
+            });
+        });
+        assert!(!message.contains("X:"), "{message}");
+        let row = read_samples::<f64>()
+            .into_iter()
+            .find(|r| r.rule == "simpson" && x_edge(r.o, r.x_scipy, r.tol).is_some())
+            .unwrap();
+        let message = diagnostic(|| {
+            replay_samples::<f64, _>("simpson", |s| {
+                if s.id == row.id && s.y.len() == row.y.len() && s.dx == row.dx {
+                    Ok(x_edge(row.o, row.x_scipy, row.tol).unwrap())
+                } else {
+                    sampled(s)
+                }
+            });
+        });
+        assert!(!message.contains("X:"), "{message}");
+        let row = read_sequences::<f64>()
+            .into_iter()
+            .find(|r| x_edge(r.o, r.x, r.tol).is_some())
+            .unwrap();
+        let message = diagnostic(|| {
+            replay_sequences::<f64, _>(|terms| {
+                if terms == row.terms {
+                    (x_edge(row.o, row.x, row.tol).unwrap(), 0.0)
+                } else {
+                    sequence(terms)
+                }
+            });
+        });
+        assert!(!message.contains("X:"), "{message}");
+        let row = read_cases::<f64>()
+            .into_iter()
+            .find(|r| r.routine == "qagi" && r.id == "loglorentz")
+            .unwrap();
+        replay_routine::<f64, _>("qagi", |c, p, o| {
+            let mut w = ricemath_quad::Workspace::<_, 50>::new();
+            let mut r = ricemath_quad::qagi::qagi(|x| p.f(x), c.a, c.b, o, &mut w)?;
+            if c.row.id == row.id {
+                r.value = c.row.o + row.tol;
+            }
+            Ok(r)
+        });
     }
 }
