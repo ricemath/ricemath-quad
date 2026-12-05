@@ -1230,4 +1230,46 @@ mod mutation_tests {
         report_counts::<f64>();
         report_counts::<f32>();
     }
+
+    #[test]
+    fn kronrod_deviation_tolerance_boundary() {
+        // Given a constant-integrand row, when deviation reaches its bound, then only excess fails.
+        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .is_dir()
+        {
+            return;
+        }
+        let row = read_rules::<f64>()
+            .into_iter()
+            .find(|r| r.rule == "gk15" && r.resasc == Some(0.0))
+            .unwrap();
+        let bound = 3.0 * row.tol;
+        for excess in [false, true] {
+            let deviation = if excess {
+                f64::from_bits(bound.to_bits() + 1)
+            } else {
+                bound
+            };
+            let run = || {
+                replay_kronrod::<f64, _>("gk15", |c, p| {
+                    let mut r = ricemath_quad::gauss_kronrod(
+                        |x| p.f(x),
+                        c.a,
+                        c.b,
+                        ricemath_quad::Pair::Gk15,
+                    )?;
+                    if c.row.id == row.id {
+                        r.resasc = deviation;
+                    }
+                    Ok(r)
+                });
+            };
+            if excess {
+                rejects(run, "O: resasc");
+            } else {
+                run();
+            }
+        }
+    }
 }
