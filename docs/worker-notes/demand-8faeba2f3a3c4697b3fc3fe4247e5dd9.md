@@ -26,3 +26,4 @@ Continuing the scan and SIMD test build: {'total_mutants': 114, 'caught': 101, '
 SIMD tests have begun passing; mutation progress is {'total_mutants': 126, 'caught': 108, 'missed': 2, 'timeout': 0, 'unviable': 16}. I will use the tool’s iterate mode for the required repeat, rechecking survivors while retaining caught outcomes.
 Host SIMD and forced-scalar checks passed; AArch64 checks are next. Mutation progress: {'total_mutants': 140, 'caught': 118, 'missed': 2, 'timeout': 0, 'unviable': 20}.
 AArch64 clippy and build passed; QEMU tests continue. Mutation progress: {'total_mutants': 146, 'caught': 124, 'missed': 2, 'timeout': 0, 'unviable': 20}.
+AArch64 unit tests passed under QEMU; batch tests continue. Mutation progress: {'total_mutants': 154, 'caught': 132, 'missed': 2, 'timeout': 0, 'unviable': 20}.
