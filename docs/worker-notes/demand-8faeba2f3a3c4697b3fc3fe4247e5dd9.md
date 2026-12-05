@@ -5,3 +5,4 @@ The mutation tool is available; the first invocation needed its target parent di
 Prior rows already contain executable representability proofs for all eight listed comparisons. I will reuse their tests rather than add another identical harness; the row report will record the equivalence evidence and the fresh mutation results.
 The report now lists all eight equivalences and explains the existing proofs. Focused proof tests and the gate are running; cargo-mutants passed its unmutated baseline and is testing the mutations.
 Both existing immutable-boundary proofs passed in 0.10 seconds. The gate has passed fixture integrity, specs, formatting, and prerequisites and is checking workspace clippy.
+- 2026-12-05T09:51:12Z launcher: no commit for 61 s; 185 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
