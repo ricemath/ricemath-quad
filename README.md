@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-04 22:17:00 UTC
+Updated: 2026-12-05 04:20:27 UTC
 Development branch: `dev-002`
-Commits main..dev-002: 72
-Commits to the 500 close: 428
+Commits main..dev-002: 74
+Commits to the 500 close: 426
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 97 | 0 | 0 | 0 |
+| 99 | 0 | 0 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `QUAD-CAPI-MUTANTS-6-REPLAY`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
