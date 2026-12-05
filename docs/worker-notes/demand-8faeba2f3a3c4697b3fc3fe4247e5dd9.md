@@ -48,3 +48,4 @@ Original report stopped at 230 checked (202 caught, 24 unviable, 4 documented su
 About five minutes remain. Python and Perl tests passed; Excel checks are the gate’s last stage. The focused scan has checked 44 of 125 candidates; I am starting a separate full-package check filtered to the eight requested comparisons.
 Excel tests passed (21 scenarios); the gate is completing its add-in build. Both mutation validations continue, with no production change.
 The full gate exited 0 and its last line was GATE GREEN. The continuation has checked 67 candidates; the full-package boundary check selected 16 candidates, so I am checking the generated list before stating its final coverage.
+GATE GREEN is confirmed. The boundary regex also selects eight match-arm deletion candidates; all eight requested comparison mutations are included. Both scans continue.
