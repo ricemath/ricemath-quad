@@ -40,3 +40,4 @@ No new survivor or timeout has appeared: {'total_mutants': 212, 'caught': 190, '
 - 2026-12-05T10:18:42Z launcher: no commit for 60 s; 1835 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
 Waiting for the CPU-limited validations to finish: {'total_mutants': 224, 'caught': 197, 'missed': 3, 'timeout': 0, 'unviable': 24}. Only the documented Kronrod survivors have appeared so far; Go cross builds still run.
 - 2026-12-05T10:20:13Z launcher: no commit for 60 s; 1926 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
+Go cross builds passed; Python tests are running. Full scan progress: {'total_mutants': 229, 'caught': 202, 'missed': 3, 'timeout': 0, 'unviable': 24}; the listed halves-sum survivor has joined the two Kronrod survivors.
