@@ -813,6 +813,14 @@ mod mutation_tests {
         }
     }
 
+    fn sampled(s: &SampleCase<f64>) -> Result<f64, Error<f64>> {
+        match s.rule.as_str() {
+            "trapezoid" => ricemath_quad::sampled::trapezoid(&s.y, s.dx.unwrap()),
+            "trapezoid_x" => ricemath_quad::sampled::trapezoid_x(&s.x, &s.y),
+            _ => ricemath_quad::sampled::simpson(&s.y, s.dx.unwrap()),
+        }
+    }
+
     fn sequence(terms: &[f64]) -> (f64, f64) {
         let mut t = ricemath_quad::extrapolation::EpsilonTable::new();
         let last = terms.iter().map(|&v| t.push(v)).last().unwrap();
@@ -1041,6 +1049,42 @@ mod mutation_tests {
                 "error",
             );
         }
+        for rule in ["trapezoid", "trapezoid_x", "simpson"] {
+            rejects(
+                || {
+                    replay_samples::<f64, _>(rule, |s| {
+                        sampled(s).map(|v| if s.id == "power.k0" { v + 1e-4 } else { v })
+                    });
+                },
+                "X:",
+            );
+            rejects(
+                || {
+                    replay_samples::<f64, _>(rule, |s| {
+                        let reversed =
+                            s.dx.is_some_and(|d| d < 0.0) || s.x.windows(2).any(|w| w[0] > w[1]);
+                        sampled(s).map(|v| if reversed { v + 1.0 } else { v })
+                    });
+                },
+                "P: reversed",
+            );
+        }
+        let row = read_sequences::<f64>()
+            .into_iter()
+            .find(|r| r.o > 0.0)
+            .unwrap();
+        rejects(
+            || {
+                replay_sequences::<f64, _>(|terms| {
+                    if terms == row.terms {
+                        (row.o + 1e-4, 0.0)
+                    } else {
+                        sequence(terms)
+                    }
+                });
+            },
+            "X:",
+        );
         for error in [-1.0, f64::NAN] {
             rejects(
                 || {
