@@ -46,3 +46,4 @@ The output lock released and the focused iterate run has started (125 remaining 
 - 2026-12-05T10:22:47Z launcher: no commit for 60 s; 2079 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
 Original report stopped at 230 checked (202 caught, 24 unviable, 4 documented survivors). Focused continuation progress: {'total_mutants': 44, 'caught': 42, 'missed': 2, 'timeout': 0, 'unviable': 0}; combined reports will cover the full candidate set.
 About five minutes remain. Python and Perl tests passed; Excel checks are the gate’s last stage. The focused scan has checked 44 of 125 candidates; I am starting a separate full-package check filtered to the eight requested comparisons.
+Excel tests passed (21 scenarios); the gate is completing its add-in build. Both mutation validations continue, with no production change.
