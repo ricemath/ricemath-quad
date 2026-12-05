@@ -1053,7 +1053,7 @@ mod mutation_tests {
             rejects(
                 || {
                     replay_samples::<f64, _>(rule, |s| {
-                        sampled(s).map(|v| if s.id == "power.k0" { v + 1e-4 } else { v })
+                        sampled(s).map(|v| if s.id == "power.k1" { v + 1e-4 } else { v })
                     });
                 },
                 "X:",
