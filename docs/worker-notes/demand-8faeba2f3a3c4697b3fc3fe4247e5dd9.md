@@ -44,3 +44,5 @@ Go cross builds passed; Python tests are running. Full scan progress: {'total_mu
 All three survivors reported so far match the task list; progress: {'total_mutants': 11, 'caught': 9, 'missed': 2, 'timeout': 0, 'unviable': 0}. ctypes tests passed and PyO3 is building.
 The output lock released and the focused iterate run has started (125 remaining candidates, baseline passed). I am inspecting both structured reports to preserve the original scan’s actual totals before reporting validation.
 - 2026-12-05T10:22:47Z launcher: no commit for 60 s; 2079 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
+Original report stopped at 230 checked (202 caught, 24 unviable, 4 documented survivors). Focused continuation progress: {'total_mutants': 44, 'caught': 42, 'missed': 2, 'timeout': 0, 'unviable': 0}; combined reports will cover the full candidate set.
+About five minutes remain. Python and Perl tests passed; Excel checks are the gate’s last stage. The focused scan has checked 44 of 125 candidates; I am starting a separate full-package check filtered to the eight requested comparisons.
