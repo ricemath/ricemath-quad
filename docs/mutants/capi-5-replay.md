@@ -14,7 +14,6 @@ shared-source edits are inside its existing `#[cfg(test)]` module.
 
 A full cargo-mutants 27.1.0 sweep of the earlier state of this row gave 283 mutants, 216 caught, 39 missed, 28 unviable.
 Follow-up tests then targeted all 39; a partial rerun showed 0 missed. The final full sweep did not run in this session. No mutant is classed as equivalent. A survivor is not equivalent merely because the tests accept it.
-tests accept it; equivalence requires a code-level reason.
 
 | Location | Mutation | Classification and code fact |
 |---|---|---|
