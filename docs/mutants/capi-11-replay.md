@@ -46,3 +46,9 @@ returned exit code 2 because of these documented equivalents.
 The focused command
 `cargo test --offline --locked -j 2 -p ricemath-quad-capi --test mutants_10_replay`
 passed both boundary proof tests in 0.01 seconds.
+
+The full project gate passed with exit code 0 and final line `GATE GREEN`,
+including `cargo test --offline --locked -j 2 --workspace`. It ran as
+`nice -n 10 env XDG_CACHE_HOME="$PWD/target/gate-cache" tools/gate.sh` so the
+cache stayed in writable, ignored build storage. Only this report and the
+required worker notes were added; existing tests supply the equivalence proof.
