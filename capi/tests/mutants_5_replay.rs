@@ -7,18 +7,5 @@ macro_rules! env {
     };
 }
 
-#[path = "../../tests/common/mod.rs"]
-#[expect(
-    clippy::elidable_lifetime_names,
-    clippy::expect_used,
-    clippy::float_cmp,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
-    clippy::unreadable_literal,
-    dead_code,
-    unreachable_pub,
-    reason = "shared replay tests retain the existing fixture-validation lint baseline"
-)]
-mod common;
+#[path = "replay.rs"]
+mod replay;
