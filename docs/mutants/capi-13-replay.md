@@ -33,4 +33,8 @@ also passed. The declared gate was attempted with
 it exited 1 at its prerequisite check because the required Rust target
 `aarch64-unknown-linux-gnu` is not installed. It did not reach `GATE GREEN`.
 `cargo test --offline --locked -j 2 --workspace` passed, including all
-workspace unit, integration and documentation tests. Mutation results are pending.
+workspace unit, integration and documentation tests. The first offline cargo-mutants 27.1.0 campaign tested all 283 mutants in
+28 minutes: 247 caught, 28 unviable and exactly the eight documented survivors
+missed, with no timeouts (exit 2). It used the requested package, file and
+output directory with `--no-shuffle`, but `-j 2` to obey the repository CPU
+limit. A second pass with `--iterate` is checking the eight survivors again.
