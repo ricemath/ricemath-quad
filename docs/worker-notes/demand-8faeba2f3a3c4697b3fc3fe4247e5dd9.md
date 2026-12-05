@@ -35,3 +35,4 @@ The interrupt ended the command session but its scan worker continues, so the co
 - 2026-12-05T10:14:06Z launcher: no commit for 60 s; 1559 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
 Go lint passed and race tests are running; full mutation progress is {'total_mutants': 188, 'caught': 166, 'missed': 2, 'timeout': 0, 'unviable': 20}. The repeat remains queued behind the original scan’s lock.
 The report is complete, with no implementation changes or new test duplication. Validation continues: {'total_mutants': 196, 'caught': 174, 'missed': 2, 'timeout': 0, 'unviable': 20}; the gate is running Go race tests.
+Go race tests and benchmarks passed; cross builds continue. Mutation progress: {'total_mutants': 205, 'caught': 183, 'missed': 2, 'timeout': 0, 'unviable': 20}.
