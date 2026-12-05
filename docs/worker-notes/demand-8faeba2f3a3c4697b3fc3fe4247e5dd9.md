@@ -36,3 +36,4 @@ The interrupt ended the command session but its scan worker continues, so the co
 Go lint passed and race tests are running; full mutation progress is {'total_mutants': 188, 'caught': 166, 'missed': 2, 'timeout': 0, 'unviable': 20}. The repeat remains queued behind the original scan’s lock.
 The report is complete, with no implementation changes or new test duplication. Validation continues: {'total_mutants': 196, 'caught': 174, 'missed': 2, 'timeout': 0, 'unviable': 20}; the gate is running Go race tests.
 Go race tests and benchmarks passed; cross builds continue. Mutation progress: {'total_mutants': 205, 'caught': 183, 'missed': 2, 'timeout': 0, 'unviable': 20}.
+No new survivor or timeout has appeared: {'total_mutants': 212, 'caught': 190, 'missed': 2, 'timeout': 0, 'unviable': 20}. Cross-platform gate builds continue; final counts will be recorded once the scan ends.
