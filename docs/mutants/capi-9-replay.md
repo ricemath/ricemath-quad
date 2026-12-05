@@ -48,3 +48,6 @@ Validation:
 
 The gate used writable caches via `XDG_CACHE_HOME` and
 `GOLANGCI_LINT_CACHE` under `target/gate-cache`; no configuration file was changed.
+
+Combined mutation coverage: 270 distinct candidates; {'CaughtMutant': 235, 'Unviable': 28, 'MissedMutant': 7}. Continuation completed: False.
+The additional full-package boundary recheck was still running at the session limit; it is not counted as a completed run.
