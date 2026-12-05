@@ -27,3 +27,4 @@ SIMD tests have begun passing; mutation progress is {'total_mutants': 126, 'caug
 Host SIMD and forced-scalar checks passed; AArch64 checks are next. Mutation progress: {'total_mutants': 140, 'caught': 118, 'missed': 2, 'timeout': 0, 'unviable': 20}.
 AArch64 clippy and build passed; QEMU tests continue. Mutation progress: {'total_mutants': 146, 'caught': 124, 'missed': 2, 'timeout': 0, 'unviable': 20}.
 AArch64 unit tests passed under QEMU; batch tests continue. Mutation progress: {'total_mutants': 154, 'caught': 132, 'missed': 2, 'timeout': 0, 'unviable': 20}.
+The full scan is slow because it recompiles duplicate replay targets for every mutation. I am interrupting it and will continue with --iterate and the existing mutants_8_replay target (which includes every shared replay test), then repeat against the full package for survivors.
