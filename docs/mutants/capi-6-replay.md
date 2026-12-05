@@ -36,6 +36,18 @@ edges is `exp.cm1`; neither edge has such a two-f32 decomposition.
 | `replay_kronrod:357` | `/` to `%` | `kronrod_report_preserves_normalized_error` compares the report's exact bits with the maximum normalized core error; a remainder loses normalization. |
 | `replay_kronrod:357` | `/` to `*` | `kronrod_report_preserves_normalized_error` compares the report's exact bits with the maximum normalized core error; multiplication scales the error down. |
 | `replay_routine:593` | X comparison `>` to `>=` | `routine_accepts_reference_error_at_tolerance` supplies the reachable f64 `qagi` reference boundary for a converged row and requires acceptance. |
-| `replay_routine:597` | `*` to `/` | `routine_honesty_respects_noise_scale` requires a true-error diagnostic for `power.k1`, whose subunit noise scale becomes an excessive allowance when multiplied as a divisor. |
+| `replay_routine:597` | `*` to `/` | `routine_honesty_respects_noise_scale` requires a true-error diagnostic for `power.k1`, whose subunit noise scale becomes an excessive allowance when used as a divisor. |
 
-Validation results will be recorded after the mutation runs and gate complete.
+Validation used cargo-mutants 27.1.0 and two jobs, following the repository CPU
+limit. The full original sweep tested 283 mutants: 243 caught, 28 unviable,
+11 missed and one timeout at `replay_routine:597:73` (20-second test limit).
+The final rerun used the same package/file command with `--iterate` and
+`--jobserver-tasks 2`; it excluded the 271 previously caught or unviable mutants
+and retested all twelve unresolved cases against the final source. Result:
+**4 caught, 8 missed, no timeouts**. The eight missed locations are exactly the
+equivalence table above. No production defect was found.
+
+`cargo test --offline --locked -j 2 --workspace` passed. Each of the five new
+tests also passed independently in 0.091 to 0.207 seconds. The final C harness
+passed all 22 tests, including the existing f64/f32 C-to-core bit comparisons.
+The complete gate result is pending its remaining platform/package checks.
