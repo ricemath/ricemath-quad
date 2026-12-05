@@ -1418,4 +1418,36 @@ mod mutation_tests {
             }
         }
     }
+
+    #[test]
+    fn routine_smooth_noise_rejects_underestimated_error() {
+        // Given a smooth row below unit scale, when true error exceeds its noise allowance, replay rejects it.
+        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .is_dir()
+        {
+            return;
+        }
+        let row = read_problems::<f64>()
+            .into_iter()
+            .find(|r| r.class == "smooth" && r.l1.max(r.nf) > 0.0 && r.l1.max(r.nf) < 1.0)
+            .unwrap();
+        let noise = 64.0 * f64::EPSILON * row.l1.max(row.nf);
+        for equality in [false, true] {
+            let error = catch_unwind(AssertUnwindSafe(|| {
+                replay_routine::<f64, _>("qags", |c, p, o| {
+                    let mut w = ricemath_quad::Workspace::<_, 50>::new();
+                    let mut r = ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)?;
+                    if c.row.id == row.id && c.a == row.a && c.b == row.b {
+                        r.value = row.o + if equality { 0.0 } else { 2.0 * noise };
+                        r.abserr = if equality { -noise } else { 0.0 };
+                    }
+                    Ok(r)
+                });
+            }))
+            .expect_err("bad error estimate passed");
+            let message = error.downcast::<String>().unwrap();
+            assert_eq!(message.contains("P: true error"), !equality, "{message}");
+        }
+    }
 }
