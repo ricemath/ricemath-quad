@@ -887,7 +887,10 @@ mod mutation_tests {
 
     #[test]
     fn replay_rejects_corrupt_fixed_rules() {
-        if env!("CARGO_PKG_NAME") != "ricemath-quad" {
+        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .is_dir()
+        {
             return;
         }
         // Given a correct kernel with one corrupt field, replay must name that field.
@@ -956,7 +959,10 @@ mod mutation_tests {
 
     #[test]
     fn replay_rejects_corrupt_routines() {
-        if env!("CARGO_PKG_NAME") != "ricemath-quad" {
+        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .is_dir()
+        {
             return;
         }
         // Given independent result faults, when replayed, then each route rejects them.
@@ -1015,7 +1021,10 @@ mod mutation_tests {
 
     #[test]
     fn replay_rejects_corrupt_samples_and_sequences() {
-        if env!("CARGO_PKG_NAME") != "ricemath-quad" {
+        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .is_dir()
+        {
             return;
         }
         // Given bad values or errors, replay must reject every supported sampled rule.
@@ -1055,7 +1064,10 @@ mod mutation_tests {
     }
     #[test]
     fn correct_kernels_pass_all_routes() {
-        if env!("CARGO_PKG_NAME") != "ricemath-quad" {
+        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .is_dir()
+        {
             return;
         }
         // Given real kernels, replay accepts both precisions and reports populated routes.
