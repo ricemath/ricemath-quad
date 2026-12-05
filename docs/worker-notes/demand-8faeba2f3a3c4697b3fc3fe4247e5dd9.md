@@ -49,3 +49,4 @@ About five minutes remain. Python and Perl tests passed; Excel checks are the ga
 Excel tests passed (21 scenarios); the gate is completing its add-in build. Both mutation validations continue, with no production change.
 The full gate exited 0 and its last line was GATE GREEN. The continuation has checked 67 candidates; the full-package boundary check selected 16 candidates, so I am checking the generated list before stating its final coverage.
 GATE GREEN is confirmed. The boundary regex also selects eight match-arm deletion candidates; all eight requested comparison mutations are included. Both scans continue.
+About two minutes remain. The report records the confirmed green gate and completed boundary proofs without claiming an unfinished mutation run passed. The continuation has 40 candidates left, and the extra full-package boundary check is slower than expected.
