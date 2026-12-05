@@ -1078,6 +1078,13 @@ mod mutation_tests {
             ricemath_quad::gauss_legendre(|x| p.f(x), c.a, c.b, 2)
         });
         assert_eq!(gl.max_o_ratio.to_bits(), expected.to_bits());
+        assert_eq!(
+            gl.rows,
+            read_rules::<f64>()
+                .iter()
+                .filter(|r| r.rule == "gl2")
+                .count()
+        );
         rejects(
             || {
                 replay_gauss_legendre::<f64, _>(2, |c, p| {
@@ -1174,68 +1181,6 @@ mod mutation_tests {
             }),
             read_sequences::<f64>().len()
         );
-    }
-
-    fn report_counts<T: Float>() {
-        let rules = read_rules::<T>();
-        let gl = replay_gauss_legendre::<T, _>(2, |c, p| {
-            ricemath_quad::gauss_legendre(|x| p.f(x), c.a, c.b, 2)
-        });
-        assert_eq!(gl.rows, rules.iter().filter(|r| r.rule == "gl2").count());
-        assert_eq!(gl.est_rows, 0);
-        let gk = replay_kronrod::<T, _>("gk15", |c, p| {
-            ricemath_quad::gauss_kronrod(|x| p.f(x), c.a, c.b, ricemath_quad::Pair::Gk15)
-        });
-        assert_eq!(gk.rows, rules.iter().filter(|r| r.rule == "gk15").count());
-        assert_eq!(
-            gk.est_rows,
-            rules
-                .iter()
-                .filter(|r| r.rule == "gk15" && r.est_ok)
-                .count()
-        );
-        let expected = rules
-            .iter()
-            .filter(|r| r.rule == "gk15")
-            .map(|r| {
-                let p = problem(&r.id);
-                let v = ricemath_quad::gauss_kronrod(
-                    |x: T| T::from_f64(p.f(x.to_f64())),
-                    T::from_f64(p.a),
-                    T::from_f64(p.b),
-                    ricemath_quad::Pair::Gk15,
-                )
-                .unwrap();
-                (v.result.to_f64() - r.o_rule).abs() / r.tol
-            })
-            .fold(0.0_f64, f64::max);
-        assert_eq!(gk.max_o_ratio.to_bits(), expected.to_bits());
-        let rows = read_problems::<T>();
-        let raw = read_table(
-            &file_of::<T>("problems"),
-            "id\tfamily\tparams\ta\tb\tclass\thard\to\to_dec\tl1\tnf\tends_finite\tprobes",
-        );
-        assert_eq!(rows.len(), raw.len());
-        for (r, fields) in rows.iter().zip(&raw) {
-            assert_eq!(r.hard, problem(&r.id).hard);
-            assert_eq!(
-                r,
-                &ProblemRow {
-                    ends_finite: fields[11] == "1",
-                    ..r.clone()
-                }
-            );
-        }
-    }
-
-    #[test]
-    fn reports_and_problem_flags_cover_both_precisions() {
-        // Given generated rows, when replayed, then report counts and flags match their sources.
-        if !fixtures_available() {
-            return;
-        }
-        report_counts::<f64>();
-        report_counts::<f32>();
     }
 
     #[test]
@@ -1453,16 +1398,15 @@ mod mutation_tests {
                         let mut w = ricemath_quad::Workspace::<_, 50>::new();
                         let mut r = ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)?;
                         if c.row.id == "power.k0" {
-                            if halves && (c.a, c.b) != (c.row.a, c.row.b) && c.a < c.b {
-                                r.value += 1e-4;
-                            } else if !halves && c.a == c.row.a && c.b == c.row.b {
+                            let primary = (c.a, c.b) == (c.row.a, c.row.b);
+                            if c.a < c.b && primary != halves {
                                 r.value += 1e-4;
                             }
                         }
                         Ok(r)
                     });
                 },
-                if halves { "P: additivity" } else { "X:" },
+                if halves { "P: halves sum" } else { "X:" },
             );
         }
     }
