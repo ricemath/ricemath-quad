@@ -50,4 +50,7 @@ equivalence table above. No production defect was found.
 `cargo test --offline --locked -j 2 --workspace` passed. Each of the five new
 tests also passed independently in 0.091 to 0.207 seconds. The final C harness
 passed all 22 tests, including the existing f64/f32 C-to-core bit comparisons.
-The complete gate result is pending its remaining platform/package checks.
+`tools/gate.sh` exited 0 and ended with `GATE GREEN`. The successful run set
+`XDG_CACHE_HOME` and `GOLANGCI_LINT_CACHE` to writable directories under `target/`
+and preserved the existing `GOCACHE`; the earlier default staticcheck cache was
+read-only. No gate or repository configuration was changed.
