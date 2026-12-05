@@ -1244,6 +1244,30 @@ mod mutation_tests {
             .into_iter()
             .find(|r| r.rule == "gk15" && r.resasc == Some(0.0))
             .unwrap();
+        for positive in read_rules::<f64>()
+            .into_iter()
+            .filter(|r| r.rule == "gk15" && r.resasc.unwrap() > 0.0)
+        {
+            let base = positive.resasc.unwrap();
+            let tolerance = 3.0 * positive.tol + 256.0 * f64::EPSILON * base;
+            rejects(
+                || {
+                    replay_kronrod::<f64, _>("gk15", |c, p| {
+                        let mut r = ricemath_quad::gauss_kronrod(
+                            |x| p.f(x),
+                            c.a,
+                            c.b,
+                            ricemath_quad::Pair::Gk15,
+                        )?;
+                        if c.row.id == positive.id {
+                            r.resasc = base + 2.0 * tolerance;
+                        }
+                        Ok(r)
+                    });
+                },
+                "O: resasc",
+            );
+        }
         let bound = 3.0 * row.tol;
         for excess in [false, true] {
             let deviation = if excess {
