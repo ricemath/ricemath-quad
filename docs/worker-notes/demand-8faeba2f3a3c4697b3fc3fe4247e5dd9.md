@@ -21,3 +21,4 @@ Validation continues without a code change: {'total_mutants': 80, 'caught': 68, 
 The scan reached the listed Kronrod survivor, consistent with the equality proof; current progress: {'total_mutants': 88, 'caught': 75, 'missed': 2, 'timeout': 0, 'unviable': 11}. The no_std tests are passing.
 Both listed Kronrod mutations survived as predicted; mutation progress is {'total_mutants': 98, 'caught': 85, 'missed': 2, 'timeout': 0, 'unviable': 11}. no_std, documentation, and microcontroller build passed; SIMD checks continue.
 SIMD clippy passed and SIMD tests are building. Mutation progress: {'total_mutants': 107, 'caught': 94, 'missed': 2, 'timeout': 0, 'unviable': 11}; no unexpected survivor has appeared.
+Continuing the scan and SIMD test build: {'total_mutants': 114, 'caught': 101, 'missed': 2, 'timeout': 0, 'unviable': 11}. The report remains complete for the listed eight mutations; final validation is pending.
