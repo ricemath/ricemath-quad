@@ -11,3 +11,4 @@ Workspace clippy and lint-standard checks passed. The gate is progressing throug
 C, JavaScript, Python, and shell checks passed. The workspace tests are building; no source changes have been needed. I am waiting for the full mutation result before recording final counts.
 - 2026-12-05T09:54:15Z launcher: no commit for 60 s; 367 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
 - 2026-12-05T09:55:15Z launcher: no commit for 60 s; 428 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
+Mutation progress from the structured outcomes report: {'total_mutants': 48, 'caught': 37, 'missed': 0, 'timeout': 0, 'unviable': 11}. The gate and scan continue; all eight listed cases remain documented as equivalent.
