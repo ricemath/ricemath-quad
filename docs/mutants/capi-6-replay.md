@@ -1,13 +1,15 @@
 Not caught before: 12; killed by this row: 4; listed as equivalent: 8.
 
 The locations below refer to `tests/common/replay.rs`, also compiled through
-`capi/src/../../tests/common/replay.rs`. Production code and generated fixtures
-are unchanged. Equivalence here is relative to the immutable fixture inputs of
+`capi/src/../../tests/common/replay.rs`. Only the explicitly allowed `#[cfg(test)]` module is extended; production code
+and generated fixtures are unchanged. Equivalence here is relative to the immutable fixture inputs of
 these replay helpers, whose callers supply results but cannot supply tolerances.
 It is not a claim about arbitrary comparisons or future fixture sets.
 
 `capi/tests/mutants_6_replay.rs` supplies the workspace fixture root lexically,
-following the existing C replay harness. Its two `immutable_*_boundaries` tests
+following the existing C replay harness and retaining its lint context. The
+new tests live in the existing shared `#[cfg(test)]` module, as permitted by
+the task's specific file-set exception. The two `immutable_*_boundaries` tests
 check every affected fixture row for both precisions. They bracket each possible
 equality at `center +/- bound` with neighboring f64 values before converting to
 the result precision. Rounded subtraction is monotone on either side of the
