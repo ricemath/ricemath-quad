@@ -29,3 +29,22 @@ directory exists. This runs the shared proofs without their missing-directory
 early return, alongside C ABI/core bit comparisons. No new test is needed for
 an equivalent mutation; another copy of this harness would add no coverage.
 No fixture, tolerance, protected source, or existing test was changed.
+
+Validation:
+
+- Both existing immutable-boundary proofs passed in 0.10 seconds with
+  `cargo test --offline --locked -j 2 -p ricemath-quad-capi --test mutants_8_replay immutable_`.
+- The full project gate exited 0 and ended with `GATE GREEN`, including
+  `cargo test --offline --locked -j 2 --workspace`.
+- Mutation checks used cargo-mutants 27.1.0, offline and at nice level 10,
+  with `-j 2` to obey the repository CPU limit. The initial full-package run
+  checked 230 candidates before stopping (202 caught, 24 unviable, four
+  documented survivors, no timeouts). The iterate continuation uses
+  `-C=--test=mutants_8_replay`, which contains all the shared replay tests.
+- An additional full-package run selects the eight boundary comparisons
+  using `-F 'replay.rs:(358|364|623|707|710|715|777|783):.*replace > with >='`;
+  cargo-mutants also selects eight match-arm deletion candidates with this
+  expression. Output stays under `target/mutants-capi-9-final`.
+
+The gate used writable caches via `XDG_CACHE_HOME` and
+`GOLANGCI_LINT_CACHE` under `target/gate-cache`; no configuration file was changed.
