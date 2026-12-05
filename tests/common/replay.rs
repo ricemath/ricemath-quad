@@ -1166,7 +1166,7 @@ mod mutation_tests {
                 assert_eq!(row, expected);
             }
         }
-        let r = replay_kronrod::<f64, _>("gk15", |c, p| kronrod(c, p));
+        let r = replay_kronrod::<f64, _>("gk15", kronrod);
         assert_eq!(r.rows, 58);
         assert!(r.est_rows > 0 && r.max_o_ratio > 0.0 && r.max_o_ratio <= 1.0);
         for routine in ["qags", "qagi"] {
