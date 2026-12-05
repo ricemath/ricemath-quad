@@ -1,0 +1,31 @@
+Before: 8 not caught; killed by this row: 0; equivalent: 8.
+
+All eight mutations are equivalent for the immutable fixture inputs in both
+precisions. The comparisons occur in shared test support, not the exported C
+implementation. Changing `>` to `>=` changes behavior only at exact equality.
+The existing `immutable_f64_boundaries_cannot_equal_their_tolerances` and
+`immutable_f32_boundaries_cannot_equal_their_tolerances` tests in
+`tests/common/replay.rs` prove that equality is unreachable for these inputs.
+
+| Location in `tests/common/replay.rs` | Mutation | Checkable reason for equivalence |
+| --- | --- | --- |
+| `replay_kronrod`, line 358, result O check | `err > row.tol` to `err >= row.tol` | `no_scalar_equality` excludes a result in either precision whose rounded distance from each fixed Kronrod `o_rule` equals `tol`. |
+| `replay_kronrod`, line 364, resabs O check | `abs(...) > row.tol` to `abs(...) >= row.tol` | `no_scalar_equality` excludes a `resabs` in either precision whose rounded distance from each fixed Kronrod reference equals `tol`. |
+| `replay_routine`, line 623, halves sum | `abs(...) > 2.0 * row.tol` to `abs(...) >= 2.0 * row.tol` | `no_sum_equality` excludes a sum of two values in the tested precision whose rounded distance from the oracle equals `2 * tol` for every converged finite smooth case. |
+| `replay_samples`, line 707, O check | `abs(...) > row.tol` to `abs(...) >= row.tol` | `no_scalar_equality` excludes a sampled result in either precision whose rounded distance from the fixed oracle equals `tol`. |
+| `replay_samples`, line 710, X check | `abs(...) > row.tol + abs(...)` to `abs(...) >= row.tol + abs(...)` | `no_scalar_equality` excludes a sampled result in either precision whose rounded distance from `x_scipy` equals the computed X allowance. |
+| `replay_samples`, line 715, exact polynomial check | `abs(...) > row.tol` to `abs(...) >= row.tol` | `no_scalar_equality` excludes a result in either precision whose rounded distance from the problem oracle equals `tol` for every exact-polynomial sample row. |
+| `replay_sequences`, line 777, O check | `abs(...) > row.tol` to `abs(...) >= row.tol` | `no_scalar_equality` excludes a sequence result in either precision whose rounded distance from the fixed oracle equals `tol`. |
+| `replay_sequences`, line 783, X check | `abs(...) > row.tol + abs(...)` to `abs(...) >= row.tol + abs(...)` | `no_scalar_equality` excludes a sequence result in either precision whose rounded distance from `x` equals the computed X allowance. |
+
+The scalar proof brackets both subtraction boundaries with adjacent f64
+values and uses monotonic rounded subtraction to exclude equality. The sum
+proof also checks whether any equality candidate can be a sum of two f32
+values. Both proofs examine every applicable fixture row.
+
+The existing `capi/tests/mutants_8_replay.rs` target supplies the repository
+root to the shared fixture reader at compile time and asserts that the fixture
+directory exists. This runs the shared proofs without their missing-directory
+early return, alongside C ABI/core bit comparisons. No new test is needed for
+an equivalent mutation; another copy of this harness would add no coverage.
+No fixture, tolerance, protected source, or existing test was changed.
