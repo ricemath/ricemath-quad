@@ -33,3 +33,16 @@ classification therefore does not rely on those helpers being unused by the
 original C fixture harness. It does not claim equivalence for replacement
 fixtures. There is no production defect to report and no new regression test
 is needed for an unreachable equality already covered by these tests.
+
+Validation: cargo-mutants 27.1.0 ran offline for package
+`ricemath-quad-capi` and file `capi/src/../../tests/common/replay.rs`, without
+shuffle and with two jobs to follow the repository CPU limit. The initial
+campaign tested 283 mutants in 11 minutes: 245 caught, 30 unviable and exactly
+the eight table entries missed, with no timeouts. Repeating that selection
+with `--iterate` excluded 275 previously caught or unviable mutants and
+reported the same eight survivors in 47 seconds, with no timeouts. Both runs
+returned exit code 2 because of these documented equivalents.
+
+The focused command
+`cargo test --offline --locked -j 2 -p ricemath-quad-capi --test mutants_10_replay`
+passed both boundary proof tests in 0.01 seconds.
