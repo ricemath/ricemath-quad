@@ -17,7 +17,6 @@ macro_rules! env {
     clippy::std_instead_of_core,
     clippy::too_many_lines,
     clippy::unreadable_literal,
-    clippy::unwrap_used,
     dead_code,
     unreachable_pub,
     reason = "shared replay tests retain the existing fixture-validation lint baseline"
