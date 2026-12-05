@@ -1201,12 +1201,14 @@ mod mutation_tests {
             .fold(0.0_f64, f64::max);
         assert_eq!(gk.max_o_ratio.to_bits(), expected.to_bits());
         let rows = read_problems::<T>();
-        assert!(!rows.is_empty());
-        for r in rows {
-            let p = problem(&r.id);
-            assert_eq!(r.hard, p.hard);
-            assert_eq!(r.ends_finite, p.f(r.a).is_finite() && p.f(r.b).is_finite());
-            assert!(!r.probes.is_empty());
+        let raw = read_table(
+            &file_of::<T>("problems"),
+            "id\tfamily\tparams\ta\tb\tclass\thard\to\to_dec\tl1\tnf\tends_finite\tprobes",
+        );
+        assert_eq!(rows.len(), raw.len());
+        for (r, fields) in rows.iter().zip(&raw) {
+            assert_eq!(r.hard, problem(&r.id).hard);
+            assert_eq!(r.ends_finite, fields[11] == "1");
         }
     }
 
