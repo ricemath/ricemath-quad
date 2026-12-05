@@ -33,3 +33,4 @@ The original scan checked 159 mutants (137 caught, 2 equivalent survivors, 20 un
 - 2026-12-05T10:12:35Z launcher: no commit for 60 s; 1468 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
 The interrupt ended the command session but its scan worker continues, so the continuation correctly waits on its output lock. I left the lock intact. Current progress: {'total_mutants': 179, 'caught': 157, 'missed': 2, 'timeout': 0, 'unviable': 20}.
 - 2026-12-05T10:14:06Z launcher: no commit for 60 s; 1559 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
+Go lint passed and race tests are running; full mutation progress is {'total_mutants': 188, 'caught': 166, 'missed': 2, 'timeout': 0, 'unviable': 20}. The repeat remains queued behind the original scan’s lock.
