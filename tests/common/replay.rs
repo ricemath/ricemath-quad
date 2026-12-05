@@ -1387,4 +1387,35 @@ mod mutation_tests {
         assert!(expected > 0);
         assert_eq!(report.converged_extra, expected);
     }
+
+    #[test]
+    fn routine_convergence_estimate_boundary() {
+        // Given the convergence allowance, when an estimate exceeds it by one ULP, then replay rejects it.
+        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .is_dir()
+        {
+            return;
+        }
+        for excess in [false, true] {
+            let run = || {
+                replay_routine::<f64, _>("qags", |c, p, o| {
+                    let mut w = ricemath_quad::Workspace::<_, 50>::new();
+                    let mut r = ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)?;
+                    let bound = 2.0 * o.tolerance(r.value);
+                    r.abserr = if excess {
+                        f64::from_bits(bound.to_bits() + 1)
+                    } else {
+                        bound
+                    };
+                    Ok(r)
+                });
+            };
+            if excess {
+                rejects(run, "Converged with abserr");
+            } else {
+                run();
+            }
+        }
+    }
 }
