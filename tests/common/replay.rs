@@ -1494,11 +1494,11 @@ mod mutation_tests {
     }
 
     #[test]
-    fn routine_accepts_oracle_error_at_tolerance() -> TestResult {
+    fn routine_accepts_reference_error_at_tolerance() -> TestResult {
         if !fixtures_available() {
             return Ok(());
         }
-        // Given a reachable oracle boundary, when replayed, then equality adds no O diagnostic.
+        // Given a reachable reference boundary, when replayed, then equality adds no X diagnostic.
         let cases = read_cases::<f64>();
         let problems = read_problems::<f64>();
         let (row, problem, edge) = cases
@@ -1506,8 +1506,12 @@ mod mutation_tests {
             .filter(|r| r.routine == "qagi" && r.converged)
             .find_map(|r| {
                 let p = problems.iter().find(|p| p.id == r.id)?;
-                let v = p.o + r.tol;
-                ((v - p.o).abs().to_bits() == r.tol.to_bits()).then_some((r, p, v))
+                let v = p.o - r.tol;
+                let x = r.x?;
+                let bound = r.tol + (x - p.o).abs();
+                ((v - p.o).abs().to_bits() == r.tol.to_bits()
+                    && (v - x).abs().to_bits() == bound.to_bits())
+                .then_some((r, p, v))
             })
             .ok_or("no reachable qagi tolerance boundary")?;
         let report = replay_routine::<f64, _>("qagi", |c, p, options| {
@@ -1525,36 +1529,30 @@ mod mutation_tests {
     }
 
     #[test]
-    fn routine_accepts_twice_its_stopping_tolerance() {
+    fn routine_honesty_respects_noise_scale() {
         if !fixtures_available() {
             return;
         }
-        // Given the permitted estimate bound, when replayed, then its equality is accepted.
-        replay_routine::<f64, _>("qags", |c, p, options| {
-            let mut workspace = ReplayWorkspace::<_, 50>::new();
-            let mut result =
-                ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, options, &mut workspace)?;
-            result.abserr = 2.0 * options.tolerance(result.value);
-            Ok(result)
-        });
-    }
-
-    #[test]
-    fn routine_rejects_four_times_its_stopping_tolerance() {
-        if !fixtures_available() {
-            return;
-        }
-        // Given an excessive estimate, when replayed, then the convergence check rejects it.
+        // Given true error above a subunit noise scale, replay must reject a zero estimate.
         let message = diagnostic(|| {
             replay_routine::<f64, _>("qags", |c, p, options| {
                 let mut workspace = ReplayWorkspace::<_, 50>::new();
                 let mut result =
                     ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, options, &mut workspace)?;
-                result.abserr = 4.0 * options.tolerance(result.value);
+                if c.row.id == "power.k1"
+                    && c.a.to_bits() == c.row.a.to_bits()
+                    && c.b.to_bits() == c.row.b.to_bits()
+                {
+                    let scale = c.row.l1.max(c.row.nf);
+                    assert!(scale > 0.0 && 2.0 * scale * scale < 1.0);
+                    let noise = 64.0 * f64::EPSILON * scale;
+                    result.value = c.row.o + 2.0 * noise;
+                    result.abserr = 0.0;
+                }
                 Ok(result)
             });
         });
-        assert!(message.contains("Converged with abserr"), "{message}");
+        assert!(message.contains("P: true error"), "{message}");
     }
 
     // A monotone rounded subtraction can equal a bound only near center +/- bound.
