@@ -34,3 +34,21 @@ The scalar checks examine both rounded endpoints and their neighboring f64
 values; monotonic rounded subtraction brackets all possible equality cases.
 For f32 sums, the sum check also tests whether the candidate has a two-f32
 split. The tests cover all fixture rows relevant to the eight comparisons.
+
+Validation with cargo-mutants 27.1.0: both full scans tested 283 mutations,
+with 8 missed, 247 caught, 28 unviable and no timeouts. The missed set in both
+runs is exactly the eight rows above; exit code 2 reflects those equivalents.
+Both scans used `--no-shuffle -j 2` to respect the repository CPU limit, with
+output under `target/mutants-capi-7` and `target/mutants-capi-7-final`.
+The new C target's 23 tests passed in the workspace gate, including both
+immutable-boundary proofs and the fixture-directory assertion.
+
+The full gate exited 0 and ended with `GATE GREEN` using writable caches:
+
+```sh
+nice -n 10 env XDG_CACHE_HOME="$PWD/target/gate-cache" \
+  GOLANGCI_LINT_CACHE="$PWD/target/gate-cache/golangci-lint" tools/gate.sh
+```
+
+The first gate attempt stopped at staticcheck because its default cache was
+read-only; the rerun changed only cache environment variables.
