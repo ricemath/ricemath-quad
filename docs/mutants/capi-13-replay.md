@@ -25,7 +25,7 @@ checks whether a boundary candidate can be represented as the sum of two values
 of the tested precision. These tests establish equivalence for the fixed fixtures,
 not for arbitrary replacement fixtures. Fixture files and replay code are unchanged.
 
-Validation so far: the existing f64 and f32 boundary proof tests both passed
+Validation: the existing f64 and f32 boundary proof tests both passed
 in 0.10 seconds total with `cargo test --offline --locked -j 2
 -p ricemath-quad-capi --test mutants_10_replay`. `cargo fmt --all --check`
 also passed. The declared gate was attempted with
@@ -33,8 +33,14 @@ also passed. The declared gate was attempted with
 it exited 1 at its prerequisite check because the required Rust target
 `aarch64-unknown-linux-gnu` is not installed. It did not reach `GATE GREEN`.
 `cargo test --offline --locked -j 2 --workspace` passed, including all
-workspace unit, integration and documentation tests. The first offline cargo-mutants 27.1.0 campaign tested all 283 mutants in
+workspace unit, integration and documentation tests.
+
+The first offline cargo-mutants 27.1.0 campaign tested all 283 mutants in
 28 minutes: 247 caught, 28 unviable and exactly the eight documented survivors
 missed, with no timeouts (exit 2). It used the requested package, file and
 output directory with `--no-shuffle`, but `-j 2` to obey the repository CPU
-limit. A second pass with `--iterate` is checking the eight survivors again.
+limit. The second offline pass used the same selection with `--iterate`, excluding
+the 275 caught or unviable mutants; all eight survivors were again missed in
+2 minutes, with no timeouts (exit 2). Every MISSED entry from both passes is
+in the table above. The gate was retried after the second pass and stopped
+at the same missing-target prerequisite. No production defect was found.
