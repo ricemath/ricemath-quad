@@ -30,7 +30,7 @@ use ricemath_quad::{Float, Pair, Workspace};
 type TestResult = Result<(), &'static str>;
 
 #[test]
-fn kronrod_report_preserves_normalized_error() -> TestResult {
+fn kronrod_report_preserves_normalized_error() {
     // Given core rule results, when replayed, then the report retains their exact maximum ratio.
     let rows = read_rules::<f64>();
     let mut expected = 0.0_f64;
@@ -46,7 +46,6 @@ fn kronrod_report_preserves_normalized_error() -> TestResult {
     assert!(expected > 0.0 && expected < 1.0);
     assert_eq!(report.max_o_ratio.to_bits(), expected.to_bits());
     assert_eq!(ricemath_quad_capi::rm_quad_pair_points(1), 15);
-    Ok(())
 }
 
 #[test]

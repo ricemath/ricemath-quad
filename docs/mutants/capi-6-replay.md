@@ -1,0 +1,39 @@
+Not caught before: 12; killed by this row: 4; listed as equivalent: 8.
+
+The locations below refer to `tests/common/replay.rs`, also compiled through
+`capi/src/../../tests/common/replay.rs`. Production code and generated fixtures
+are unchanged. Equivalence here is relative to the immutable fixture inputs of
+these replay helpers, whose callers supply results but cannot supply tolerances.
+It is not a claim about arbitrary comparisons or future fixture sets.
+
+`capi/tests/mutants_6_replay.rs` supplies the workspace fixture root lexically,
+following the existing C replay harness. Its two `immutable_*_boundaries` tests
+check every affected fixture row for both precisions. They bracket each possible
+equality at `center +/- bound` with neighboring f64 values before converting to
+the result precision. Rounded subtraction is monotone on either side of the
+center, so an equality cannot occur beyond this bracket. NaN cannot distinguish
+`>` from `>=`, and infinite results exceed these finite bounds under both.
+For half-interval additivity, the candidate must also be expressible as a sum of
+two results in the selected precision: rounding that sum to the precision must
+leave a representable residual. The only f32 fixture with candidate f64 sum
+edges is `exp.cm1`; neither edge has such a two-f32 decomposition.
+
+| Location | Mutation | Equivalent: checkable code fact |
+|---|---|---|
+| `replay_kronrod:358` | `err > row.tol` to `>=` | No result in either precision has absolute difference from any Kronrod `o_rule` equal to its immutable `tol`. |
+| `replay_kronrod:364` | resabs comparison `>` to `>=` | No result in either precision has absolute difference from any Kronrod `resabs` equal to its immutable `tol`. |
+| `replay_routine:623` | halves comparison `>` to `>=` | No sum of two results in the selected precision differs from a finite smooth problem's oracle by exactly twice its case tolerance. |
+| `replay_samples:707` | O comparison `>` to `>=` | No result in either precision differs from any sample oracle by exactly its immutable tolerance. |
+| `replay_samples:710` | X comparison `>` to `>=` | No result in either precision differs from any sample scipy reference by exactly its tolerance plus reference discrepancy. |
+| `replay_samples:715` | exact-polynomial comparison `>` to `>=` | No result in either precision differs from any applicable problem oracle by exactly the sample tolerance. |
+| `replay_sequences:777` | O comparison `>` to `>=` | No result in either precision differs from any sequence oracle by exactly its immutable tolerance. |
+| `replay_sequences:783` | X comparison `>` to `>=` | No result in either precision differs from any sequence reference by exactly its tolerance plus reference discrepancy. |
+
+| Location | Mutation | Regression test and distinguishing behavior |
+|---|---|---|
+| `replay_kronrod:357` | `/` to `%` | `kronrod_report_preserves_normalized_error` compares the report's exact bits with the maximum normalized core error; a remainder loses normalization. |
+| `replay_kronrod:357` | `/` to `*` | `kronrod_report_preserves_normalized_error` compares the report's exact bits with the maximum normalized core error; multiplication scales the error down. |
+| `replay_routine:593` | O comparison `>` to `>=` | `routine_accepts_oracle_error_at_tolerance` supplies the reachable f64 `qagi` boundary for a converged row and requires acceptance. |
+| `replay_routine:597` | `*` to `/` | `routine_accepts_twice_its_stopping_tolerance` supplies an estimate equal to twice the stopping tolerance, which division rejects. |
+
+Validation results will be recorded after the mutation runs and gate complete.
