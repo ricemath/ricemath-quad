@@ -6,3 +6,4 @@ The eight targets compare immutable fixture bounds; shared reachability checks s
 Added the focused test target with embedded generated fixtures and scalar/sum reachability checks for both precisions; the first focused run is compiling. The mutation baseline passed.
 Both focused precision tests passed in 0.08 seconds and focused Clippy passed; documented all eight immutable-fixture equivalents. The full gate and mutation campaign are running.
 The gate has passed fixture integrity, formatting, workspace Clippy and language lint checks and reached workspace tests; mutation results are still pending.
+The mutation run has reported the first two listed Kronrod survivors, consistent with equivalence; workspace tests are passing so far. No production or protected files were edited.
