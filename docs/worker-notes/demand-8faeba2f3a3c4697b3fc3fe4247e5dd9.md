@@ -25,3 +25,4 @@ Continuing the scan and SIMD test build: {'total_mutants': 114, 'caught': 101, '
 - 2026-12-05T10:05:58Z launcher: no commit for 62 s; 1071 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
 SIMD tests have begun passing; mutation progress is {'total_mutants': 126, 'caught': 108, 'missed': 2, 'timeout': 0, 'unviable': 16}. I will use the tool’s iterate mode for the required repeat, rechecking survivors while retaining caught outcomes.
 Host SIMD and forced-scalar checks passed; AArch64 checks are next. Mutation progress: {'total_mutants': 140, 'caught': 118, 'missed': 2, 'timeout': 0, 'unviable': 20}.
+AArch64 clippy and build passed; QEMU tests continue. Mutation progress: {'total_mutants': 146, 'caught': 124, 'missed': 2, 'timeout': 0, 'unviable': 20}.
