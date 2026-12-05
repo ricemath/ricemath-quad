@@ -17,3 +17,4 @@ Continuing the full scan: {'total_mutants': 57, 'caught': 46, 'missed': 0, 'time
 Workspace tests have passed the C replay and boundary proofs; mutation progress is {'total_mutants': 66, 'caught': 55, 'missed': 0, 'timeout': 0, 'unviable': 11}. Next: finish the scan and cross-platform gate checks.
 Full workspace tests and report comparison passed. The no_std build is next; mutation progress is {'total_mutants': 74, 'caught': 63, 'missed': 0, 'timeout': 0, 'unviable': 11}.
 Validation continues without a code change: {'total_mutants': 80, 'caught': 68, 'missed': 1, 'timeout': 0, 'unviable': 11}. The remaining work is the complete mutation classification and final gate result.
+- 2026-12-05T10:01:21Z launcher: no commit for 60 s; 793 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
