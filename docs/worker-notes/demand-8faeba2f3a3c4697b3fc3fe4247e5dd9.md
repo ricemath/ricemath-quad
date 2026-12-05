@@ -7,3 +7,4 @@ The report now lists all eight equivalences and explains the existing proofs. Fo
 Both existing immutable-boundary proofs passed in 0.10 seconds. The gate has passed fixture integrity, specs, formatting, and prerequisites and is checking workspace clippy.
 - 2026-12-05T09:51:12Z launcher: no commit for 61 s; 185 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
 The boundary proof checks all applicable immutable rows in both precisions; no new tests or production edits are warranted for the equivalent set. Workspace linting and the full mutation scan continue.
+Workspace clippy and lint-standard checks passed. The gate is progressing through C lint and the workspace tests; the mutation scan has not yet reported its final survivors.
