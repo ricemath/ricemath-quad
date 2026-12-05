@@ -15,3 +15,4 @@ Mutation progress from the structured outcomes report: {'total_mutants': 48, 'ca
 - 2026-12-05T09:56:47Z launcher: no commit for 60 s; 519 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
 Continuing the full scan: {'total_mutants': 57, 'caught': 46, 'missed': 0, 'timeout': 0, 'unviable': 11}; no implementation defect identified, and workspace tests are still building.
 Workspace tests have passed the C replay and boundary proofs; mutation progress is {'total_mutants': 66, 'caught': 55, 'missed': 0, 'timeout': 0, 'unviable': 11}. Next: finish the scan and cross-platform gate checks.
+Full workspace tests and report comparison passed. The no_std build is next; mutation progress is {'total_mutants': 74, 'caught': 63, 'missed': 0, 'timeout': 0, 'unviable': 11}.
