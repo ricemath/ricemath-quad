@@ -22,3 +22,4 @@ The scan reached the listed Kronrod survivor, consistent with the equality proof
 Both listed Kronrod mutations survived as predicted; mutation progress is {'total_mutants': 98, 'caught': 85, 'missed': 2, 'timeout': 0, 'unviable': 11}. no_std, documentation, and microcontroller build passed; SIMD checks continue.
 SIMD clippy passed and SIMD tests are building. Mutation progress: {'total_mutants': 107, 'caught': 94, 'missed': 2, 'timeout': 0, 'unviable': 11}; no unexpected survivor has appeared.
 Continuing the scan and SIMD test build: {'total_mutants': 114, 'caught': 101, 'missed': 2, 'timeout': 0, 'unviable': 11}. The report remains complete for the listed eight mutations; final validation is pending.
+- 2026-12-05T10:05:58Z launcher: no commit for 62 s; 1071 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
