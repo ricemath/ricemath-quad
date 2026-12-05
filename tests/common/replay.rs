@@ -1530,6 +1530,21 @@ mod mutation_tests {
         });
     }
 
+    #[test]
+    fn routine_rejects_four_times_its_stopping_tolerance() {
+        // Given an excessive estimate, when replayed, then the convergence check rejects it.
+        let message = diagnostic(|| {
+            replay_routine::<f64, _>("qags", |c, p, options| {
+                let mut workspace = ReplayWorkspace::<_, 50>::new();
+                let mut result =
+                    ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, options, &mut workspace)?;
+                result.abserr = 4.0 * options.tolerance(result.value);
+                Ok(result)
+            });
+        });
+        assert!(message.contains("Converged with abserr"), "{message}");
+    }
+
     // A monotone rounded subtraction can equal a bound only near center +/- bound.
     // Checking the rounded candidate and both neighbors brackets that subtraction.
     fn neighbors(value: f64) -> [f64; 3] {

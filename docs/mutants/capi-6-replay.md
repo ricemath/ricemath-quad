@@ -36,6 +36,6 @@ edges is `exp.cm1`; neither edge has such a two-f32 decomposition.
 | `replay_kronrod:357` | `/` to `%` | `kronrod_report_preserves_normalized_error` compares the report's exact bits with the maximum normalized core error; a remainder loses normalization. |
 | `replay_kronrod:357` | `/` to `*` | `kronrod_report_preserves_normalized_error` compares the report's exact bits with the maximum normalized core error; multiplication scales the error down. |
 | `replay_routine:593` | O comparison `>` to `>=` | `routine_accepts_oracle_error_at_tolerance` supplies the reachable f64 `qagi` boundary for a converged row and requires acceptance. |
-| `replay_routine:597` | `*` to `/` | `routine_accepts_twice_its_stopping_tolerance` supplies an estimate equal to twice the stopping tolerance, which division rejects. |
+| `replay_routine:597` | `*` to `/` | `routine_rejects_four_times_its_stopping_tolerance` requires a diagnostic for an excessive estimate, which the permissive `2 / tolerance` bound accepts. |
 
 Validation results will be recorded after the mutation runs and gate complete.
