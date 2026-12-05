@@ -1208,7 +1208,13 @@ mod mutation_tests {
         assert_eq!(rows.len(), raw.len());
         for (r, fields) in rows.iter().zip(&raw) {
             assert_eq!(r.hard, problem(&r.id).hard);
-            assert_eq!(r.ends_finite, fields[11] == "1");
+            assert_eq!(
+                r,
+                &ProblemRow {
+                    ends_finite: fields[11] == "1",
+                    ..r.clone()
+                }
+            );
         }
     }
 
