@@ -32,4 +32,5 @@ also passed. The declared gate was attempted with
 `nice -n 10 env XDG_CACHE_HOME="$PWD/target/gate-cache" tools/gate.sh`;
 it exited 1 at its prerequisite check because the required Rust target
 `aarch64-unknown-linux-gnu` is not installed. It did not reach `GATE GREEN`.
-The mutation campaign and workspace test results are pending.
+`cargo test --offline --locked -j 2 --workspace` passed, including all
+workspace unit, integration and documentation tests. Mutation results are pending.
