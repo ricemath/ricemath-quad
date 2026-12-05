@@ -12,3 +12,13 @@ macro_rules! env {
 // Reuse the existing C ABI/core comparisons and the shared replay boundary tests.
 #[path = "replay.rs"]
 mod replay;
+
+#[test]
+fn shared_replay_fixtures_are_available() {
+    // Given this C test target, when the shared reader resolves fixtures, then its guards run.
+    assert!(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .is_dir()
+    );
+}
