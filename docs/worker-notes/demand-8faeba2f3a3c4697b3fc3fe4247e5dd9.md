@@ -29,3 +29,4 @@ AArch64 clippy and build passed; QEMU tests continue. Mutation progress: {'total
 AArch64 unit tests passed under QEMU; batch tests continue. Mutation progress: {'total_mutants': 154, 'caught': 132, 'missed': 2, 'timeout': 0, 'unviable': 20}.
 The full scan is slow because it recompiles duplicate replay targets for every mutation. I am interrupting it and will continue with --iterate and the existing mutants_8_replay target (which includes every shared replay test), then repeat against the full package for survivors.
 - 2026-12-05T10:11:02Z launcher: no commit for 60 s; 1375 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
+The original scan checked 159 mutants (137 caught, 2 equivalent survivors, 20 unviable). Focused continuation: {'total_mutants': 168, 'caught': 146, 'missed': 2, 'timeout': 0, 'unviable': 20}. WebAssembly replay passed; the gate reached Go.
