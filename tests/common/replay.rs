@@ -1352,4 +1352,39 @@ mod mutation_tests {
         assert!(message.contains("O: abserr"));
         assert!(!message.contains("P: true error"), "{message}");
     }
+
+    #[test]
+    fn unexpected_convergence_is_counted() {
+        // Given successful any-status rows, when replayed, then each contributes to the extra count.
+        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .is_dir()
+        {
+            return;
+        }
+        let rows = read_cases::<f64>();
+        let report = replay_routine::<f64, _>("qags", |c, p, o| {
+            let row = rows
+                .iter()
+                .find(|r| r.routine == "qags" && r.id == c.row.id)
+                .unwrap();
+            if !row.converged {
+                return Ok(Integral {
+                    value: 0.0,
+                    abserr: 0.0,
+                    evaluations: 0,
+                    steps: 0,
+                    status: Status::Converged,
+                });
+            }
+            let mut workspace = ricemath_quad::Workspace::<_, 50>::new();
+            ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut workspace)
+        });
+        let expected = rows
+            .iter()
+            .filter(|r| r.routine == "qags" && !r.converged)
+            .count();
+        assert!(expected > 0);
+        assert_eq!(report.converged_extra, expected);
+    }
 }
