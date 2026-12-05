@@ -29,3 +29,5 @@ Validation monitoring continues: collecting mutation results and gate output; no
 Validation monitoring continues: collecting mutation results and gate output; no additional source changes are needed.
 Validation monitoring continues: collecting mutation results and gate output; no additional source changes are needed.
 Validation monitoring continues: collecting mutation results and gate output; no additional source changes are needed.
+Validation monitoring continues: collecting mutation results and gate output; no additional source changes are needed.
+The initial mutation campaign hit disk quota near its end; --iterate completed the remaining nine (eight documented equivalents, one caught, no timeouts). I recorded this limit and am rerunning the green gate after mutation testing.

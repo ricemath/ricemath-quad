@@ -28,3 +28,14 @@ equality is reachable. Both tests assert that every fixture family was visited.
 These are test-harness comparisons, with no exported C caller that can expose
 a difference for the fixed fixtures. No production defect was found. The claim
 does not extend to replacement fixtures, which this task forbids changing.
+
+Validation used cargo-mutants 27.1.0, offline, with two jobs to respect the
+repository CPU limit. The initial 283-mutant campaign reported the listed
+survivors but hit a disk quota error near its end. Repeating the same file and
+package selection with `--iterate` skipped 274 previously caught or unviable
+mutants and completed the remaining nine: eight missed, one caught, no timeouts.
+The eight missed locations are exactly the eight table entries above; exit code
+2 on the completed rerun indicates the documented survivors. Both new tests
+passed in 0.08 seconds together, and workspace tests and Clippy passed. The full
+gate reached `GATE GREEN` with `XDG_CACHE_HOME` under ignored `target/`, needed
+because the default staticcheck cache is read-only in the sandbox.
