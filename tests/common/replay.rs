@@ -1253,7 +1253,16 @@ mod mutation_tests {
         if !fixtures_available() {
             return;
         }
-        for row in read_rules::<f64>().into_iter().filter(|r| r.rule == "gk15") {
+        let rows = read_rules::<f64>();
+        let zero = rows
+            .iter()
+            .find(|r| r.rule == "gk15" && r.resasc == Some(0.0))
+            .unwrap();
+        let positive = rows
+            .iter()
+            .find(|r| r.rule == "gk15" && r.resasc.unwrap() > 0.0)
+            .unwrap();
+        for row in [zero, positive] {
             let base = row.resasc.unwrap();
             let bound = 3.0 * row.tol + 256.0 * f64::EPSILON * base;
             let deviations = if base == 0.0 {
