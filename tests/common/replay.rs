@@ -825,6 +825,10 @@ mod mutation_tests {
         }
     }
 
+    fn kronrod<T: Float>(c: &Case<'_, T>, p: &Probe<'_, T>) -> Result<RuleEstimate<T>, Error<T>> {
+        ricemath_quad::gauss_kronrod(|x| p.f(x), c.a, c.b, ricemath_quad::Pair::Gk15)
+    }
+
     fn sampled(s: &SampleCase<f64>) -> Result<f64, Error<f64>> {
         match s.rule.as_str() {
             "trapezoid" => ricemath_quad::sampled::trapezoid(&s.y, s.dx.unwrap()),
@@ -930,12 +934,7 @@ mod mutation_tests {
             rejects(
                 || {
                     replay_kronrod::<f64, _>("gk15", |c, p| {
-                        let mut r = ricemath_quad::gauss_kronrod(
-                            |x| p.f(x),
-                            c.a,
-                            c.b,
-                            ricemath_quad::Pair::Gk15,
-                        )?;
+                        let mut r = kronrod(c, p)?;
                         match mode {
                             0 | 6 => r.result += 1.0,
                             1 => r.resabs += 1.0,
@@ -1167,9 +1166,7 @@ mod mutation_tests {
                 assert_eq!(row, expected);
             }
         }
-        let r = replay_kronrod::<f64, _>("gk15", |c, p| {
-            ricemath_quad::gauss_kronrod(|x| p.f(x), c.a, c.b, ricemath_quad::Pair::Gk15)
-        });
+        let r = replay_kronrod::<f64, _>("gk15", |c, p| kronrod(c, p));
         assert_eq!(r.rows, 58);
         assert!(r.est_rows > 0 && r.max_o_ratio > 0.0 && r.max_o_ratio <= 1.0);
         for routine in ["qags", "qagi"] {
@@ -1273,12 +1270,7 @@ mod mutation_tests {
             for deviation in deviations {
                 let run = || {
                     replay_kronrod::<f64, _>("gk15", |c, p| {
-                        let mut r = ricemath_quad::gauss_kronrod(
-                            |x| p.f(x),
-                            c.a,
-                            c.b,
-                            ricemath_quad::Pair::Gk15,
-                        )?;
+                        let mut r = kronrod(c, p)?;
                         if c.row.id == row.id {
                             r.resasc = deviation;
                         }
@@ -1329,8 +1321,7 @@ mod mutation_tests {
             .unwrap();
         let error = catch_unwind(AssertUnwindSafe(|| {
             replay_kronrod::<f64, _>("gk15", |c, p| {
-                let mut r =
-                    ricemath_quad::gauss_kronrod(|x| p.f(x), c.a, c.b, ricemath_quad::Pair::Gk15)?;
+                let mut r = kronrod(c, p)?;
                 if c.row.id == row.id {
                     r.result = if c.a > c.b { -c.row.o } else { c.row.o };
                     r.abserr = -row.tol;
