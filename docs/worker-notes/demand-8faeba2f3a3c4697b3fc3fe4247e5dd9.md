@@ -9,3 +9,4 @@ Both existing immutable-boundary proofs passed in 0.10 seconds. The gate has pas
 The boundary proof checks all applicable immutable rows in both precisions; no new tests or production edits are warranted for the equivalent set. Workspace linting and the full mutation scan continue.
 Workspace clippy and lint-standard checks passed. The gate is progressing through C lint and the workspace tests; the mutation scan has not yet reported its final survivors.
 C, JavaScript, Python, and shell checks passed. The workspace tests are building; no source changes have been needed. I am waiting for the full mutation result before recording final counts.
+- 2026-12-05T09:54:15Z launcher: no commit for 60 s; 367 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
