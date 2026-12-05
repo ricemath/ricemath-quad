@@ -23,3 +23,4 @@ Both listed Kronrod mutations survived as predicted; mutation progress is {'tota
 SIMD clippy passed and SIMD tests are building. Mutation progress: {'total_mutants': 107, 'caught': 94, 'missed': 2, 'timeout': 0, 'unviable': 11}; no unexpected survivor has appeared.
 Continuing the scan and SIMD test build: {'total_mutants': 114, 'caught': 101, 'missed': 2, 'timeout': 0, 'unviable': 11}. The report remains complete for the listed eight mutations; final validation is pending.
 - 2026-12-05T10:05:58Z launcher: no commit for 62 s; 1071 s elapsed. Files changed so far: docs/mutants/capi-9-replay.md, docs/worker-notes/demand-8faeba2f3a3c4697b3fc3fe4247e5dd9.md.
+SIMD tests have begun passing; mutation progress is {'total_mutants': 126, 'caught': 108, 'missed': 2, 'timeout': 0, 'unviable': 16}. I will use the tool’s iterate mode for the required repeat, rechecking survivors while retaining caught outcomes.
