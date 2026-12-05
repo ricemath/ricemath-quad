@@ -1296,4 +1296,60 @@ mod mutation_tests {
             }
         }
     }
+
+    #[test]
+    fn legendre_tolerance_boundary() {
+        // Given an exactly representable tolerance edge, when replayed, then equality passes.
+        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .is_dir()
+        {
+            return;
+        }
+        let row = read_rules::<f64>()
+            .into_iter()
+            .find(|r| r.rule.starts_with("gl") && ((r.o_rule + r.tol) - r.o_rule).abs() == r.tol)
+            .unwrap();
+        let n = row.rule[2..].parse().unwrap();
+        let edge = row.o_rule + row.tol;
+        replay_gauss_legendre::<f64, _>(n, |c, p| {
+            ricemath_quad::gauss_legendre(|x| p.f(x), c.a, c.b, n).map(|value| {
+                if c.row.id == row.id {
+                    if c.a > c.b { -edge } else { edge }
+                } else {
+                    value
+                }
+            })
+        });
+    }
+
+    #[test]
+    fn kronrod_honesty_equality_has_no_extra_diagnostic() {
+        // Given a negative estimate with zero honesty margin, only its interval check fails.
+        if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .is_dir()
+        {
+            return;
+        }
+        let row = read_rules::<f64>()
+            .into_iter()
+            .find(|r| r.rule == "gk15" && r.est_ok)
+            .unwrap();
+        let error = catch_unwind(AssertUnwindSafe(|| {
+            replay_kronrod::<f64, _>("gk15", |c, p| {
+                let mut r =
+                    ricemath_quad::gauss_kronrod(|x| p.f(x), c.a, c.b, ricemath_quad::Pair::Gk15)?;
+                if c.row.id == row.id {
+                    r.result = if c.a > c.b { -c.row.o } else { c.row.o };
+                    r.abserr = -row.tol;
+                }
+                Ok(r)
+            });
+        }))
+        .expect_err("negative estimate passed");
+        let message = error.downcast::<String>().unwrap();
+        assert!(message.contains("O: abserr"));
+        assert!(!message.contains("P: true error"), "{message}");
+    }
 }
