@@ -11,7 +11,11 @@ fn generated_table_literals_have_readable_digit_groups() {
             continue;
         }
         count += 1;
-        assert!(literal.split(|c: char| !c.is_ascii_digit()).all(|run| run.len() <= 3));
+        assert!(
+            literal
+                .split(|c: char| !c.is_ascii_digit())
+                .all(|run| run.len() <= 3)
+        );
         assert!(literal.replace('_', "").parse::<f64>().is_ok());
     }
     assert_eq!(count, 933);
