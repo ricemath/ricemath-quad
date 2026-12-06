@@ -83,8 +83,7 @@ def generate(upstream_src: Path | None) -> str:
             "kind\troutine\ta\tb\tparameter\tn\toracle\tupstream\ttol"]
     selectors = {"gauss_legendre": [*range(1, 21), 24, 32, 40, 48, 64, 96, 128],
                  "gauss_kronrod": [15, 21, 31, 41, 51, 61], "qag": [15, 21, 31, 41, 51, 61]}
-    with localcontext() as context:
-        context.prec = 60
+    with localcontext(prec=60):
         pi = 16 * atan(Decimal(1) / 5) - 4 * atan(Decimal(1) / 239)
         for kind in ("f64", "f32"):
             ea, er, eps = ((1e-12, 1e-10, 2**-52) if kind == "f64"
