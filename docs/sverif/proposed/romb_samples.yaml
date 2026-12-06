@@ -1,0 +1,23 @@
+# Draft spec (proposed); not checked by tools/check_specs.py (not in spec/).
+name: romb_samples
+module: sampled
+status: proposed
+row: QUAD-ROMB-SAMPLES
+signature: "pub fn romb_samples<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>>"
+summary: "Romberg integration of 2^k+1 equally spaced samples."
+method: "Richardson extrapolation of trapezoid sums on halved steps; other lengths give InvalidInput"
+quadpack: "none"
+fixture: "to be made by tools/oracle; none typed here"
+citations:
+  - source: "scipy 1.16.3 romb (BSD-3-Clause)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits, fixture from tools/oracle (new generator rows)"
+    test: tests/romb_samples.rs
+  - route: P
+    what: "properties: reversed limits, additivity, honest error estimate, evaluation count"
+    test: tests/romb_samples.rs
+evaluations: "to be decided by the row"
+types: [f32, f64]

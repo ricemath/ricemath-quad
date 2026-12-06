@@ -1,0 +1,23 @@
+# Draft spec (proposed); not checked by tools/check_specs.py (not in spec/).
+name: qag_to_digits
+module: qag
+status: proposed
+row: QUAD-QAG-TO-DIGITS
+signature: "pub fn qag_to_digits<T: Float, F: FnMut(T) -> T, const N: usize>(f: F, a: T, b: T, digits: u32, work: &mut Workspace<T, N>) -> Result<Integral<T>, Error<T>>"
+summary: "qag with the relative tolerance given as a count of digits."
+method: "epsrel = 10^-digits, epsabs = 0, then qag"
+quadpack: "dqag.f"
+fixture: "to be made by tools/oracle; none typed here"
+citations:
+  - source: "QUADPACK dqag (netlib, public domain)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits, fixture from tools/oracle (new generator rows)"
+    test: tests/qag_to_digits.rs
+  - route: P
+    what: "properties: reversed limits, additivity, honest error estimate, evaluation count"
+    test: tests/qag_to_digits.rs
+evaluations: "to be decided by the row"
+types: [f32, f64]
