@@ -1,5 +1,4 @@
-Verification of release 0.1, 2026-12-06, base fb81cfcca1b3f4576211693a51ddf517047dd5b1. Crate grade C (lowest finding).
-Grouped IDs share the stated conclusion and evidence; SKIPPED means the entire requirement was not established, even where partial evidence passes. Frozen binding scope is the declarations present on this base; no missing future binding function is alleged.
+Verification of release 0.1, 2026-12-06, base fb81cfcca1b3f4576211693a51ddf517047dd5b1. Crate grade C (lowest finding). Grouped IDs share the stated conclusion and evidence; SKIPPED means the entire requirement was not established, even where partial evidence passes. Frozen binding scope is the declarations present on this base; no missing future binding function is alleged.
 
 | Statement IDs | Result | Evidence |
 |---|---|---|
