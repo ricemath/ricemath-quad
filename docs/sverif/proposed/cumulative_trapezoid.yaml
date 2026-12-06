@@ -1,0 +1,23 @@
+# Draft spec (proposed); not checked by tools/check_specs.py (not in spec/).
+name: cumulative_trapezoid
+module: sampled
+status: proposed
+row: QUAD-CUMULATIVE-TRAPEZOID
+signature: "pub fn cumulative_trapezoid<T: Float>(y: &[T], dx: T, out: &mut [T]) -> Result<(), Error<T>>"
+summary: "Running trapezoid integral of equally spaced samples."
+method: "out[0] = 0, out[i] = out[i-1] + dx (y[i-1] + y[i]) / 2"
+quadpack: "none"
+fixture: "to be made by tools/oracle; none typed here"
+citations:
+  - source: "scipy 1.16.3 cumulative_trapezoid (BSD-3-Clause)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits, fixture from tools/oracle (new generator rows)"
+    test: tests/cumulative_trapezoid.rs
+  - route: P
+    what: "properties: reversed limits, additivity, honest error estimate, evaluation count"
+    test: tests/cumulative_trapezoid.rs
+evaluations: "to be decided by the row"
+types: [f32, f64]
