@@ -129,7 +129,7 @@ fn large_finite_midpoint() -> TestResult {
     let b = f64::MAX * 0.875;
     let r = gauss_legendre(|x| x / f64::MAX, a, b, 1)?;
     // Integral of x/MAX is (b-a)*(a/MAX+b/MAX)/2, without overflow.
-    let expected = (b - a) * 0.8125;
+    let expected = (b - a) * (a / f64::MAX + b / f64::MAX) * 0.5;
     assert!((r - expected).abs() <= 64.0 * f64::EPSILON * expected);
     Ok(())
 }
