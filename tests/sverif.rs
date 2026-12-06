@@ -7,7 +7,6 @@ use ricemath_quad::{
     trapezoid, trapezoid_x,
 };
 type TestResult = Result<(), Box<dyn core::error::Error>>;
-
 fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
     for line in include_str!("sverif/generated/fresh_points.tsv")
         .lines()
@@ -115,7 +114,6 @@ fn scalar<T: Float + 'static>(
         _ => return Err("unknown routine".into()),
     })
 }
-
 #[test]
 fn fresh_f64() -> TestResult {
     fresh::<f64>("f64")
@@ -124,7 +122,6 @@ fn fresh_f64() -> TestResult {
 fn fresh_f32() -> TestResult {
     fresh::<f32>("f32")
 }
-
 #[test]
 #[ignore = "SVERIF F1: finite large bounds overflow the rule midpoint"]
 fn large_finite_midpoint() -> TestResult {
@@ -136,7 +133,6 @@ fn large_finite_midpoint() -> TestResult {
     assert!((r - expected).abs() <= 64.0 * f64::EPSILON * expected);
     Ok(())
 }
-
 #[test]
 fn later_nonfinite_callback_payload() {
     let mut calls = 0;
