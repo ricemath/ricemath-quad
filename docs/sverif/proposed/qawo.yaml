@@ -1,0 +1,23 @@
+# Draft spec (proposed); not checked by tools/check_specs.py (not in spec/).
+name: qawo
+module: qawo
+status: proposed
+row: QUAD-QAWO
+signature: "pub fn qawo<T: Float, F: FnMut(T) -> T, const N: usize>(f: F, a: T, b: T, omega: T, kind: Trig, options: &Options<T>, work: &mut Workspace<T, N>) -> Result<Integral<T>, Error<T>>"
+summary: "Integral of f(x) cos(omega x) or f(x) sin(omega x) on a finite range."
+method: "modified Clenshaw-Curtis with Chebyshev moments, bisection and extrapolation"
+quadpack: "dqawo.f, dqawoe.f, dqc25f.f"
+fixture: "to be made by tools/oracle; none typed here"
+citations:
+  - source: "QUADPACK dqawo (netlib, public domain)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits, fixture from tools/oracle (new generator rows)"
+    test: tests/qawo.rs
+  - route: P
+    what: "properties: reversed limits, additivity, honest error estimate, evaluation count"
+    test: tests/qawo.rs
+evaluations: "to be decided by the row"
+types: [f32, f64]

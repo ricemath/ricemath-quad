@@ -1,0 +1,23 @@
+# Draft spec (proposed); not checked by tools/check_specs.py (not in spec/).
+name: qng
+module: qng
+status: proposed
+row: QUAD-QNG
+signature: "pub fn qng<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Integral<T>, Error<T>>"
+summary: "Non-adaptive Patterson-type 10, 21, 43, 87 point rules."
+method: "nested Gauss-Kronrod-Patterson rules, stop at the first estimate within tolerance"
+quadpack: "dqng.f"
+fixture: "to be made by tools/oracle; none typed here"
+citations:
+  - source: "QUADPACK dqng (netlib, public domain)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits, fixture from tools/oracle (new generator rows)"
+    test: tests/qng.rs
+  - route: P
+    what: "properties: reversed limits, additivity, honest error estimate, evaluation count"
+    test: tests/qng.rs
+evaluations: "to be decided by the row"
+types: [f32, f64]
