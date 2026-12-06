@@ -7,8 +7,7 @@ Grouped IDs share the stated conclusion and evidence; SKIPPED means the entire r
 | D1.3, D1.4, D1.5, D1.6, D1.7 | yes | tests/sverif.rs fresh_f32/f64 compile and call each signature; workspace capacities additionally in tests/edge_inputs.rs. |
 | D1.8, D1.9 | yes | src/lib.rs:72-89; Float seal in src/float.rs; Options non_exhaustive and Error payload declarations. |
 | D1.10, D1.11 | SKIPPED | F3: documented source mapping agrees with PROVENANCE/specs; pinned upstream source comparison unavailable. |
-| D1.12 | yes | PLAN.md Scope explicitly lists later families; classification discrepancy recorded as F2. |
-| D1.13 | yes | qags::qagp compiles in fresh tests; C smoke/link and replay include qagp. F2 records stale PLAN classification. |
+| D1.12, D1.13 | yes | PLAN.md Scope explicitly lists later families; classification discrepancy recorded as F2. | qags::qagp compiles in fresh tests; C smoke/link and replay include qagp. F2 records stale PLAN classification. |
 | D1.14 | yes | rg todo!|unimplemented!|panic! src finds only gauss.rs:117 and kronrod.rs:361 test callbacks; all 15 specs implemented. |
 | D1.15 | yes | Cargo.toml only libm, default std, publish=false; core arrays and Float/libm; default unsafe prohibition src/lib.rs:37. Gate checks no_std. |
 | D2.1, D2.2 | SKIPPED | F3: existing tests/gauss_legendre.rs and kronrod.rs replay independent weighted sums; fresh actual-node sums/source error-order check unavailable. |
@@ -17,11 +16,10 @@ Grouped IDs share the stated conclusion and evidence; SKIPPED means the entire r
 | D2.11, D2.12 | SKIPPED | F3: fresh linear n=2,3,4 pass; sampled_validation replays O/X/P; fresh nonuniform/quadratic/cubic SciPy comparisons unavailable. |
 | D2.13, D2.14 | SKIPPED | F3: fresh geometric limits and qagp smooth pieces pass; fresh alternating/discontinuous upstream comparisons unavailable. |
 | D2.15 | yes | 60-digit Decimal closed forms on exact dyadic inputs; TSV tol uses route formula, stricter fixed-rule bound and sampled k*eps*l1; no difficult-case widening. |
-| D3.1, D3.2 | yes | tests/edge_inputs.rs edges cases 0/1; tests/qagp.rs input_and_budget_contracts; fresh half-lines and whole line compile/run. |
+| D3.1, D3.2, D3.6 | yes | tests/edge_inputs.rs edges cases 0/1; tests/qagp.rs input_and_budget_contracts; fresh half-lines and whole line compile/run. | tests/edge_inputs.rs InvalidInput/NonFiniteValue checks; later_nonfinite_callback_payload inspects sampled x and infinity value. |
 | D3.3 | no | F1: large_finite_midpoint demonstrates internal infinity outside valid finite integration interval. |
 | D3.4 | SKIPPED | F3: options validation and invalid cases exist; exhaustive adjacent representable threshold coverage not established. |
 | D3.5 | SKIPPED | F3: edges case 2 covers all first nonfinite returns; new later_nonfinite_callback_payload covers GK21 only, not every later-call path. |
-| D3.6 | yes | tests/edge_inputs.rs InvalidInput/NonFiniteValue checks; later_nonfinite_callback_payload inspects sampled x and infinity value. |
 | D3.7, D3.8 | yes | tests/edge_inputs.rs capacity/budget cases; tests/qagp.rs input_and_budget_contracts; routine replay counts actual callbacks. |
 | D3.9 | yes | src/gauss.rs errors test; capi/tests/smoke.c invalid pair/order; wasm smoke invalid input checks. |
 | D3.10, D3.11 | SKIPPED | F3: existing rule and adaptive status tests are evidence, but fresh source-guard/transition-complete coverage was not established. |
@@ -34,17 +32,14 @@ Grouped IDs share the stated conclusion and evidence; SKIPPED means the entire r
 | D4.8, D4.9 | yes | tests/gauss_legendre.rs exact_for_polynomials_up_to_degree_2n_minus_1 / not_exact_for_degree_2n; tests/kronrod.rs polynomial exactness; common est_ok checks. |
 | D4.10, D4.11, D4.12 | yes | sampled O/X/P replay and input rules; tests/extrapolation.rs first_two_results_have_unknown_error and long_sequence_stays_bounded. |
 | D4.13, D4.14 | SKIPPED | F3: properties.rs tests linearity/additivity; fresh full symmetry, translation, scaling, positivity and normalization matrix not established. |
-| D5.1, D5.2 | yes | capi/tests/link.c and smoke.c enumerate computing functions including qagp, f32, helpers, layout and constants; replay.rs compares core bits. |
-| D5.3 | yes | C smoke checks kinds/null/detail clearing and preservation; C replay error decoding and threads.rs isolation. |
+| D5.1, D5.2, D5.3 | yes | capi/tests/link.c and smoke.c enumerate computing functions including qagp, f32, helpers, layout and constants; replay.rs compares core bits. | C smoke checks kinds/null/detail clearing and preservation; C replay error decoding and threads.rs isolation. |
 | D5.4 | no | F4: status names/parity are checked; no explicit deterministic test was identified forcing every nonconverged status through C computing calls. |
 | D5.5 | yes | tools/wasm-replay/check-types.mjs compares JS/d.ts; smoke.mjs calls every declared routine and precision; replay.mjs compares fixture bits. |
 | D5.6 | no | F4: wasm smoke exercises invalid input/nonfinite callbacks and callback recovery; no explicit test was identified forcing each nonconverged status. |
-| D5.7, D5.8, D5.9 | yes | Go tests cover functions, metadata/options/workspace/epsilon accessors, errors.As/Is, and statuses; base surface excludes qagp. |
-| D5.10 | yes | go/cgo/quadcgo.go scalar/F32 declarations and quadcgo_test.go TestAgreement dispatch all declared routines. |
+| D5.7, D5.8, D5.9, D5.10 | yes | Go tests cover functions, metadata/options/workspace/epsilon accessors, errors.As/Is, and statuses; base surface excludes qagp. | go/cgo/quadcgo.go scalar/F32 declarations and quadcgo_test.go TestAgreement dispatch all declared routines. |
 | D5.11 | no | F4: TestCallbackErrors proves f64 errors/panic; equivalent f32 payload and deterministic all-status tests were not identified. |
-| D5.12 | yes | python/ricemath_quad/__init__.py __all__; tests/test_rules.py and test_sampled.py cover declared numerical functions in both precisions. |
+| D5.12, D5.14, D5.15 | yes | python/ricemath_quad/__init__.py __all__; tests/test_rules.py and test_sampled.py cover declared numerical functions in both precisions. | pyo3 registration in src/lib.rs agrees with stubs; test_rules/sample/batch/replay exercise scalar and batch declarations. |
 | D5.13 | SKIPPED | F3: core exception payload tests present; LibraryNotFoundError failure-path coverage not established. |
-| D5.14, D5.15 | yes | pyo3 registration in src/lib.rs agrees with stubs; test_rules/sample/batch/replay exercise scalar and batch declarations. |
 | D5.16 | no | F4: pyo3 test_errors and test_faults check exceptions; status metadata parity does not force every status through computing calls. |
 | D5.17 | no | F4: all base function families are dispatched by replay; cgo rule/sample/sequence paths compare against Go, without asserting independent O/X values there. |
 | D6.1, D6.3 | no | F2: check_fn_docs.py passes structural sections, but qagp Usage lacks units and gauss_legendre docs only say f32/f64 accepted, not caller-type arithmetic. |
