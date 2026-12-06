@@ -6,7 +6,7 @@ use ricemath_quad::{
     gauss_kronrod, gauss_legendre, qag, qagi, qags, romberg, simpson, sinh_sinh, tanh_sinh,
     trapezoid, trapezoid_x,
 };
-type TestResult = Result<(), Box<dyn core::error::Error>>;
+type TestResult<T = ()> = Result<T, Box<dyn core::error::Error>>;
 fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
     for line in include_str!("sverif/generated/fresh_points.tsv")
         .lines()
@@ -73,7 +73,7 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
             );
             r.value
         } else {
-            scalar(name, a, b, p, n, pair)?
+            scalar(name, (a, b, p, n, pair))?
         }
         .to_f64();
         assert!((value - oracle).abs() <= tol, "{line}: actual {value:.17e}");
@@ -84,14 +84,8 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
     }
     Ok(())
 }
-fn scalar<T: Float + 'static>(
-    name: &str,
-    a: T,
-    b: T,
-    p: T,
-    n: u32,
-    pair: Pair,
-) -> Result<T, Box<dyn core::error::Error>> {
+fn scalar<T: Float + 'static>(name: &str, point: (T, T, T, u32, Pair)) -> TestResult<T> {
+    let (a, b, p, n, pair) = point;
     let f = |x: T| x + p;
     let y: Vec<T> = (0..n).map(|i| T::from_u32(i + 1)).collect();
     let x: Vec<T> = (0..n).map(|i| T::from_u32(i) * p).collect();
