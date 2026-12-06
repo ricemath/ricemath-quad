@@ -9,7 +9,7 @@ go/internal/fixture/fixture.go 1
 go/qagi.go 1
 go/quad.go 1
 src/float.rs 1
-src/lib.rs 3
+src/lib.rs 1
 tests/adaptive_simpson.rs 9
 tests/batch.rs 7
 tests/catalog.rs 8
