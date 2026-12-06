@@ -74,26 +74,7 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
             );
             r.value
         } else {
-            let y: Vec<T> = (0..n).map(|i| T::from_u32(i + 1)).collect();
-            let x: Vec<T> = (0..n).map(|i| T::from_u32(i) * p).collect();
-            match *name {
-                "gauss_legendre" => gauss_legendre(f, a, b, n)?,
-                "gauss_kronrod" => gauss_kronrod(f, a, b, pair)?.result,
-                "trapezoid" => trapezoid(&y, p)?,
-                "trapezoid_x" => trapezoid_x(&x, &y)?,
-                "simpson" => simpson(&y, p)?,
-                "epsilon_table" => {
-                    let mut table = EpsilonTable::<T>::new();
-                    let mut value = T::ZERO;
-                    for i in 0..12 {
-                        let r = table.push(p + T::from_f64(0.75).powf(T::from_u32(i)));
-                        assert!(r.abserr >= T::ZERO && !r.abserr.is_nan());
-                        value = r.value;
-                    }
-                    value
-                }
-                _ => return Err("unknown routine".into()),
-            }
+            scalar(name, a, b, p, n, pair)?
         }
         .to_f64();
         assert!((value - oracle).abs() <= tol, "{line}: actual {value:.17e}");
@@ -103,6 +84,36 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
         }
     }
     Ok(())
+}
+fn scalar<T: Float + 'static>(
+    name: &str,
+    a: T,
+    b: T,
+    p: T,
+    n: u32,
+    pair: Pair,
+) -> Result<T, Box<dyn core::error::Error>> {
+    let f = |x: T| x + p;
+    let y: Vec<T> = (0..n).map(|i| T::from_u32(i + 1)).collect();
+    let x: Vec<T> = (0..n).map(|i| T::from_u32(i) * p).collect();
+    match name {
+        "gauss_legendre" => gauss_legendre(f, a, b, n)?,
+        "gauss_kronrod" => gauss_kronrod(f, a, b, pair)?.result,
+        "trapezoid" => trapezoid(&y, p)?,
+        "trapezoid_x" => trapezoid_x(&x, &y)?,
+        "simpson" => simpson(&y, p)?,
+        "epsilon_table" => {
+            let mut table = EpsilonTable::<T>::new();
+            let mut value = T::ZERO;
+            for i in 0..12 {
+                let r = table.push(p + T::from_f64(0.75).powf(T::from_u32(i)));
+                assert!(r.abserr >= T::ZERO && !r.abserr.is_nan());
+                value = r.value;
+            }
+            value
+        }
+        _ => return Err("unknown routine".into()),
+    }
 }
 #[test]
 fn fresh_f64() -> TestResult {
