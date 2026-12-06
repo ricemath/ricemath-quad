@@ -96,7 +96,7 @@ fn scalar<T: Float + 'static>(
     let f = |x: T| x + p;
     let y: Vec<T> = (0..n).map(|i| T::from_u32(i + 1)).collect();
     let x: Vec<T> = (0..n).map(|i| T::from_u32(i) * p).collect();
-    match name {
+    Ok(match name {
         "gauss_legendre" => gauss_legendre(f, a, b, n)?,
         "gauss_kronrod" => gauss_kronrod(f, a, b, pair)?.result,
         "trapezoid" => trapezoid(&y, p)?,
@@ -113,8 +113,9 @@ fn scalar<T: Float + 'static>(
             value
         }
         _ => return Err("unknown routine".into()),
-    }
+    })
 }
+
 #[test]
 fn fresh_f64() -> TestResult {
     fresh::<f64>("f64")
