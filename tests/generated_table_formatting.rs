@@ -36,3 +36,69 @@ fn generated_table_docs_escape_code_identifiers() {
         }
     }
 }
+
+#[test]
+fn emitter_reproduces_all_table_literals_and_documentation() {
+    // Given table values, when running the presentation emitter, then all bits and docs survive.
+    let result = std::process::Command::new("python3")
+        .args(["-I", "-c", EMITTER_CHECK])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output();
+    assert!(
+        result.is_ok_and(|output| output.status.success()),
+        "the table emitter must reproduce the checked-in Rust source"
+    );
+}
+
+// Exercise only the presentation functions: the gate needs no optional oracle packages.
+const EMITTER_CHECK: &str = r#"
+import ast
+import io
+from pathlib import Path
+import re
+
+source = Path('src/generated/tables.rs').read_text()
+module = ast.parse(Path('tools/oracle/rules.py').read_text())
+selected = []
+for node in module.body:
+    if isinstance(node, ast.FunctionDef) and node.name in ('rust_float', 'write_rust'):
+        selected.append(node)
+    if isinstance(node, ast.Assign) and any(
+        isinstance(target, ast.Name) and target.id in ('GL_ORDERS', 'KRONROD_GAUSS')
+        for target in node.targets
+    ):
+        selected.append(node)
+namespace = {'re': re, 'nearest': lambda value, precision: value}
+# Postponed annotations avoid importing numerical packages used only by the oracle.
+exec(compile('from __future__ import annotations', '<annotations>', 'exec'), namespace)
+exec(compile(ast.unparse(ast.Module(body=selected, type_ignores=[])), '<emitter>', 'exec'), namespace)
+arrays = {
+    name: [float(value.strip().replace('_', '')) for value in body.split(',') if value.strip()]
+    for name, body in re.findall(r'const (\w+): \[f64; \d+\] = \[(.*?)\];', source, re.S)
+}
+tables = {
+    'gl': {n: (arrays[f'GL{n}_X'], arrays[f'GL{n}_W']) for n in namespace['GL_ORDERS']},
+    'gk': {
+        n: tuple(arrays[f'GK{2*n+1}_{suffix}'] for suffix in ('XGK', 'WGK', 'WG'))
+        for n in namespace['KRONROD_GAUSS']
+    },
+}
+header = [line.removeprefix('//! ').replace('`', '') for line in source.splitlines()[2:14]]
+
+class Output(io.StringIO):
+    def open(self, *args, **kwargs):
+        return self
+
+    def __exit__(self, *args):
+        pass
+
+output = Output()
+namespace['Path'] = lambda path: output
+namespace['write_rust']('unused', tables, header)
+assert output.getvalue() == source, 'presentation emitter differs from generated tables'
+# Include signed zero, scientific notation, and large integer mantissas absent from the tables.
+for value in (0.0, -0.0, 1e-20, -1e20, 1234567.0):
+    literal = namespace['rust_float'](value)
+    assert float(literal.replace('_', '')).hex() == value.hex(), literal
+    assert all(len(run) <= 3 for run in re.findall(r'\d+', literal)), literal
+"#;
