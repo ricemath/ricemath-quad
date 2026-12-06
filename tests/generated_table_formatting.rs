@@ -45,8 +45,8 @@ fn emitter_reproduces_all_table_literals_and_documentation() {
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output();
     assert!(
-        result.is_ok_and(|output| output.status.success()),
-        "the table emitter must reproduce the checked-in Rust source"
+        result.as_ref().is_ok_and(|output| output.status.success()),
+        "the table emitter must reproduce the checked-in Rust source: {result:?}"
     );
 }
 
@@ -70,8 +70,8 @@ for node in module.body:
         selected.append(node)
 namespace = {'re': re, 'nearest': lambda value, precision: value}
 # Postponed annotations avoid importing numerical packages used only by the oracle.
-exec(compile('from __future__ import annotations', '<annotations>', 'exec'), namespace)
-exec(compile(ast.unparse(ast.Module(body=selected, type_ignores=[])), '<emitter>', 'exec'), namespace)
+code = 'from __future__ import annotations\n' + ast.unparse(ast.Module(body=selected, type_ignores=[]))
+exec(compile(code, '<emitter>', 'exec'), namespace)
 arrays = {
     name: [float(value.strip().replace('_', '')) for value in body.split(',') if value.strip()]
     for name, body in re.findall(r'const (\w+): \[f64; \d+\] = \[(.*?)\];', source, re.S)
