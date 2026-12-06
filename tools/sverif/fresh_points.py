@@ -95,7 +95,9 @@ def generate(upstream_src: Path | None) -> str:
                     if routine in FINITE:
                         assert (a, b) not in forbidden
                     tol = 4 * max(ea, er * abs(float(value))) + 64 * eps * max(abs(float(value)), 1)
-                    if routine in {"gauss_legendre", "gauss_kronrod"}:
+                    if routine in {"trapezoid", "trapezoid_x", "simpson"}:
+                        tol = 2 ** (2 * (n + 4) - 1).bit_length() * eps * abs(float(value))
+                    elif routine in {"gauss_legendre", "gauss_kronrod"}:
                         # Replay rule allowance k*eps*resabs: k=pow2ceil(2*(points+4)).
                         tol = 16 * eps * abs(float(value))
                     rows.extend("\t".join(map(str, (kind, routine, a, b, p, selector,
