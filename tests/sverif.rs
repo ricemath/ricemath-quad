@@ -1,15 +1,6 @@
 //! Independent fresh points and explicit regression witnesses for the verification report.
-#[expect(
-    clippy::elidable_lifetime_names,
-    clippy::float_cmp,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
-    clippy::unreadable_literal,
-    dead_code,
-    unreachable_pub,
-    reason = "shared fixture replay helpers retain their existing lint baseline"
-)]
-mod common;
+#[path = "sampled.rs"]
+mod sampled_validation;
 use ricemath_quad::{
     EpsilonTable, Float, Options, Pair, Status, Workspace, adaptive_simpson, exp_sinh,
     gauss_kronrod, gauss_legendre, qag, qagi, qags, romberg, simpson, sinh_sinh, tanh_sinh,
@@ -17,9 +8,7 @@ use ricemath_quad::{
 };
 type TestResult = Result<(), Box<dyn core::error::Error>>;
 
-fn fresh<T: Float>(kind: &str) -> TestResult {
-    // Exercise the common replay route contract as well as the new independent points.
-    common::replay::replay_samples::<T, _>("simpson", |s| simpson(&s.y, s.dx.unwrap_or(T::ONE)));
+fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
     for line in include_str!("sverif/generated/fresh_points.tsv")
         .lines()
         .skip(3)
@@ -48,25 +37,19 @@ fn fresh<T: Float>(kind: &str) -> TestResult {
             _ => Pair::Gk21,
         };
         let mut o = Options::<T>::default();
-        let route = common::replay::read_cases::<T>()
-            .into_iter()
-            .find(|c| c.routine == "qags")
-            .ok_or("missing route options")?;
-        o.epsabs = T::from_f64(route.epsabs);
-        o.epsrel = T::from_f64(route.epsrel);
+        let (ea, er) = if T::MANTISSA_DIGITS == 53 {
+            (1e-12, 1e-10)
+        } else {
+            (1e-5, 1e-4)
+        };
+        o.epsabs = T::from_f64(ea);
+        o.epsrel = T::from_f64(er);
         let f = |x: T| x + p;
         let mut w = Workspace::<T, 50>::new();
         let integral = match *name {
             "qag" => Some(qag(f, a, b, pair, &o, &mut w)?),
             "qags" => Some(qags(f, a, b, &o, &mut w)?),
-            "qagp" => Some(qags::qagp(
-                f,
-                a,
-                b,
-                &[(a + b) * T::HALF],
-                &o,
-                &mut w,
-            )?),
+            "qagp" => Some(qags::qagp(f, a, b, &[(a + b) * T::HALF], &o, &mut w)?),
             "tanh_sinh" => Some(tanh_sinh(f, a, b, &o)?),
             "romberg" => Some(romberg(f, a, b, &o)?),
             "adaptive_simpson" => Some(adaptive_simpson(f, a, b, &o)?),
@@ -143,7 +126,7 @@ fn large_finite_midpoint() -> TestResult {
 }
 
 #[test]
-fn later_nonfinite_callback_payload() -> TestResult {
+fn later_nonfinite_callback_payload() {
     let mut calls = 0;
     let result = gauss_kronrod(
         |x: f64| {
@@ -159,5 +142,4 @@ fn later_nonfinite_callback_payload() -> TestResult {
         matches!(result, Err(ricemath_quad::Error::NonFiniteValue { x, value })
         if x.is_finite() && value == f64::INFINITY)
     );
-    Ok(())
 }
