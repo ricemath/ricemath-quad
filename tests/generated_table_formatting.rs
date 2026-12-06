@@ -51,7 +51,7 @@ fn emitter_reproduces_all_table_literals_and_documentation() {
 }
 
 // Exercise only the presentation functions: the gate needs no optional oracle packages.
-const EMITTER_CHECK: &str = r#"
+const EMITTER_CHECK: &str = r"
 import ast
 import io
 from pathlib import Path
@@ -101,4 +101,4 @@ for value in (0.0, -0.0, 1e-20, -1e20, 1234567.0):
     literal = namespace['rust_float'](value)
     assert float(literal.replace('_', '')).hex() == value.hex(), literal
     assert all(len(run) <= 3 for run in re.findall(r'\d+', literal)), literal
-"#;
+";
