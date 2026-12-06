@@ -999,7 +999,6 @@ def main() -> None:
     ap.add_argument("--date", required=True)
     ap.add_argument("--out", default="tests/fixtures")
     ap.add_argument("--tables", default="src/generated/tables.rs")
-    ap.add_argument("--tables-only", action="store_true")
     args = ap.parse_args()
     here = Path(__file__).resolve().parent
     root = here.parent.parent
@@ -1021,19 +1020,6 @@ def main() -> None:
     head += [n[0].upper() + n[1:] + "." for n in tnotes]
     head += [f"QUADPACK file {q}." for q in qp]
     rules.write_rust(args.tables, tables, head)
-    if args.tables_only:
-        manifest = Path(args.out) / "MANIFEST"
-        sources = {args.tables, *(f"tools/oracle/{name}" for name in (
-            "problems.py", "rules.py", "gen_fixtures.py"
-        ))}
-        lines = []
-        for line in manifest.read_text(encoding="utf-8").splitlines():
-            fields = line.split()
-            if len(fields) == 3 and fields[2] in sources:
-                line = f"{sha256(root / fields[2])}  {fields[1]}  {fields[2]}"
-            lines.append(line)
-        manifest.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        return
     mpmath.mp.dps = DPS
     versions = (
         f"python {sys.version.split()[0]}; mpmath {mpmath.__version__}; numpy {np.__version__}; "
