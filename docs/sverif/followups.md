@@ -9,7 +9,6 @@ CRITERIA:
 1. Given the large finite interval in tests/sverif.rs::large_finite_midpoint, when the enabled test runs, then it returns the analytic finite integral and every sampled argument is inside the interval.
 2. Given f32 and f64 large and reversed intervals, when tests/gauss_legendre.rs and tests/kronrod.rs run, then values and orientation match independent closed forms with the existing rule allowances.
 3. Given ordinary fixture inputs, when the project gate runs, then every existing rule and binding replay remains green within one minute per new test.
-
 KEY_TAIL: SVERIF-FIX-2-PRECISION-DOCS
 TITLE: State arithmetic precision and current release scope
 SIZE: m
@@ -20,7 +19,6 @@ Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
 CRITERIA:
 1. Given public function docs, when tests/doc_examples.rs and the doc checker run, then units/ranges and the f32 convention are explicit and examples compile.
 2. Given PLAN.md Scope, when tests/sverif.rs checks the documented function inventory, then present qagp/Python surfaces are classified consistently with their implemented specifications.
-
 KEY_TAIL: SVERIF-FIX-3-INDEPENDENT-COVERAGE
 TITLE: Complete skipped oracle and binding status checks
 SIZE: m
