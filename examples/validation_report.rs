@@ -1,27 +1,6 @@
-#![expect(
-    clippy::needless_pass_by_value,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
-    clippy::unwrap_used,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Replay the independent fixture routes and write their measured results as JSON.
 
 #[path = "../tests/common/mod.rs"]
-#[expect(
-    clippy::elidable_lifetime_names,
-    clippy::enum_glob_use,
-    clippy::expect_used,
-    clippy::float_cmp,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
-    clippy::unreadable_literal,
-    dead_code,
-    unreachable_pub,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod common;
 
 #[path = "../tests/qagp.rs"]
@@ -53,14 +32,14 @@ impl<W: Write> Json<W> {
         )
     }
 
-    fn routine(&mut self, name: &str, kind: &str, r: Report) -> io::Result<()> {
+    fn routine(&mut self, name: &str, kind: &str, r: &Report) -> io::Result<()> {
         self.entry(name, kind, &format!(
             "\"rows\":{},\"converged_rows\":{},\"converged_extra\":{},\"evaluations\":{},\"max_o_ratio\":{:.3e}",
             r.rows, r.converged_rows, r.converged_extra, r.evaluations, r.max_o_ratio,
         ))
     }
 
-    fn rule(&mut self, name: &str, kind: &str, r: RuleReport) -> io::Result<()> {
+    fn rule(&mut self, name: &str, kind: &str, r: &RuleReport) -> io::Result<()> {
         self.entry(
             name,
             kind,
@@ -76,10 +55,17 @@ impl<W: Write> Json<W> {
     }
 
     fn replay<T: Float>(&mut self, kind: &str) -> io::Result<()> {
+        self.adaptive_routines::<T>(kind)?;
+        self.other_routines::<T>(kind)?;
+        self.rules::<T>(kind)?;
+        self.samples::<T>(kind)
+    }
+
+    fn adaptive_routines<T: Float>(&mut self, kind: &str) -> io::Result<()> {
         self.routine(
             "qag",
             kind,
-            replay::replay_routine::<T, _>("qag", |c, p, o| {
+            &replay::replay_routine::<T, _>("qag", |c, p, o| {
                 qag(
                     |x| p.f(x),
                     c.a,
@@ -93,7 +79,7 @@ impl<W: Write> Json<W> {
         self.routine(
             "qags",
             kind,
-            replay::replay_routine::<T, _>("qags", |c, p, o| {
+            &replay::replay_routine::<T, _>("qags", |c, p, o| {
                 qags(|x| p.f(x), c.a, c.b, o, &mut Workspace::<_, 50>::new())
             }),
         )?;
@@ -102,7 +88,7 @@ impl<W: Write> Json<W> {
         self.routine(
             "qagp",
             kind,
-            Report {
+            &Report {
                 rows,
                 converged_rows,
                 converged_extra: 0,
@@ -113,55 +99,67 @@ impl<W: Write> Json<W> {
         self.routine(
             "qagi",
             kind,
-            replay::replay_routine::<T, _>("qagi", |c, p, o| {
+            &replay::replay_routine::<T, _>("qagi", |c, p, o| {
                 qagi(|x| p.f(x), c.a, c.b, o, &mut Workspace::<_, 50>::new())
             }),
-        )?;
+        )
+    }
+
+    fn other_routines<T: Float>(&mut self, kind: &str) -> io::Result<()> {
         self.routine(
             "tanh_sinh",
             kind,
-            replay::replay_routine::<T, _>("tanh_sinh", |c, p, o| {
+            &replay::replay_routine::<T, _>("tanh_sinh", |c, p, o| {
                 tanh_sinh(|x| p.f(x), c.a, c.b, o)
             }),
         )?;
         self.routine(
             "exp_sinh",
             kind,
-            replay::replay_routine::<T, _>("exp_sinh", |c, p, o| exp_sinh(|x| p.f(x), c.a, c.b, o)),
+            &replay::replay_routine::<T, _>("exp_sinh", |c, p, o| {
+                exp_sinh(|x| p.f(x), c.a, c.b, o)
+            }),
         )?;
         self.routine(
             "sinh_sinh",
             kind,
-            replay::replay_routine::<T, _>("sinh_sinh", |_, p, o| sinh_sinh(|x| p.f(x), o)),
+            &replay::replay_routine::<T, _>("sinh_sinh", |_, p, o| sinh_sinh(|x| p.f(x), o)),
         )?;
         self.routine(
             "romberg",
             kind,
-            replay::replay_routine::<T, _>("romberg", |c, p, o| romberg(|x| p.f(x), c.a, c.b, o)),
+            &replay::replay_routine::<T, _>("romberg", |c, p, o| romberg(|x| p.f(x), c.a, c.b, o)),
         )?;
         self.routine(
             "adaptive_simpson",
             kind,
-            replay::replay_routine::<T, _>("adaptive_simpson", |c, p, o| {
+            &replay::replay_routine::<T, _>("adaptive_simpson", |c, p, o| {
                 adaptive_simpson(|x| p.f(x), c.a, c.b, o)
             }),
-        )?;
+        )
+    }
+
+    fn rules<T: Float>(&mut self, kind: &str) -> io::Result<()> {
         for &n in GAUSS_LEGENDRE_ORDERS {
             let r = replay::replay_gauss_legendre::<T, _>(n, |c, p| {
                 gauss_legendre(|x| p.f(x), c.a, c.b, n)
             });
-            self.rule(&format!("gl{n}"), kind, r)?;
+            self.rule(&format!("gl{n}"), kind, &r)?;
         }
         for pair in Pair::ALL {
             let r = replay::replay_kronrod::<T, _>(pair.name(), |c, p| {
                 gauss_kronrod(|x| p.f(x), c.a, c.b, pair)
             });
-            self.rule(pair.name(), kind, r)?;
+            self.rule(pair.name(), kind, &r)?;
         }
+        Ok(())
+    }
+
+    fn samples<T: Float>(&mut self, kind: &str) -> io::Result<()> {
         self.rows(
             "trapezoid",
             kind,
-            replay::replay_samples::<T, _>("trapezoid", |s| trapezoid(&s.y, s.dx.unwrap())),
+            replay::replay_samples::<T, _>("trapezoid", |s| trapezoid(&s.y, spacing(s))),
         )?;
         self.rows(
             "trapezoid_x",
@@ -171,25 +169,32 @@ impl<W: Write> Json<W> {
         self.rows(
             "simpson",
             kind,
-            replay::replay_samples::<T, _>("simpson", |s| simpson(&s.y, s.dx.unwrap())),
+            replay::replay_samples::<T, _>("simpson", |s| simpson(&s.y, spacing(s))),
         )?;
         self.rows(
             "sequences",
             kind,
             replay::replay_sequences::<T, _>(|terms| {
+                assert!(!terms.is_empty(), "empty fixture sequence");
                 let mut table = EpsilonTable::new();
                 let mut estimate = None;
                 for &v in terms {
                     estimate = Some(table.push(v));
                 }
-                let estimate = estimate.unwrap();
-                (estimate.value, estimate.abserr)
+                let nan = T::from_f64(f64::NAN);
+                estimate.map_or((nan, nan), |e| (e.value, e.abserr))
             }),
         )
     }
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// The sample spacing of a `trapezoid` or `simpson` row; those rows always carry `dx`.
+fn spacing<T: Float>(s: &replay::SampleCase<T>) -> T {
+    assert!(s.dx.is_some(), "sample row without dx");
+    s.dx.unwrap_or_else(|| T::from_f64(f64::NAN))
+}
+
+fn main() -> Result<(), Box<dyn core::error::Error>> {
     let path = std::env::args_os()
         .nth(1)
         .ok_or("usage: validation_report OUTPUT_PATH")?;

@@ -1,19 +1,8 @@
 //! Fixture catalog callbacks for binding tests, not part of the C API or its header.
 #[path = "../../tests/common/catalog.rs"]
-#[expect(
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::unreadable_literal,
-    unreachable_pub,
-    reason = "the shared test catalog lives outside this crate and is not changed here"
-)]
 #[cfg_attr(
     not(test),
-    expect(
-        clippy::enum_glob_use,
-        dead_code,
-        reason = "shared catalog uses enum variants directly"
-    )
+    expect(dead_code, reason = "shared catalog uses enum variants directly")
 )]
 mod catalog_problems;
 /// Alias that keeps the `common::catalog::PROBLEMS` paths of this file.

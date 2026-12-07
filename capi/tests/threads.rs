@@ -1,24 +1,5 @@
-#![expect(
-    clippy::borrow_as_ptr,
-    clippy::cast_sign_loss,
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Concurrent C boundary calls reproduce every sequential output field.
 #[path = "../../tests/common/mod.rs"]
-#[expect(
-    clippy::elidable_lifetime_names,
-    clippy::expect_used,
-    clippy::float_cmp,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
-    clippy::unreadable_literal,
-    dead_code,
-    unreachable_pub,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod common;
 
 use common::catalog::{PROBLEMS, Problem};
@@ -40,7 +21,7 @@ fn integral_bits(out: RmQuadIntegral<f64>) -> [u64; 5] {
         out.abserr.to_bits(),
         out.evaluations.into(),
         out.steps.into(),
-        out.status as u64,
+        u64::from_ne_bytes(i64::from(out.status).to_ne_bytes()),
     ]
 }
 
@@ -82,37 +63,42 @@ fn measure(problem: &Problem) -> [(i32, [u64; 5], DetailBits); 3] {
     let mut rule_detail = qags_detail;
     // SAFETY: each call has separate writable outputs and live, disjoint inputs.
     // The callback only reads problem; each detail belongs to this call.
-    let (qags_code, tanh_code, rule_code) = unsafe {
-        let qags_code = rm_quad_qags(
+    let qags_code = unsafe {
+        rm_quad_qags(
             Some(callback),
             ctx,
             problem.a,
             problem.b,
             50,
-            &options,
-            &mut qags,
-            &mut qags_detail,
-        );
-        options.max_evaluations = 4096;
-        let tanh_code = rm_quad_tanh_sinh(
+            &raw const options,
+            &raw mut qags,
+            &raw mut qags_detail,
+        )
+    };
+    options.max_evaluations = 4096;
+    // SAFETY: as above; this call writes only tanh and tanh_detail.
+    let tanh_code = unsafe {
+        rm_quad_tanh_sinh(
             Some(callback),
             ctx,
             problem.a,
             problem.b,
-            &options,
-            &mut tanh,
-            &mut tanh_detail,
-        );
-        let rule_code = rm_quad_gauss_kronrod(
+            &raw const options,
+            &raw mut tanh,
+            &raw mut tanh_detail,
+        )
+    };
+    // SAFETY: as above; this call writes only rule and rule_detail.
+    let rule_code = unsafe {
+        rm_quad_gauss_kronrod(
             Some(callback),
             ctx,
             problem.a,
             problem.b,
             2,
-            &mut rule,
-            &mut rule_detail,
-        );
-        (qags_code, tanh_code, rule_code)
+            &raw mut rule,
+            &raw mut rule_detail,
+        )
     };
     [
         (qags_code, integral_bits(qags), qags_detail.into()),
@@ -174,8 +160,8 @@ fn error_code_decodes_after_thread_exit_and_another_failure() {
                 0.0,
                 1.0,
                 51,
-                &options,
-                &mut out,
+                &raw const options,
+                &raw mut out,
                 core::ptr::null_mut(),
             )
         }
@@ -196,7 +182,7 @@ fn error_code_decodes_after_thread_exit_and_another_failure() {
                     x.as_ptr(),
                     core::ptr::null(),
                     1,
-                    &mut out,
+                    &raw mut out,
                     core::ptr::null_mut(),
                 )
             },

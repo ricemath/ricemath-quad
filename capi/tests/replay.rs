@@ -1,38 +1,18 @@
-#![expect(
-    clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
-    clippy::expect_used,
-    clippy::needless_pass_by_value,
-    clippy::std_instead_of_core,
-    clippy::undocumented_unsafe_blocks,
-    trivial_casts,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Replay every fixture family through the C ABI and compare core result bits.
 #[path = "../../tests/common/mod.rs"]
-#[expect(
-    clippy::elidable_lifetime_names,
-    clippy::expect_used,
-    clippy::float_cmp,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
-    clippy::unreadable_literal,
-    dead_code,
-    unreachable_pub,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod common;
 use common::catalog::{PROBLEMS, Problem, problem};
+use core::ffi::c_void;
 use ricemath_quad::{self as quad, Error, Float, Options, Pair, Status, Workspace};
 use ricemath_quad_capi::*;
-use std::{collections::BTreeMap, ffi::c_void};
+use std::collections::BTreeMap;
 type Row = BTreeMap<&'static str, &'static str>;
 // Embedded text avoids resolving fixtures relative to capi/.
 fn rows(text: &'static str) -> Vec<Row> {
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
-    let columns: Vec<_> = lines.next().expect("column header").split('\t').collect();
+    let header = lines.next();
+    assert!(header.is_some(), "missing column header");
+    let columns: Vec<_> = header.unwrap_or_default().split('\t').collect();
     lines
         .map(|line| {
             let fields: Vec<_> = line.split('\t').collect();
@@ -42,7 +22,9 @@ fn rows(text: &'static str) -> Vec<Row> {
         .collect()
 }
 fn number<T: Float>(s: &str) -> T {
-    T::from_f64(s.parse::<f64>().expect("number"))
+    let parsed = s.parse::<f64>();
+    assert!(parsed.is_ok(), "bad fixture number {s:?}");
+    T::from_f64(parsed.unwrap_or(f64::NAN))
 }
 fn list<T: Float>(s: &str) -> Vec<T> {
     if s == "-" {
@@ -57,7 +39,7 @@ struct Report {
     failures: Vec<String>,
 }
 impl Report {
-    fn equal<T: std::fmt::Debug + PartialEq>(&mut self, field: &str, got: T, want: T) {
+    fn equal<T: core::fmt::Debug + PartialEq + Copy>(&mut self, field: &str, got: T, want: T) {
         if got != want {
             self.failures
                 .push(format!("{}: {field}: C {got:?}, core {want:?}", self.at));
@@ -67,7 +49,7 @@ impl Report {
 fn status(s: Status) -> i32 {
     match s {
         Status::EvaluationLimit => 6,
-        _ => s.ier() as i32,
+        _ => i32::try_from(s.ier()).unwrap_or(i32::MAX),
     }
 }
 macro_rules! replay {
@@ -103,7 +85,7 @@ macro_rules! replay {
                 let want = match core {
                     Ok(_) => fault_at(0, "", "", &[]).detail(),
                     Err(e) => {
-                        r.equal("null detail return code", call(std::ptr::null_mut()), code);
+                        r.equal("null detail return code", call(core::ptr::null_mut()), code);
                         fault_of(e, names).detail()
                     }
                 };
@@ -125,13 +107,13 @@ macro_rules! replay {
                 r.equal("detail.field", d.field, want.field);
                 r.equal(
                     "detail.reason",
-                    d.reason.map(|c| c as u8),
-                    want.reason.map(|c| c as u8),
+                    d.reason.map(|c| u8::from_ne_bytes(c.to_ne_bytes())),
+                    want.reason.map(|c| u8::from_ne_bytes(c.to_ne_bytes())),
                 );
                 (code, d)
             }
             fn context(p: &Problem) -> *mut c_void {
-                std::ptr::from_ref(p).cast_mut().cast()
+                core::ptr::from_ref(p).cast_mut().cast()
             }
             fn checked<R>(
                 r: &mut Report,
@@ -199,10 +181,8 @@ macro_rules! replay {
                     let mut out = RmQuadIntegral::<$t>::default();
                     let names = case_names(routine);
                     let (code, d) = run(r, &core, names, |d| {
-                        let (f, ctx) = (
-                            Some(callback as unsafe extern "C" fn($t, *mut c_void) -> $t),
-                            context(p),
-                        );
+                        let pointer: unsafe extern "C" fn($t, *mut c_void) -> $t = callback;
+                        let (f, ctx) = (Some(pointer), context(p));
                         match routine {
                             // SAFETY: live disjoint inputs and outputs; callback reads p.
                             "qag" => unsafe { $qag(f, ctx, a, b, 2, 50, &co, &mut out, d) },
@@ -316,7 +296,7 @@ macro_rules! replay {
                             unsafe {
                                 $qagp(
                                     Some(qagp_callback),
-                                    std::ptr::from_ref(&ctx).cast_mut().cast(),
+                                    core::ptr::from_ref(&ctx).cast_mut().cast(),
                                     0.0,
                                     1.0,
                                     points.as_ptr(),
@@ -371,11 +351,10 @@ macro_rules! replay {
                         r.at = format!("{} rules {} gl{n}", stringify!($t), p.id);
                         let mut out = 0.0;
                         let core = quad::gauss_legendre(f, a, b, n);
-                        // SAFETY: callback reads p; disjoint writable outputs remain live throughout.
-                        let (code, d) =
-                            run(r, &core, &["f", "ctx", "a", "b", "n", "out"], |d| unsafe {
-                                $gl(Some(callback), context(p), a, b, n, &mut out, d)
-                            });
+                        let (code, d) = run(r, &core, &["f", "ctx", "a", "b", "n", "out"], |d| {
+                            // SAFETY: callback reads p; disjoint writable outputs remain live throughout.
+                            unsafe { $gl(Some(callback), context(p), a, b, n, &mut out, d) }
+                        });
                         if let Some(e) = checked(r, code, &d, core) {
                             bits(r, "value bits", out, e);
                         }
@@ -385,15 +364,13 @@ macro_rules! replay {
                         r.at = format!("{} rules {} {pair:?}", stringify!($t), p.id);
                         let mut out = RmQuadRule::<$t>::default();
                         let core = quad::gauss_kronrod(f, a, b, pair);
-                        // SAFETY: callback reads p; disjoint writable outputs remain live throughout.
-                        let (code, d) = run(
-                            r,
-                            &core,
-                            &["f", "ctx", "a", "b", "pair", "out"],
-                            |d| unsafe {
-                                $gk(Some(callback), context(p), a, b, pair.key(), &mut out, d)
-                            },
-                        );
+                        let (code, d) =
+                            run(r, &core, &["f", "ctx", "a", "b", "pair", "out"], |d| {
+                                // SAFETY: callback reads p; disjoint writable outputs remain live throughout.
+                                unsafe {
+                                    $gk(Some(callback), context(p), a, b, pair.key(), &mut out, d)
+                                }
+                            });
                         if let Some(e) = checked(r, code, &d, core) {
                             bits(r, "result bits", out.result, e.result);
                             bits(r, "abserr bits", out.abserr, e.abserr);

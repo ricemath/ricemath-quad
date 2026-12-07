@@ -6,16 +6,6 @@
 //! the panic with the list of failed rows. The helpers for routines, sampled data and sequences
 //! are also shown to accept a correct answer, made here from the seed rules.
 
-#[expect(
-    clippy::elidable_lifetime_names,
-    clippy::float_cmp,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
-    clippy::unreadable_literal,
-    dead_code,
-    unreachable_pub,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod common;
 
 use common::catalog::Class;
