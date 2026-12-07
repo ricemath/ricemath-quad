@@ -215,6 +215,6 @@ Findings:
 - F1, F2, F4 closed (earlier rechecks).
 - F3 partly closed by the R3 rows: D2.1, D2.2 (R3-1), D2.9, D2.10, D3.4, D3.10 to D3.13 (R3-2), D3.15, D3.16 (R3-3), D3.5, D4.13, D4.14 (R3-4), D6.2, D7.5 (R3-5) are yes with the tests named in the table.
 - F3 open, grade B, for these statements, each SKIPPED with its reason in the table: D1.10, D1.11 (no pinned sources), D2.3 to D2.8 (no SciPy X for qagi, exp_sinh, sinh_sinh; no scipy tanhsinh route; difficult regimes not run for every pair), D2.11, D2.12 (linear sampled rows lack SciPy X), D2.13, D2.14 (no table-compaction sequence; linear epsilon rows lack X; qagp X uses limit=200), D7.3 (16 literal allowances in test files outside this row's file set). No check shows wrong library code. docs/sverif/followups.md lists the R4 rows.
-- The gate result of this row is in the worker notes of the run.
+- `bash tools/gate.sh`: exit 0, last line `GATE GREEN`. No code was changed in this row.
 
 SVERIF: B 2026-12-07 ab18ec477a7b0b19fb10996f5c87e76ea3fa0c8a
