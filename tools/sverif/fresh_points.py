@@ -73,12 +73,24 @@ def point(routine: str, i: int, pi: Decimal) -> tuple[float, float, float, int, 
     return a, b, p, n, value
 
 
-def scipy_value(routine: str, regime: str, a: float, b: float, p: float,
-                n: int, ys: list[float] | None = None, xs: list[float] | None = None):
+try:
+    from scipy import integrate
+except ImportError:
+    integrate = None
+
+
+def scipy_value(  # noqa: PLR0913, PLR0917
+    routine: str,
+    regime: str,
+    a: float,
+    b: float,
+    p: float,
+    n: int,  # noqa: ARG001
+    ys: list[float] | None = None,
+    xs: list[float] | None = None,
+) -> str:
     """Route X: SciPy float64 value, or "-" when SciPy is not importable."""
-    try:
-        from scipy import integrate
-    except ImportError:
+    if integrate is None:
         return "-"
     if routine in ("trapezoid", "trapezoid_x", "simpson"):
         fn = integrate.simpson if routine == "simpson" else integrate.trapezoid
@@ -144,7 +156,8 @@ def generate(upstream_src: Path | None) -> str:
     rows = [(f"# generator: tools/sverif/fresh_points.py {date} "
              f"python {sys.version.split()[0]} mpmath {versions['mpmath']} "
              f"scipy {versions['scipy']} upstream none"),
-            "# precision: 60 decimal digits; Decimal closed forms; route X SciPy 1.16.3 quad/trapezoid/simpson in upstream column",
+            ("# precision: 60 decimal digits; Decimal closed forms; "
+             "route X SciPy 1.16.3 quad/trapezoid/simpson in upstream column"),
             "kind\troutine\ta\tb\tparameter\tn\toracle\tupstream\ttol"]
     selectors = {"gauss_legendre": [*range(1, 21), 24, 32, 40, 48, 64, 96, 128],
                  "gauss_kronrod": [15, 21, 31, 41, 51, 61], "qag": [15, 21, 31, 41, 51, 61]}
