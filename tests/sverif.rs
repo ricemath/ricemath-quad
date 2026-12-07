@@ -341,3 +341,212 @@ fn every_finite_routine_has_scipy_evidence() {
         assert!(rows.count() >= 6, "{name}: too few SciPy rows");
     }
 }
+
+/// Adjacent representable values of a test float, for the acceptance-threshold matrix.
+trait Adjacent: Float + 'static {
+    fn down(self) -> Self;
+    fn midpoint_bits(lo: Self, hi: Self) -> Self;
+}
+impl Adjacent for f64 {
+    fn down(self) -> Self {
+        f64::from_bits(self.to_bits() - 1)
+    }
+    fn midpoint_bits(lo: Self, hi: Self) -> Self {
+        f64::from_bits(lo.to_bits() + (hi.to_bits() - lo.to_bits()) / 2)
+    }
+}
+impl Adjacent for f32 {
+    fn down(self) -> Self {
+        f32::from_bits(self.to_bits() - 1)
+    }
+    fn midpoint_bits(lo: Self, hi: Self) -> Self {
+        f32::from_bits(lo.to_bits() + (hi.to_bits() - lo.to_bits()) / 2)
+    }
+}
+
+/// Run one transition-matrix routine on its fresh integrand.
+fn transition_run<T: Float + 'static>(
+    name: &str,
+    a: T,
+    b: T,
+    o: &Options<T>,
+) -> TestResult<ricemath_quad::Integral<T>> {
+    let mut w = Workspace::<T, 50>::new();
+    Ok(match name {
+        "romberg" => romberg(|x: T| x.exp(), a, b, o)?,
+        "adaptive_simpson" => adaptive_simpson(|x: T| x.exp(), a, b, o)?,
+        "qag" => qag(|x: T| x.exp(), a, b, Pair::Gk21, o, &mut w)?,
+        "qags" => qags(|x: T| T::ONE / (x - a).sqrt(), a, b, o, &mut w)?,
+        "qagi" => qagi(|x: T| T::ONE / (T::ONE + (x - a) * (x - a)), a, b, o, &mut w)?,
+        _ => return Err("unknown transition routine".into()),
+    })
+}
+
+/// Route tolerance of the fresh rows: 4 max(epsabs, epsrel |v|) + 64 eps max(|v|, 1).
+fn route_tol<T: Float>(o: &Options<T>, v: f64) -> f64 {
+    4.0 * o.epsabs.to_f64().max(o.epsrel.to_f64() * v.abs())
+        + 64.0 * T::EPSILON.to_f64() * v.abs().max(1.0)
+}
+
+// Given fresh integrands and the adjacent pair of absolute tolerances around the first
+// acceptance of each adaptive routine, the inside value accepts at the first test and the
+// outside value refines; each converged value meets the mpmath route-O reference.
+fn transition_matrix<T: Adjacent>(kind: &str) -> TestResult {
+    let (ea, er) = if T::MANTISSA_DIGITS == 53 {
+        (1e-12, 1e-10)
+    } else {
+        (1e-5, 1e-4)
+    };
+    let mut seen = Vec::new();
+    for line in include_str!("sverif/generated/fresh_points.tsv").lines() {
+        let f: Vec<_> = line.split('\t').collect();
+        if f[0] != format!("trans_{kind}") {
+            continue;
+        }
+        let name = f[1].split(':').next().ok_or("routine")?;
+        let a = T::from_f64(f[2].parse()?);
+        let b = if f[3] == "inf" {
+            T::INFINITY
+        } else {
+            T::from_f64(f[3].parse()?)
+        };
+        let reference: f64 = f[6].parse()?;
+        let check = |r: &ricemath_quad::Integral<T>, o: &Options<T>, what: &str| {
+            assert_eq!(r.status, Status::Converged, "{line} {what}: {r:?}");
+            assert!(r.value.is_finite() && r.abserr.is_finite(), "{line} {what}");
+            let err = (r.value.to_f64() - reference).abs();
+            assert!(err <= route_tol(o, reference), "{line} {what}: {r:?}");
+        };
+        let mut o = Options::<T>::default();
+        (o.epsabs, o.epsrel) = (T::from_f64(ea), T::from_f64(er));
+        let fine = transition_run(name, a, b, &o)?;
+        check(&fine, &o, "fresh tolerance");
+        assert!(f[8].parse::<f64>()? >= route_tol(&o, reference) * 0.999);
+        // The first acceptance test: its evaluation count at a loose tolerance.
+        o.epsrel = T::ZERO;
+        o.epsabs = T::ONE;
+        let first = transition_run(name, a, b, &o)?.evaluations;
+        let accepts = |t: T| -> TestResult<bool> {
+            let mut o = o.clone();
+            o.epsabs = t;
+            Ok(transition_run(name, a, b, &o)?.evaluations == first)
+        };
+        let (mut lo, mut hi) = (T::from_f64(1e-30), T::ONE);
+        assert!(!accepts(lo)?, "{line}: tight tolerance accepts at once");
+        while hi.down() != lo {
+            let mid = T::midpoint_bits(lo, hi);
+            if accepts(mid)? {
+                hi = mid;
+            } else {
+                lo = mid;
+            }
+        }
+        // Just inside: accepted by the first test, with abserr at or under the threshold.
+        o.epsabs = hi;
+        let inside = transition_run(name, a, b, &o)?;
+        assert_eq!(inside.evaluations, first, "{line}");
+        assert!(inside.abserr <= hi, "{line}: {inside:?}");
+        check(&inside, &o, "inside");
+        // Just outside: the adjacent smaller tolerance refines and converges later.
+        o.epsabs = lo;
+        let outside = transition_run(name, a, b, &o)?;
+        assert!(outside.evaluations > first, "{line}: {outside:?}");
+        check(&outside, &o, "outside");
+        seen.push(name);
+    }
+    assert_eq!(seen, ["romberg", "adaptive_simpson", "qag", "qags", "qagi"]);
+    Ok(())
+}
+
+#[test]
+fn acceptance_transition_matrix_f64() -> TestResult {
+    transition_matrix::<f64>("f64")
+}
+
+#[test]
+fn acceptance_transition_matrix_f32() -> TestResult {
+    transition_matrix::<f32>("f32")
+}
+
+// Given forced endpoint, tail and storage-exhaustion cases, each routine returns its stated
+// nonconverged status with a finite value and abserr.
+fn forced_status_matrix<T: Float + 'static>() -> TestResult {
+    let (a, b, p) = (
+        T::from_f64(0.40625),
+        T::from_f64(1.78125),
+        T::from_f64(0.96875),
+    );
+    let mut o = Options::<T>::default();
+    o.epsrel = T::ZERO;
+    o.epsabs = T::from_f64(1e-30);
+    let mut w2 = Workspace::<T, 2>::new();
+    let mut w = Workspace::<T, 50>::new();
+    let cusp = |x: T| (x - p).abs().sqrt();
+    let endpoint = qags(|x: T| T::ONE / (x - a), a, b, &o, &mut w)?;
+    let tail = qagi(
+        |x: T| T::ONE / (T::ONE + (x - a).abs()),
+        a,
+        T::INFINITY,
+        &o,
+        &mut w,
+    )?;
+    let cases = [
+        // Endpoint: nonintegrable pole at the left endpoint.
+        ("qags endpoint", endpoint, None),
+        // Tail: the half-line integral of 1/(1+x) diverges.
+        ("qagi tail", tail, None),
+        // Storage: two subintervals of workspace for an interior cusp.
+        (
+            "qag storage",
+            qag(cusp, a, b, Pair::Gk21, &o, &mut w2)?,
+            Some(Status::SubdivisionLimit),
+        ),
+        (
+            "qags storage",
+            qags(cusp, a, b, &o, &mut w2)?,
+            Some(Status::SubdivisionLimit),
+        ),
+        (
+            "qagi storage",
+            qagi(
+                |x: T| (x - p).abs().sqrt() / (T::ONE + x * x * x),
+                a,
+                T::INFINITY,
+                &o,
+                &mut w2,
+            )?,
+            Some(Status::SubdivisionLimit),
+        ),
+        // Fixed Romberg table: the cusp cannot meet a tiny tolerance.
+        (
+            "romberg table",
+            romberg(cusp, a, b, &o)?,
+            Some(Status::NoConvergence),
+        ),
+        // Evaluation budget of adaptive Simpson.
+        (
+            "adaptive_simpson budget",
+            adaptive_simpson(cusp, a, b, &o)?,
+            Some(Status::EvaluationLimit),
+        ),
+    ];
+    for (what, r, stated) in cases {
+        eprintln!("{what}: {r:?}");
+        assert_ne!(r.status, Status::Converged, "{what}: {r:?}");
+        if let Some(s) = stated {
+            assert_eq!(r.status, s, "{what}: {r:?}");
+        }
+        assert!(r.value.is_finite() && r.abserr.is_finite(), "{what}: {r:?}");
+    }
+    Ok(())
+}
+
+#[test]
+fn forced_status_matrix_f64() -> TestResult {
+    forced_status_matrix::<f64>()
+}
+
+#[test]
+fn forced_status_matrix_f32() -> TestResult {
+    forced_status_matrix::<f32>()
+}
