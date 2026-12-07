@@ -1,7 +1,0 @@
-QUAD-REFACTORY-9: keep tests/common items pub, one counted unreachable_pub expect
-
-Revert the pub -> pub(crate) edits in tests/common (16 touched fns) to fit the
-bloat budget; tests/common/mod.rs carries one #![expect(unreachable_pub)] that
-tools/lint/baseline.txt counts. The listed files stay free of the lints.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
