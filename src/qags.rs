@@ -14,6 +14,8 @@ use crate::{Error, Float, Integral, Options, Status, Workspace};
 /// zero and infinite error. The workspace retains the final partition.
 ///
 /// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`), including intermediate sums.
+/// See the crate precision contract and `spec/qags.yaml` for source/read status.
 ///
 /// Use this for finite intervals with integrable singularities where extrapolation
 /// helps; use [`crate::qag()`] to select a pair without extrapolation.
@@ -76,7 +78,16 @@ pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(
 /// extrapolation; points must be strictly ordered from `a` toward `b`.
 ///
 /// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`), including intermediate sums.
+/// See the crate precision contract and `spec/qagp.yaml` for source/read status.
 /// Supply known jumps or singularities. Pieces share one error budget; check the returned status.
+/// `a`, `b` and `points` must be finite and use coordinate units; `f` returns integrand units.
+/// The integral, `abserr` and `epsabs` use integrand units times coordinate units;
+/// `epsrel` is dimensionless. Points must lie strictly inside the interval, in integration
+/// order, with fewer than `N` points. Empty points delegate to [`qags()`]; equal limits
+/// therefore require empty points. Reversed limits negate the value.
+/// Options must pass [`Options::validate`]. The workspace needs one slot per initial
+/// piece; an exhausted workspace or evaluation budget returns a nonconverged status.
 ///
 /// # Errors
 /// Invalid options, limits or points give invalid input; nonfinite function values fail.

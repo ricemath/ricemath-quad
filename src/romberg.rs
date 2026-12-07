@@ -15,6 +15,8 @@ use crate::{Error, Float, Integral, Options, Status};
 /// Integrates a finite interval using at most 20 Romberg levels.
 ///
 /// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`), including intermediate sums.
+/// See the crate precision contract and `spec/romberg.yaml` for source/read status.
 ///
 /// Use this for a smooth function with finite endpoint values; use
 /// [`crate::tanh_sinh()`] for integrable endpoint singularities.

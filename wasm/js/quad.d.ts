@@ -1,3 +1,10 @@
+/** Core arithmetic uses the selected f32/f64 type, including intermediate sums.
+ * JavaScript callbacks use number arithmetic; f32 arguments/returns are rounded at
+ * the boundary. Table coefficients convert from f64 once (PLAN Q7).
+ * Coordinates/spacing use X, samples/callbacks Y, integrals/abserr/epsabs X*Y;
+ * epsrel/counts/codes are dimensionless; sequence results/errors use term units.
+ * See docs/wasm.md for ranges and spec/*.yaml for source/read status.
+ */
 export declare const CODE: Readonly<{
   OK: 0; NON_FINITE_VALUE: 2; INVALID_INPUT: 3; NULL_POINTER: 5;
   PANIC: 6; UNKNOWN_ERROR: 7; UNKNOWN_ROUTINE: 100;

@@ -25,9 +25,9 @@ use crate::outcome::Error;
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct Options<T> {
-    /// The absolute tolerance. Finite and at least 0.
+    /// The absolute tolerance, in integral units. Finite and at least 0.
     pub epsabs: T,
-    /// The relative tolerance. Finite and at least 0.
+    /// The dimensionless relative tolerance. Finite and at least 0.
     pub epsrel: T,
     /// The largest number of calls of the integrand. At least 1. A routine stops with
     /// [`Status::EvaluationLimit`](crate::Status::EvaluationLimit) before a step that would

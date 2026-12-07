@@ -210,6 +210,41 @@ fn later_nonfinite_callback_payload() {
     );
 }
 
+#[test]
+fn documented_current_inventory() {
+    // Given Scope, when compared with specs and stubs, then present surfaces are classified.
+    let plan = include_str!("../PLAN.md");
+    let scope = plan
+        .split("## Scope of release 0.1")
+        .nth(1)
+        .unwrap()
+        .split("## Design points")
+        .next()
+        .unwrap();
+    let (present, later) = scope.split_once("Later, not in 0.1:").unwrap();
+    for name in ["qagp", "Python", "ctypes", "pyo3"] {
+        assert!(present.contains(name), "present surface: {name}");
+        assert!(!later.contains(name), "incorrectly deferred: {name}");
+    }
+    let spec = include_str!("../spec/qagp.yaml");
+    assert!(spec.contains("status: implemented"));
+    assert!(present.contains("qags::qagp"));
+    for stub in [
+        include_str!("../python/ricemath_quad/__init__.pyi"),
+        include_str!("../python/pyo3/ricemath_quad_pyo3.pyi"),
+    ] {
+        assert!(stub.contains("def qags("));
+        assert!(!stub.contains("def qagp("));
+    }
+    assert!(present.contains("Python does not expose `qagp`"));
+    for deferred in ["qawo", "qawf", "qaws", "qawc", "qng"] {
+        assert!(
+            later.contains(deferred),
+            "missing deferred family: {deferred}"
+        );
+    }
+}
+
 // Given each callback routine and precision, a later nonfinite value retains its exact payload.
 fn later_payload_matrix<T: Float>() {
     for routine in 0..11 {

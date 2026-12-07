@@ -3,6 +3,8 @@
 use crate::float::Float;
 
 /// One subinterval of the partition of an adaptive routine.
+/// Endpoints use coordinate units; `result` and `abserr` use integral units.
+/// `level` is a dimensionless count. Stored values retain the caller type `T`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Segment<T> {
     /// The left end (QUADPACK `alist`).

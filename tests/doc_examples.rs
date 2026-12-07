@@ -323,3 +323,94 @@ fn extrapolate_sequence_limit_block_1() {
         estimate.value
     );
 }
+
+#[test]
+fn public_precision_and_units_contract() {
+    // Given crate docs, when checked, then precision conventions and coordinate units are explicit.
+    let root = include_str!("../src/lib.rs");
+    for required in [
+        "caller type",
+        "published coefficients",
+        "f64",
+        "f32",
+        "coordinate units",
+    ] {
+        assert!(root.contains(required), "crate docs: {required}");
+    }
+}
+
+#[test]
+fn routine_docs_state_precision_and_source() {
+    // Given routine rustdocs, when inspected per function, then each names arithmetic and sources.
+    for (source, names) in [
+        (include_str!("../src/gauss.rs"), &["gauss_legendre"][..]),
+        (include_str!("../src/kronrod.rs"), &["gauss_kronrod"][..]),
+        (include_str!("../src/qag.rs"), &["qag"][..]),
+        (include_str!("../src/qags.rs"), &["qags", "qagp"][..]),
+        (include_str!("../src/qagi.rs"), &["qagi"][..]),
+        (include_str!("../src/tanh_sinh.rs"), &["tanh_sinh"][..]),
+        (include_str!("../src/exp_sinh.rs"), &["exp_sinh"][..]),
+        (include_str!("../src/sinh_sinh.rs"), &["sinh_sinh"][..]),
+        (include_str!("../src/romberg.rs"), &["romberg"][..]),
+        (
+            include_str!("../src/adaptive_simpson.rs"),
+            &["adaptive_simpson"][..],
+        ),
+        (
+            include_str!("../src/sampled.rs"),
+            &["trapezoid", "trapezoid_x", "simpson"][..],
+        ),
+    ] {
+        for name in names {
+            let signature = format!("pub fn {name}<");
+            let preceding = source.split_once(&signature).unwrap().0;
+            let usage = preceding.rsplit_once("/// # Usage").unwrap().1;
+            assert!(usage.contains("caller type `T`"), "{name}");
+            assert!(usage.contains(&format!("spec/{name}.yaml")), "{name}");
+            assert!(usage.contains("units"), "{name}: units");
+        }
+    }
+}
+
+#[test]
+fn unread_citations_keep_honest_read_status() {
+    // Given source citations, when inspected, then unread texts and route labels stay distinct.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    for entry in std::fs::read_dir(root.join("spec")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|ext| ext != "yaml") {
+            continue;
+        }
+        let spec = std::fs::read_to_string(&path).unwrap();
+        for citation in spec.split("  - source: ").skip(1) {
+            let citation = citation.split("validation:").next().unwrap();
+            if citation.lines().any(|line| line.trim() == "read: none") {
+                assert!(
+                    citation.contains("locator: \"missing\"")
+                        || citation.contains("behaviour only (route X); the source was not read")
+                        || citation.contains("function trapezoid (numpy)"),
+                    "{}",
+                    path.display()
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn binding_docs_preserve_precision_and_units() {
+    // Given present bindings, when reading their docs, then core and host rounding are distinct.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    for name in ["c-api", "wasm", "python", "perl", "go", "excel"] {
+        let docs = std::fs::read_to_string(root.join(format!("docs/{name}.md"))).unwrap();
+        for required in [
+            "coordinate units",
+            "integrand units",
+            "caller type",
+            "Callback arithmetic",
+            "spec/*.yaml",
+        ] {
+            assert!(docs.contains(required), "{name}: {required}");
+        }
+    }
+}
