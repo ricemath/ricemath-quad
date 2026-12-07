@@ -33,6 +33,24 @@ The package adds no crate and needs only the Python standard library at runtime.
 It loads the C library built by the offline, locked Cargo build. The separate pyo3 package is also implemented. The ctypes route needs no
 Python extension build tool. Neither Python package exposes `qagp`.
 
+## Install
+
+The PyPI package `pyrmquad` is a platform wheel with the C library of `capi/`
+inside (`pyrmquad/_lib/`), so no build step is needed:
+
+```sh
+pip install pyrmquad
+```
+
+```python
+import pyrmquad
+```
+
+The package loads `RICEMATH_QUAD_LIB` if it is set, else the library in
+`pyrmquad/_lib/` of the installed wheel, else the repository library in
+`target/release/`. To build the wheel from a checkout (needs cargo, setuptools
+and wheel): `python3 -m pip wheel --no-deps -w target/wheels python`.
+
 ## Setup
 
 From the repository root, build the shared library and run the example:
