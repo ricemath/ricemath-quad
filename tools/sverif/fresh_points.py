@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from mpmath import mpf
+    from mpmath.ctx_mp_python import _mpf
 
 ROOT = Path(__file__).resolve().parents[2]
 FINITE = ("gauss_legendre", "gauss_kronrod", "qag", "qags", "qagp",
@@ -112,7 +112,7 @@ except ImportError:
     mpmath = None
 
 
-def rule_sum(routine: str, xs: list, ys: list) -> mpf:
+def rule_sum(routine: str, xs: list, ys: list) -> _mpf:
     """Exact sampled-rule value in mpmath arithmetic (trapezoid, or composite Simpson)."""
     n = len(ys)
     if routine != "simpson" or n == 2:
