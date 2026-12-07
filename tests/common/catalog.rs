@@ -82,6 +82,11 @@ impl Family {
             Sqrtends, Step, Xlog, Xsin,
         };
         use libm::{cos, cosh, exp, expm1, log, pow, sin, sqrt};
+        // A family without its parameters reads NaN; the replay then reports the row.
+        let p = [
+            p.first().copied().unwrap_or(f64::NAN),
+            p.get(1).copied().unwrap_or(f64::NAN),
+        ];
         match self {
             Power => pow(x, p[0]),
             Exp => exp(p[0] * x),
@@ -170,10 +175,12 @@ impl Problem {
 
 /// The problem with this id. Panics when the id is not in the catalog.
 pub fn problem(id: &str) -> &'static Problem {
-    PROBLEMS
-        .iter()
-        .find(|p| p.id == id)
-        .unwrap_or_else(|| panic!("{id}: not in the catalog of tests/common/catalog.rs"))
+    let found = PROBLEMS.iter().find(|p| p.id == id);
+    assert!(
+        found.is_some(),
+        "{id}: not in the catalog of tests/common/catalog.rs"
+    );
+    found.unwrap_or(&PROBLEMS[0])
 }
 
 /// Every problem of the catalog, in the order of `tests/fixtures/problems.tsv`.

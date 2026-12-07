@@ -21,9 +21,31 @@ use ricemath_quad::{Error, Float, Integral, Options, RuleEstimate, Status};
 use super::catalog::{Problem, problem};
 
 fn num(field: &str, at: &str) -> f64 {
-    field
-        .parse()
-        .unwrap_or_else(|e| panic!("{at}: bad number {field:?}: {e}"))
+    let parsed = field.parse::<f64>();
+    assert!(parsed.is_ok(), "{at}: bad number {field:?}: {parsed:?}");
+    parsed.unwrap_or(f64::NAN)
+}
+
+/// An integer field; stops the test on a malformed value.
+fn int<P: core::str::FromStr + Default>(field: &str, at: &str) -> P {
+    let parsed = field.parse::<P>().ok();
+    assert!(parsed.is_some(), "{at}: bad integer {field:?}");
+    parsed.unwrap_or_default()
+}
+
+/// The fields of a row as an array of the column count `N` of its table.
+fn fixed<const N: usize>(f: Vec<String>) -> [String; N] {
+    let n = f.len();
+    let row: Result<[String; N], _> = f.try_into();
+    assert!(row.is_ok(), "row has {n} fields, not {N}");
+    row.unwrap_or_else(|_| core::array::from_fn(|_| String::new()))
+}
+
+/// The problem row with this id; stops the test when the id has no row.
+fn problem_row<'a>(problems: &'a [ProblemRow], id: &str) -> Option<&'a ProblemRow> {
+    let prow = problems.iter().find(|p| p.id == id);
+    assert!(prow.is_some(), "{id}: problem row");
+    prow
 }
 
 fn opt(field: &str, at: &str) -> Option<f64> {
@@ -51,7 +73,9 @@ pub fn read_table(name: &str, columns: &str) -> Vec<Vec<String>> {
     let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name]
         .iter()
         .collect();
-    let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let text = fs::read_to_string(&path);
+    assert!(text.is_ok(), "{}: {text:?}", path.display());
+    let text = text.unwrap_or_default();
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     assert_eq!(lines.next(), Some(columns), "{name}: column line");
     let n = columns.split('\t').count();
@@ -106,12 +130,14 @@ pub fn read_problems<T: Float>() -> Vec<ProblemRow> {
     read_table(&file_of::<T>("problems"), cols)
         .into_iter()
         .map(|f| {
+            let f: [String; 13] = fixed(f);
             let at = f[0].as_str();
             let probes = f[12]
                 .split(',')
                 .map(|p| {
                     let v: Vec<f64> = p.split(':').map(|s| num(s, at)).collect();
                     assert_eq!(v.len(), 3, "{at}: bad probe {p:?}");
+                    let v: [f64; 3] = v.try_into().unwrap_or([f64::NAN; 3]);
                     (v[0], v[1], v[2])
                 })
                 .collect();
@@ -226,6 +252,7 @@ pub fn read_rules<T: Float>() -> Vec<RuleRow> {
     read_table(&file_of::<T>("rules"), cols)
         .into_iter()
         .map(|f| {
+            let f: [String; 10] = fixed(f);
             let at = format!("{} {}", f[0], f[1]);
             RuleRow {
                 rule: f[0].clone(),
@@ -280,10 +307,9 @@ where
     let mut report = RuleReport::default();
     let mut failures = Vec::new();
     for row in &rows {
-        let prow = problems
-            .iter()
-            .find(|p| p.id == row.id)
-            .expect("problem row");
+        let Some(prow) = problem_row(&problems, &row.id) else {
+            continue;
+        };
         let c = case::<T>(prow);
         let probe = Probe::new(c.problem);
         let at = format!("{name} {}", row.id);
@@ -337,16 +363,15 @@ where
     T: Float,
     R: FnMut(&Case<'_, T>, &Probe<'_, T>) -> Result<RuleEstimate<T>, Error<T>>,
 {
-    let points: u32 = pair[2..].parse().expect("pair name gkNN");
+    let points: u32 = int(pair.get(2..).unwrap_or_default(), "pair name gkNN");
     let (rows, problems) = rule_rows::<T>(pair);
     let e = eps::<T>();
     let mut report = RuleReport::default();
     let mut failures = Vec::new();
     for row in &rows {
-        let prow = problems
-            .iter()
-            .find(|p| p.id == row.id)
-            .expect("problem row");
+        let Some(prow) = problem_row(&problems, &row.id) else {
+            continue;
+        };
         let c = case::<T>(prow);
         let probe = Probe::new(c.problem);
         let at = format!("{pair} {}", row.id);
@@ -370,11 +395,19 @@ where
         if (r.resabs.to_f64() - row.resabs).abs() > row.tol {
             failures.push(format!("{at}: O: resabs {} vs {:e}", r.resabs, row.resabs));
         }
-        let resasc_o = row.resasc.expect("gk row has resasc");
+        assert!(row.resasc.is_some(), "{at}: gk row has resasc");
+        let resasc_o = row.resasc.unwrap_or(f64::NAN);
         if (r.resasc.to_f64() - resasc_o).abs() > 3.0 * row.tol + 256.0 * e * resasc_o {
             failures.push(format!("{at}: O: resasc {} vs {resasc_o:e}", r.resasc));
         }
-        let (lo, hi) = (row.abserr_lo.expect("lo"), row.abserr_hi.expect("hi"));
+        assert!(
+            row.abserr_lo.is_some() && row.abserr_hi.is_some(),
+            "{at}: lo, hi"
+        );
+        let (lo, hi) = (
+            row.abserr_lo.unwrap_or(f64::NAN),
+            row.abserr_hi.unwrap_or(f64::NAN),
+        );
         if !(lo <= abserr && abserr <= hi) {
             failures.push(format!(
                 "{at}: O: abserr {abserr:e} not in [{lo:e}, {hi:e}]"
@@ -435,6 +468,7 @@ pub fn read_cases<T: Float>() -> Vec<CaseRow> {
     read_table(&file_of::<T>("cases"), cols)
         .into_iter()
         .map(|f| {
+            let f: [String; 10] = fixed(f);
             let at = format!("{} {}", f[0], f[1]);
             assert!(f[6] == "converged" || f[6] == "any", "{at}: bad expect");
             CaseRow {
@@ -443,7 +477,7 @@ pub fn read_cases<T: Float>() -> Vec<CaseRow> {
                 epsabs: num(&f[2], &at),
                 epsrel: num(&f[3], &at),
                 tol: num(&f[4], &at),
-                max_evals: f[5].parse().expect("max_evals"),
+                max_evals: int(&f[5], &at),
                 converged: f[6] == "converged",
                 x: opt(&f[7], &at),
             }
@@ -549,10 +583,9 @@ where
     let mut report = Report::default();
     let mut failures = Vec::new();
     for row in &rows {
-        let prow = problems
-            .iter()
-            .find(|p| p.id == row.id)
-            .expect("problem row");
+        let Some(prow) = problem_row(&problems, &row.id) else {
+            continue;
+        };
         let c = case::<T>(prow);
         let mut o = Options::<T>::default();
         o.epsabs = T::from_f64(row.epsabs);
@@ -680,8 +713,9 @@ pub fn read_samples<T: Float>() -> Vec<SampleCase<T>> {
     read_table(&file_of::<T>("samples"), cols)
         .into_iter()
         .map(|f| {
+            let f: [String; 11] = fixed(f);
             let at = format!("{} {} {}", f[0], f[1], f[2]);
-            let n: usize = f[2].parse().expect("n");
+            let n: usize = int(&f[2], &at);
             let y: Vec<T> = list(&f[5], &at).into_iter().map(T::from_f64).collect();
             assert_eq!(y.len(), n, "{at}: ys");
             SampleCase {
@@ -734,7 +768,10 @@ where
             failures.push(format!("{at}: X: {y:e} vs scipy {:e}", row.x_scipy));
         }
         if row.exact_poly {
-            let o = problems.iter().find(|p| p.id == row.id).expect("problem").o;
+            let Some(prow) = problem_row(&problems, &row.id) else {
+                continue;
+            };
+            let o = prow.o;
             if (y - o).abs() > row.tol {
                 failures.push(format!("{at}: P: {y:e} is not the exact {o:e}"));
             }
@@ -771,12 +808,15 @@ pub struct SequenceRow<T> {
 pub fn read_sequences<T: Float>() -> Vec<SequenceRow<T>> {
     read_table(&file_of::<T>("sequences"), "id\tterms\to\to_dec\tx\ttol")
         .into_iter()
-        .map(|f| SequenceRow {
-            id: f[0].clone(),
-            terms: list(&f[1], &f[0]).into_iter().map(T::from_f64).collect(),
-            o: num(&f[2], &f[0]),
-            x: num(&f[4], &f[0]),
-            tol: num(&f[5], &f[0]),
+        .map(|f| {
+            let f: [String; 6] = fixed(f);
+            SequenceRow {
+                id: f[0].clone(),
+                terms: list(&f[1], &f[0]).into_iter().map(T::from_f64).collect(),
+                o: num(&f[2], &f[0]),
+                x: num(&f[4], &f[0]),
+                tol: num(&f[5], &f[0]),
+            }
         })
         .collect()
 }
