@@ -2,15 +2,15 @@
 # Format: <path> <count>
 capi/src/catalog.rs 7
 capi/src/lib.rs 2
-capi/tests/replay.rs 17
-capi/tests/threads.rs 13
-examples/validation_report.rs 15
+capi/tests/replay.rs 10
+capi/tests/threads.rs 10
+examples/validation_report.rs 11
 go/internal/fixture/fixture.go 1
 go/qagi.go 1
 go/quad.go 1
 src/float.rs 1
 src/lib.rs 1
-tests/adaptive_simpson.rs 9
+tests/adaptive_simpson.rs 7
 tests/batch.rs 7
 tests/catalog.rs 8
 tests/exp_sinh.rs 7
@@ -32,5 +32,5 @@ tests/tanh_sinh.rs 8
 tests/validation_pages.rs 8
 tools/lint/test_edge_inputs.rs 6
 tools/lint/test_properties.rs 3
-wasm/examples/catalog_results.rs 14
+wasm/examples/catalog_results.rs 11
 wasm/src/lib.rs 12
