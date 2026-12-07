@@ -16,7 +16,7 @@ Verification of release 0.1, 2026-12-06, base fb81cfcca1b3f4576211693a51ddf51704
 | D2.13, D2.14 | SKIPPED | F3: fresh geometric limits and qagp smooth pieces pass; fresh alternating/discontinuous upstream comparisons unavailable. |
 | D2.15 | yes | 60-digit Decimal closed forms on exact dyadic inputs; TSV tol uses route formula, stricter fixed-rule bound and sampled k*eps*l1; no difficult-case widening. |
 | D3.1, D3.2, D3.6 | yes | tests/edge_inputs.rs edges cases 0/1; tests/qagp.rs input_and_budget_contracts; fresh half-lines and whole line compile/run.; tests/edge_inputs.rs InvalidInput/NonFiniteValue checks; later_nonfinite_callback_payload inspects sampled x and infinity value. |
-| D3.3 | no | F1: large_finite_midpoint demonstrates internal infinity outside valid finite integration interval. |
+| D3.3 | yes | F1 closed in recheck 1: large_finite_midpoint is no longer ignored and passes. |
 | D3.4 | SKIPPED | F3: options validation and invalid cases exist; exhaustive adjacent representable threshold coverage not established. |
 | D3.5 | SKIPPED | F3: edges case 2 covers all first nonfinite returns; new later_nonfinite_callback_payload covers GK21 only, not every later-call path. |
 | D3.7, D3.8 | yes | tests/edge_inputs.rs capacity/budget cases; tests/qagp.rs input_and_budget_contracts; routine replay counts actual callbacks. |
@@ -41,10 +41,10 @@ Verification of release 0.1, 2026-12-06, base fb81cfcca1b3f4576211693a51ddf51704
 | D5.13 | SKIPPED | F3: core exception payload tests present; LibraryNotFoundError failure-path coverage not established. |
 | D5.16 | no | F4: pyo3 test_errors and test_faults check exceptions; status metadata parity does not force every status through computing calls. |
 | D5.17 | yes | Revision 1: cgo TestAgreement asserts independent fixture O weighted sums for rules, O/X for samples and O/mpmath-shanks X for sequences, in addition to Go parity, with unchanged f64 route tolerances. Fixed-rule fixtures contain O only; no extra upstream X comparison is claimed. |
-| D6.1, D6.3 | no | F2: check_fn_docs.py passes structural sections, but qagp Usage lacks units and gauss_legendre docs only say f32/f64 accepted, not caller-type arithmetic. |
+| D6.1, D6.3 | yes | F2 closed in recheck 1 (fix row QUAD-SVERIF-FIX-2-PRECISION-DOCS merged; documented_current_inventory passes). Earlier finding: check_fn_docs.py passes structural sections, but qagp Usage lacks units and gauss_legendre docs only say f32/f64 accepted, not caller-type arithmetic. |
 | D6.2 | SKIPPED | F3: gate runs examples/doctests; one executable example per public item and precision not established. |
 | D6.4 | yes | Routine Usage/Errors docs state finite/infinite domains, reversal, options, workspace and status obligations; qagp missing units tracked F2. |
-| D6.5 | no | F2: PLAN.md Scope still puts implemented qagp and the present Python package in Later, not in 0.1. |
+| D6.5 | yes | F2 closed in recheck 1 (documented_current_inventory passes). Earlier finding: PLAN.md Scope still puts implemented qagp and the present Python package in Later, not in 0.1. |
 | D7.1 | yes | tools/check_fixtures.py passes; generator sources imported conditionally, never modified; new TSV comes only from fresh_points.py. |
 | D7.2 | yes | Spec-named tests call shared replay O/X/P assertions; qagp uses its independent tests/data route checks; generator-level table comparison is not an extra runtime X call. |
 | D7.3 | SKIPPED | F3: common route bounds and new bounds inspected; complete audit of every assertion allowance not established. |
@@ -123,3 +123,14 @@ Revision validation: focused Rust suite 30 passed, 1 existing ignored witness, 0
 `nice -n 10 bash tools/gate.sh` and exited 1 at prerequisites because Rust target
 `aarch64-unknown-linux-gnu` is not installed. The gate was not weakened; this run does not claim
 `GATE GREEN`. Baseline validation and coverage counts above describe the earlier review only.
+
+Recheck 1 (2026-12-06)
+
+Fix rows FIX-1, FIX-2 and FIX-3 have merged. Findings:
+- F1 closed (yes): `cargo test --offline --test sverif` gives `32 passed; 0 failed; 0 ignored`, including large_finite_midpoint. No `#[ignore]` remains in tests/sverif.rs.
+- F2 closed (yes): documented_current_inventory passes; D6.1, D6.3 and D6.5 are now yes.
+- F3 open, grade B: `fresh_points.py --require-oracles` exits 2 with `pinned oracle packages required: {'scipy': 'unavailable'}`; mpmath imports but scipy does not in the active Python. The alternate interpreter was not run in this session (the call needed approval), so the fresh SciPy and upstream-source statements stay SKIPPED: D1.10, D1.11, D2.1 to D2.14 (SciPy parts), D3.4, D3.5, D3.10 to D3.13, D3.15, D3.16, D4.13, D4.14, D5.13, D6.2, D7.3, D7.5.
+- F4 open, grade B: wasm and pyo3 forced-status tests (D5.6, D5.16) are still not written. No ignored test exists for them.
+No code was changed in this row. The gate was not run in this session; no GATE GREEN claim is made here.
+
+SVERIF: B 2026-12-06 ab037d9b898db72c16378dfadb7d48f30fa8b0c2
