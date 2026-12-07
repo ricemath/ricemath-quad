@@ -6,9 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-
-class LibraryNotFoundError(OSError):
-    """The native library could not be loaded."""
+from ._errors import LibraryNotFoundError
 
 
 def load() -> ct.CDLL:

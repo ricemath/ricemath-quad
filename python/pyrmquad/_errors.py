@@ -42,3 +42,7 @@ def check(code: int, detail: ct.Structure) -> None:
             raise InvalidInputError(detail.reason.decode())
         case _ if code:
             raise QuadError(code)
+
+
+class LibraryNotFoundError(OSError):
+    """The native library could not be loaded."""
