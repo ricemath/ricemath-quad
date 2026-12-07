@@ -32,15 +32,15 @@ Verification of release 0.1, 2026-12-06, base fb81cfcca1b3f4576211693a51ddf51704
 | D4.10, D4.11, D4.12 | yes | sampled O/X/P replay and input rules; tests/extrapolation.rs first_two_results_have_unknown_error and long_sequence_stays_bounded. |
 | D4.13, D4.14 | SKIPPED | F3: properties.rs tests linearity/additivity; fresh full symmetry, translation, scaling, positivity and normalization matrix not established. |
 | D5.1, D5.2, D5.3 | yes | capi/tests/link.c and smoke.c enumerate computing functions including qagp, f32, helpers, layout and constants; replay.rs compares core bits.; C smoke checks kinds/null/detail clearing and preservation; C replay error decoding and threads.rs isolation. |
-| D5.4 | no | F4: status names/parity are checked; no explicit deterministic test was identified forcing every nonconverged status through C computing calls. |
+| D5.4 | yes | Revision 1: cgo TestForcedStatuses forces all six nonconverged statuses through C computing calls in both precisions and compares every returned Integral field with the C bridge. This covers the status set, not every function/status combination. |
 | D5.5 | yes | tools/wasm-replay/check-types.mjs compares JS/d.ts; smoke.mjs calls every declared routine and precision; replay.mjs compares fixture bits. |
 | D5.6 | no | F4: wasm smoke exercises invalid input/nonfinite callbacks and callback recovery; no explicit test was identified forcing each nonconverged status. |
 | D5.7, D5.8, D5.9, D5.10 | yes | Go tests cover functions, metadata/options/workspace/epsilon accessors, errors.As/Is, and statuses; base surface excludes qagp.; go/cgo/quadcgo.go scalar/F32 declarations and quadcgo_test.go TestAgreement dispatch all declared routines. |
-| D5.11 | no | F4: TestCallbackErrors proves f64 errors/panic; equivalent f32 payload and deterministic all-status tests were not identified. |
+| D5.11 | yes | Revision 1: TestTypedCallbackPayloads verifies f32/f64 invalid reasons, later callback coordinates and NaN/signed-infinity values, panic propagation and recovery; TestForcedStatuses verifies all six statuses and all Integral fields in both precisions. |
 | D5.12, D5.14, D5.15 | yes | python/ricemath_quad/__init__.py __all__; tests/test_rules.py and test_sampled.py cover declared numerical functions in both precisions.; pyo3 registration in src/lib.rs agrees with stubs; test_rules/sample/batch/replay exercise scalar and batch declarations. |
 | D5.13 | SKIPPED | F3: core exception payload tests present; LibraryNotFoundError failure-path coverage not established. |
 | D5.16 | no | F4: pyo3 test_errors and test_faults check exceptions; status metadata parity does not force every status through computing calls. |
-| D5.17 | no | F4: all base function families are dispatched by replay; cgo rule/sample/sequence paths compare against Go, without asserting independent O/X values there. |
+| D5.17 | yes | Revision 1: cgo TestAgreement asserts independent fixture O weighted sums for rules, O/X for samples and O/mpmath-shanks X for sequences, in addition to Go parity, with unchanged f64 route tolerances. Fixed-rule fixtures contain O only; no extra upstream X comparison is claimed. |
 | D6.1, D6.3 | no | F2: check_fn_docs.py passes structural sections, but qagp Usage lacks units and gauss_legendre docs only say f32/f64 accepted, not caller-type arithmetic. |
 | D6.2 | SKIPPED | F3: gate runs examples/doctests; one executable example per public item and precision not established. |
 | D6.4 | yes | Routine Usage/Errors docs state finite/infinite domains, reversal, options, workspace and status obligations; qagp missing units tracked F2. |
@@ -60,3 +60,66 @@ F4 — B — D5.4/D5.6/D5.11/D5.16/D5.17: binding test gaps. All declared numeri
 Tools: cargo public-api unavailable (used src/lib.rs pub use declarations against 15 specs and binding declarations). cargo llvm-cov available: `--summary-only --test sverif` exit 0, 80.94% line coverage (focused target only); coverage is not correctness evidence. No disallowed source read. SIMD unsafe is allowed by AGENTS.md 3.4 and src/lib.rs:37-50, gated behind simd; it is not a finding.
 Validation: focused test result 27 passed, 1 ignored, 0 failed, 0.43s (coverage run 0.65s). Generator Ruff and Clippy pass; lint standard v1 retains 263 baseline exceptions. C smoke: 204 checks; wasm types/smoke/replay passed, including 636 catalog, 108 JavaScript and 350 array calls with equal bits. Full tools/gate.sh exited 0; final line GATE GREEN. Python ctypes 36 tests, pyo3 56 tests, Perl 300 tests and Excel 21 tests passed. Implementation/protected paths remain unchanged.
 SVERIF: C 2026-12-06 fb81cfcca1b3f4576211693a51ddf517047dd5b1
+
+Revision 1 — independent coverage follow-up (2026-12-06)
+
+The original review above remains the baseline. The following evidence supersedes its cgo gaps;
+F3 and the wasm/pyo3 portion of F4 remain open. No implementation, protected fixture, node table,
+or route tolerance was changed. No ignored test was enabled. Coverage percentages do not prove
+exhaustive verification.
+
+Given fresh typed inputs, when `fresh_f32` and `fresh_f64` in `tests/sverif.rs` run, then the
+existing all-routine rows and generated exponential, cusp, endpoint inverse-square-root, split
+jump, cubic sampled-data and alternating-sequence rows meet their Decimal O bounds. Sampled
+cases cover n=2..6, negative spacing and nonuniform coordinates. Cusp cases use a 1,000,000-call
+budget at the same tolerance; the default tanh-sinh budget was observed to exhaust. Generation
+first made both replay tests fail with `unknown routine`, before regime dispatch was added.
+
+Given every callback routine in both precisions, when `later_payloads_f32/f64` runs, then a
+third-call NaN or signed infinity preserves the exact callback coordinate and value. Given the
+representable values below, at and above the typed relative tolerance floor, when
+`adjacent_tolerance_floor` runs, then validation rejects only the value below the floor; a positive
+subnormal absolute tolerance permits zero relative tolerance.
+
+Given cgo fixture rule/sample/sequence rows, when `TestAgreement` runs, then independent O and
+available X references are checked in addition to Go parity. Reference tolerances are parsed as
+f64 directly, avoiding an intermediate f32 rounding. Given forced budget, roundoff, workspace,
+small-interval, Romberg-level and divergent-integral cases, when `TestForcedStatuses` runs, then
+both precisions return EvaluationLimit, Roundoff, SubdivisionLimit, BadIntegrand, NoConvergence
+and Divergent respectively, with every Integral field preserved. The tests count callback calls
+and compare all fields with a separate C bridge call; Go and Rust can have different rounding
+and stopping histories. This field comparison proves marshalling, not independent numerics.
+
+Remaining SKIPPED statement IDs have these concrete limits:
+
+| Statement IDs | New evidence and remaining reason |
+|---|---|
+| D1.10, D1.11 | Permitted pinned QUADPACK sources are unavailable locally; no source-order comparison is claimed. Network acquisition is outside this session's network permission. |
+| D2.1, D2.2 | cgo now asserts existing independent actual-node weighted sums. Fresh actual-node sums still require mpmath and pinned upstream tables; elementary integral values cannot substitute for these sums. |
+| D2.3–D2.8 | Fresh endpoint, interior and smooth Decimal antiderivatives now run; fresh mpmath/SciPy peak and singular comparisons remain blocked by missing packages. |
+| D2.9, D2.10 | Fresh exponential/cusp cases run for Romberg and adaptive Simpson; complete acceptance-transition oracle matrices still need permitted independent upstream references. |
+| D2.11, D2.12 | Fresh cubic, nonuniform, negative-spacing and odd/even Decimal sums now run; fresh SciPy comparisons remain blocked by missing scipy 1.16.3. |
+| D2.13, D2.14 | Fresh alternating sequence and split discontinuous qagp cases run; fresh upstream epsilon and discontinuity comparisons remain blocked by missing permitted sources/packages. |
+| D3.4 | Adjacent relative tolerance-floor values now run for both types; every numerical acceptance threshold is not covered by this one boundary check. A complete transition matrix still needs independent references. |
+| D3.5 | Third-call nonfinite payload matrix now covers all 11 callback routines and both types. Deep refinement, extrapolation and tail callback locations are not exhausted by third-call coverage. |
+| D3.10, D3.11 | cgo now forces every nonconverged status in both types; exhaustive source-guard transitions still need pinned upstream source comparison. |
+| D3.12, D3.13 | cgo forces budget and workspace exhaustion. Fresh full endpoint/tail/storage matrices remain incomplete without independent difficult-case references. |
+| D3.15, D3.16 | Fresh alternating sequence passes; complete denominator/precision-loss boundary matrices still need permitted upstream epsilon references. |
+| D4.13, D4.14 | Original replay properties remain; a complete fresh symmetry/translation/scaling/positivity matrix has not been written. |
+| D5.13 | LibraryNotFoundError coverage is unchanged: python/tests is outside the packet's allowed edit paths. |
+| D6.2 | Gate examples/doctests remain baseline evidence; item-by-item examples in both precisions are incomplete and implementation/docs example paths are outside this packet. |
+| D7.3 | Added assertions retain route bounds, but no complete audit of all original assertion allowances was performed. |
+| D7.5 | Decimal references are generated from fresh exact typed inputs; mpmath 1.3.0 and scipy 1.16.3 are absent from active Python and local pip/uv package caches. `fresh_points.py --require-oracles` exits 2 with those missing packages before writing output. |
+
+F4 remaining scope: tools/wasm-replay, capi/tests, python/tests and python/pyo3/tests are not
+allowed edit paths in this work packet. C status checks run through cgo, but native C test files,
+wasm forced statuses and pyo3 forced statuses have not been extended. Those gaps need a
+continuation with those paths authorized. The generator has no new mpmath/SciPy or upstream
+weighted-sum route; obtaining sources and implementing those routes remains continuation work.
+
+Continuation check: mpmath and scipy are still absent (import fails) and the network is forbidden, so the fresh mpmath/SciPy routes stay SKIPPED. The cgo test passes after building the C library (`go test ./cgo/` ok). The gate was not run in this check. F4 paths outside the allowed scope stay open.
+
+Revision validation: focused Rust suite 30 passed, 1 existing ignored witness, 0 failed (1.98s before the helper extraction); Go race suite passed all packages, and the final cgo race rerun passed in 17.940s. Go lint reports 0 issues; fixture integrity, specs, lint-standard checks, Ruff and reproducible 370-row generation pass. Final workspace Clippy with warnings denied passes; the full Rust workspace suite (including C/wasm crates and doctests) exits 0. The final focused replay after helper extraction also passes. The required gate was attempted with
+`nice -n 10 bash tools/gate.sh` and exited 1 at prerequisites because Rust target
+`aarch64-unknown-linux-gnu` is not installed. The gate was not weakened; this run does not claim
+`GATE GREEN`. Baseline validation and coverage counts above describe the earlier review only.
