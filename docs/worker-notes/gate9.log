@@ -2601,3 +2601,93 @@ test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their
 test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
 test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
 test common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+test every_spec_has_a_page ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+test no_page_without_spec ... ok
+test routes_match_specs ... ok
+test largest_errors_match ... ok
+test sources_match_specs ... ok
+test row_counts_match_fixtures ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+   Doc-tests ricemath_quad
+
+running 43 tests
+test src/adaptive_simpson.rs - adaptive_simpson::adaptive_simpson (line 51) ... ok
+test src/batch.rs - batch::batch_kernel (line 51) ... ok
+test src/batch.rs - batch::gauss_legendre_batch (line 91) ... ok
+test src/batch.rs - batch::simpson_batch (line 230) ... ok
+test src/batch.rs - batch::trapezoid_batch (line 198) ... ok
+test src/exp_sinh.rs - exp_sinh::exp_sinh (line 30) ... ok
+test src/extrapolation.rs - extrapolation::EpsilonTable<T>::append (line 110) ... ok
+test src/extrapolation.rs - extrapolation::EpsilonTable<T>::is_empty (line 84) ... ok
+test src/extrapolation.rs - extrapolation::EpsilonTable<T>::len (line 63) ... ok
+test src/extrapolation.rs - extrapolation::EpsilonTable<T>::push (line 145) ... ok
+test src/extrapolation.rs - extrapolation::EpsilonTable<T>::new (line 37) ... ok
+test src/kronrod.rs - kronrod::Pair::gauss_points (line 81) ... ok
+test src/gauss.rs - gauss::gauss_legendre (line 45) ... ok
+test src/kronrod.rs - kronrod::Pair::key (line 54) ... ok
+test src/kronrod.rs - kronrod::Pair::kronrod_points (line 102) ... ok
+test src/kronrod.rs - kronrod::Pair::name (line 122) ... ok
+test src/kronrod.rs - kronrod::gauss_kronrod (line 208) ... ok
+test src/lib.rs - (line 44) ... ok
+test src/options.rs - options::Options (line 21) ... ok
+test src/lib.rs - (line 53) ... ok
+test src/options.rs - options::Options<T>::tolerance (line 66) ... ok
+test src/options.rs - options::Options<T>::validate (line 97) ... ok
+test src/outcome.rs - outcome::Integral<T>::is_converged (line 94) ... ok
+test src/outcome.rs - outcome::Status::ier (line 45) ... ok
+test src/qag.rs - qag::qag (line 44) ... ok
+test src/qagi.rs - qagi::qagi (line 39) ... ok
+test src/qags.rs - qags::qagp (line 96) ... ok
+test src/qags.rs - qags::qags (line 37) ... ok
+test src/romberg.rs - romberg::romberg (line 38) ... ok
+test src/sampled.rs - sampled::simpson (line 162) ... ok
+test src/sampled.rs - sampled::trapezoid (line 48) ... ok
+test src/sampled.rs - sampled::trapezoid_x (line 96) ... ok
+test src/sinh_sinh.rs - sinh_sinh::sinh_sinh (line 32) ... ok
+test src/tanh_sinh.rs - tanh_sinh::tanh_sinh (line 45) ... ok
+test src/workspace.rs - workspace::Workspace (line 30) ... ok
+test src/workspace.rs - workspace::Workspace<T,N>::capacity (line 91) ... ok
+test src/workspace.rs - workspace::Workspace<T,N>::clear (line 163) ... ok
+test src/workspace.rs - workspace::Workspace<T,N>::is_empty (line 139) ... ok
+test src/workspace.rs - workspace::Workspace<T,N>::largest_error (line 219) ... ok
+test src/workspace.rs - workspace::Workspace<T,N>::new (line 64) ... ok
+test src/workspace.rs - workspace::Workspace<T,N>::len (line 114) ... ok
+test src/workspace.rs - workspace::Workspace<T,N>::segments (line 191) ... ok
+test src/workspace.rs - workspace::Workspace<T,N>::sums (line 253) ... ok
+
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+all doctests ran in 1.06s; merged doctests compilation took 0.99s
+
+== cargo doc, warnings are errors
+    Checking ricemath-quad v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work)
+ Documenting ricemath-quad v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work)
+    Checking ricemath-quad-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/capi)
+ Documenting ricemath-quad-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/capi)
+ Documenting ricemath-quad-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.08s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/target/doc/ricemath_quad/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+   Compiling libm v0.2.16
+   Compiling ricemath-quad v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.76s
+
+== SIMD feature: clippy and tests with --features simd
+    Checking ricemath-quad v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.75s
+   Compiling ricemath-quad v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work)
