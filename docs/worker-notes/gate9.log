@@ -3822,3 +3822,282 @@ test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
      Running tests/batch_kernels.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-quad/36596828327152c1/out/batch_kernels-36596828327152c1)
 
 running 4 tests
+test cases::dispatch_matches_scalar_rules ... ok
+test batch_paths_have_equal_bits ... ok
+test cases::odd_lane_counts ... ok
+test cases::special_values ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.49s
+
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.02s
+
+== C library: header is valid C99 and C++11, and each declared function links
+
+== C library: C99 smoke test
+C smoke: 204 checks
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== WebAssembly: module builds; wrapper smoke test and types check under Node
+   Compiling libm v0.2.16
+   Compiling ricemath-quad v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work)
+   Compiling ricemath-quad-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/capi)
+   Compiling ricemath-quad-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/wasm)
+    Finished `release` profile [optimized] target(s) in 6.39s
+types check: 4 exports, 12 declarations, 35 members match
+wasm smoke: 40101 checks passed
+wasm forced status: 12 cases, six nonconverged statuses in f64 and f32
+
+== WebAssembly: fixture replay under Node, same bits as the Rust core (f64 and f32)
+    Checking ricemath-quad-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/wasm)
+error: method `name` is never used
+   --> wasm/examples/../../tests/common/catalog.rs:143:12
+    |
+141 | impl Class {
+    | ---------- method in this implementation
+142 |     /// The class name of the fixture files.
+143 |     pub fn name(self) -> &'static str {
+    |            ^^^^
+    |
+    = note: `-D dead-code` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[expect(dead_code)]` or `#[allow(dead_code)]`
+
+error: function `num` is never used
+  --> wasm/examples/../../tests/common/replay.rs:23:4
+   |
+23 | fn num(field: &str, at: &str) -> f64 {
+   |    ^^^
+
+error: function `int` is never used
+  --> wasm/examples/../../tests/common/replay.rs:30:4
+   |
+30 | fn int<P: core::str::FromStr + Default>(field: &str, at: &str) -> P {
+   |    ^^^
+
+error: function `fixed` is never used
+  --> wasm/examples/../../tests/common/replay.rs:37:4
+   |
+37 | fn fixed<const N: usize>(f: Vec<String>) -> [String; N] {
+   |    ^^^^^
+
+error: function `problem_row` is never used
+  --> wasm/examples/../../tests/common/replay.rs:45:4
+   |
+45 | fn problem_row<'a>(problems: &'a [ProblemRow], id: &str) -> Option<&'a ProblemRow> {
+   |    ^^^^^^^^^^^
+
+error: function `opt` is never used
+  --> wasm/examples/../../tests/common/replay.rs:51:4
+   |
+51 | fn opt(field: &str, at: &str) -> Option<f64> {
+   |    ^^^
+
+error: function `list` is never used
+  --> wasm/examples/../../tests/common/replay.rs:55:4
+   |
+55 | fn list(field: &str, at: &str) -> Vec<f64> {
+   |    ^^^^
+
+error: function `file_of` is never used
+  --> wasm/examples/../../tests/common/replay.rs:63:8
+   |
+63 | pub fn file_of<T: Float>(base: &str) -> String {
+   |        ^^^^^^^
+
+error: function `read_table` is never used
+  --> wasm/examples/../../tests/common/replay.rs:72:8
+   |
+72 | pub fn read_table(name: &str, columns: &str) -> Vec<Vec<String>> {
+   |        ^^^^^^^^^^
+
+error: function `eps` is never used
+  --> wasm/examples/../../tests/common/replay.rs:91:4
+   |
+91 | fn eps<T: Float>() -> f64 {
+   |    ^^^
+
+error: function `finish` is never used
+  --> wasm/examples/../../tests/common/replay.rs:95:4
+   |
+95 | fn finish(file: &str, failures: &[String]) {
+   |    ^^^^^^
+
+error: struct `ProblemRow` is never constructed
+   --> wasm/examples/../../tests/common/replay.rs:108:12
+    |
+108 | pub struct ProblemRow {
+    |            ^^^^^^^^^^
+
+error: function `read_problems` is never used
+   --> wasm/examples/../../tests/common/replay.rs:128:8
+    |
+128 | pub fn read_problems<T: Float>() -> Vec<ProblemRow> {
+    |        ^^^^^^^^^^^^^
+
+error: struct `Case` is never constructed
+   --> wasm/examples/../../tests/common/replay.rs:163:12
+    |
+163 | pub struct Case<'a, T> {
+    |            ^^^^
+
+error: struct `Probe` is never constructed
+   --> wasm/examples/../../tests/common/replay.rs:174:12
+    |
+174 | pub struct Probe<'a, T> {
+    |            ^^^^^
+
+error: associated items `new`, `f`, and `calls` are never used
+   --> wasm/examples/../../tests/common/replay.rs:181:12
+    |
+180 | impl<'a, T: Float> Probe<'a, T> {
+    | ------------------------------- associated items in this implementation
+181 |     pub fn new(problem: &'a Problem) -> Self {
+    |            ^^^
+...
+190 |     pub fn f(&self, x: T) -> T {
+    |            ^
+...
+196 |     pub fn calls(&self) -> u32 {
+    |            ^^^^^
+
+error: function `problem_rows` is never used
+   --> wasm/examples/../../tests/common/replay.rs:201:4
+    |
+201 | fn problem_rows<T: Float>() -> Vec<ProblemRow> {
+    |    ^^^^^^^^^^^^
+
+error: function `same` is never used
+   --> wasm/examples/../../tests/common/replay.rs:220:4
+    |
+220 | fn same<F: PartialOrd + Copy>(a: F, b: F) -> bool {
+    |    ^^^^
+
+error: function `case` is never used
+   --> wasm/examples/../../tests/common/replay.rs:224:4
+    |
+224 | fn case<T: Float>(row: &ProblemRow) -> Case<'_, T> {
+    |    ^^^^
+
+error: struct `RuleRow` is never constructed
+   --> wasm/examples/../../tests/common/replay.rs:237:12
+    |
+237 | pub struct RuleRow {
+    |            ^^^^^^^
+
+error: function `read_rules` is never used
+   --> wasm/examples/../../tests/common/replay.rs:250:8
+    |
+250 | pub fn read_rules<T: Float>() -> Vec<RuleRow> {
+    |        ^^^^^^^^^^
+
+error: struct `RuleReport` is never constructed
+   --> wasm/examples/../../tests/common/replay.rs:274:12
+    |
+274 | pub struct RuleReport {
+    |            ^^^^^^^^^^
+
+error: function `rule_rows` is never used
+   --> wasm/examples/../../tests/common/replay.rs:283:4
+    |
+283 | fn rule_rows<T: Float>(rule: &str) -> (Vec<RuleRow>, Vec<ProblemRow>) {
+    |    ^^^^^^^^^
+
+error: function `replay_gauss_legendre` is never used
+   --> wasm/examples/../../tests/common/replay.rs:300:8
+    |
+300 | pub fn replay_gauss_legendre<T, R>(n: u32, mut rule: R) -> RuleReport
+    |        ^^^^^^^^^^^^^^^^^^^^^
+
+error: function `replay_kronrod` is never used
+   --> wasm/examples/../../tests/common/replay.rs:361:8
+    |
+361 | pub fn replay_kronrod<T, R>(pair: &str, mut rule: R) -> RuleReport
+    |        ^^^^^^^^^^^^^^
+
+error: struct `CaseRow` is never constructed
+   --> wasm/examples/../../tests/common/replay.rs:452:12
+    |
+452 | pub struct CaseRow {
+    |            ^^^^^^^
+
+error: function `read_cases` is never used
+   --> wasm/examples/../../tests/common/replay.rs:466:8
+    |
+466 | pub fn read_cases<T: Float>() -> Vec<CaseRow> {
+    |        ^^^^^^^^^^
+
+error: struct `Report` is never constructed
+   --> wasm/examples/../../tests/common/replay.rs:490:12
+    |
+490 | pub struct Report {
+    |            ^^^^^^
+
+error: type alias `Run` is never used
+   --> wasm/examples/../../tests/common/replay.rs:503:6
+    |
+503 | type Run<T> = Result<Integral<T>, Error<T>>;
+    |      ^^^
+
+error: function `check_run` is never used
+   --> wasm/examples/../../tests/common/replay.rs:505:4
+    |
+505 | fn check_run<T: Float>(
+    |    ^^^^^^^^^
+
+error: function `run_case` is never used
+   --> wasm/examples/../../tests/common/replay.rs:541:4
+    |
+541 | fn run_case<T, S>(
+    |    ^^^^^^^^
+
+error: function `replay_routine` is never used
+   --> wasm/examples/../../tests/common/replay.rs:570:8
+    |
+570 | pub fn replay_routine<T, S>(routine: &str, mut solver: S) -> Report
+    |        ^^^^^^^^^^^^^^
+
+error: function `check_limits` is never used
+   --> wasm/examples/../../tests/common/replay.rs:648:4
+    |
+648 | fn check_limits<T, S>(
+    |    ^^^^^^^^^^^^
+
+error: struct `SampleCase` is never constructed
+   --> wasm/examples/../../tests/common/replay.rs:695:12
+    |
+695 | pub struct SampleCase<T> {
+    |            ^^^^^^^^^^
+
+error: function `read_samples` is never used
+   --> wasm/examples/../../tests/common/replay.rs:711:8
+    |
+711 | pub fn read_samples<T: Float>() -> Vec<SampleCase<T>> {
+    |        ^^^^^^^^^^^^
+
+error: function `replay_samples` is never used
+   --> wasm/examples/../../tests/common/replay.rs:742:8
+    |
+742 | pub fn replay_samples<T, R>(rule: &str, mut f: R) -> usize
+    |        ^^^^^^^^^^^^^^
+
+error: struct `SequenceRow` is never constructed
+   --> wasm/examples/../../tests/common/replay.rs:799:12
+    |
+799 | pub struct SequenceRow<T> {
+    |            ^^^^^^^^^^^
+
+error: function `read_sequences` is never used
+   --> wasm/examples/../../tests/common/replay.rs:808:8
+    |
+808 | pub fn read_sequences<T: Float>() -> Vec<SequenceRow<T>> {
+    |        ^^^^^^^^^^^^^^
+
+error: function `replay_sequences` is never used
+   --> wasm/examples/../../tests/common/replay.rs:829:8
+    |
+829 | pub fn replay_sequences<T, R>(mut f: R) -> usize
+    |        ^^^^^^^^^^^^^^^^
+
+error: could not compile `ricemath-quad-wasm` (example "catalog_results") due to 39 previous errors
