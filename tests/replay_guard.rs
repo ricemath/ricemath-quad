@@ -1,7 +1,3 @@
-#![expect(
-    clippy::unnecessary_wraps,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! The replay helpers reject wrong results: each test gives them a broken function and expects
 //! the panic with the list of failed rows. The helpers for routines, sampled data and sequences
 //! are also shown to accept a correct answer, made here from the seed rules.

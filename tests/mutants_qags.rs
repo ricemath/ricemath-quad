@@ -1,7 +1,3 @@
-#![expect(
-    clippy::cast_possible_wrap,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Observable adaptive-loop regressions, with independent fixture references.
 mod common;
 

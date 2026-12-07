@@ -1,8 +1,3 @@
-#![expect(
-    clippy::float_cmp,
-    clippy::unreachable,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #![doc = "Replay and input-contract tests for QAGS."]
 mod common;
 

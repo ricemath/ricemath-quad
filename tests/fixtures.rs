@@ -1,7 +1,3 @@
-#![expect(
-    clippy::redundant_closure_for_method_calls,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Checks of the fixture files themselves: both types hold the same rows of every routine and
 //! rule of the plan.
 

@@ -1,7 +1,3 @@
-#![expect(
-    clippy::float_cmp,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Replay and API checks for the infinite-range rule.
 
 mod common;

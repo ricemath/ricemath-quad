@@ -1,7 +1,3 @@
-#![expect(
-    clippy::cast_possible_truncation,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Checks of the shared test catalog itself: it matches the problem fixtures, and each
 //! function gives the probe values of the fixture.
 
