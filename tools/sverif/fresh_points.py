@@ -84,10 +84,10 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
             regimes += ("sqrt",)
         for regime in regimes:
             a, b, p = Decimal("0.21875"), Decimal("1.59375"), Decimal("0.6875")
-            value = {"exp": lambda: b.exp() - a.exp(),
-                     "cusp": lambda: ((p-a)**2 + (b-p)**2) / 2,
-                     "jump": lambda: (p-a) + 3*(b-p),
-                     "sqrt": lambda: 2*(b-a).sqrt()}[regime]()
+            value = {"exp": b.exp() - a.exp(),
+                     "cusp": ((p-a)**2 + (b-p)**2) / 2,
+                     "jump": (p-a) + 3*(b-p),
+                     "sqrt": 2*(b-a).sqrt()}[regime]
             tol = 4*max(ea, er*abs(float(value))) + 64*eps*max(abs(float(value)), 1)
             rows.append("	".join(map(str, (kind, f"{routine}:{regime}", a, b, p, 21,
                                            format(value, ".17g"), "-", tol))))
@@ -150,12 +150,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--upstream-src", type=Path)
     parser.add_argument("--require-oracles", action="store_true",
-                        help="fail rather than generate partial evidence without pinned O/X packages")
+                        help="require pinned O/X packages before generating evidence")
     args = parser.parse_args()
     if args.require_oracles:
         found = packages(args.upstream_src)
         expected = {"mpmath": "1.3.0", "scipy": "1.16.3"}
-        missing = {name: found[name] for name, version in expected.items() if found[name] != version}
+        missing = {name: found[name] for name, version in expected.items()
+                   if found[name] != version}
         if missing:
             parser.error(f"pinned oracle packages required: {missing}")
     (ROOT / "tests/sverif/generated/fresh_points.tsv").write_text(generate(args.upstream_src))
