@@ -127,26 +127,8 @@ import sys
 import tarfile
 import tempfile
 
-# Paths outside the fixed set that a test under tests/ reads; a name that ends in "/" is a folder.
-EXTRA = (
-    "PLAN.md",
-    "spec/",
-    "benches/batch.rs",
-    "tools/oracle/rules.py",
-    "python/ricemath_quad/__init__.pyi",
-    "docs/sverif/report.md",
-    "docs/metadata.toml",
-    "docs/guide/",
-    "docs/validation/",
-    "docs/validation-report.json",
-    "docs/benchmarks.md",
-    "docs/c-api.md",
-    "docs/wasm.md",
-    "docs/python.md",
-    "docs/perl.md",
-    "docs/go.md",
-    "docs/excel.md",
-)
+# Paths outside the fixed set that a test of the crate reads; empty: the package needs none.
+EXTRA = ()
 FIXED = (
     "Cargo.toml",
     "Cargo.toml.orig",
