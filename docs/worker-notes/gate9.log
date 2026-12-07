@@ -3877,3 +3877,11 @@ PASS
 ok  	github.com/ricemath/ricemath-quad-rust/go/internal/generated	0.027s
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+23 files already formatted
+
+== Python: package tests under pytest (ctypes over the C library)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+   Compiling libm v0.2.16
