@@ -13,9 +13,9 @@ from pathlib import Path
 from unittest import TestCase
 
 import pytest
-import ricemath_quad as quad
-from ricemath_quad import _native as native
-from ricemath_quad._rules import _call_native
+import pyrmquad as quad
+from pyrmquad import _native as native
+from pyrmquad._rules import _call_native
 
 expect = TestCase().assertTrue
 PROBLEM_COUNT, CALL_COUNT, ROUTINE_COUNT = 82, 986, 16

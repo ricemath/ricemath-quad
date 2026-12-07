@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import TestCase
 
 import pytest
-import ricemath_quad as quad
+import pyrmquad as quad
 
 expect = TestCase().assertTrue
 ROOT = Path(__file__).resolve().parents[2]

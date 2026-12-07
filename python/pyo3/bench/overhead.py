@@ -12,7 +12,7 @@ import sys
 import timeit
 from array import array
 
-import ricemath_quad as ctypes_package
+import pyrmquad as ctypes_package
 import ricemath_quad_pyo3 as pyo3_package
 
 LANES = 10_000

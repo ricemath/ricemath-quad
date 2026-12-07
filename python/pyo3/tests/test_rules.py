@@ -7,7 +7,7 @@ import struct
 from unittest import TestCase
 
 import pytest
-import ricemath_quad as ctypes
+import pyrmquad as ctypes
 import ricemath_quad_pyo3 as quad
 
 expect = TestCase().assertTrue

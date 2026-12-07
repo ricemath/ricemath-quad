@@ -43,7 +43,7 @@ PYTHONPATH=python python3 python/examples/example.py
 ```
 
 Use `--offline --locked -j 2` for the repository's offline build. Put `python/`
-on `PYTHONPATH` to import `ricemath_quad`. By default the package loads the
+on `PYTHONPATH` to import `pyrmquad`. By default the package loads the
 platform's library from `target/release/`: `libricemath_quad_capi.so` on Linux,
 `libricemath_quad_capi.dylib` on macOS or `ricemath_quad_capi.dll` on Windows.
 Set `RICEMATH_QUAD_LIB=<path>` to load a shared library elsewhere; the package

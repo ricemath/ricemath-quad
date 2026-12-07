@@ -4,8 +4,8 @@
 from pathlib import Path
 
 import pytest
-from ricemath_quad import LibraryNotFoundError
-from ricemath_quad import _native as native
+from pyrmquad import LibraryNotFoundError
+from pyrmquad import _native as native
 
 
 def test_missing_library_raises(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

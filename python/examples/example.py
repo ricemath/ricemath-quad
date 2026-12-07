@@ -5,7 +5,7 @@
 import ctypes as ct
 import sys
 
-import ricemath_quad as quad
+import pyrmquad as quad
 
 
 def integrand(x: float) -> float:
