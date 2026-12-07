@@ -4,8 +4,8 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
-import importlib
 import hashlib
+import importlib
 import math
 import re
 import struct
@@ -224,7 +224,7 @@ def check_upstream(upstream_src: Path) -> dict[str, Path]:
         else:
             paths[name] = path
     if wrong or not paths:
-        raise SystemExit(f"pinned QUADPACK sources rejected: {wrong or 'no NOTICE hashes'}")
+        sys.exit(f"pinned QUADPACK sources rejected: {wrong or 'no NOTICE hashes'}")
     return paths
 
 
@@ -240,7 +240,7 @@ def source_rows(kind: str, paths: dict[str, Path], eps: float) -> list[str]:
     pair, oracle the decimal string of the DATA statement, in source order.
     """
     sys.path.insert(0, str(ROOT / "tools/oracle"))
-    from rules import read_quadpack  # the DATA parser of the fixture generator
+    read_quadpack = importlib.import_module("rules").read_quadpack  # generator DATA parser
     rows = []
     for name, path in paths.items():
         text = path.read_text(encoding="ascii")
