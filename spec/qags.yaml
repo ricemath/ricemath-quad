@@ -26,9 +26,7 @@ validation:
     what: "scipy.integrate.quad (scipy 1.16.3 (BSD-3-Clause); QUADPACK qagse or qagie, limit 50) at the same tolerances; |value - x| <= tol + |x - o|; x_neval and x_ier are information, not a demand"
     test: tests/qags.rs
   - route: P
-    what: "the replay rules of tests/common/replay.rs: evaluations equal the probe count and stay within max_evals; converged rows: status Converged, abserr <= 2 * tolerance(value), the true error is not above abserr (class smooth), reverse <<cut 57 chars by kit>>
+    what: "the replay rules of tests/common/replay.rs: evaluations equal the probe count and stay within max_evals; converged rows: status Converged, abserr <= 2 * tolerance(value), the true error is not above abserr (class smooth), reversed limits give -o, the two halves add to o (class smooth)"
     test: tests/qags.rs
 evaluations: "at most 21 * (2 N - 1); fixture rows: N = 50 (2079)"
 types: [f32, f64]
-
-KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 33 bytes)
