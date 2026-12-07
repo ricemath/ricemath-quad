@@ -6,3 +6,4 @@ Plan: read baseline.txt and the #[expect] lines in the files, fix sites without 
 - clippy -D warnings clean; removed 3 baseline lines; running check_lints and gate next
 - 2026-12-07T22:12:41Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-de9342fbd9ff4bcc8c4930cf8d6dbb08.md, tests/mutants_qag_qagi.rs, tests/tanh_sinh.rs, tests/validation_pages.rs, tools/lint/baseline.txt.
 - 2026-12-07T22:13:41Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-de9342fbd9ff4bcc8c4930cf8d6dbb08.md, tests/mutants_qag_qagi.rs, tests/tanh_sinh.rs, tests/validation_pages.rs, tools/lint/baseline.txt.
+- 2026-12-07T22:14:42Z launcher: no commit for 60 s; 271 s elapsed. Files changed so far: docs/worker-notes/demand-de9342fbd9ff4bcc8c4930cf8d6dbb08.md, tests/mutants_qag_qagi.rs, tests/tanh_sinh.rs, tests/validation_pages.rs, tools/lint/baseline.txt.
