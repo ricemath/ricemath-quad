@@ -16,7 +16,7 @@ One-dimensional integration of a closure `f: FnMut(T) -> T` for `f32` and `f64`:
 - `qags`: adaptive integration with extrapolation (QUADPACK `dqags`/`dqagse`, the routine of
   `scipy.integrate.quad`).
 - `qags::qagp`: implemented finite integration with interior break points (`spec/qagp.yaml`),
-  available through the Rust module and C, Go/cgo and Perl surfaces.
+  available through the Rust module and C and Perl surfaces.
 - `qagi`: infinite and half-infinite ranges (QUADPACK `dqagi`/`dqagie`, `dqk15i`).
 - The double exponential rules: `tanh_sinh` (finite range), `exp_sinh` (half-infinite),
   `sinh_sinh` (whole line).
@@ -30,7 +30,7 @@ through `libm`; `no_std` with the default feature `std`; no unsafe code; no allo
 Current checkout binding scope includes C, WebAssembly/JavaScript, Go/cgo, Perl, Excel,
 and Python (the standard-library ctypes package and the pyo3 extension, including its batch
 API). These surfaces are implemented additions to the original 0.1 inventory, not deferred
-work. Python does not expose `qagp`; neither do WebAssembly/JavaScript or Excel. Refer to each
+work. Python does not expose `qagp`; neither do WebAssembly/JavaScript, Go/cgo or Excel. Refer to each
 binding's declarations and documentation for its actual inventory. Nothing is published.
 
 Later, not in 0.1: QUADPACK `qawo`/`qawf` (Fourier), `qaws` (algebraic and
