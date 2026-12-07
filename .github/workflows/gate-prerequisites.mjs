@@ -361,7 +361,9 @@ test("Given release.yml, when read, then it publishes from a tag with trusted pu
   assert.doesNotMatch(workflow, /pull_request|workflow_dispatch|schedule|branches/);
   assert.match(workflow, /^permissions:\n  contents: read$/m);
   assert.deepEqual(
-    [...workflow.matchAll(/^  ([\w-]+):$/gm)].map((match) => match[1]),
+    [...workflow.slice(workflow.indexOf("\njobs:\n")).matchAll(/^  ([\w-]+):$/gm)].map(
+      (match) => match[1],
+    ),
     ["check", "publish-crate"],
   );
   const check = workflow.slice(
