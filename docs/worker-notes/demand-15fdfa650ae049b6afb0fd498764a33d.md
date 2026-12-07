@@ -3,3 +3,4 @@ Task: QUAD-REFACTORY-9 clear lint v1 findings in replay.rs, threads.rs, validati
 Plan: list #[expect] sites and baseline counts, fix in code without changing arithmetic, remove expects, lower tools/lint/baseline.txt, run gate.
 - threads.rs: removed crate expect; fixed casts via from_ne_bytes, &raw borrows, split unsafe block. Next replay.rs.
 - replay.rs, validation_report.rs, adaptive_simpson.rs edited; running clippy; catalog_results next.
+- catalog_results.rs: Fallible results + writeln; clippy clean. Comparing outputs old vs new.
