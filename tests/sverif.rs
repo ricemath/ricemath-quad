@@ -145,6 +145,9 @@ fn scalar<T: Float + 'static>(
         "trapezoid" => trapezoid(&y, p)?,
         "trapezoid_x" => trapezoid_x(&x, &y)?,
         "simpson" => simpson(&y, p)?,
+        "epsilon_table" if regime.starts_with("zero_") || regime.starts_with("precision_") => {
+            epsilon_boundary(regime, (a, b, p, n))?
+        }
         "epsilon_table" => {
             let mut table = EpsilonTable::<T>::new();
             let mut value = T::ZERO;
@@ -164,6 +167,96 @@ fn scalar<T: Float + 'static>(
         }
         _ => return Err("unknown routine".into()),
     })
+}
+/// Pushes `t_i = p + a*b^i` (powers and terms rounded in T, in the generator's order) and
+/// checks the dqelg error rules of `spec/epsilon_table.yaml` at every step.
+fn epsilon_boundary<T: Float>(regime: &str, point: (T, T, T, u32)) -> TestResult<T> {
+    let (a, b, p, n) = point;
+    let mut table = EpsilonTable::<T>::new();
+    let (mut power, mut last, mut known) = (T::ONE, None, 0);
+    for i in 0..n {
+        let r = table.push(p + a * power);
+        power *= b;
+        // Route P: never negative or NaN; T::MAX until three results exist.
+        assert!(
+            r.abserr >= T::ZERO && !r.abserr.is_nan(),
+            "{regime} {i}: {r:?}"
+        );
+        if i < 2 {
+            assert_eq!(r.abserr, T::MAX, "{regime} {i}");
+        }
+        // dqelg ends every abserr with max(abserr, 5*epmach*|result|).
+        assert!(r.abserr >= T::from_u32(5) * T::EPSILON * r.value.abs());
+        if regime == "zero_constant" {
+            // Zero delta2 and delta3: dqelg takes the converged branch (abserr = 0 + 0, then
+            // the 5*epmach*|result| floor) and sets n = 1. The next term makes n = 2 < 3,
+            // so dqelg returns the term with abserr = oflow. The two cases alternate.
+            assert_eq!(r.value, p, "{regime} {i}");
+            let floor = T::from_u32(5) * T::EPSILON * p.abs();
+            let expected = if i >= 2 && i % 2 == 0 { floor } else { T::MAX };
+            assert_eq!(r.abserr, expected, "{regime} {i}");
+        }
+        if r.abserr < T::MAX {
+            known += 1;
+        }
+        last = Some(r);
+    }
+    let r = last.ok_or("empty epsilon row")?;
+    assert!(known > 0, "{regime}: error never known: {r:?}");
+    Ok(r.value)
+}
+/// Runs only the `epsilon_table` rows whose regime starts with `prefix`, through `fresh` checks.
+fn epsilon_rows<T: Float + 'static>(kind: &str, prefix: &str) -> TestResult {
+    let mut count = 0;
+    for line in include_str!("sverif/generated/fresh_points.tsv")
+        .lines()
+        .skip(3)
+    {
+        let f: Vec<_> = line.split('\t').collect();
+        let Some(regime) = f[1].strip_prefix("epsilon_table:") else {
+            continue;
+        };
+        if f[0] != kind || !regime.starts_with(prefix) {
+            continue;
+        }
+        let parse = |s: &str| s.parse::<f64>().map(T::from_f64);
+        let value = epsilon_boundary(
+            regime,
+            (parse(f[2])?, parse(f[3])?, parse(f[4])?, f[5].parse()?),
+        )?
+        .to_f64();
+        let (oracle, upstream, tol): (f64, f64, f64) =
+            (f[6].parse()?, f[7].parse()?, f[8].parse()?);
+        assert!(
+            (value - oracle).abs() <= tol,
+            "O {line}: actual {value:.17e}"
+        );
+        assert!(
+            (value - upstream).abs() <= tol + (upstream - oracle).abs(),
+            "X mpmath.shanks {line}: actual {value:.17e}"
+        );
+        count += 1;
+    }
+    assert!(count >= 3, "{kind} {prefix}: too few rows ({count})");
+    Ok(())
+}
+// Given epsilon sequences with zero table denominators, the result and error follow dqelg.
+#[test]
+fn epsilon_zero_denominator_f64() -> TestResult {
+    epsilon_rows::<f64>("f64", "zero_")
+}
+#[test]
+fn epsilon_zero_denominator_f32() -> TestResult {
+    epsilon_rows::<f32>("f32", "zero_")
+}
+// Given sequences at the precision-loss limit, the result is within O and X tolerances.
+#[test]
+fn epsilon_precision_loss_f64() -> TestResult {
+    epsilon_rows::<f64>("f64", "precision_")
+}
+#[test]
+fn epsilon_precision_loss_f32() -> TestResult {
+    epsilon_rows::<f32>("f32", "precision_")
 }
 #[test]
 fn fresh_f64() -> TestResult {

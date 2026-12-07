@@ -24,7 +24,8 @@ Verification of release 0.1, 2026-12-06, base fb81cfcca1b3f4576211693a51ddf51704
 | D3.10, D3.11 | SKIPPED | F3: existing rule and adaptive status tests are evidence, but fresh source-guard/transition-complete coverage was not established. |
 | D3.12, D3.13 | SKIPPED | F3: existing tail and exhaustion tests exist; fresh endpoint/tail and forced storage-exhaustion matrix not completed. |
 | D3.14 | yes | sampled_validation::input_rules_f32/f64 plus O/X/P sample replay exercise sizes, spacing and invalid shapes. |
-| D3.15, D3.16 | SKIPPED | F3: tests/extrapolation.rs covers long/repeated sequences; full fresh denominator/precision-loss boundary matrix remains unchecked. |
+| D3.15 | yes | tests/sverif.rs epsilon_zero_denominator_f64/f32: fresh `epsilon_table:zero_*` rows from tools/sverif/fresh_points.py (a constant sequence and two exact geometric sequences whose epsilon-table differences become zero); O = exact limit, X = mpmath.shanks on the same float terms; the constant row asserts the dqelg result p and the alternating abserr (5*eps*\|p\| on convergence, T::MAX when n < 3). |
+| D3.16 | yes | tests/sverif.rs epsilon_precision_loss_f64/f32: fresh `epsilon_table:precision_*` rows with term differences of 1 to 4 ulp and sequences that cross the eps*\|e\| limit; result within the row O and X (mpmath.shanks) tolerances; abserr never negative or NaN, T::MAX for the first two terms. |
 | D3.17 | yes | tests/qagp.rs oracle_routes and input_and_budget_contracts; fresh qagp pieces for both types. |
 | D4.1, D4.2, D4.3 | yes | tests/common/replay.rs fixed-rule bit reversal, routine reversed bounds and smooth split assertions; tests/properties.rs reversal/additivity. |
 | D4.4, D4.5, D4.6, D4.7 | yes | Common replay check_run and replay_routine assert counts/budget/honesty; qag/qags/qagi tests and qagp replay assert evaluation contracts. |
@@ -104,7 +105,6 @@ Remaining SKIPPED statement IDs have these concrete limits:
 | D3.5 | Closed by FIX-R3-4: deep_payloads_f64/f32 add deep refinement, extrapolation and tail call locations. |
 | D3.10, D3.11 | cgo now forces every nonconverged status in both types; exhaustive source-guard transitions still need pinned upstream source comparison. |
 | D3.12, D3.13 | cgo forces budget and workspace exhaustion. Fresh full endpoint/tail/storage matrices remain incomplete without independent difficult-case references. |
-| D3.15, D3.16 | Fresh alternating sequence passes; complete denominator/precision-loss boundary matrices still need permitted upstream epsilon references. |
 | D4.13, D4.14 | Closed by FIX-R3-4: property_matrix_f64/f32 add the fresh symmetry, translation, scaling, positivity and normalization matrix. |
 | D5.13 | python/tests/test_library_missing.py loads a missing library in process and expects LibraryNotFoundError. |
 | D6.2 | Gate examples/doctests remain baseline evidence; item-by-item examples in both precisions are incomplete and implementation/docs example paths are outside this packet. |
@@ -149,5 +149,8 @@ Findings:
 No code was changed in this row.
 
 Fix row FIX-R3-4-PROPERTY-PAYLOAD-MATRIX (tests only, no ignored test turned on): tests/sverif.rs adds property_matrix_f64, property_matrix_f32, deep_payloads_f64 and deep_payloads_f32. `cargo test --offline --test sverif`: `37 passed; 0 failed; 0 ignored`. D3.5, D4.13 and D4.14 are now yes; F3 stays open for the other SKIPPED rows.
+
+QUAD-SVERIF-FIX-R3-3 (epsilon table boundaries, part of F3):
+- tools/sverif/fresh_points.py now writes `epsilon_table:zero_*` and `epsilon_table:precision_*` rows (terms p + a*b^i, rounded in the row type) with an mpmath.shanks X value on the same float terms. tests/sverif.rs epsilon_zero_denominator_f64/f32 and epsilon_precision_loss_f64/f32 check them; D3.15 and D3.16 are now yes. No ignored test was turned on. The other F3 statement IDs keep their SKIPPED reasons above.
 
 SVERIF: B 2026-12-07 1cb4a904ed249bfae3e8afb518e84724b51a3cf0
