@@ -24,6 +24,7 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
             T::from_f64(b.parse()?),
             T::from_f64(p.parse()?),
         );
+        let (name, regime) = name.split_once(':').unwrap_or((name, "linear"));
         let n: u32 = n.parse()?;
         let oracle: f64 = oracle.parse()?;
         let tol: f64 = tol.parse()?;
@@ -43,12 +44,35 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
         };
         o.epsabs = T::from_f64(ea);
         o.epsrel = T::from_f64(er);
-        let f = |x: T| x + p;
+        let f = |x: T| match regime {
+            "exp" => x.exp(),
+            "cusp" => (x - p).abs(),
+            "jump" => {
+                if x < p {
+                    T::ONE
+                } else {
+                    T::from_u32(3)
+                }
+            }
+            "sqrt" => T::ONE / (x - a).sqrt(),
+            _ => x + p,
+        };
         let mut w = Workspace::<T, 50>::new();
-        let integral = match *name {
+        let integral = match name {
             "qag" => Some(qag(f, a, b, pair, &o, &mut w)?),
             "qags" => Some(qags(f, a, b, &o, &mut w)?),
-            "qagp" => Some(qags::qagp(f, a, b, &[(a + b) * T::HALF], &o, &mut w)?),
+            "qagp" => Some(qags::qagp(
+                f,
+                a,
+                b,
+                &[if regime == "jump" || regime == "cusp" {
+                    p
+                } else {
+                    (a + b) * T::HALF
+                }],
+                &o,
+                &mut w,
+            )?),
             "tanh_sinh" => Some(tanh_sinh(f, a, b, &o)?),
             "romberg" => Some(romberg(f, a, b, &o)?),
             "adaptive_simpson" => Some(adaptive_simpson(f, a, b, &o)?),
@@ -56,7 +80,7 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
                 let bound = if a.is_finite() { a } else { b };
                 let tail =
                     |x: T| T::ONE / ((T::ONE + (x - bound).abs()) * (T::ONE + (x - bound).abs()));
-                Some(if *name == "qagi" {
+                Some(if name == "qagi" {
                     qagi(tail, a, b, &o, &mut w)?
                 } else {
                     exp_sinh(tail, a, b, &o)?
@@ -73,7 +97,7 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
             );
             r.value
         } else {
-            scalar(name, (a, b, p, n, pair))?
+            scalar(name, regime, (a, b, p, n, pair))?
         }
         .to_f64();
         assert!((value - oracle).abs() <= tol, "{line}: actual {value:.17e}");
@@ -84,11 +108,25 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
     }
     Ok(())
 }
-fn scalar<T: Float + 'static>(name: &str, point: (T, T, T, u32, Pair)) -> TestResult<T> {
+fn scalar<T: Float + 'static>(
+    name: &str,
+    regime: &str,
+    point: (T, T, T, u32, Pair),
+) -> TestResult<T> {
     let (a, b, p, n, pair) = point;
     let f = |x: T| x + p;
-    let y: Vec<T> = (0..n).map(|i| T::from_u32(i + 1)).collect();
-    let x: Vec<T> = (0..n).map(|i| T::from_u32(i) * p).collect();
+    let y: Vec<T> = (0..n)
+        .map(|i| {
+            if regime == "cubic" {
+                T::from_u32(i * i * i) + T::HALF
+            } else {
+                T::from_u32(i + 1)
+            }
+        })
+        .collect();
+    let x: Vec<T> = (0..n)
+        .map(|i| T::from_u32(if regime == "cubic" { i * i } else { i }) * p)
+        .collect();
     Ok(match name {
         "gauss_legendre" => gauss_legendre(f, a, b, n)?,
         "gauss_kronrod" => gauss_kronrod(f, a, b, pair)?.result,
@@ -99,7 +137,14 @@ fn scalar<T: Float + 'static>(name: &str, point: (T, T, T, u32, Pair)) -> TestRe
             let mut table = EpsilonTable::<T>::new();
             let mut value = T::ZERO;
             for i in 0..12 {
-                let r = table.push(p + T::from_f64(0.75).powf(T::from_u32(i)));
+                let r = table.push(
+                    p + (if regime == "alternating" {
+                        T::from_f64(-0.5)
+                    } else {
+                        T::from_f64(0.75)
+                    })
+                    .powf(T::from_u32(i)),
+                );
                 assert!(r.abserr >= T::ZERO && !r.abserr.is_nan());
                 value = r.value;
             }
