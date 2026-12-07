@@ -205,7 +205,7 @@ fn epsilon_boundary<T: Float>(regime: &str, point: (T, T, T, u32)) -> TestResult
     assert!(known > 0, "{regime}: error never known: {r:?}");
     Ok(r.value)
 }
-/// Runs only the epsilon_table rows whose regime starts with `prefix`, through `fresh` checks.
+/// Runs only the `epsilon_table` rows whose regime starts with `prefix`, through `fresh` checks.
 fn epsilon_rows<T: Float + 'static>(kind: &str, prefix: &str) -> TestResult {
     let mut count = 0;
     for line in include_str!("sverif/generated/fresh_points.tsv")
