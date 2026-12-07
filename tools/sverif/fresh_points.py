@@ -11,6 +11,7 @@ import sys
 from contextlib import suppress
 from decimal import Decimal, localcontext
 from pathlib import Path
+from typing import Any, Callable
 
 ROOT = Path(__file__).resolve().parents[2]
 FINITE = ("gauss_legendre", "gauss_kronrod", "qag", "qags", "qagp",
@@ -154,21 +155,28 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
 
 def transition_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
     """Route O: mpmath quad references for the acceptance-transition matrix (kind trans_*)."""
+    if mpmath is None:
+        raise SystemExit("mpmath is required for the trans_* rows (route O)")
+    mp: Any = mpmath
     rows = []
     a, b = "0.40625", "1.78125"
-    with mpmath.workdps(60):
-        ma, mb = mpmath.mpf(a), mpmath.mpf(b)
-        def peak(x: object) -> object:
-            return 1 / (mpmath.mpf(1) / 64 + (x - 1) ** 2)
-        cases = {"romberg:peak": (peak, mb),
-                 "adaptive_simpson:peak": (peak, mb),
-                 "qag:peak": (peak, mb),
-                 "qags:sqrt": (lambda x: 1 / mpmath.sqrt(x - ma), mb),
-                 "qagi:lorentz": (lambda x: 1 / (1 + (x - ma) ** 2), mpmath.inf)}
+    with mp.workdps(60):
+        ma, mb = mp.mpf(a), mp.mpf(b)
+
+        def peak(x: Any) -> Any:
+            return 1 / (mp.mpf(1) / 64 + (x - 1) ** 2)
+
+        cases: dict[str, tuple[Callable[[Any], Any], Any]] = {
+            "romberg:peak": (peak, mb),
+            "adaptive_simpson:peak": (peak, mb),
+            "qag:peak": (peak, mb),
+            "qags:sqrt": (lambda x: 1 / mp.sqrt(x - ma), mb),
+            "qagi:lorentz": (lambda x: 1 / (1 + (x - ma) ** 2), mp.inf)}
         for name, (f, upper) in cases.items():
-            value = float(mpmath.quad(f, [ma, 1, upper] if upper != mpmath.inf else [ma, upper]))
+            infinite = upper == mp.inf
+            value = float(mp.quad(f, [ma, upper] if infinite else [ma, 1, upper]))
             tol = 4 * max(ea, er * abs(value)) + 64 * eps * max(abs(value), 1)
-            hi = "inf" if upper == mpmath.inf else b
+            hi = "inf" if infinite else b
             rows.append("\t".join(map(str, (f"trans_{kind}", name, a, hi, 0, 0,
                                            format(value, ".17g"), "-", tol))))
     return rows
