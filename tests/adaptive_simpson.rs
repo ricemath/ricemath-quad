@@ -53,7 +53,16 @@ fn input_rules_and_budget() {
         (0.0, 0, Status::Converged)
     );
     assert!(matches!(
-        adaptive_simpson(|x| if x.to_bits() == 0.25_f64.to_bits() { f64::NAN } else { x }, 0.0, 1.0, &o),
+        adaptive_simpson(
+            |x| if x.to_bits() == 0.25_f64.to_bits() {
+                f64::NAN
+            } else {
+                x
+            },
+            0.0,
+            1.0,
+            &o
+        ),
         Err(Error::NonFiniteValue { .. })
     ));
     for budget in [1, 2, 3, 4, 5, 10, 20] {

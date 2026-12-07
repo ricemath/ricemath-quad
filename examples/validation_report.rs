@@ -130,7 +130,9 @@ impl<W: Write> Json<W> {
         self.routine(
             "exp_sinh",
             kind,
-            &replay::replay_routine::<T, _>("exp_sinh", |c, p, o| exp_sinh(|x| p.f(x), c.a, c.b, o)),
+            &replay::replay_routine::<T, _>("exp_sinh", |c, p, o| {
+                exp_sinh(|x| p.f(x), c.a, c.b, o)
+            }),
         )?;
         self.routine(
             "sinh_sinh",

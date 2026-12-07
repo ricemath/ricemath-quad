@@ -15,9 +15,9 @@
 )]
 mod common;
 use common::catalog::{PROBLEMS, Problem, problem};
+use core::ffi::c_void;
 use ricemath_quad::{self as quad, Error, Float, Options, Pair, Status, Workspace};
 use ricemath_quad_capi::*;
-use core::ffi::c_void;
 use std::collections::BTreeMap;
 type Row = BTreeMap<&'static str, &'static str>;
 // Embedded text avoids resolving fixtures relative to capi/.
@@ -364,11 +364,10 @@ macro_rules! replay {
                         r.at = format!("{} rules {} gl{n}", stringify!($t), p.id);
                         let mut out = 0.0;
                         let core = quad::gauss_legendre(f, a, b, n);
-                        let (code, d) =
-                            run(r, &core, &["f", "ctx", "a", "b", "n", "out"], |d| {
-                                // SAFETY: callback reads p; disjoint writable outputs remain live throughout.
-                                unsafe { $gl(Some(callback), context(p), a, b, n, &mut out, d) }
-                            });
+                        let (code, d) = run(r, &core, &["f", "ctx", "a", "b", "n", "out"], |d| {
+                            // SAFETY: callback reads p; disjoint writable outputs remain live throughout.
+                            unsafe { $gl(Some(callback), context(p), a, b, n, &mut out, d) }
+                        });
                         if let Some(e) = checked(r, code, &d, core) {
                             bits(r, "value bits", out, e);
                         }
@@ -378,15 +377,13 @@ macro_rules! replay {
                         r.at = format!("{} rules {} {pair:?}", stringify!($t), p.id);
                         let mut out = RmQuadRule::<$t>::default();
                         let core = quad::gauss_kronrod(f, a, b, pair);
-                        let (code, d) = run(
-                            r,
-                            &core,
-                            &["f", "ctx", "a", "b", "pair", "out"],
-                            |d| {
+                        let (code, d) =
+                            run(r, &core, &["f", "ctx", "a", "b", "pair", "out"], |d| {
                                 // SAFETY: callback reads p; disjoint writable outputs remain live throughout.
-                                unsafe { $gk(Some(callback), context(p), a, b, pair.key(), &mut out, d) }
-                            },
-                        );
+                                unsafe {
+                                    $gk(Some(callback), context(p), a, b, pair.key(), &mut out, d)
+                                }
+                            });
                         if let Some(e) = checked(r, code, &d, core) {
                             bits(r, "result bits", out.result, e.result);
                             bits(r, "abserr bits", out.abserr, e.abserr);
