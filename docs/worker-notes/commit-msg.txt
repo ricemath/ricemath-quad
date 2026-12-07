@@ -1,0 +1,7 @@
+QUAD-SVERIF-FIX-R3-3: epsilon table zero-denominator and precision-loss checks
+
+Fresh epsilon_table rows from tools/sverif/fresh_points.py with mpmath.shanks
+X references; tests/sverif.rs epsilon_zero_denominator_f64/f32 and
+epsilon_precision_loss_f64/f32; report D3.15 and D3.16 now yes.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
