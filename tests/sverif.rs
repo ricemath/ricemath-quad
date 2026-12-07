@@ -528,6 +528,12 @@ fn assert_payload<T: Float>(
 // routine runs, then the error keeps the exact callback coordinate and value.
 fn deep_payload_matrix<T: Float>() {
     let a = T::from_f64(0.21875);
+    // Six or more bisections of [a, b] in f32, 1e-4 of the end point in f64.
+    let near = T::from_f64(if T::MANTISSA_DIGITS == 53 {
+        1e-4
+    } else {
+        1.375 / 64.0
+    });
     for routine in 0..ROUTINES {
         let (_, total, _, _) = inject::<T>(routine, T::ZERO, &|_, _| false);
         // Each run goes past its first stage: GK panels, one DE level, the first Simpson steps.
@@ -552,7 +558,7 @@ fn deep_payload_matrix<T: Float>() {
             let deep: &dyn Fn(usize, T) -> bool = match routine {
                 5 | 7 => &|_, x: T| x > T::from_u32(1000),
                 8 => &|_, x: T| x.abs() > T::from_u32(1000),
-                2 | 3 | 4 | 6 | 10 => &move |_, x: T| x != a && (x - a).abs() < T::from_f64(1e-4),
+                2 | 3 | 4 | 6 | 10 => &move |_, x: T| x != a && (x - a).abs() < near,
                 _ => continue,
             };
             let got = inject(routine, bad, deep);
