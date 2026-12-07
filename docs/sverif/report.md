@@ -106,7 +106,7 @@ Remaining SKIPPED statement IDs have these concrete limits:
 | D3.12, D3.13 | cgo forces budget and workspace exhaustion. Fresh full endpoint/tail/storage matrices remain incomplete without independent difficult-case references. |
 | D3.15, D3.16 | Fresh alternating sequence passes; complete denominator/precision-loss boundary matrices still need permitted upstream epsilon references. |
 | D4.13, D4.14 | Original replay properties remain; a complete fresh symmetry/translation/scaling/positivity matrix has not been written. |
-| D5.13 | LibraryNotFoundError coverage is unchanged: python/tests is outside the packet's allowed edit paths. |
+| D5.13 | python/tests/test_library_missing.py loads a missing library in process and expects LibraryNotFoundError. |
 | D6.2 | Gate examples/doctests remain baseline evidence; item-by-item examples in both precisions are incomplete and implementation/docs example paths are outside this packet. |
 | D7.3 | Added assertions retain route bounds, but no complete audit of all original assertion allowances was performed. |
 | D7.5 | Decimal references are generated from fresh exact typed inputs; mpmath 1.3.0 and scipy 1.16.3 are absent from active Python and local pip/uv package caches. `fresh_points.py --require-oracles` exits 2 with those missing packages before writing output. |
@@ -130,7 +130,7 @@ Fix rows FIX-1, FIX-2 and FIX-3 have merged. Findings:
 - F1 closed (yes): `cargo test --offline --test sverif` gives `32 passed; 0 failed; 0 ignored`, including large_finite_midpoint. No `#[ignore]` remains in tests/sverif.rs.
 - F2 closed (yes): documented_current_inventory passes; D6.1, D6.3 and D6.5 are now yes.
 - F3 open, grade B: `fresh_points.py --require-oracles` now exits 0 (mpmath 1.3.0, scipy 1.16.3 in the permitted interpreter) and writes the TSV. The upstream column holds SciPy quad, trapezoid and simpson values (route X) for qag, qags, qagp, tanh_sinh, romberg, adaptive_simpson, trapezoid, trapezoid_x and simpson, checked by `cargo test --offline --test sverif` (33 passed) at unchanged route tolerances. Statement IDs stay SKIPPED, each with its reason above (no pinned upstream source comparison, no exhaustive boundary matrices): D1.10, D1.11, D2.1, D2.2, D2.9, D2.10, D3.4, D3.5, D3.10 to D3.13, D3.15, D3.16, D4.13, D4.14, D5.13, D6.2, D7.3, D7.5. D2.3 to D2.8, D2.11 to D2.14 now have SciPy evidence on fresh exp, cusp, jump, sqrt, cubic points; the earlier SKIPPED text for their SciPy part is superseded. The gate could not run here (aarch64 target missing); no GATE GREEN claim is made.
-- F4 open, grade B: wasm and pyo3 forced-status tests (D5.6, D5.16) are still not written. No ignored test exists for them.
+- F4 wasm and pyo3 part: tools/wasm-replay/forced.mjs (in the gate) and python/pyo3/tests/test_forced.py force budget, roundoff, workspace, small-interval, level and divergent statuses in both precisions (D5.6, D5.16). Both pass locally; the full gate was not run in this session, so no GATE GREEN claim is made here. C test forcing (capi/tests) is not part of this row.
 No code was changed in this row. The gate was not run in this session; no GATE GREEN claim is made here.
 
 SVERIF: B 2026-12-06 ab037d9b898db72c16378dfadb7d48f30fa8b0c2
