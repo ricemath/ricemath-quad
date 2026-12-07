@@ -39,7 +39,7 @@ Verification of release 0.1, 2026-12-06, base fb81cfcca1b3f4576211693a51ddf51704
 | D5.11 | yes | Revision 1: TestTypedCallbackPayloads verifies f32/f64 invalid reasons, later callback coordinates and NaN/signed-infinity values, panic propagation and recovery; TestForcedStatuses verifies all six statuses and all Integral fields in both precisions. |
 | D5.12, D5.14, D5.15 | yes | python/ricemath_quad/__init__.py __all__; tests/test_rules.py and test_sampled.py cover declared numerical functions in both precisions.; pyo3 registration in src/lib.rs agrees with stubs; test_rules/sample/batch/replay exercise scalar and batch declarations. |
 | D5.13 | yes | Recheck 2: python/tests/test_library_missing.py::test_missing_library_raises (run by tools/gate.sh) raises LibraryNotFoundError for a missing library. |
-| D5.16 | no | F4: pyo3 test_errors and test_faults check exceptions; status metadata parity does not force every status through computing calls. |
+| D5.16 | yes | F4 closed in recheck 2: python/pyo3/tests/test_forced.py (run by tools/gate.sh) forces all six nonconverged statuses through computing calls in both precisions. |
 | D5.17 | yes | Revision 1: cgo TestAgreement asserts independent fixture O weighted sums for rules, O/X for samples and O/mpmath-shanks X for sequences, in addition to Go parity, with unchanged f64 route tolerances. Fixed-rule fixtures contain O only; no extra upstream X comparison is claimed. |
 | D6.1, D6.3 | yes | F2 closed in recheck 1 (fix row QUAD-SVERIF-FIX-2-PRECISION-DOCS merged; documented_current_inventory passes). Earlier finding: check_fn_docs.py passes structural sections, but qagp Usage lacks units and gauss_legendre docs only say f32/f64 accepted, not caller-type arithmetic. |
 | D6.2 | SKIPPED | F3: gate runs examples/doctests; one executable example per public item and precision not established. |
@@ -134,3 +134,18 @@ Fix rows FIX-1, FIX-2 and FIX-3 have merged. Findings:
 No code was changed in this row. The gate was not run in this session; no GATE GREEN claim is made here.
 
 SVERIF: B 2026-12-06 ab037d9b898db72c16378dfadb7d48f30fa8b0c2
+
+Recheck 2 (2026-12-07)
+
+Fix rows FIX-R2-1-SCIPY-ORACLE-ROUTES and FIX-R2-2-BINDING-FORCED-STATUS have merged. tests/sverif.rs has no `#[ignore]`, so no test was turned on in this row. Evidence commands and results:
+- `cargo test --offline --test sverif`: `33 passed; 0 failed; 0 ignored`, finished in 1.07s.
+- `python3 -I tools/sverif/fresh_points.py --require-oracles` (mpmath 1.3.0, scipy 1.16.3, numpy 2.3.5 in the active interpreter): exit 0; the regenerated tests/sverif/generated/fresh_points.tsv has no diff to the base.
+- GATE_RESULT_LINE
+
+Findings:
+- F1 closed (recheck 1), F2 closed (recheck 1).
+- F4 closed (yes): wasm and pyo3 forced statuses and the missing-library test exist and run in the gate (lines `node tools/wasm-replay/forced.mjs` and the two pytest steps of tools/gate.sh). D5.6, D5.13 and D5.16 are now yes. C forcing runs through cgo TestForcedStatuses (D5.4, revision 1).
+- F3 open, grade B. mpmath is now importable, but tools/sverif/fresh_points.py has no mpmath route yet: its upstream column holds SciPy values only. So the statements that need mpmath node sums, transition matrices or pinned sources stay SKIPPED with the reasons of the revision 1 table: D1.10, D1.11 (no pinned QUADPACK sources; no download), D2.1, D2.2 (no mpmath weighted-sum route at float nodes), D2.9, D2.10, D3.4, D3.10 to D3.13 (no acceptance and status transition matrix), D3.5 (deep-call payloads not covered), D3.15, D3.16 (no epsilon-table boundary matrix), D4.13, D4.14 (no fresh property matrix), D6.2 (no example per item and precision), D7.3 (no full allowance audit), D7.5 (no mpmath O column). docs/sverif/followups.md lists one row for each group.
+No code was changed in this row.
+
+SVERIF: B 2026-12-07 1cb4a904ed249bfae3e8afb518e84724b51a3cf0
