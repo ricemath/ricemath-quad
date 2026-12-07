@@ -111,3 +111,47 @@ the current release edits. Repeat step 3 on the committed release before publish
 - `tools/oracle/gen_fixtures.py`
 - `tools/oracle/problems.py`
 - `tools/oracle/rules.py`
+
+## crates.io package
+
+The `include` key of `Cargo.toml` limits the package to the Rust crate and its release files. The
+gate step `crates.io package: file list and size` fails on a path outside the allowed set, on a
+missing required file, on a failing `cargo package --list`, and on an archive over 5000000 bytes.
+
+Output line of the gate step:
+
+    crates.io package: 80 files, archive 364120 bytes
+
+Extra paths in `include` (tuple `EXTRA` of the gate step): none. The package holds the crate and
+the tests of its functions, not the tests of the repository (owner decision 2026-12-07).
+
+Test files left out of the package with a `!/tests/<file>.rs` entry in `include` (no test file is
+changed; each one checks the repository, not the crate's functions, and does not build or pass in
+the packed copy):
+
+- `tests/sverif.rs`: `include_str!` of `PLAN.md`, `spec/qagp.yaml`, `docs/sverif/report.md` and
+  the `.pyi` files under `python/` (`python/pyo3/` is a nested package that cargo never packs).
+- `tests/doc_examples.rs`: reads `docs/` pages, `spec/` and the repository `Cargo.toml` text
+  (cargo rewrites the packed `Cargo.toml`, so its `keywords` line check fails).
+- `tests/validation_pages.rs`: reads `spec/` and `docs/validation/`.
+- `tests/benchmarks_doc.rs`: reads `docs/benchmarks.md` and `benches/batch.rs`.
+- `tests/generated_table_formatting.rs`: runs a check that reads `tools/oracle/rules.py`.
+
+cargo also leaves out the test targets `properties` and `edge_inputs` (files under `tools/lint/`)
+and the benchmark `batch` (`benches/batch.rs`); it prints a warning for each.
+
+Owner steps for trusted publishing, after the first publish by hand:
+
+1. crates.io: crate `ricemath-quad`, Settings, Trusted Publishing: add GitHub repository
+   `ricemath/ricemath-quad-rust`, workflow `release.yml`, environment `crates-io`.
+2. GitHub: repository settings, Environments: create `crates-io` with required reviewers.
+3. Later versions: push the tag `v<version>`; `.github/workflows/release.yml` checks the gate and
+   the tag, then publishes only a version that is not on crates.io.
+
+Proof (run once, not a gate step):
+
+- `cargo package --allow-dirty --offline`, last line:
+  `    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.33s` (pass).
+- `cargo test --offline` in a copy of `package/ricemath-quad-0.1.0/` in a temporary folder outside
+  the repository, last line: `all doctests ran in 0.85s; merged doctests compilation took 0.81s`
+  (pass, exit 0; every test target and doc test passed). The temporary folder was removed.
