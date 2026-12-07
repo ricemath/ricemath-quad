@@ -1,8 +1,0 @@
-    Checking ricemath-quad-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/wasm)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.42s
-    Checking ricemath-quad-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/capi)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.49s
-    Checking ricemath-quad v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work)
-    Checking ricemath-quad-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/capi)
-    Checking ricemath-quad-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/wasm)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.33s
