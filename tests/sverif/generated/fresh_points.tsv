@@ -1,4 +1,4 @@
-# generator: tools/sverif/fresh_points.py 2026-12-07 mpmath unavailable upstream none
+# generator: tools/sverif/fresh_points.py 2026-12-07 python 3.14.4 mpmath unavailable scipy unavailable upstream none
 # precision: 60 decimal digits; Decimal closed forms; route X SKIPPED
 kind	routine	a	b	parameter	n	oracle	upstream	tol
 f64	gauss_legendre	0.3125	1.6875	0.4375	1	1.97656250	-	7.022160630754115e-15

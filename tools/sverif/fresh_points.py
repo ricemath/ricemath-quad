@@ -118,7 +118,8 @@ def generate(upstream_src: Path | None) -> str:
     versions, forbidden = packages(upstream_src), fixture_bounds()
     date = dt.datetime.now(dt.UTC).date()
     rows = [(f"# generator: tools/sverif/fresh_points.py {date} "
-             f"mpmath {versions['mpmath']} upstream none"),
+             f"python {sys.version.split()[0]} mpmath {versions['mpmath']} "
+             f"scipy {versions['scipy']} upstream none"),
             "# precision: 60 decimal digits; Decimal closed forms; route X SKIPPED",
             "kind\troutine\ta\tb\tparameter\tn\toracle\tupstream\ttol"]
     selectors = {"gauss_legendre": [*range(1, 21), 24, 32, 40, 48, 64, 96, 128],
