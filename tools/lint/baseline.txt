@@ -2,9 +2,6 @@
 # Format: <path> <count>
 capi/src/catalog.rs 4
 capi/src/lib.rs 2
-capi/tests/replay.rs 3
-capi/tests/threads.rs 3
-examples/validation_report.rs 3
 go/internal/fixture/fixture.go 1
 go/qagi.go 1
 go/quad.go 1
@@ -25,5 +22,4 @@ tests/tanh_sinh.rs 1
 tests/validation_pages.rs 1
 tools/lint/test_edge_inputs.rs 6
 tools/lint/test_properties.rs 3
-wasm/examples/catalog_results.rs 3
 wasm/src/lib.rs 9
