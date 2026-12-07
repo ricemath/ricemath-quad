@@ -8,13 +8,11 @@ from ricemath_quad import LibraryNotFoundError
 from ricemath_quad import _native as native
 
 
-def test_missing_library_raises(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_missing_library_raises(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Given an override naming no file, when load runs, then the error names the path."""
     missing = tmp_path / "missing.so"
     monkeypatch.setenv("RICEMATH_QUAD_LIB", str(missing))
-    with pytest.raises(LibraryNotFoundError, match="missing.so") as caught:
+    with pytest.raises(LibraryNotFoundError, match=r"missing\.so") as caught:
         native.load()
     assert isinstance(caught.value, OSError)
     assert isinstance(caught.value.__cause__, OSError)
