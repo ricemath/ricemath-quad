@@ -466,8 +466,9 @@ fn property_matrix_f32() {
 /// Integrand that forces deep refinement, extrapolation or tail calls for `routine`.
 fn deep_integrand<T: Float>(routine: usize, a: T) -> impl Fn(T) -> T {
     move |x: T| match routine {
-        5 | 7 => T::ONE / (T::ONE + (x - a) * (x - a)),
-        8 => T::ONE / (T::ONE + x * x),
+        // Slow decay: the mapped integrand is singular at the infinite end.
+        5 | 7 => T::ONE / ((T::ONE + (x - a)) * (x - a).abs().sqrt()),
+        8 => T::ONE / ((T::ONE + x.abs()) * (T::ONE + x.abs()).sqrt()),
         _ => (x - a).abs().sqrt(),
     }
 }
