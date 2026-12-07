@@ -78,7 +78,7 @@ def scipy_value(routine: str, regime: str, a: float, b: float, p: float,
     """Route X: SciPy float64 value, or "-" when SciPy is not importable."""
     try:
         from scipy import integrate
-    except Exception:
+    except ImportError:
         return "-"
     if routine in ("trapezoid", "trapezoid_x", "simpson"):
         fn = integrate.simpson if routine == "simpson" else integrate.trapezoid
