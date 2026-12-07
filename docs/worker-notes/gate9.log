@@ -3855,3 +3855,25 @@ wasm replay: 636 catalog calls, 108 JavaScript calls and 350 array calls with eq
 
 == Go: tests with the race detector, benchmarks once
 ok  	github.com/ricemath/ricemath-quad-rust/go	2.670s
+ok  	github.com/ricemath/ricemath-quad-rust/go/cgo	12.276s
+?   	github.com/ricemath/ricemath-quad-rust/go/internal/catalog	[no test files]
+?   	github.com/ricemath/ricemath-quad-rust/go/internal/fixture	[no test files]
+ok  	github.com/ricemath/ricemath-quad-rust/go/internal/generated	1.147s
+PASS
+ok  	github.com/ricemath/ricemath-quad-rust/go	0.006s
+goos: linux
+goarch: amd64
+pkg: github.com/ricemath/ricemath-quad-rust/go/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkQAGSGo-88              	       1	     60471 ns/op
+BenchmarkQAGSCgo-88             	       1	    146912 ns/op
+BenchmarkGaussLegendreGo-88     	       1	      4888 ns/op
+BenchmarkGaussLegendreCgo-88    	       1	     23807 ns/op
+PASS
+ok  	github.com/ricemath/ricemath-quad-rust/go/cgo	0.012s
+?   	github.com/ricemath/ricemath-quad-rust/go/internal/catalog	[no test files]
+?   	github.com/ricemath/ricemath-quad-rust/go/internal/fixture	[no test files]
+PASS
+ok  	github.com/ricemath/ricemath-quad-rust/go/internal/generated	0.027s
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
