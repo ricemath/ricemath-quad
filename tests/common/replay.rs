@@ -38,7 +38,7 @@ fn list(field: &str, at: &str) -> Vec<f64> {
 }
 
 /// The name of the fixture file of `base` for the type `T` (`base.tsv` or `base_f32.tsv`).
-pubfn file_of<T: Float>(base: &str) -> String {
+pub fn file_of<T: Float>(base: &str) -> String {
     if T::MANTISSA_DIGITS == 53 {
         format!("{base}.tsv")
     } else {
@@ -47,7 +47,7 @@ pubfn file_of<T: Float>(base: &str) -> String {
 }
 
 /// The data rows of a fixture file as fields, after a check of its column line.
-pubfn read_table(name: &str, columns: &str) -> Vec<Vec<String>> {
+pub fn read_table(name: &str, columns: &str) -> Vec<Vec<String>> {
     let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name]
         .iter()
         .collect();
@@ -81,27 +81,27 @@ fn finish(file: &str, failures: &[String]) {
 
 /// One row of `problems.tsv`: a problem with its exact value.
 #[derive(Clone, Debug, PartialEq)]
-pubstruct ProblemRow {
-    pubid: String,
-    pubfamily: String,
-    pubparams: Vec<f64>,
-    puba: f64,
-    pubb: f64,
-    pubclass: String,
-    pubhard: bool,
+pub struct ProblemRow {
+    pub id: String,
+    pub family: String,
+    pub params: Vec<f64>,
+    pub a: f64,
+    pub b: f64,
+    pub class: String,
+    pub hard: bool,
     /// Route O: the exact integral (nearest f64).
-    pubo: f64,
+    pub o: f64,
     /// The integral of `|f|`.
-    publ1: f64,
+    pub l1: f64,
     /// The float noise of the integrand (see the file header).
-    pubnf: f64,
-    pubends_finite: bool,
+    pub nf: f64,
+    pub ends_finite: bool,
     /// `(x, y, t)`: the catalog function must give `|f(x) - y| <= t`.
-    pubprobes: Vec<(f64, f64, f64)>,
+    pub probes: Vec<(f64, f64, f64)>,
 }
 
 /// Reads the problem file of `T`.
-pubfn read_problems<T: Float>() -> Vec<ProblemRow> {
+pub fn read_problems<T: Float>() -> Vec<ProblemRow> {
     let cols = "id\tfamily\tparams\ta\tb\tclass\thard\to\to_dec\tl1\tnf\tends_finite\tprobes";
     read_table(&file_of::<T>("problems"), cols)
         .into_iter()
@@ -134,25 +134,25 @@ pubfn read_problems<T: Float>() -> Vec<ProblemRow> {
 }
 
 /// One problem of one row, with its limits in the float type `T`.
-pubstruct Case<'a, T> {
-    pubproblem: &'a Problem,
-    pubrow: &'a ProblemRow,
-    puba: T,
-    pubb: T,
+pub struct Case<'a, T> {
+    pub problem: &'a Problem,
+    pub row: &'a ProblemRow,
+    pub a: T,
+    pub b: T,
 }
 
 /// Evaluates a problem in the float type `T` and counts the calls.
 ///
 /// For f32 the function is computed in f64 and rounded to f32 (the fixture headers define the
 /// f32 rows for this).
-pubstruct Probe<'a, T> {
+pub struct Probe<'a, T> {
     problem: &'a Problem,
     calls: Cell<u32>,
     _t: core::marker::PhantomData<T>,
 }
 
 impl<'a, T: Float> Probe<'a, T> {
-    pubfn new(problem: &'a Problem) -> Self {
+    pub fn new(problem: &'a Problem) -> Self {
         Self {
             problem,
             calls: Cell::new(0),
@@ -161,13 +161,13 @@ impl<'a, T: Float> Probe<'a, T> {
     }
 
     /// `f(x)`, counted.
-    pubfn f(&self, x: T) -> T {
+    pub fn f(&self, x: T) -> T {
         self.calls.set(self.calls.get() + 1);
         T::from_f64(self.problem.f(x.to_f64()))
     }
 
     /// The number of calls so far.
-    pubfn calls(&self) -> u32 {
+    pub fn calls(&self) -> u32 {
         self.calls.get()
     }
 }
@@ -208,20 +208,20 @@ fn case<T: Float>(row: &ProblemRow) -> Case<'_, T> {
 
 /// One row of `rules.tsv`.
 #[derive(Clone, Debug, PartialEq)]
-pubstruct RuleRow {
-    pubrule: String,
-    pubid: String,
-    pubo_rule: f64,
-    pubresabs: f64,
-    pubresasc: Option<f64>,
-    pubabserr_lo: Option<f64>,
-    pubabserr_hi: Option<f64>,
-    pubtol: f64,
-    pubest_ok: bool,
+pub struct RuleRow {
+    pub rule: String,
+    pub id: String,
+    pub o_rule: f64,
+    pub resabs: f64,
+    pub resasc: Option<f64>,
+    pub abserr_lo: Option<f64>,
+    pub abserr_hi: Option<f64>,
+    pub tol: f64,
+    pub est_ok: bool,
 }
 
 /// Reads the rule file of `T`.
-pubfn read_rules<T: Float>() -> Vec<RuleRow> {
+pub fn read_rules<T: Float>() -> Vec<RuleRow> {
     let cols = "rule\tid\to_rule\to_rule_dec\tresabs\tresasc\tabserr_lo\tabserr_hi\ttol\test_ok";
     read_table(&file_of::<T>("rules"), cols)
         .into_iter()
@@ -244,13 +244,13 @@ pubfn read_rules<T: Float>() -> Vec<RuleRow> {
 
 /// The result of a rule replay.
 #[derive(Debug, Default)]
-pubstruct RuleReport {
+pub struct RuleReport {
     /// Rows replayed.
-    pubrows: usize,
+    pub rows: usize,
     /// The largest `|result - o_rule| / tol`.
-    pubmax_o_ratio: f64,
+    pub max_o_ratio: f64,
     /// Rows with the error estimate check (gk rows with `est_ok = 1`).
-    pubest_rows: usize,
+    pub est_rows: usize,
 }
 
 fn rule_rows<T: Float>(rule: &str) -> (Vec<RuleRow>, Vec<ProblemRow>) {
@@ -270,7 +270,7 @@ fn rule_rows<T: Float>(rule: &str) -> (Vec<RuleRow>, Vec<ProblemRow>) {
 ///
 /// Checks of each row: O, `|y - o_rule| <= tol`; P, exactly `n` calls of the probe, and the
 /// reversed limits give `-y` (the same bits).
-pubfn replay_gauss_legendre<T, R>(n: u32, mut rule: R) -> RuleReport
+pub fn replay_gauss_legendre<T, R>(n: u32, mut rule: R) -> RuleReport
 where
     T: Float,
     R: FnMut(&Case<'_, T>, &Probe<'_, T>) -> Result<T, Error<T>>,
@@ -332,7 +332,7 @@ where
 /// P, `evaluations` equals the probe count and the number of Kronrod points, the reversed
 /// limits give `-result` (the same bits) and the same `abserr`, `resabs` and `resasc`, and for
 /// `est_ok` rows `|result - o| <= abserr + tol` (`o` the exact integral).
-pubfn replay_kronrod<T, R>(pair: &str, mut rule: R) -> RuleReport
+pub fn replay_kronrod<T, R>(pair: &str, mut rule: R) -> RuleReport
 where
     T: Float,
     R: FnMut(&Case<'_, T>, &Probe<'_, T>) -> Result<RuleEstimate<T>, Error<T>>,
@@ -416,21 +416,21 @@ where
 
 /// One row of `cases.tsv`.
 #[derive(Clone, Debug, PartialEq)]
-pubstruct CaseRow {
-    pubroutine: String,
-    pubid: String,
-    pubepsabs: f64,
-    pubepsrel: f64,
-    pubtol: f64,
-    pubmax_evals: u32,
+pub struct CaseRow {
+    pub routine: String,
+    pub id: String,
+    pub epsabs: f64,
+    pub epsrel: f64,
+    pub tol: f64,
+    pub max_evals: u32,
     /// True for `expect = converged`.
-    pubconverged: bool,
+    pub converged: bool,
     /// Route X (scipy), where it converged.
-    pubx: Option<f64>,
+    pub x: Option<f64>,
 }
 
 /// Reads the case file of `T`.
-pubfn read_cases<T: Float>() -> Vec<CaseRow> {
+pub fn read_cases<T: Float>() -> Vec<CaseRow> {
     let cols = "routine\tid\tepsabs\tepsrel\ttol\tmax_evals\texpect\tx\tx_neval\tx_ier";
     read_table(&file_of::<T>("cases"), cols)
         .into_iter()
@@ -453,17 +453,17 @@ pubfn read_cases<T: Float>() -> Vec<CaseRow> {
 
 /// The result of a routine replay.
 #[derive(Debug, Default)]
-pubstruct Report {
+pub struct Report {
     /// Rows replayed.
-    pubrows: usize,
+    pub rows: usize,
     /// Rows with `expect = converged`.
-    pubconverged_rows: usize,
+    pub converged_rows: usize,
     /// Rows of the other kind that the routine still reported as converged.
-    pubconverged_extra: usize,
+    pub converged_extra: usize,
     /// The sum of the evaluations over the rows (the first run of each row).
-    pubevaluations: u64,
+    pub evaluations: u64,
     /// The largest `|value - o| / tol` over the converged rows.
-    pubmax_o_ratio: f64,
+    pub max_o_ratio: f64,
 }
 
 type Run<T> = Result<Integral<T>, Error<T>>;
@@ -533,7 +533,7 @@ where
 ///   limits, the reversed limits give `Converged` and `|value + o| <= tol`; P for class smooth
 ///   with finite limits, the runs on `[a, m]` and `[m, b]` (`m = (a + b) / 2`) give `Converged`
 ///   and their sum is within `2 tol` of `o`.
-pubfn replay_routine<T, S>(routine: &str, mut solver: S) -> Report
+pub fn replay_routine<T, S>(routine: &str, mut solver: S) -> Report
 where
     T: Float,
     S: FnMut(&Case<'_, T>, &Probe<'_, T>, &Options<T>) -> Run<T>,
@@ -659,23 +659,23 @@ fn check_limits<T, S>(
 
 /// One row of `samples.tsv`, with its data in the float type `T`.
 #[derive(Clone, Debug, PartialEq)]
-pubstruct SampleCase<T> {
-    pubrule: String,
-    pubid: String,
+pub struct SampleCase<T> {
+    pub rule: String,
+    pub id: String,
     /// The spacing (rules `trapezoid` and `simpson`).
-    pubdx: Option<T>,
+    pub dx: Option<T>,
     /// The sample points (rule `trapezoid_x`; empty for the others).
-    pubx: Vec<T>,
+    pub x: Vec<T>,
     /// The sample values.
-    puby: Vec<T>,
-    pubo: f64,
-    pubx_scipy: f64,
-    pubtol: f64,
-    pubexact_poly: bool,
+    pub y: Vec<T>,
+    pub o: f64,
+    pub x_scipy: f64,
+    pub tol: f64,
+    pub exact_poly: bool,
 }
 
 /// Reads the sample file of `T`.
-pubfn read_samples<T: Float>() -> Vec<SampleCase<T>> {
+pub fn read_samples<T: Float>() -> Vec<SampleCase<T>> {
     let cols = "rule\tid\tn\tdx\txs\tys\to\to_dec\tx\ttol\texact_poly";
     read_table(&file_of::<T>("samples"), cols)
         .into_iter()
@@ -705,7 +705,7 @@ pubfn read_samples<T: Float>() -> Vec<SampleCase<T>> {
 /// `|y - o_problem| <= tol`, and the reversed data (`x` and `y` reversed; for `trapezoid` and
 /// for `simpson` with an odd number of samples: `y` reversed and `-dx`) give `|y_rev + o| <= tol`.
 /// Returns the number of rows.
-pubfn replay_samples<T, R>(rule: &str, mut f: R) -> usize
+pub fn replay_samples<T, R>(rule: &str, mut f: R) -> usize
 where
     T: Float,
     R: FnMut(&SampleCase<T>) -> Result<T, Error<T>>,
@@ -759,16 +759,16 @@ where
 
 /// One row of `sequences.tsv`, with its terms in the float type `T`.
 #[derive(Clone, Debug, PartialEq)]
-pubstruct SequenceRow<T> {
-    pubid: String,
-    pubterms: Vec<T>,
-    pubo: f64,
-    pubx: f64,
-    pubtol: f64,
+pub struct SequenceRow<T> {
+    pub id: String,
+    pub terms: Vec<T>,
+    pub o: f64,
+    pub x: f64,
+    pub tol: f64,
 }
 
 /// Reads the sequence file of `T`.
-pubfn read_sequences<T: Float>() -> Vec<SequenceRow<T>> {
+pub fn read_sequences<T: Float>() -> Vec<SequenceRow<T>> {
     read_table(&file_of::<T>("sequences"), "id\tterms\to\to_dec\tx\ttol")
         .into_iter()
         .map(|f| SequenceRow {
@@ -786,7 +786,7 @@ pubfn read_sequences<T: Float>() -> Vec<SequenceRow<T>> {
 ///
 /// Checks: O, `|value - o| <= tol`; X, `|value - x| <= tol + |x - o|` (`x` from
 /// `mpmath.shanks`); P, `abserr >= 0` and not NaN. Returns the number of rows.
-pubfn replay_sequences<T, R>(mut f: R) -> usize
+pub fn replay_sequences<T, R>(mut f: R) -> usize
 where
     T: Float,
     R: FnMut(&[T]) -> (T, T),

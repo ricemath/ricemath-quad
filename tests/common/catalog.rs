@@ -9,7 +9,7 @@
 
 /// One family of integrands (the names of `problems.py`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pubenum Family {
+pub enum Family {
     Power,
     Exp,
     Runge,
@@ -39,7 +39,7 @@ pubenum Family {
 
 impl Family {
     /// The family name of the fixture files.
-    pubfn name(self) -> &'static str {
+    pub fn name(self) -> &'static str {
         use Family::{
             Absk, Alg2, Alg4, Bose, Chebw, Cos, Exp, Expcos, Gammaint, Gpeak, Invsqrt1px,
             Invsqrtabs, Logabs, Loglorentz, Logratio, Lorentz, Power, Runge, Sech, Sinc, Sqrt1p,
@@ -75,7 +75,7 @@ impl Family {
     }
 
     /// The integrand (f64 code, libm).
-    pubfn f(self, x: f64, p: &[f64]) -> f64 {
+    pub fn f(self, x: f64, p: &[f64]) -> f64 {
         use Family::{
             Absk, Alg2, Alg4, Bose, Chebw, Cos, Exp, Expcos, Gammaint, Gpeak, Invsqrt1px,
             Invsqrtabs, Logabs, Loglorentz, Logratio, Lorentz, Power, Runge, Sech, Sinc, Sqrt1p,
@@ -123,7 +123,7 @@ impl Family {
 
 /// The class of a problem (the column `class` of the fixtures).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pubenum Class {
+pub enum Class {
     Smooth,
     Peaked,
     Oscillatory,
@@ -135,7 +135,7 @@ pubenum Class {
 
 impl Class {
     /// The class name of the fixture files.
-    pubfn name(self) -> &'static str {
+    pub fn name(self) -> &'static str {
         match self {
             Class::Smooth => "smooth",
             Class::Peaked => "peaked",
@@ -150,26 +150,26 @@ impl Class {
 
 /// One problem: an integrand of a family with its parameters, and its limits (f64).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pubstruct Problem {
-    pubid: &'static str,
-    pubfamily: Family,
-    pubparams: &'static [f64],
-    puba: f64,
-    pubb: f64,
-    pubclass: Class,
+pub struct Problem {
+    pub id: &'static str,
+    pub family: Family,
+    pub params: &'static [f64],
+    pub a: f64,
+    pub b: f64,
+    pub class: Class,
     /// True for a problem that only the QUADPACK routines are expected to do.
-    pubhard: bool,
+    pub hard: bool,
 }
 
 impl Problem {
     /// The integrand at `x` (f64 code).
-    pubfn f(&self, x: f64) -> f64 {
+    pub fn f(&self, x: f64) -> f64 {
         self.family.f(x, self.params)
     }
 }
 
 /// The problem with this id. Panics when the id is not in the catalog.
-pubfn problem(id: &str) -> &'static Problem {
+pub fn problem(id: &str) -> &'static Problem {
     PROBLEMS
         .iter()
         .find(|p| p.id == id)
@@ -177,7 +177,7 @@ pubfn problem(id: &str) -> &'static Problem {
 }
 
 /// Every problem of the catalog, in the order of `tests/fixtures/problems.tsv`.
-pubstatic PROBLEMS: [Problem; 82] = [
+pub static PROBLEMS: [Problem; 82] = [
     Problem {
         id: "power.k0",
         family: Family::Power,
