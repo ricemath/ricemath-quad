@@ -1,10 +1,7 @@
-#![expect(
-    clippy::format_push_string,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #![doc = "Checks that validation pages agree with specs, fixtures and measured results."]
 mod common;
 
+use core::fmt::Write as _;
 use std::{collections::BTreeMap, fs, path::PathBuf};
 
 use ricemath_quad::{EpsilonTable, Float, simpson, trapezoid, trapezoid_x};
@@ -75,10 +72,7 @@ fn citations(spec: &str) -> Vec<String> {
         } else {
             for key in ["locator:", "read:", "via:"] {
                 if let Some(value) = field(line, key) {
-                    bullets
-                        .last_mut()
-                        .unwrap()
-                        .push_str(&format!("; {key} {value}"));
+                    write!(bullets.last_mut().unwrap(), "; {key} {value}").unwrap();
                 }
             }
         }
