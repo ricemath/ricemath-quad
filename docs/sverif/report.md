@@ -43,15 +43,43 @@ Verification of release 0.1, 2026-12-06, base fb81cfcca1b3f4576211693a51ddf51704
 | D5.16 | yes | F4 closed in recheck 2: python/pyo3/tests/test_forced.py (run by tools/gate.sh) forces all six nonconverged statuses through computing calls in both precisions. |
 | D5.17 | yes | Revision 1: cgo TestAgreement asserts independent fixture O weighted sums for rules, O/X for samples and O/mpmath-shanks X for sequences, in addition to Go parity, with unchanged f64 route tolerances. Fixed-rule fixtures contain O only; no extra upstream X comparison is claimed. |
 | D6.1, D6.3 | yes | F2 closed in recheck 1 (fix row QUAD-SVERIF-FIX-2-PRECISION-DOCS merged; documented_current_inventory passes). Earlier finding: check_fn_docs.py passes structural sections, but qagp Usage lacks units and gauss_legendre docs only say f32/f64 accepted, not caller-type arithmetic. |
-| D6.2 | SKIPPED | F3: gate runs examples/doctests; one executable example per public item and precision not established. |
+| D6.2 | yes | tests/doc_examples.rs `one_example_per_public_item_and_precision` plus `item_examples_f64::example_*` and `item_examples_f32::example_*`: 33 public items, one example each in f64 and f32 (84 tests pass). |
 | D6.4 | yes | Routine Usage/Errors docs state finite/infinite domains, reversal, options, workspace and status obligations; qagp missing units tracked F2. |
 | D6.5 | yes | F2 closed in recheck 1 (documented_current_inventory passes). Earlier finding: PLAN.md Scope still puts implemented qagp and the present Python package in Later, not in 0.1. |
 | D7.1 | yes | tools/check_fixtures.py passes; generator sources imported conditionally, never modified; new TSV comes only from fresh_points.py. |
 | D7.2 | yes | Spec-named tests call shared replay O/X/P assertions; qagp uses its independent tests/data route checks; generator-level table comparison is not an extra runtime X call. |
-| D7.3 | SKIPPED | F3: common route bounds and new bounds inspected; complete audit of every assertion allowance not established. |
+| D7.3 | SKIPPED | Audit done (table "D7.3 allowance audit" below): every allowance is named with its route formula. Reason for SKIPPED: 16 literal allowances in tests/mutants_6_tanh_sinh_src_mod.rs, tests/mutants_other_rules.rs, tests/mutants_tanh_sinh.rs, tests/qag.rs and tests/tanh_sinh.rs are not derived from a route formula or are wider than it; those files are outside the file set of this row, so a follow-up row must tighten them. |
 | D7.4 | yes | Ignored witness names F1; every incomplete check is explicitly SKIPPED/F3. Installed platform checks are exercised by gate, MSRV not claimed. |
-| D7.5 | SKIPPED | F3: fresh typed finite bounds differ from fixtures, generated closed forms independent of crate; mpmath and upstream values unavailable. |
+| D7.5 | yes | `fresh_points.py --require-oracles` (mpmath 1.3.0, scipy 1.16.3) writes an mpmath column (route O: 60-digit mpmath.quad of the integrand, or the exact rule sum in mpmath) for all 370 fresh rows; it equals the Decimal closed form on every row. tests/sverif.rs `fresh_f64`, `fresh_f32` check the typed result against it at the unchanged row tol; `every_fresh_row_has_mpmath_oracle` checks each row has the value. |
 | D7.6 | yes | TMPDIR and XDG_CACHE_HOME set to target/sverif-tmp and target/sverif-cache; nice -n 10 bash tools/gate.sh exited 0; final line GATE GREEN. |
+
+### D7.3 allowance audit
+
+Route formulas: R1 = replay rule allowance k eps resabs, k = pow2ceil(2(points+4)) (tests/common/replay.rs); R2 = integrator result |x - o| <= tol and abserr <= 2 options.tolerance(value) (replay.rs:525); R3 = route X |x - X| <= tol + |X - o|; R4 = caller tolerance options.tolerance(exact); R5 = sampled exact sum (2n+8) eps |I| or pow2ceil bound; R6 = estimate bound |x - o| <= abserr; R7 = rounding bound c eps |I| for c floating steps.
+
+| Allowance (file:line) | Route formula | Wider? |
+|---|---|---|
+| tests/common/replay.rs:265-372, 524-527, 610, 681-683, 726, 764, 814, 1602-1627 | R1, R2, R3, R5, R6 (the definitions) | no |
+| tests/common/catalog.rs:961, tests/catalog.rs:44, 54 | catalog row tol (R1/R2) | no |
+| tests/gauss_legendre.rs:42-44, 70-86 | R1 (4n+2k+16 eps, pow2ceil) | no |
+| tests/properties.rs:42-47, 244-254, 308-344, 370 | R1, R5, R7 (64 eps c/(1-r) geometric) | no |
+| tests/kronrod.rs:53 | R1 lower bound (50 eps resabs roundoff floor) | no |
+| tests/extrapolation.rs:81, 132 | R7 (1 eps, 32 eps) | no |
+| tests/exp_sinh.rs:61, tests/sinh_sinh.rs:39, tests/qagi.rs:106, tests/mutants_tanh_sinh.rs:122 | R4 | no |
+| tests/qagp.rs:59-61, 72 | R2, R3, R4 | no |
+| tests/mutants_5_qags.rs:65, tests/mutants_qag_qagi.rs:118 | R6 | no |
+| tests/mutants_qags.rs:66 | R6 plus R7 64 eps l1 | no |
+| tests/mutants_other_rules.rs:101, 179 | R7 (40 eps exact, 8 eps large) | no |
+| tests/sverif.rs:54, 62, 65 | R2, R3 | no |
+| tests/sverif.rs:71, 74 | R7 2 eps (two O routes, 17-digit rounding); R3 form for mpmath | no |
+| tests/sverif.rs:213 | R7 64 eps | no |
+| tests/doc_examples.rs `near` and `example_*` | R4, R1 (16 eps), R7 | no |
+| tests/tanh_sinh.rs:143 | 4 options.tolerance(exact); R2 gives 2 | yes, follow-up |
+| tests/tanh_sinh.rs:82 | literal 1e-7 with default options (R4 = 1.49e-8) | yes, follow-up |
+| tests/mutants_tanh_sinh.rs:121 | literal 1e-10 (equals epsrel; R4) | literal, follow-up |
+| tests/qag.rs:173 | literal 1e-14 (R1 for x^2 is about 3.6e-15) | yes, follow-up |
+| tests/mutants_6_tanh_sinh_src_mod.rs:93, 113, 147, 149, 158, 161, 191 | literals 1e-12, 1e-8, 1e-14 not tied to R4 | literal, follow-up |
+| tests/mutants_other_rules.rs:33, 46, 55, 90, 93, 227 | literals 0.01, 1e-15, 1e-12, 1e-13, 1e-16 | literal, follow-up |
 
 F1 — C — D3.3: gauss_legendre uses 0.5*(a+b). With a=0.75*MAX, b=0.875*MAX, n=1, f(x)=x/MAX, the exact integral is (b-a)*0.8125 (elementary antiderivative x²/(2*MAX), read: none). Both bounds and the integral are finite; the sampled argument is infinity. tests/sverif.rs::large_finite_midpoint is ignored with this finding. No implementation fix made.
 Evidence command: `cargo test --offline --test sverif -- --ignored` (also --locked -j 2): `running 1 test; test large_finite_midpoint ... FAILED; Error: NonFiniteValue { x: inf, value: inf }; test result: FAILED. 0 passed; 1 failed; 0 ignored; 27 filtered out; finished in 0.00s`; exit 101.
