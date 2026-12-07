@@ -1,3 +1,4 @@
 # demand-15fdfa650ae049b6afb0fd498764a33d
 Task: QUAD-REFACTORY-9 clear lint v1 findings in replay.rs, threads.rs, validation_report.rs, catalog_results.rs, adaptive_simpson.rs.
 Plan: list #[expect] sites and baseline counts, fix in code without changing arithmetic, remove expects, lower tools/lint/baseline.txt, run gate.
+- threads.rs: removed crate expect; fixed casts via from_ne_bytes, &raw borrows, split unsafe block. Next replay.rs.
