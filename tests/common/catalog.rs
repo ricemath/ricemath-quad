@@ -650,7 +650,7 @@ pub static PROBLEMS: [Problem; 82] = [
     Problem {
         id: "absk.c1/3",
         family: Family::Absk,
-        params: &[0.3333333333333333],
+        params: &[0.333_333_333_333_333_3],
         a: 0.0,
         b: 1.0,
         class: Class::Interior,

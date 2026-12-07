@@ -11,7 +11,8 @@
 //! - [`replay_samples`]: a sampled-data rule (`samples.tsv`).
 //! - [`replay_sequences`]: the epsilon algorithm (`sequences.tsv`).
 
-use std::cell::Cell;
+use core::cell::Cell;
+use core::cmp::Ordering;
 use std::fs;
 use std::path::PathBuf;
 
@@ -178,8 +179,8 @@ fn problem_rows<T: Float>() -> Vec<ProblemRow> {
         assert!(
             p.family.name() == r.family
                 && p.params == r.params.as_slice()
-                && T::from_f64(p.a).to_f64() == r.a
-                && T::from_f64(p.b).to_f64() == r.b
+                && same(T::from_f64(p.a).to_f64(), r.a)
+                && same(T::from_f64(p.b).to_f64(), r.b)
                 && p.class.name() == r.class
                 && p.hard == r.hard,
             "{}: catalog and fixture differ",
@@ -189,7 +190,12 @@ fn problem_rows<T: Float>() -> Vec<ProblemRow> {
     rows
 }
 
-fn case<'a, T: Float>(row: &'a ProblemRow) -> Case<'a, T> {
+/// `a == b` for floats, written through `partial_cmp` (the same result, `NaN` included).
+fn same<F: PartialOrd>(a: F, b: F) -> bool {
+    a.partial_cmp(&b) == Some(Ordering::Equal)
+}
+
+fn case<T: Float>(row: &ProblemRow) -> Case<'_, T> {
     Case {
         problem: problem(&row.id),
         row,
@@ -597,39 +603,57 @@ where
         if prow.class == "smooth" && err > r.abserr.to_f64() + 64.0 * e * prow.l1.max(prow.nf) {
             failures.push(format!("{at}: P: true error {err:e} > abserr {}", r.abserr));
         }
-        let finite = prow.a.is_finite() && prow.b.is_finite();
-        if finite {
-            let rev = Case {
-                a: c.b,
-                b: c.a,
-                ..c
-            };
-            match run_case(&mut solver, &rev, &o, &at, &mut failures) {
-                Some(s)
-                    if s.status == Status::Converged
-                        && (s.value.to_f64() + prow.o).abs() <= row.tol => {}
-                other => failures.push(format!("{at}: P: reversed limits give {other:?}")),
-            }
-        }
-        if finite && prow.class == "smooth" {
-            let m = T::HALF * (c.a + c.b);
-            let left = run_case(&mut solver, &Case { b: m, ..c }, &o, &at, &mut failures);
-            let right = run_case(&mut solver, &Case { a: m, ..c }, &o, &at, &mut failures);
-            match (left, right) {
-                (Some(l), Some(r2))
-                    if l.status == Status::Converged && r2.status == Status::Converged =>
-                {
-                    let s = l.value.to_f64() + r2.value.to_f64();
-                    if (s - prow.o).abs() > 2.0 * row.tol {
-                        failures.push(format!("{at}: P: halves sum to {s:e}, not {:e}", prow.o));
-                    }
-                }
-                other => failures.push(format!("{at}: P: halves give {other:?}")),
-            }
-        }
+        check_limits(&mut solver, &c, row.tol, &o, &at, &mut failures);
     }
     finish(&file, &failures);
     report
+}
+
+/// Route P of [`replay_routine`] for finite limits: the reversed limits give `Converged` and
+/// `|value + o| <= tol`; for class smooth, the halves `[a, m]` and `[m, b]` give `Converged`
+/// and their sum is within `2 tol` of `o`.
+fn check_limits<T, S>(
+    solver: &mut S,
+    c: &Case<'_, T>,
+    tol: f64,
+    o: &Options<T>,
+    at: &str,
+    failures: &mut Vec<String>,
+) where
+    T: Float,
+    S: FnMut(&Case<'_, T>, &Probe<'_, T>, &Options<T>) -> Run<T>,
+{
+    let prow = c.row;
+    let finite = prow.a.is_finite() && prow.b.is_finite();
+    if finite {
+        let rev = Case {
+            a: c.b,
+            b: c.a,
+            ..*c
+        };
+        match run_case(solver, &rev, o, at, failures) {
+            Some(s)
+                if s.status == Status::Converged
+                    && (s.value.to_f64() + prow.o).abs() <= tol => {}
+            other => failures.push(format!("{at}: P: reversed limits give {other:?}")),
+        }
+    }
+    if finite && prow.class == "smooth" {
+        let m = T::HALF * (c.a + c.b);
+        let left = run_case(solver, &Case { b: m, ..*c }, o, at, failures);
+        let right = run_case(solver, &Case { a: m, ..*c }, o, at, failures);
+        match (left, right) {
+            (Some(l), Some(r2))
+                if l.status == Status::Converged && r2.status == Status::Converged =>
+            {
+                let s = l.value.to_f64() + r2.value.to_f64();
+                if (s - prow.o).abs() > 2.0 * tol {
+                    failures.push(format!("{at}: P: halves sum to {s:e}, not {:e}", prow.o));
+                }
+            }
+            other => failures.push(format!("{at}: P: halves give {other:?}")),
+        }
+    }
 }
 
 // ---- sampled data -----------------------------------------------------------------------------
@@ -794,7 +818,8 @@ where
 #[cfg(test)]
 mod mutation_tests {
     use super::*;
-    use std::panic::{AssertUnwindSafe, catch_unwind};
+    use core::panic::AssertUnwindSafe;
+    use std::panic::catch_unwind;
 
     fn fixtures_available() -> bool {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -1018,7 +1043,7 @@ mod mutation_tests {
                             5 => {
                                 if (c.a.to_bits() != c.row.a.to_bits()
                                     || c.b.to_bits() != c.row.b.to_bits())
-                                    && c.a == c.row.a
+                                    && same(c.a, c.row.a)
                                 {
                                     r.status = Status::Roundoff;
                                 }
@@ -1169,6 +1194,19 @@ mod mutation_tests {
         let r = replay_kronrod::<f64, _>("gk15", kronrod);
         assert_eq!(r.rows, 58);
         assert!(r.est_rows > 0 && r.max_o_ratio > 0.0 && r.max_o_ratio <= 1.0);
+        routine_kernels_pass();
+        sample_kernels_pass();
+        assert_eq!(
+            replay_sequences::<f64, _>(|terms| {
+                let last = sequence(terms);
+                (last.0, 0.0)
+            }),
+            read_sequences::<f64>().len()
+        );
+    }
+
+    /// The qags and qagi part of `correct_kernels_pass_all_routes`.
+    fn routine_kernels_pass() {
         for routine in ["qags", "qagi"] {
             let cases = read_cases::<f64>();
             let mut extra = 0;
@@ -1189,7 +1227,7 @@ mod mutation_tests {
                 } else {
                     ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)
                 }?;
-                if c.a == c.row.a && c.b == c.row.b {
+                if same(c.a, c.row.a) && same(c.b, c.row.b) {
                     let row = cases
                         .iter()
                         .find(|r| r.routine == routine && r.id == c.row.id)
@@ -1210,6 +1248,10 @@ mod mutation_tests {
             assert_eq!(r.rows, rows.count());
             assert!(r.converged_rows > 0 && r.evaluations > 0 && r.max_o_ratio > 0.0);
         }
+    }
+
+    /// The sampled-data part of `correct_kernels_pass_all_routes`.
+    fn sample_kernels_pass() {
         for rule in ["trapezoid", "trapezoid_x", "simpson"] {
             let calls = Cell::new(0_usize);
             let n = replay_samples::<f64, _>(rule, |c| {
@@ -1294,7 +1336,7 @@ mod mutation_tests {
         }
         let row = read_rules::<f64>()
             .into_iter()
-            .find(|r| r.rule.starts_with("gl") && ((r.o_rule + r.tol) - r.o_rule).abs() == r.tol)
+            .find(|r| r.rule.starts_with("gl") && same(((r.o_rule + r.tol) - r.o_rule).abs(), r.tol))
             .unwrap();
         let n = row.rule[2..].parse().unwrap();
         let edge = row.o_rule + row.tol;
