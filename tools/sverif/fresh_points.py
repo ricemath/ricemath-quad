@@ -258,6 +258,33 @@ def epsilon_boundaries(kind: str, ea: float, er: float, eps: float) -> list[str]
     return rows
 
 
+def transition_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
+    """Route O: mpmath quad references for the acceptance-transition matrix (kind trans_*)."""
+    if mpmath is None:
+        msg = "mpmath is required for the trans_* rows (route O)"
+        raise SystemExit(msg)
+    mp: Any = mpmath
+    rows = []
+    a, b = "0.40625", "1.78125"
+    with mp.workdps(60):
+        ma, mb = mp.mpf(a), mp.mpf(b)
+        cases = {
+            **{f"{routine}:peak": (lambda x: 1 / (mp.mpf(1) / 64 + (x - 1) ** 2), mb)
+               for routine in ("romberg", "adaptive_simpson", "qag")},
+            "qags:sqrt": (lambda x: 1 / mp.sqrt(x - ma), mb),
+            "qagi:lorentz": (lambda x: 1 / (1 + (x - ma) ** 2), mp.inf)}
+        for name, (f, upper) in cases.items():
+            infinite = upper == mp.inf
+            value = float(mp.quad(f, [ma, upper] if infinite else [ma, 1, upper]))
+            tol = 4 * max(ea, er * abs(value)) + 64 * eps * max(abs(value), 1)
+            hi = "inf" if infinite else b
+            # The oracle is itself the route O mpmath value, so the mpmath column repeats it.
+            rows.append("\t".join(map(str, (f"trans_{kind}", name, a, hi, 0, 0,
+                                           format(value, ".17g"), "-",
+                                           format(value, ".17g"), tol))))
+    return rows
+
+
 Num = Any  # an mpmath mpf; mpmath ships no type stubs
 mp: Any = None
 with suppress(ImportError):
@@ -472,6 +499,7 @@ def generate(upstream_src: Path | None) -> str:
                                                                selector), tol)))
                                 for selector in selectors.get(routine, [n]))
             rows.extend(extra_points(kind, ea, er, eps))
+            rows.extend(transition_points(kind, ea, er, eps))
             rows.extend(node_sum_rows(kind))
     return "\n".join(rows) + "\n"
 
