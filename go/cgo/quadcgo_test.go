@@ -110,8 +110,6 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 			x, y, ex, ey = gx.Result, cy.Result, ge, ce
 		}
 		tol = float64(values[float64](t, row[8])[0])
-		// O is an independent weighted sum at the typed rule nodes, not the integral.
-		reference(t, kind, row, y, float64(values[float64](t, row[2])[0]), tol)
 	case "samples":
 		v, coordinates := values[T](t, row[5]), values[T](t, row[4])
 		dx, op := T(0), map[string]int{"trapezoid": 10, "trapezoid_x": 11, "simpson": 12}[name]
@@ -125,9 +123,6 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 		}[op-10]()
 		y, ey = scalar(op, nil, dx, T(0), 0, coordinates, v)
 		tol = float64(values[float64](t, row[9])[0])
-		o, upstream := values[float64](t, row[6])[0], values[float64](t, row[8])[0]
-		reference(t, kind+" O", row, y, o, tol)
-		reference(t, kind+" X", row, y, upstream, tol+math.Abs(upstream-o))
 	case "sequences":
 		terms, tab := values[T](t, row[1]), q.NewEpsilonTable[T]()
 		for _, v := range terms {
@@ -136,11 +131,9 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 		cy, ce := epsilon(terms)
 		y, ey = cy.Value, ce
 		tol = float64(values[float64](t, row[5])[0])
-		o, upstream := values[float64](t, row[2])[0], values[float64](t, row[4])[0]
-		reference(t, kind+" O", row, y, o, tol)
-		reference(t, kind+" X", row, y, upstream, tol+math.Abs(upstream-o))
 	}
 	require(t, ex == nil && ey == nil, kind, row, ex, ey, x, y)
+	independentReferences(t, kind, row, y, tol)
 	return x, y, tol
 }
 
@@ -265,4 +258,20 @@ func forcedStatuses[T q.Float](t *testing.T) {
 			require(t, !math.IsNaN(float64(got.Value)) && got.Abserr >= 0 && got.Evaluations <= c.o.MaxEvaluations, got)
 		})
 	}
+}
+
+func independentReferences[T q.Float](t *testing.T, kind string, row []string, got T, tol float64) {
+	t.Helper()
+	if kind == "rules" {
+		// O is an independent weighted sum at the typed rule nodes, not the integral.
+		reference(t, kind+" O", row, got, values[float64](t, row[2])[0], tol)
+		return
+	}
+	oi, xi := 2, 4
+	if kind == "samples" {
+		oi, xi = 6, 8
+	}
+	o, upstream := values[float64](t, row[oi])[0], values[float64](t, row[xi])[0]
+	reference(t, kind+" O", row, got, o, tol)
+	reference(t, kind+" X", row, got, upstream, tol+math.Abs(upstream-o))
 }
