@@ -13,7 +13,7 @@ import sys
 from contextlib import suppress
 from decimal import Decimal, localcontext
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -153,18 +153,17 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
     return rows
 
 
-try:
-    from mpmath import mp, mpf
-except ImportError:
-    mp = mpf = None
+Num = Any  # an mpmath mpf; mpmath ships no type stubs
+mp: Any = None
+with suppress(ImportError):
+    mp = importlib.import_module("mpmath").mp
 
 GL_ORDERS = (*range(1, 21), 24, 32, 40, 48, 64, 96, 128)
 GK_GAUSS = {15: 7, 21: 10, 31: 15, 41: 20, 51: 25, 61: 30}
 ULP = {"f64": (2.0 ** -52, 2.0 ** -1022), "f32": (2.0 ** -23, 2.0 ** -126)}
-RULES: dict[tuple[str, int], list[tuple[mpf, mpf]]] = {}
 
 
-def legendre(n: int, x: mpf) -> tuple[mpf, mpf | None]:
+def legendre(n: int, x: Num) -> tuple[Num, Num | None]:
     """Return P_n(x) and P_n'(x) by the three-term recurrence (no derivative at the ends)."""
     p0, p1 = mp.mpf(1), x
     if n == 0:
