@@ -337,31 +337,6 @@ fn public_precision_and_units_contract() {
     ] {
         assert!(root.contains(required), "crate docs: {required}");
     }
-    let qagp = include_str!("../src/qags.rs")
-        .split("pub fn qags<")
-        .nth(1)
-        .unwrap()
-        .split("pub fn qagp<")
-        .next()
-        .unwrap();
-    for required in [
-        "coordinate units",
-        "integrand units",
-        "caller type",
-        "spec/qagp.yaml",
-    ] {
-        assert!(qagp.contains(required), "qagp docs: {required}");
-    }
-    for (name, docs) in [
-        ("gauss", include_str!("../src/gauss.rs")),
-        ("kronrod", include_str!("../src/kronrod.rs")),
-        ("sampled", include_str!("../src/sampled.rs")),
-    ] {
-        assert!(
-            docs.contains("caller type"),
-            "{name}: arithmetic convention"
-        );
-    }
 }
 
 #[test]

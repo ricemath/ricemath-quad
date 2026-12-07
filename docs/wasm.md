@@ -3,28 +3,23 @@
 ## Units, precision and sources
 
 Limits, break points and spacing use coordinate units X; callbacks and samples use
-integrand units Y. Integral values, absolute error estimates and absolute tolerances
-use X × Y; relative tolerances, counts, orders, pair codes and status codes are
-dimensionless. Sequence limits and their errors have the units of the sequence terms.
-Finite-interval routines require finite limits; `qagi` requires at least one infinite
-limit and `exp_sinh` exactly one. Samples must be finite and nonempty; explicit
-coordinate and sample arrays must have equal lengths. Negative or zero spacing is
-allowed. See the API sections below for each surface's names and argument ranges.
+integrand units Y. Integrals, absolute errors and absolute tolerances use X × Y;
+relative tolerances, counts, orders and codes are dimensionless. Sequence results
+and errors use term units. Finite routines require finite limits; `qagi` requires
+at least one infinite limit and `exp_sinh` exactly one. Samples must be finite and
+nonempty, with matching coordinate lengths; spacing may be negative or zero.
+See the API sections below for each surface's names and argument ranges.
 
-The core algorithms compute in the selected caller type (`f32` or `f64`), including
-intermediate sums and error estimates. An f32 call is not an f64 integration rounded
-at return. Computing published coefficients in f64 and rounding each once to f32 is
-a separate convention: Simpson's rational factors instead use caller-type arithmetic.
-Generated Gauss/Kronrod nodes and weights are stored in f64 and converted once to
-the selected type (PLAN Q7). Double exponential pi constants are converted before
-node transforms. Callback arithmetic in the host language has its own rounding;
-rounding callback arguments and returns does not change that arithmetic.
+Core arithmetic, including sums and error estimates, uses the caller type (`f32`
+or `f64`). Rounding published coefficients once from f64 to f32 is a separate
+convention; Simpson's rational factors use caller-type arithmetic. Gauss/Kronrod
+tables convert from f64 once (PLAN Q7); double exponential pi constants convert
+before transforms. Callback arithmetic has host-language rounding even when its
+arguments and returns round to the selected type.
 
-Source, locator and reading status are recorded in the corresponding `spec/*.yaml`
-files and `PROVENANCE.md` at the repository root. Unread texts use `read: none`;
-missing locators remain `missing`. Descriptive route/function labels do not assert
-a source reading, and a citation via another source does not claim direct reading.
-The seed did not read the cited papers or the QUADPACK book.
+See `spec/*.yaml` and `PROVENANCE.md` for source, locator and reading status.
+Unread texts (including the papers and QUADPACK book) use `read: none` and missing
+locators use `missing`. Route/function labels and indirect citations do not claim direct reading.
 
 The WebAssembly module is a thin layer over `capi/` and forwards its computations to the C ABI.
 The module is not published.
