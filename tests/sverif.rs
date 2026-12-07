@@ -753,7 +753,7 @@ fn run<T: Float>(
 ) -> Result<(T, T), ricemath_quad::Error<T>> {
     let (a, b) = lim;
     let mut w = Workspace::<T, 50>::new();
-    let n = *ricemath_quad::GAUSS_LEGENDRE_ORDERS.last().unwrap_or(&3);
+    let n = *GAUSS_LEGENDRE_ORDERS.last().unwrap_or(&3);
     let pair = |r: ricemath_quad::Integral<T>| (r.value, r.abserr);
     match routine {
         0 => gauss_legendre(f, a, b, n).map(|v| (v, T::ZERO)),
