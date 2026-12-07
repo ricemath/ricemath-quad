@@ -372,10 +372,12 @@ fn transition_run<T: Float + 'static>(
     o: &Options<T>,
 ) -> TestResult<ricemath_quad::Integral<T>> {
     let mut w = Workspace::<T, 50>::new();
+    // Fresh Lorentzian peak at 1 with half-width 1/8: no rule resolves it in one step.
+    let peak = |x: T| T::ONE / (T::from_f64(0.015625) + (x - T::ONE) * (x - T::ONE));
     Ok(match name {
-        "romberg" => romberg(|x: T| x.exp(), a, b, o)?,
-        "adaptive_simpson" => adaptive_simpson(|x: T| x.exp(), a, b, o)?,
-        "qag" => qag(|x: T| x.exp(), a, b, Pair::Gk21, o, &mut w)?,
+        "romberg" => romberg(peak, a, b, o)?,
+        "adaptive_simpson" => adaptive_simpson(peak, a, b, o)?,
+        "qag" => qag(peak, a, b, Pair::Gk21, o, &mut w)?,
         "qags" => qags(|x: T| T::ONE / (x - a).sqrt(), a, b, o, &mut w)?,
         "qagi" => qagi(|x: T| T::ONE / (T::ONE + (x - a) * (x - a)), a, b, o, &mut w)?,
         _ => return Err("unknown transition routine".into()),
@@ -479,10 +481,12 @@ fn forced_status_matrix<T: Float + 'static>() -> TestResult {
     let mut o = Options::<T>::default();
     o.epsrel = T::ZERO;
     o.epsabs = T::from_f64(1e-30);
+    let mut big = o.clone();
+    big.max_evaluations = 1_000_000;
     let mut w2 = Workspace::<T, 2>::new();
     let mut w = Workspace::<T, 50>::new();
     let cusp = |x: T| (x - p).abs().sqrt();
-    let endpoint = qags(|x: T| T::ONE / (x - a), a, b, &o, &mut w)?;
+    let endpoint = qags(|x: T| T::ONE / (x - a + T::EPSILON), a, b, &o, &mut w)?;
     let tail = qagi(
         |x: T| T::ONE / (T::ONE + (x - a).abs()),
         a,
@@ -491,7 +495,7 @@ fn forced_status_matrix<T: Float + 'static>() -> TestResult {
         &mut w,
     )?;
     let cases = [
-        // Endpoint: nonintegrable pole at the left endpoint.
+        // Endpoint: a pole one epsilon outside the left endpoint.
         ("qags endpoint", endpoint, None),
         // Tail: the half-line integral of 1/(1+x) diverges.
         ("qagi tail", tail, None),
@@ -517,10 +521,15 @@ fn forced_status_matrix<T: Float + 'static>() -> TestResult {
             )?,
             Some(Status::SubdivisionLimit),
         ),
-        // Fixed Romberg table: the cusp cannot meet a tiny tolerance.
+        // Romberg evaluation budget, then its fixed 20-row table with a larger budget.
+        (
+            "romberg budget",
+            romberg(cusp, a, b, &o)?,
+            Some(Status::EvaluationLimit),
+        ),
         (
             "romberg table",
-            romberg(cusp, a, b, &o)?,
+            romberg(cusp, a, b, &big)?,
             Some(Status::NoConvergence),
         ),
         // Evaluation budget of adaptive Simpson.

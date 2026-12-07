@@ -154,13 +154,15 @@ def transition_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
     a, b = "0.40625", "1.78125"
     with mpmath.workdps(60):
         ma, mb = mpmath.mpf(a), mpmath.mpf(b)
-        cases = {"romberg:exp": (mpmath.exp, mb),
-                 "adaptive_simpson:exp": (mpmath.exp, mb),
-                 "qag:exp": (mpmath.exp, mb),
+        def peak(x):
+            return 1 / (mpmath.mpf(1) / 64 + (x - 1) ** 2)
+        cases = {"romberg:peak": (peak, mb),
+                 "adaptive_simpson:peak": (peak, mb),
+                 "qag:peak": (peak, mb),
                  "qags:sqrt": (lambda x: 1 / mpmath.sqrt(x - ma), mb),
                  "qagi:lorentz": (lambda x: 1 / (1 + (x - ma) ** 2), mpmath.inf)}
         for name, (f, upper) in cases.items():
-            value = float(mpmath.quad(f, [ma, upper]))
+            value = float(mpmath.quad(f, [ma, 1, upper] if upper != mpmath.inf else [ma, upper]))
             tol = 4 * max(ea, er * abs(value)) + 64 * eps * max(abs(value), 1)
             hi = "inf" if upper == mpmath.inf else b
             rows.append("\t".join(map(str, (f"trans_{kind}", name, a, hi, 0, 0,
