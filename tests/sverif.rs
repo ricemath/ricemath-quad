@@ -13,10 +13,10 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
         .skip(3)
     {
         let fields: Vec<_> = line.split('\t').collect();
-        let [ty, name, a, b, p, n, oracle, upstream, tol] = fields.as_slice() else {
+        let [ty, name, a, b, p, n, oracle, upstream, mp, tol] = fields.as_slice() else {
             return Err("invalid fresh row".into());
         };
-        if *ty != kind || name.starts_with("source_") {
+        if *ty != kind || name.starts_with("source_") || name.contains(":nodesum:") {
             continue;
         }
         let (a, b, p) = (
@@ -64,8 +64,35 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
             let upstream: f64 = upstream.parse()?;
             assert!((value - upstream).abs() <= tol + (upstream - oracle).abs());
         }
+        // Route O by mpmath: the two 60-digit oracles agree to the 17-digit rounding
+        // (2 ulp of f64), and the typed result meets the unchanged row allowance.
+        let mp: f64 = mp.parse()?;
+        assert!(
+            (mp - oracle).abs() <= 2.0 * f64::EPSILON * oracle.abs(),
+            "{line}"
+        );
+        assert!((value - mp).abs() <= tol + (mp - oracle).abs(), "{line}");
     }
     Ok(())
+}
+#[test]
+fn every_fresh_row_has_mpmath_oracle() {
+    // Given the fresh table, when read, then each row carries a route O mpmath value.
+    let table = include_str!("sverif/generated/fresh_points.tsv");
+    assert!(
+        table
+            .lines()
+            .nth(2)
+            .is_some_and(|l| l.contains("\tmpmath\ttol"))
+    );
+    let mut rows = 0;
+    for line in table.lines().skip(3) {
+        let f: Vec<_> = line.split('\t').collect();
+        assert_eq!(f.len(), 10, "{line}");
+        assert!(f[8].parse::<f64>().is_ok_and(f64::is_finite), "{line}");
+        rows += 1;
+    }
+    assert!(rows >= 300);
 }
 fn integrate<T: Float + 'static>(
     name: &str,
@@ -168,6 +195,83 @@ fn scalar<T: Float + 'static>(
         _ => return Err("unknown routine".into()),
     })
 }
+// D2.1, D2.2: each rule result (and the Kronrod resabs, resasc and abserr) agrees with the
+// mpmath 60-digit weighted sum at the actual typed float nodes, within the generator tolerance.
+fn node_sums<T: Float + 'static>(kind: &str) -> TestResult<(usize, usize)> {
+    let (mut legendre, mut kronrod) = (0, 0);
+    for line in include_str!("sverif/generated/fresh_points.tsv")
+        .lines()
+        .skip(3)
+    {
+        let fields: Vec<_> = line.split('\t').collect();
+        let [ty, name, a, b, p, n, oracle, _, _, tol] = fields.as_slice() else {
+            return Err("invalid fresh row".into());
+        };
+        let Some((routine, rest)) = name.split_once(":nodesum:") else {
+            continue;
+        };
+        if *ty != kind {
+            continue;
+        }
+        let (a, b, p) = (
+            T::from_f64(a.parse()?),
+            T::from_f64(b.parse()?),
+            T::from_f64(p.parse()?),
+        );
+        let (regime, field) = rest.split_once(':').unwrap_or((rest, "result"));
+        let f = |x: T| match regime {
+            "poly" => x * x * x + p,
+            "exp" => x.exp(),
+            _ => T::from_f64(f64::NAN),
+        };
+        let n: u32 = n.parse()?;
+        let value = match routine {
+            "gauss_legendre" => {
+                legendre += 1;
+                gauss_legendre(f, a, b, n)?
+            }
+            "gauss_kronrod" => {
+                kronrod += 1;
+                let pair = match n {
+                    15 => Pair::Gk15,
+                    21 => Pair::Gk21,
+                    31 => Pair::Gk31,
+                    41 => Pair::Gk41,
+                    51 => Pair::Gk51,
+                    61 => Pair::Gk61,
+                    _ => return Err("unknown pair".into()),
+                };
+                let r = gauss_kronrod(f, a, b, pair)?;
+                match field {
+                    "result" => r.result,
+                    "abserr" => r.abserr,
+                    "resabs" => r.resabs,
+                    "resasc" => r.resasc,
+                    _ => return Err("unknown field".into()),
+                }
+            }
+            _ => return Err("unknown node-sum routine".into()),
+        }
+        .to_f64();
+        let (oracle, tol): (f64, f64) = (oracle.parse()?, tol.parse()?);
+        assert!(
+            value.is_finite() && (value - oracle).abs() <= tol,
+            "{line}: actual {value:.17e}"
+        );
+    }
+    Ok((legendre, kronrod))
+}
+#[test]
+fn node_sums_f64() -> TestResult {
+    // 27 orders and 6 pairs (x 4 fields), each at 2 points and 2 regimes.
+    assert_eq!(node_sums::<f64>("f64")?, (27 * 4, 6 * 4 * 4));
+    Ok(())
+}
+#[test]
+fn node_sums_f32() -> TestResult {
+    assert_eq!(node_sums::<f32>("f32")?, (27 * 4, 6 * 4 * 4));
+    Ok(())
+}
 /// Pushes `t_i = p + a*b^i` (powers and terms rounded in T, in the generator's order) and
 /// checks the dqelg error rules of `spec/epsilon_table.yaml` at every step.
 fn epsilon_boundary<T: Float>(regime: &str, point: (T, T, T, u32)) -> TestResult<T> {
@@ -225,11 +329,15 @@ fn epsilon_rows<T: Float + 'static>(kind: &str, prefix: &str) -> TestResult {
             (parse(f[2])?, parse(f[3])?, parse(f[4])?, f[5].parse()?),
         )?
         .to_f64();
-        let (oracle, upstream, tol): (f64, f64, f64) =
-            (f[6].parse()?, f[7].parse()?, f[8].parse()?);
+        let (oracle, upstream, mp, tol): (f64, f64, f64, f64) =
+            (f[6].parse()?, f[7].parse()?, f[8].parse()?, f[9].parse()?);
         assert!(
             (value - oracle).abs() <= tol,
             "O {line}: actual {value:.17e}"
+        );
+        assert!(
+            (value - mp).abs() <= tol + (mp - oracle).abs(),
+            "O mpmath {line}: actual {value:.17e}"
         );
         assert!(
             (value - upstream).abs() <= tol + (upstream - oracle).abs(),
@@ -435,6 +543,7 @@ fn every_finite_routine_has_scipy_evidence() {
     }
 }
 
+<<<<<<< HEAD
 /// One `source_gk` row: (array, 1-based DATA index, Kronrod points, value, tolerance).
 type SourceRow<'a> = (&'a str, usize, u32, f64, f64);
 
@@ -632,3 +741,233 @@ fn source_declarations_map_or_skipped() {
         assert!(decls.contains(&s), "pinned sources do not declare {s}");
     }
 }
+=======
+/// Number of callback routines in the property and deep payload matrices.
+const ROUTINES: usize = 11;
+
+/// Runs callback routine `routine`; 5 and 7 take a half line, 8 the whole line.
+fn run<T: Float>(
+    routine: usize,
+    f: &mut dyn FnMut(T) -> T,
+    lim: (T, T),
+    o: &Options<T>,
+) -> Result<(T, T), ricemath_quad::Error<T>> {
+    let (a, b) = lim;
+    let mut w = Workspace::<T, 50>::new();
+    let n = *ricemath_quad::GAUSS_LEGENDRE_ORDERS.last().unwrap_or(&3);
+    let pair = |r: ricemath_quad::Integral<T>| (r.value, r.abserr);
+    match routine {
+        0 => gauss_legendre(f, a, b, n).map(|v| (v, T::ZERO)),
+        1 => gauss_kronrod(f, a, b, Pair::Gk61).map(|r| (r.result, r.abserr)),
+        2 => qag(f, a, b, Pair::Gk21, o, &mut w).map(pair),
+        3 => qags(f, a, b, o, &mut w).map(pair),
+        4 => qags::qagp(f, a, b, &[(a + b) * T::HALF], o, &mut w).map(pair),
+        5 => qagi(f, a, b, o, &mut w).map(pair),
+        6 => tanh_sinh(f, a, b, o).map(pair),
+        7 => exp_sinh(f, a, b, o).map(pair),
+        8 => sinh_sinh(f, o).map(pair),
+        9 => romberg(f, a, b, o).map(pair),
+        _ => adaptive_simpson(f, a, b, o).map(pair),
+    }
+}
+
+/// Route tolerances of `fresh` for the precision.
+fn route_options<T: Float>() -> Options<T> {
+    let mut o = Options::<T>::default();
+    let (ea, er) = if T::MANTISSA_DIGITS == 53 {
+        (1e-12, 1e-10)
+    } else {
+        (1e-5, 1e-4)
+    };
+    o.epsabs = T::from_f64(ea);
+    o.epsrel = T::from_f64(er);
+    o
+}
+
+// Given each callback routine and precision, when the integrand or the range is reflected,
+// translated or scaled, then the result follows, stays positive and a density integrates to one.
+fn property_matrix<T: Float>() {
+    let o = route_options::<T>();
+    let h = T::from_f64(0.25);
+    let (c, k, s) = (T::HALF, T::from_u32(3), T::from_u32(2));
+    for routine in 0..ROUTINES {
+        let half_line = routine == 5 || routine == 7;
+        let whole = routine == 8;
+        // Base: 1 + x^2 on [1/4, 7/4]; exp(-x) on [1/4, inf); exp(-(x - 1/4)^2) on the line.
+        let g = move |x: T| {
+            if half_line {
+                (-x).exp()
+            } else if whole {
+                (-(x - h) * (x - h)).exp()
+            } else {
+                T::ONE + x * x
+            }
+        };
+        let (a, b) = if half_line {
+            (h, T::INFINITY)
+        } else {
+            (h, T::from_f64(1.75))
+        };
+        let tol = |u: (T, T), v: (T, T)| {
+            let d = (u.0 - v.0).abs().to_f64();
+            let t = T::from_u32(4) * o.tolerance(u.0.abs().max(v.0.abs())) + u.1 + v.1;
+            assert!(
+                d <= t.to_f64(),
+                "routine {routine}: {:?} vs {:?}, diff {d:e}",
+                u.0.to_f64(),
+                v.0.to_f64()
+            );
+        };
+        let mut base_f = g;
+        let base = run(routine, &mut base_f, (a, b), &o).unwrap();
+        // Positivity: a positive integrand gives a positive result.
+        assert!(base.0 > T::ZERO, "routine {routine}: positivity");
+        // Symmetry: the reflected integrand over the reflected range.
+        let mut refl = move |x: T| g(-x);
+        tol(base, run(routine, &mut refl, (-b, -a), &o).unwrap());
+        // Translation by c.
+        let mut tr = move |x: T| g(x - c);
+        tol(base, run(routine, &mut tr, (a + c, b + c), &o).unwrap());
+        // Scaling of the values by k.
+        let mut kv = move |x: T| k * g(x);
+        let scaled = run(routine, &mut kv, (a, b), &o).unwrap();
+        tol((k * base.0, k * base.1), scaled);
+        // Scaling of the variable by s.
+        let mut sv = move |x: T| g(x / s);
+        let stretched = run(routine, &mut sv, (s * a, s * b), &o).unwrap();
+        tol((s * base.0, s * base.1), stretched);
+        // Normalization: a density integrates to one.
+        let mut density = move |x: T| {
+            if half_line {
+                (a - x).exp()
+            } else if whole {
+                (-x * x).exp() / T::from_f64(core::f64::consts::PI).sqrt()
+            } else {
+                T::ONE / (b - a)
+            }
+        };
+        tol(
+            (T::ONE, T::ZERO),
+            run(routine, &mut density, (a, b), &o).unwrap(),
+        );
+    }
+}
+
+#[test]
+fn property_matrix_f64() {
+    property_matrix::<f64>();
+}
+
+#[test]
+fn property_matrix_f32() {
+    property_matrix::<f32>();
+}
+
+/// Integrand that forces deep refinement, extrapolation or tail calls for `routine`.
+fn deep_integrand<T: Float>(routine: usize, a: T) -> impl Fn(T) -> T {
+    move |x: T| match routine {
+        // Slow decay: the mapped integrand is singular at the infinite end.
+        5 | 7 => T::ONE / ((T::ONE + (x - a)) * (x - a).abs().sqrt()),
+        8 => T::ONE / ((T::ONE + x.abs()) * (T::ONE + x.abs()).sqrt()),
+        _ => (x - a).abs().sqrt(),
+    }
+}
+
+/// Result, call count, last callback coordinate and whether the bad value was returned.
+type Injected<T> = (Result<(T, T), ricemath_quad::Error<T>>, usize, T, bool);
+
+/// Runs `routine` with `bad` returned at the first call where `hit(call, x)` holds; returns
+/// the result, the call count, the coordinate of the last call and whether `bad` was returned.
+fn inject<T: Float>(routine: usize, bad: T, hit: &dyn Fn(usize, T) -> bool) -> Injected<T> {
+    let (a, b) = (T::from_f64(0.21875), T::from_f64(1.59375));
+    let lim = if routine == 5 || routine == 7 {
+        (a, T::INFINITY)
+    } else {
+        (a, b)
+    };
+    let g = deep_integrand::<T>(routine, a);
+    let (mut calls, mut at, mut fired) = (0, T::ZERO, false);
+    let mut f = |x: T| {
+        calls += 1;
+        at = x;
+        if !fired && hit(calls, x) {
+            fired = true;
+            bad
+        } else {
+            g(x)
+        }
+    };
+    let r = run(routine, &mut f, lim, &route_options::<T>());
+    (r, calls, at, fired)
+}
+
+fn assert_payload<T: Float>(routine: usize, bad: T, got: Injected<T>, call: Option<usize>) {
+    let (result, calls, at, fired) = got;
+    assert!(fired, "routine {routine}: injection point not reached");
+    if let Some(call) = call {
+        assert_eq!(calls, call, "routine {routine}: stopped at the bad call");
+    }
+    let Err(ricemath_quad::Error::NonFiniteValue { x, value }) = result else {
+        panic!("routine {routine}: {result:?}");
+    };
+    assert_eq!(
+        x.to_f64().to_bits(),
+        at.to_f64().to_bits(),
+        "routine {routine}: coordinate"
+    );
+    assert!(value.is_nan() && bad.is_nan() || value == bad);
+}
+
+// Given a NaN or signed infinity at a deep refinement, extrapolation or tail call, when the
+// routine runs, then the error keeps the exact callback coordinate and value.
+fn deep_payload_matrix<T: Float>() {
+    let a = T::from_f64(0.21875);
+    // Six or more bisections of [a, b] in f32, 1e-4 of the end point in f64.
+    let near = T::from_f64(if T::MANTISSA_DIGITS == 53 {
+        1e-4
+    } else {
+        1.375 / 64.0
+    });
+    for routine in 0..ROUTINES {
+        let (_, total, _, _) = inject::<T>(routine, T::ZERO, &|_, _| false);
+        // Each run goes past its first stage: GK panels, one DE level, the first Simpson steps.
+        let first = match routine {
+            6 | 7 => 21,
+            9 | 10 => 9,
+            _ => 61,
+        };
+        if routine >= 2 && routine != 8 {
+            assert!(
+                total > first,
+                "routine {routine}: only {total} calls, not deep"
+            );
+        }
+        for bad in [T::INFINITY, -T::INFINITY, T::from_f64(f64::NAN)] {
+            // The last, a late and a middle call of the clean run.
+            for call in [total, total - 1, total / 2 + 1] {
+                let got = inject(routine, bad, &move |n, _| n == call);
+                assert_payload(routine, bad, got, Some(call));
+            }
+            // Location: deep at the singular end point, or far out in the tail.
+            let deep: &dyn Fn(usize, T) -> bool = match routine {
+                5 | 7 => &|_, x: T| x > T::from_u32(1000),
+                8 => &|_, x: T| x.abs() > T::from_u32(1000),
+                2 | 3 | 4 | 6 | 10 => &move |_, x: T| x != a && (x - a).abs() < near,
+                _ => continue,
+            };
+            let got = inject(routine, bad, deep);
+            assert_payload(routine, bad, got, None);
+        }
+    }
+}
+
+#[test]
+fn deep_payloads_f64() {
+    deep_payload_matrix::<f64>();
+}
+
+#[test]
+fn deep_payloads_f32() {
+    deep_payload_matrix::<f32>();
+}
+>>>>>>> origin/dev-002
