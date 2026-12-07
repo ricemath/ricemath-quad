@@ -4,3 +4,4 @@ Plan: list #[expect] sites and baseline counts, fix in code without changing ari
 - threads.rs: removed crate expect; fixed casts via from_ne_bytes, &raw borrows, split unsafe block. Next replay.rs.
 - replay.rs, validation_report.rs, adaptive_simpson.rs edited; running clippy; catalog_results next.
 - catalog_results.rs: Fallible results + writeln; clippy clean. Comparing outputs old vs new.
+- baseline lowered by 25; mod common expects remain (tests/common out of scope). Running gate.
