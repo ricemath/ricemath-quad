@@ -13,6 +13,7 @@ include = [
     "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
+    "!/tests/sverif.rs",
 ]
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 publish = false
