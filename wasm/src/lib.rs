@@ -247,11 +247,9 @@ pub extern "C" fn rm_quad_wasm_pair_points(pair: u32) -> u32 {
     unreachable_pub,
     trivial_numeric_casts,
     clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
     clippy::cast_ptr_alignment,
     clippy::cognitive_complexity,
     clippy::multiple_unsafe_ops_per_block,
-    clippy::std_instead_of_core,
     reason = "the dense native contract test stays whole until a continuation row splits it"
 )]
 mod tests {
@@ -261,7 +259,7 @@ mod tests {
         mem::{offset_of, size_of},
     };
     use ricemath_quad::{self as q, Options, Pair, Workspace};
-    std::thread_local! { static LAST: std::cell::Cell<u32> = const { std::cell::Cell::new(0) }; }
+    std::thread_local! { static LAST: core::cell::Cell<u32> = const { core::cell::Cell::new(0) }; }
     fn lorentz(h: u32, x: f64) -> f64 {
         LAST.set(h);
         1.0 / (1.0 + x * x)
@@ -305,10 +303,10 @@ mod tests {
                     r.resabs.to_bits(), r.resasc.to_bits(), r.evaluations ), ( e.result.to_bits(), e.abserr.to_bits(), e.resabs.to_bits(), e.resasc.to_bits(),
                     e.evaluations ) ); let x: [$t; 5] = [0.0, 0.5, 2.0, 3.0, 5.0]; let y = [1.0, 4.0, 9.0, 16.0, 25.0]; let expected = [
                     q::trapezoid(&y, 0.5).unwrap(), q::trapezoid_x(&x, &y).unwrap(), q::simpson(&y, 0.5).unwrap(), ];
-                    for (rule, e) in expected.into_iter().enumerate() { assert_eq!(sampled(rule as u32, x.as_ptr(), y.as_ptr(), 5, 0.5), 0);
+                    for (rule, e) in expected.into_iter().enumerate() { assert_eq!(sampled(u32::try_from(rule).unwrap(), x.as_ptr(), y.as_ptr(), 5, 0.5), 0);
                         assert_eq!((*buffers()).scalar[0].to_bits(), e.to_bits()); } let saved = (*buffers()).scalar;
                     assert_eq!(sampled(3, x.as_ptr(), y.as_ptr(), 5, 0.5), 100); assert_eq!( ((*buffers()).error.status, (*buffers()).scalar), (100, saved) );
-                    let mut sum = 0.0; let terms: [$t; 10] = core::array::from_fn(|i| { sum += (if i % 2 == 0 { 1.0 } else { -1.0 }) / (i + 1) as $t; sum });
+                    let mut sum = 0.0; let terms: [$t; 10] = core::array::from_fn(|i| { sum += (if i % 2 == 0 { 1.0 } else { -1.0 }) / <$t>::from(u8::try_from(i + 1).unwrap()); sum });
                     let mut table = q::EpsilonTable::new(); let mut e = table.push(terms[0]); for &term in &terms[1..] { e = table.push(term); }
                     assert_eq!(epsilon(terms.as_ptr(), 10), 0); assert_eq!( (*buffers()).scalar.map(<$t>::to_bits), [e.value.to_bits(), e.abserr.to_bits()] );
                     assert_eq!(defaults(), o.max_evaluations); assert_eq!( (*buffers()).scalar.map(<$t>::to_bits), [o.epsabs.to_bits(), o.epsrel.to_bits()] ); }
@@ -319,7 +317,7 @@ mod tests {
     fn native_contract() { check!(f64, double, 208, [0, 32, 72, 88]); check!(f32, single, 156, [0, 20, 40, 48]);
         // SAFETY: allocation is live for all reads/writes; metadata strings are static.
         unsafe { let p = rm_quad_wasm_alloc(64); assert!(!p.is_null()); assert_eq!(p.addr() % 8, 0); for i in 0..8 {
-                p.cast::<f64>().add(i).write(i as f64); } for i in 0..8 { assert_eq!(p.cast::<f64>().add(i).read(), i as f64); } rm_quad_wasm_free(p, 64);
+                p.cast::<f64>().add(i).write(f64::from(u8::try_from(i).unwrap())); } for i in 0..8 { assert_eq!(p.cast::<f64>().add(i).read(), f64::from(u8::try_from(i).unwrap())); } rm_quad_wasm_free(p, 64);
             assert!(rm_quad_wasm_alloc(0).is_null()); rm_quad_wasm_free(core::ptr::null_mut(), 0);
             for (code, text) in [(0, "ok"), (3, "invalid_input"), (100, "unknown_routine")] { assert_eq!( CStr::from_ptr(rm_quad_wasm_code_name(code))
                 .to_str() .unwrap(), text ); } assert_eq!( CStr::from_ptr(rm_quad_wasm_status_name(6)) .to_str() .unwrap(), "evaluation_limit" ); assert_eq!(
