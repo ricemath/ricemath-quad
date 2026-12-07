@@ -530,8 +530,12 @@ fn deep_payload_matrix<T: Float>() {
     let a = T::from_f64(0.21875);
     for routine in 0..ROUTINES {
         let (_, total, _, _) = inject::<T>(routine, T::ZERO, &|_, _| false);
-        // Adaptive routines go past one GK61 panel; tanh-sinh and exp-sinh past one level.
-        let first = if routine == 6 || routine == 7 { 21 } else { 61 };
+        // Each run goes past its first stage: GK panels, one DE level, the first Simpson steps.
+        let first = match routine {
+            6 | 7 => 21,
+            9 | 10 => 9,
+            _ => 61,
+        };
         if routine >= 2 && routine != 8 {
             assert!(
                 total > first,
