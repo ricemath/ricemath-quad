@@ -21,8 +21,9 @@ node transforms. Callback arithmetic in the host language has its own rounding;
 rounding callback arguments and returns does not change that arithmetic.
 
 Source, locator and reading status are recorded in the corresponding `spec/*.yaml`
-files and `PROVENANCE.md` at the repository root. Unread sources use `read: none`
-and `locator: missing`; a citation via another source does not claim direct reading.
+files and `PROVENANCE.md` at the repository root. Unread texts use `read: none`;
+missing locators remain `missing`. Descriptive route/function labels do not assert
+a source reading, and a citation via another source does not claim direct reading.
 The seed did not read the cited papers or the QUADPACK book.
 
 ## Status

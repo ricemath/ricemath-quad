@@ -65,7 +65,9 @@ computed in the caller type. Tables follow Q7; double exponential pi constants a
 from f64 to the caller type before the transform. User callback rounding is additional.
 
 Specifications record the original source-reading status. No unread book or paper has a
-verified locator: `read: none` uses `locator: missing`. `read: via` names the intermediary;
+verified locator: their `read: none` entries use `locator: missing`. Other unread entries
+may retain descriptive route/function labels; these do not assert a source reading.
+`read: via` names the intermediary;
 it does not claim direct reading. Documentation updates do not change those historical reads.
 
 ## Differences from QUADPACK and scipy
