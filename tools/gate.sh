@@ -344,7 +344,7 @@ step "Python: wheel build, install and replay"
 if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
   python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheels", "target/wheel-venv", "target/wheel-run", "python/build")]'
   CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 CARGO_TARGET_DIR="$PWD/target/wheel-build" PYRMQUAD_CARGO_FEATURES=catalog \
-    python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels python
+    python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels ./python
   WHEELS=$(find target/wheels -name '*.whl')
   test "$(printf '%s\n' "$WHEELS" | wc -l)" -eq 1 || fail "expected exactly one wheel: $WHEELS"
   case "$WHEELS" in
