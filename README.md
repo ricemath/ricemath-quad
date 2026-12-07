@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-06 17:32:46 UTC
+Updated: 2026-12-06 23:36:33 UTC
 Development branch: `dev-002`
-Commits main..dev-002: 88
-Commits to the 500 close: 412
+Commits main..dev-002: 92
+Commits to the 500 close: 408
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 113 | 4 | 1 | 0 |
+| 117 | 5 | 0 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `QUAD-SVERIF-2-CHECK`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
