@@ -2,7 +2,7 @@
 
 #[test]
 fn readme_block_1() {
-    use ricemath_quad::{Options, Workspace, qags};
+    use ricemath_quad::{qags, Options, Workspace};
     let options = Options::<f64>::default();
     let mut workspace = Workspace::<f64, 50>::new();
     let integral = qags(|x| x * x, 0.0, 1.0, &options, &mut workspace).unwrap();
@@ -115,11 +115,9 @@ fn package_and_repository_metadata_limits() {
             if field == "categories" {
                 assert!(["science", "mathematics", "no-std"].contains(&value));
             } else if field != "search_phrases" {
-                assert!(
-                    value
-                        .chars()
-                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
-                );
+                assert!(value
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'));
             }
         }
     }
@@ -170,7 +168,7 @@ fn guide_pages_and_runnable_blocks() {
 
 #[test]
 fn gauss_legendre_gauss_kronrod_quadrature_block_1() {
-    use ricemath_quad::{Pair, gauss_kronrod, gauss_legendre};
+    use ricemath_quad::{gauss_kronrod, gauss_legendre, Pair};
     let energy = gauss_legendre(|t: f64| t * t, 0.0, 1.0, 2).unwrap();
     let estimate = gauss_kronrod(|t: f64| t * t, 0.0, 1.0, Pair::Gk21).unwrap();
     assert!((energy - estimate.result).abs() <= estimate.abserr);
@@ -183,7 +181,7 @@ fn gauss_legendre_gauss_kronrod_quadrature_block_1() {
 
 #[test]
 fn integrate_function_finite_interval_block_1() {
-    use ricemath_quad::{Options, Workspace, qags};
+    use ricemath_quad::{qags, Options, Workspace};
     let options = Options::<f64>::default();
     let mut workspace = Workspace::<f64, 50>::new();
     let energy = qags(|t| t * t, 0.0, 1.0, &options, &mut workspace).unwrap();
@@ -197,7 +195,7 @@ fn integrate_function_finite_interval_block_1() {
 
 #[test]
 fn integrate_function_infinite_interval_block_1() {
-    use ricemath_quad::{Options, Workspace, qagi};
+    use ricemath_quad::{qagi, Options, Workspace};
     let options = Options::<f64>::default();
     let mut workspace = Workspace::<f64, 50>::new();
     let result = qagi(
@@ -232,7 +230,7 @@ fn integrate_sampled_data_block_1() {
 #[test]
 fn guide_edge_inputs() {
     // Given documented edge inputs, when integrated, then orientation and zero cases hold.
-    use ricemath_quad::{Options, Workspace, qags, simpson, trapezoid_x};
+    use ricemath_quad::{qags, simpson, trapezoid_x, Options, Workspace};
     let zero = qags(
         |_| f64::NAN,
         1.0,
@@ -457,14 +455,14 @@ macro_rules! item_examples {
     ($m:ident, $t:ty) => {
         mod $m {
             use ricemath_quad::batch::{
-                BATCH_CHUNK, BatchError, batch_kernel, gauss_legendre_batch, simpson_batch,
-                trapezoid_batch,
+                batch_kernel, gauss_legendre_batch, simpson_batch, trapezoid_batch, BatchError,
+                BATCH_CHUNK,
             };
             use ricemath_quad::{
-                EpsilonTable, Error, Extrapolation, Float, GAUSS_LEGENDRE_ORDERS, Integral,
-                Options, Pair, RuleEstimate, Segment, Status, VERSION, Workspace,
                 adaptive_simpson, exp_sinh, gauss_kronrod, gauss_legendre, qag, qagi, qags,
-                romberg, simpson, sinh_sinh, tanh_sinh, trapezoid, trapezoid_x,
+                romberg, simpson, sinh_sinh, tanh_sinh, trapezoid, trapezoid_x, EpsilonTable,
+                Error, Extrapolation, Float, Integral, Options, Pair, RuleEstimate, Segment,
+                Status, Workspace, GAUSS_LEGENDRE_ORDERS, VERSION,
             };
             type T = $t;
             // Allowance: the caller tolerance max(epsabs, epsrel |I|) of Options::tolerance.
@@ -501,7 +499,14 @@ macro_rules! item_examples {
             #[test]
             fn example_status() {
                 let o = Options::<T>::default();
-                let r = qag(|x| x, 0.0, 1.0, Pair::Gk21, &o, &mut Workspace::<T, 50>::new());
+                let r = qag(
+                    |x| x,
+                    0.0,
+                    1.0,
+                    Pair::Gk21,
+                    &o,
+                    &mut Workspace::<T, 50>::new(),
+                );
                 assert_eq!(r.unwrap().status, Status::Converged);
                 assert_eq!(Status::Converged.ier(), 0);
             }
@@ -530,7 +535,11 @@ macro_rules! item_examples {
             #[test]
             fn example_adaptive_simpson() {
                 let o = Options::<T>::default();
-                near(adaptive_simpson(|x| x * x, 0.0, 3.0, &o).unwrap().value, 9.0, &o);
+                near(
+                    adaptive_simpson(|x| x * x, 0.0, 3.0, &o).unwrap().value,
+                    9.0,
+                    &o,
+                );
             }
             #[test]
             fn example_exp_sinh() {
@@ -598,7 +607,13 @@ macro_rules! item_examples {
             fn example_qagi() {
                 let o = Options::<T>::default();
                 let mut w = Workspace::<T, 50>::new();
-                let r = qagi(|x| 1.0 / (1.0 + x * x), -T::INFINITY, T::INFINITY, &o, &mut w);
+                let r = qagi(
+                    |x| 1.0 / (1.0 + x * x),
+                    -T::INFINITY,
+                    T::INFINITY,
+                    &o,
+                    &mut w,
+                );
                 near(r.unwrap().value, T::from_f64(core::f64::consts::PI), &o);
             }
             #[test]
@@ -612,13 +627,18 @@ macro_rules! item_examples {
             fn example_qagp() {
                 let o = Options::<T>::default();
                 let mut w = Workspace::<T, 50>::new();
-                let r = ricemath_quad::qags::qagp(|x: T| (x - 0.5).abs(), 0.0, 1.0, &[0.5], &o, &mut w);
+                let r =
+                    ricemath_quad::qags::qagp(|x: T| (x - 0.5).abs(), 0.0, 1.0, &[0.5], &o, &mut w);
                 near(r.unwrap().value, 0.25, &o);
             }
             #[test]
             fn example_romberg() {
                 let o = Options::<T>::default();
-                near(romberg(|x| x * x, 0.0, 1.0, &o).unwrap().value, 1.0 / 3.0, &o);
+                near(
+                    romberg(|x| x * x, 0.0, 1.0, &o).unwrap().value,
+                    1.0 / 3.0,
+                    &o,
+                );
             }
             #[test]
             fn example_simpson() {
@@ -630,7 +650,10 @@ macro_rules! item_examples {
             }
             #[test]
             fn example_trapezoid_x() {
-                assert_eq!(trapezoid_x(&[T::ZERO, 1.0, 3.0], &[1.0, 1.0, 1.0]).unwrap(), 3.0);
+                assert_eq!(
+                    trapezoid_x(&[T::ZERO, 1.0, 3.0], &[1.0, 1.0, 1.0]).unwrap(),
+                    3.0
+                );
             }
             #[test]
             fn example_sinh_sinh() {
@@ -641,7 +664,13 @@ macro_rules! item_examples {
             #[test]
             fn example_tanh_sinh() {
                 let o = Options::<T>::default();
-                near(tanh_sinh(|x: T| 1.0 / x.sqrt(), 0.0, 1.0, &o).unwrap().value, 2.0, &o);
+                near(
+                    tanh_sinh(|x: T| 1.0 / x.sqrt(), 0.0, 1.0, &o)
+                        .unwrap()
+                        .value,
+                    2.0,
+                    &o,
+                );
             }
             #[test]
             fn example_gauss_legendre_batch() {
@@ -710,7 +739,10 @@ fn one_example_per_public_item_and_precision() {
             snake.push(c.to_ascii_lowercase());
         }
         assert!(body.contains(&format!("fn example_{snake}()")), "{item}");
-        assert!(lib.contains(item) || batch.contains(item), "{item} not public");
+        assert!(
+            lib.contains(item) || batch.contains(item),
+            "{item} not public"
+        );
     }
     for ty in ["f64", "f32"] {
         assert!(source.contains(&format!("item_examples!(item_examples_{ty}, {ty});")));

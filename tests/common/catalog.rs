@@ -72,8 +72,8 @@ impl Family {
 
     /// The integrand (f64 code, libm).
     pub fn f(self, x: f64, p: &[f64]) -> f64 {
-        use Family::*;
         use libm::{cos, cosh, exp, expm1, log, pow, sin, sqrt};
+        use Family::*;
         match self {
             Power => pow(x, p[0]),
             Exp => exp(p[0] * x),
@@ -912,7 +912,7 @@ pub static PROBLEMS: [Problem; 82] = [
 
 #[cfg(test)]
 mod mutation_tests {
-    use super::{Family, PROBLEMS, problem};
+    use super::{problem, Family, PROBLEMS};
 
     fn number(text: &str) -> f64 {
         text.parse()
