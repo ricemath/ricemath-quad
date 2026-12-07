@@ -12,7 +12,7 @@ import ricemath_quad_pyo3 as quad
 EPS = {"": sys.float_info.epsilon, "_f32": 2.0**-23}
 
 
-def options(suffix: str, epsabs: float, epsrel: float, budget: int | None = None) -> Any:
+def options(suffix: str, epsabs: float, epsrel: float, budget: int | None = None) -> object:
     """Build an Options record from the defaults of the precision."""
     default = getattr(quad, "default_options" + suffix)()
     return quad.Options(epsabs, epsrel, default.max_evaluations if budget is None else budget)
