@@ -446,7 +446,10 @@ fn property_matrix<T: Float>() {
                 T::ONE / (b - a)
             }
         };
-        tol((T::ONE, T::ZERO), run(routine, &mut density, (a, b), &o).unwrap());
+        tol(
+            (T::ONE, T::ZERO),
+            run(routine, &mut density, (a, b), &o).unwrap(),
+        );
     }
 }
 
@@ -498,7 +501,12 @@ fn inject<T: Float>(
     (r, calls, at, fired)
 }
 
-fn assert_payload<T: Float>(routine: usize, bad: T, got: (Result<(T, T), ricemath_quad::Error<T>>, usize, T, bool), call: Option<usize>) {
+fn assert_payload<T: Float>(
+    routine: usize,
+    bad: T,
+    got: (Result<(T, T), ricemath_quad::Error<T>>, usize, T, bool),
+    call: Option<usize>,
+) {
     let (result, calls, at, fired) = got;
     assert!(fired, "routine {routine}: injection point not reached");
     if let Some(call) = call {
@@ -507,7 +515,11 @@ fn assert_payload<T: Float>(routine: usize, bad: T, got: (Result<(T, T), ricemat
     let Err(ricemath_quad::Error::NonFiniteValue { x, value }) = result else {
         panic!("routine {routine}: {result:?}");
     };
-    assert_eq!(x.to_f64().to_bits(), at.to_f64().to_bits(), "routine {routine}: coordinate");
+    assert_eq!(
+        x.to_f64().to_bits(),
+        at.to_f64().to_bits(),
+        "routine {routine}: coordinate"
+    );
     assert!(value.is_nan() && bad.is_nan() || value == bad);
 }
 
@@ -518,7 +530,10 @@ fn deep_payload_matrix<T: Float>() {
     for routine in 0..ROUTINES {
         let (_, total, _, _) = inject::<T>(routine, T::ZERO, &|_, _| false);
         if routine >= 2 && routine != 8 {
-            assert!(total > 61, "routine {routine}: only {total} calls, not deep");
+            assert!(
+                total > 61,
+                "routine {routine}: only {total} calls, not deep"
+            );
         }
         for bad in [T::INFINITY, -T::INFINITY, T::from_f64(f64::NAN)] {
             // The last, a late and a middle call of the clean run.
