@@ -11,6 +11,7 @@ import sys
 from contextlib import suppress
 from decimal import Decimal, localcontext
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 FINITE = ("gauss_legendre", "gauss_kronrod", "qag", "qags", "qagp",
@@ -108,7 +109,7 @@ except ImportError:
     mpmath = None
 
 
-def rule_sum(routine: str, xs: list, ys: list) -> mpmath.mpf:
+def rule_sum(routine: str, xs: list, ys: list) -> Any:
     """Exact sampled-rule value in mpmath arithmetic (trapezoid, or composite Simpson)."""
     n = len(ys)
     if routine != "simpson" or n == 2:
