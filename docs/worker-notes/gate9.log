@@ -453,3 +453,31 @@ check_specs: 15 specs, 15 implemented, all consistent
     Checking ricemath-quad v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work)
     Checking ricemath-quad-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/capi)
     Checking ricemath-quad-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 15.10s
+
+== lint standard v1
+lint standard v1: ok, 46 baseline exceptions
+lint standard v1 self-test: ok
+
+== C lint v1
+   Compiling libm v0.2.16
+   Compiling ricemath-quad v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work)
+   Compiling ricemath-quad-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/capi)
+    Finished `release` profile [optimized] target(s) in 6.99s
+[1/3] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/capi/examples/example.c.
+3948 warnings generated.
+[2/3] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/capi/tests/link.c.
+4772 warnings generated.
+[3/3] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/capi/tests/smoke.c.
+8893 warnings generated.
+
+== JavaScript lint v1
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== cargo test
+   Compiling libm v0.2.16
+   Compiling ricemath-quad v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work)
