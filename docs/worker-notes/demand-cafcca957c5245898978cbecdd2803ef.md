@@ -13,3 +13,4 @@ Gate passed Rust, cross-target, C smoke and WebAssembly bitwise fixture replays,
 Gate rerun with a writable cache is continuing; monitoring output for completion or a concrete failure.
 Gate rerun with a writable cache is continuing; monitoring output for completion or a concrete failure.
 Gate rerun with a writable cache is continuing; monitoring output for completion or a concrete failure.
+Gate rerun with a writable cache is continuing; monitoring output for completion or a concrete failure.
