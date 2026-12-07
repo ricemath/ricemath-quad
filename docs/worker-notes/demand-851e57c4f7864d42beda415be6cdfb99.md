@@ -9,3 +9,4 @@ Plan: run gate, find failing test, fix within scope (tests/, tools/sverif, docs/
 - 2026-12-07T08:26:17Z launcher: no commit for 60 s; 180 s elapsed. Files changed so far: docs/worker-notes/demand-851e57c4f7864d42beda415be6cdfb99.md, tests/doc_examples.rs, tests/sverif.rs, tools/sverif/fresh_points.py.
 - 2026-12-07T08:27:18Z launcher: no commit for 60 s; 240 s elapsed. Files changed so far: docs/worker-notes/demand-851e57c4f7864d42beda415be6cdfb99.md, tests/doc_examples.rs, tests/sverif.rs, tools/sverif/fresh_points.py.
 - 2026-12-07T08:28:18Z launcher: no commit for 60 s; 301 s elapsed. Files changed so far: docs/worker-notes/demand-851e57c4f7864d42beda415be6cdfb99.md, tests/doc_examples.rs, tests/sverif.rs, tools/sverif/fresh_points.py.
+- 2026-12-07T08:29:18Z launcher: no commit for 60 s; 361 s elapsed. Files changed so far: docs/worker-notes/demand-851e57c4f7864d42beda415be6cdfb99.md, tests/doc_examples.rs, tests/sverif.rs, tools/sverif/fresh_points.py.
