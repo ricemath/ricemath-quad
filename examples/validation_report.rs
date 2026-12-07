@@ -1,6 +1,12 @@
 //! Replay the independent fixture routes and write their measured results as JSON.
 
 #[path = "../tests/common/mod.rs"]
+#[expect(
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::panic,
+    reason = "lint standard v1 baseline: the shared fixture readers index rows and stop on bad data"
+)]
 mod common;
 
 #[path = "../tests/qagp.rs"]
