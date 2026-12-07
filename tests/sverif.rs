@@ -16,7 +16,7 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
         let [ty, name, a, b, p, n, oracle, upstream, tol] = fields.as_slice() else {
             return Err("invalid fresh row".into());
         };
-        if *ty != kind {
+        if *ty != kind || name.contains(":nodesum:") {
             continue;
         }
         let (a, b, p) = (
@@ -167,6 +167,83 @@ fn scalar<T: Float + 'static>(
         }
         _ => return Err("unknown routine".into()),
     })
+}
+// D2.1, D2.2: each rule result (and the Kronrod resabs, resasc and abserr) agrees with the
+// mpmath 60-digit weighted sum at the actual typed float nodes, within the generator tolerance.
+fn node_sums<T: Float + 'static>(kind: &str) -> TestResult<(usize, usize)> {
+    let (mut legendre, mut kronrod) = (0, 0);
+    for line in include_str!("sverif/generated/fresh_points.tsv")
+        .lines()
+        .skip(3)
+    {
+        let fields: Vec<_> = line.split('\t').collect();
+        let [ty, name, a, b, p, n, oracle, _, tol] = fields.as_slice() else {
+            return Err("invalid fresh row".into());
+        };
+        let Some((routine, rest)) = name.split_once(":nodesum:") else {
+            continue;
+        };
+        if *ty != kind {
+            continue;
+        }
+        let (a, b, p) = (
+            T::from_f64(a.parse()?),
+            T::from_f64(b.parse()?),
+            T::from_f64(p.parse()?),
+        );
+        let (regime, field) = rest.split_once(':').unwrap_or((rest, "result"));
+        let f = |x: T| match regime {
+            "poly" => x * x * x + p,
+            "exp" => x.exp(),
+            _ => T::from_f64(f64::NAN),
+        };
+        let n: u32 = n.parse()?;
+        let value = match routine {
+            "gauss_legendre" => {
+                legendre += 1;
+                gauss_legendre(f, a, b, n)?
+            }
+            "gauss_kronrod" => {
+                kronrod += 1;
+                let pair = match n {
+                    15 => Pair::Gk15,
+                    21 => Pair::Gk21,
+                    31 => Pair::Gk31,
+                    41 => Pair::Gk41,
+                    51 => Pair::Gk51,
+                    61 => Pair::Gk61,
+                    _ => return Err("unknown pair".into()),
+                };
+                let r = gauss_kronrod(f, a, b, pair)?;
+                match field {
+                    "result" => r.result,
+                    "abserr" => r.abserr,
+                    "resabs" => r.resabs,
+                    "resasc" => r.resasc,
+                    _ => return Err("unknown field".into()),
+                }
+            }
+            _ => return Err("unknown node-sum routine".into()),
+        }
+        .to_f64();
+        let (oracle, tol): (f64, f64) = (oracle.parse()?, tol.parse()?);
+        assert!(
+            value.is_finite() && (value - oracle).abs() <= tol,
+            "{line}: actual {value:.17e}"
+        );
+    }
+    Ok((legendre, kronrod))
+}
+#[test]
+fn node_sums_f64() -> TestResult {
+    // 27 orders and 6 pairs (x 4 fields), each at 2 points and 2 regimes.
+    assert_eq!(node_sums::<f64>("f64")?, (27 * 4, 6 * 4 * 4));
+    Ok(())
+}
+#[test]
+fn node_sums_f32() -> TestResult {
+    assert_eq!(node_sums::<f32>("f32")?, (27 * 4, 6 * 4 * 4));
+    Ok(())
 }
 /// Pushes `t_i = p + a*b^i` (powers and terms rounded in T, in the generator's order) and
 /// checks the dqelg error rules of `spec/epsilon_table.yaml` at every step.
