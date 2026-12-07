@@ -145,6 +145,9 @@ fn scalar<T: Float + 'static>(
         "trapezoid" => trapezoid(&y, p)?,
         "trapezoid_x" => trapezoid_x(&x, &y)?,
         "simpson" => simpson(&y, p)?,
+        "epsilon_table" if regime.starts_with("zero_") || regime.starts_with("precision_") => {
+            epsilon_boundary(regime, (a, b, p, n))?
+        }
         "epsilon_table" => {
             let mut table = EpsilonTable::<T>::new();
             let mut value = T::ZERO;
