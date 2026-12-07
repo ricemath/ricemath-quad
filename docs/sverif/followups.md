@@ -1,69 +1,58 @@
-KEY_TAIL: SVERIF-FIX-R3-1-MPMATH-NODE-SUMS
-TITLE: Add fresh mpmath weighted sums at the float nodes of each rule
+KEY_TAIL: SVERIF-FIX-R4-1-INFINITE-RANGE-SCIPY-ROUTES
+TITLE: Add SciPy X values for qagi, exp_sinh and sinh_sinh fresh rows
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-Resolve the D2.1 and D2.2 part of F3. No ignored test is turned on; the row adds checks. Use mpmath 90-digit Gauss-Legendre and Kronrod nodes rounded to the typed float, and 60-digit weighted sums, for smooth polynomial and nonpolynomial inputs. Files it may change: tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, tests/sverif.rs, docs/sverif/report.md. Limits: tests only.
+Resolve the D2.5, D2.7 and D2.8 part of F3, and the D2.6 tanhsinh part. No ignored test is turned on; the row adds checks. Write a SciPy X value (integrate.quad on the infinite range, and integrate.tanhsinh where SciPy has it) for the fresh qagi, exp_sinh and sinh_sinh rows, and a tanhsinh X value for the tanh_sinh rows; add asymmetric whole-line and left and right half-line rows with nonzero bounds. Files it may change: tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, tests/sverif.rs, docs/sverif/report.md. Limits: tests only.
 Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
 CRITERIA:
-1. Given mpmath in the permitted interpreter, when `fresh_points.py --require-oracles` runs, then it exits 0 and writes weighted-sum rows for all 27 Gauss-Legendre orders and all six Kronrod pairs.
-2. Given the new rows, when `cargo test --offline --test sverif` runs, then each rule result in f32 and f64 is within the rule tolerance of the weighted sum at the actual float nodes.
-3. Given the Kronrod rows, when the test runs, then result, abserr, resabs and resasc each agree with the independent sums.
-4. Given D2.1 and D2.2, when docs/sverif/report.md is read, then each is yes with the test name, or SKIPPED with a reason.
-KEY_TAIL: SVERIF-FIX-R3-2-ADAPTIVE-TRANSITION-MATRIX
-TITLE: Add acceptance and status transition matrices for adaptive routines
+1. Given mpmath and SciPy in the permitted interpreter, when `fresh_points.py --require-oracles` runs, then it exits 0 and no qagi, exp_sinh, sinh_sinh or tanh_sinh row has upstream `-`.
+2. Given the new rows, when `cargo test --offline --test sverif` runs, then each f32 and f64 result is within the unchanged route tolerance of the O and X values.
+3. Given D2.5 to D2.8, when docs/sverif/report.md is read, then each is yes with the test name, or SKIPPED with a reason.
+KEY_TAIL: SVERIF-FIX-R4-2-QAG-QAGS-PAIR-REGIMES
+TITLE: Run difficult fresh regimes through qag with every pair
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-Resolve the D2.9, D2.10, D3.4, D3.10, D3.11, D3.12 and D3.13 part of F3. No ignored test is turned on; the row adds checks. Use fresh functions that fall just inside and just outside each acceptance test of romberg, adaptive_simpson, qag, qags and qagi, with mpmath quad references. Files it may change: tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, tests/sverif.rs, docs/sverif/report.md. Limits: tests only.
+Resolve the D2.3 and D2.4 part of F3. No ignored test is turned on; the row adds checks. Run the fresh peak, cusp and exp regimes through qag with each of the six pairs, add a qags endpoint-singular row family with mpmath O and SciPy quad X, and record the bisection order (the largest-error interval is split first) by a callback trace. Files it may change: tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, tests/sverif.rs, docs/sverif/report.md. Limits: tests only.
 Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
 CRITERIA:
-1. Given fresh inputs on each side of every acceptance threshold, when `cargo test --offline --test sverif` runs, then each routine accepts or refines as the spec method states, in f32 and f64.
-2. Given forced endpoint, tail and storage-exhaustion cases, when the test runs, then each returns its stated status with a finite value and abserr.
-3. Given mpmath quad references, when the test runs, then each converged value is within the unchanged route tolerance.
-4. Given the listed statement ids, when docs/sverif/report.md is read, then each is yes with the test name, or SKIPPED with a reason.
-KEY_TAIL: SVERIF-FIX-R3-3-EPSILON-TABLE-BOUNDARIES
-TITLE: Add epsilon table denominator and precision-loss boundary checks
+1. Given fresh peak, cusp and exp inputs, when `cargo test --offline --test sverif` runs, then qag with each of the six pairs meets the O and X route tolerances in f32 and f64.
+2. Given a qag callback trace, when the test runs, then each new pair of evaluations lies in the interval with the largest error before the split.
+3. Given fresh endpoint-singular inputs, when the test runs, then qags meets the O and X route tolerances.
+4. Given D2.3 and D2.4, when docs/sverif/report.md is read, then each is yes with the test name, or SKIPPED with a reason.
+KEY_TAIL: SVERIF-FIX-R4-3-SAMPLED-EPSILON-QAGP-X
+TITLE: Complete route X for sampled, epsilon table and qagp rows
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-Resolve the D3.15 and D3.16 part of F3. No ignored test is turned on; the row adds checks. Use fresh sequences that make the epsilon table denominators zero or near the precision-loss limit, with mpmath.shanks references on the same float terms. Files it may change: tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, tests/sverif.rs, docs/sverif/report.md. Limits: tests only.
+Resolve the D2.11 to D2.14 part of F3. No ignored test is turned on; the row adds checks. Write SciPy trapezoid and simpson X values for the linear sampled rows, mpmath.shanks X values for the linear epsilon_table rows, a fresh sequence longer than 50 terms that makes the table compact, and SciPy quad X with points and limit=50 for the qagp rows. Files it may change: tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, tests/sverif.rs, docs/sverif/report.md. Limits: tests only.
 Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
 CRITERIA:
-1. Given a sequence with a zero denominator, when the epsilon table runs, then the result and error follow the spec method, in f32 and f64.
-2. Given sequences at the precision-loss limit, when `cargo test --offline --test sverif` runs, then the result is within the sequence O and X tolerances of mpmath.shanks.
-3. Given D3.15 and D3.16, when docs/sverif/report.md is read, then each is yes with the test name, or SKIPPED with a reason.
-KEY_TAIL: SVERIF-FIX-R3-4-PROPERTY-PAYLOAD-MATRIX
-TITLE: Add fresh property matrix and deep-call nonfinite payload checks
+1. Given mpmath and SciPy, when `fresh_points.py --require-oracles` runs, then no trapezoid, trapezoid_x, simpson, epsilon_table or qagp row has upstream `-`.
+2. Given a fresh sequence of more than 50 terms, when `cargo test --offline --test sverif` runs, then the epsilon table result is within the sequence O and X tolerances in f32 and f64.
+3. Given the qagp rows, when the test runs, then each result is within the route tolerance of SciPy quad with limit=50.
+4. Given D2.11 to D2.14, when docs/sverif/report.md is read, then each is yes with the test name, or SKIPPED with a reason.
+KEY_TAIL: SVERIF-FIX-R4-4-LITERAL-TOLERANCE-ALLOWANCES
+TITLE: Replace literal test allowances with route formula bounds
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-Resolve the D4.13, D4.14 and D3.5 part of F3. No ignored test is turned on; the row adds checks. Add a fresh symmetry, translation, scaling, positivity and normalization matrix for every callback routine, and nonfinite callbacks at deep refinement, extrapolation and tail calls. Files it may change: tests/sverif.rs, docs/sverif/report.md. Limits: tests only.
+Resolve the D7.3 part of F3. No ignored test is turned on. Replace the 16 literal or wider allowances of the D7.3 audit table with the bound of their route formula (R1 to R7 of docs/sverif/report.md). Files it may change: tests/tanh_sinh.rs, tests/qag.rs, tests/mutants_tanh_sinh.rs, tests/mutants_6_tanh_sinh_src_mod.rs, tests/mutants_other_rules.rs, docs/sverif/report.md. Limits: tests only.
 Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
 CRITERIA:
-1. Given each callback routine and both precisions, when `cargo test --offline --test sverif` runs, then the symmetry, translation, scaling, positivity and normalization checks hold within the route tolerance.
-2. Given a NaN or signed infinity at a deep refinement, extrapolation or tail call, when the routine runs, then the error keeps the exact callback coordinate and value.
-3. Given D4.13, D4.14 and D3.5, when docs/sverif/report.md is read, then each is yes with the test name, or SKIPPED with a reason.
-KEY_TAIL: SVERIF-FIX-R3-5-EXAMPLES-TOLERANCE-AUDIT
-TITLE: Audit examples per item and every test tolerance allowance
+1. Given each allowance marked follow-up in the D7.3 audit table, when the test file is read, then the allowance is computed from its route formula and is not wider.
+2. Given the changed tests, when `cargo test --offline` runs for each changed test target, then all pass.
+3. Given D7.3, when docs/sverif/report.md is read, then it is yes with the audit table, or SKIPPED with a reason.
+KEY_TAIL: SVERIF-FIX-R4-5-PINNED-SOURCE-RUN
+TITLE: Run the pinned QUADPACK source comparison with supplied sources
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-Resolve the D6.2, D7.3 and D7.5 part of F3. No ignored test is turned on; the row adds checks. Add one executable example per public item and precision, audit each assertion allowance against its route formula, and add an mpmath O column to the fresh points. Files it may change: tests/doc_examples.rs, tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md. Limits: tests only.
+Resolve the D1.10 and D1.11 part of F3. No ignored test is turned on. The owner supplies the pinned QUADPACK files named in NOTICE; no download in the row. Run `fresh_points.py --upstream-src <dir> --require-oracles`, commit the source rows, and for D1.11 enumerate the public names of the installed SciPy integrate module against the D1.11 mapping. Files it may change: tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, tests/sverif.rs, docs/sverif/report.md. Limits: tests only.
 Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
 CRITERIA:
-1. Given each public item, when `cargo test --offline --test doc_examples` runs, then one example per item and precision runs and passes.
-2. Given each assertion allowance in tests/, when the audit table in docs/sverif/report.md is read, then each names its route formula and no allowance is wider.
-3. Given mpmath in the permitted interpreter, when `fresh_points.py --require-oracles` runs, then each fresh row has an mpmath O value and the sverif tests pass at unchanged tolerances.
-4. Given D6.2, D7.3 and D7.5, when docs/sverif/report.md is read, then each is yes with the test name, or SKIPPED with a reason.
-KEY_TAIL: SVERIF-FIX-R3-6-PINNED-UPSTREAM-SOURCE
-TITLE: Compare rule and source order with pinned QUADPACK sources
-SIZE: m
-DEPENDS_ON: none
-TEXT:
-Resolve the D1.10 and D1.11 part of F3. No ignored test is turned on; the row adds checks. The owner supplies the pinned public-domain QUADPACK sources through `fresh_points.py --upstream-src`; no download in the row. Files it may change: tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, tests/sverif.rs, docs/sverif/report.md. Limits: tests only.
-Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
-CRITERIA:
-1. Given the pinned sources, when `fresh_points.py --upstream-src <dir> --require-oracles` runs, then it exits 0 and writes the source node and weight rows.
-2. Given the new rows, when `cargo test --offline --test sverif` runs, then each crate rule table and source order agrees with the pinned source.
-3. Given no pinned sources, when docs/sverif/report.md is read, then D1.10 and D1.11 are SKIPPED with that reason.
+1. Given the pinned sources, when `fresh_points.py --upstream-src <dir> --require-oracles` runs, then it exits 0 and the TSV has source_decl and source_gk rows.
+2. Given the source rows, when `cargo test --offline --test sverif` runs, then source_rule_tables_f64/f32 and source_declarations_map_or_skipped pass with rows compared.
+3. Given the installed SciPy, when the export check runs, then each D1.11 name is mapped or listed as excluded.
+4. Given D1.10 and D1.11, when docs/sverif/report.md is read, then each is yes with the test name, or SKIPPED with a reason.
