@@ -11,18 +11,18 @@ Verification of release 0.1, 2026-12-06, base fb81cfcca1b3f4576211693a51ddf51704
 | D1.15 | yes | Cargo.toml only libm, default std, publish=false; core arrays and Float/libm; default unsafe prohibition src/lib.rs:37. Gate checks no_std. |
 | D2.1, D2.2 | SKIPPED | F3: existing tests/gauss_legendre.rs and kronrod.rs replay independent weighted sums; fresh actual-node sums/source error-order check unavailable. |
 | D2.3, D2.4, D2.5, D2.6, D2.7, D2.8 | SKIPPED | F3: fresh linear, translated half-line and shifted whole-line closed forms pass; fresh mpmath/SciPy singular/peak comparisons unavailable. |
-| D2.9, D2.10 | SKIPPED | F3: finite linear cases pass; full acceptance-transition oracle checks unavailable. Fixed table/stack sizes visible in src/romberg.rs and adaptive_simpson.rs. |
+| D2.9, D2.10 | yes | Revision 3: tests/sverif.rs acceptance_transition_matrix_f64/_f32 bisect epsabs to the adjacent pair around the first acceptance of romberg and adaptive_simpson (fresh peak); inside accepts, outside refines; both meet mpmath quad references (trans_* rows of fresh_points.tsv). |
 | D2.11, D2.12 | SKIPPED | F3: fresh linear n=2,3,4 pass; sampled_validation replays O/X/P; fresh nonuniform/quadratic/cubic SciPy comparisons unavailable. |
 | D2.13, D2.14 | SKIPPED | F3: fresh geometric limits and qagp smooth pieces pass; fresh alternating/discontinuous upstream comparisons unavailable. |
 | D2.15 | yes | 60-digit Decimal closed forms on exact dyadic inputs; TSV tol uses route formula, stricter fixed-rule bound and sampled k*eps*l1; no difficult-case widening. |
 | D3.1, D3.2, D3.6 | yes | tests/edge_inputs.rs edges cases 0/1; tests/qagp.rs input_and_budget_contracts; fresh half-lines and whole line compile/run.; tests/edge_inputs.rs InvalidInput/NonFiniteValue checks; later_nonfinite_callback_payload inspects sampled x and infinity value. |
 | D3.3 | yes | F1 closed in recheck 1: large_finite_midpoint is no longer ignored and passes. |
-| D3.4 | SKIPPED | F3: options validation and invalid cases exist; exhaustive adjacent representable threshold coverage not established. |
+| D3.4 | yes | Revision 3: tests/sverif.rs acceptance_transition_matrix_f64/_f32 cover adjacent representable epsabs at the first acceptance of romberg, adaptive_simpson, qag, qags and qagi; adjacent_tolerance_floor covers the validation floor. |
 | D3.5 | SKIPPED | F3: edges case 2 covers all first nonfinite returns; new later_nonfinite_callback_payload covers GK21 only, not every later-call path. |
 | D3.7, D3.8 | yes | tests/edge_inputs.rs capacity/budget cases; tests/qagp.rs input_and_budget_contracts; routine replay counts actual callbacks. |
 | D3.9 | yes | src/gauss.rs errors test; capi/tests/smoke.c invalid pair/order; wasm smoke invalid input checks. |
-| D3.10, D3.11 | SKIPPED | F3: existing rule and adaptive status tests are evidence, but fresh source-guard/transition-complete coverage was not established. |
-| D3.12, D3.13 | SKIPPED | F3: existing tail and exhaustion tests exist; fresh endpoint/tail and forced storage-exhaustion matrix not completed. |
+| D3.10, D3.11 | yes | Revision 3: tests/sverif.rs acceptance_transition_matrix_f64/_f32 (accept/refine transitions) and tests/sverif.rs forced_status_matrix_f64/_f32 (BadIntegrand, SubdivisionLimit, EvaluationLimit, NoConvergence) in both types. Pinned netlib source comparison is not part of this evidence. |
+| D3.12, D3.13 | yes | Revision 3: tests/sverif.rs forced_status_matrix_f64/_f32: endpoint pole (qags), divergent tail (qagi), two-slot workspace (qag, qags, qagi), Romberg budget and 20-row table, Simpson budget; each status as stated, value and abserr finite. |
 | D3.14 | yes | sampled_validation::input_rules_f32/f64 plus O/X/P sample replay exercise sizes, spacing and invalid shapes. |
 | D3.15, D3.16 | SKIPPED | F3: tests/extrapolation.rs covers long/repeated sequences; full fresh denominator/precision-loss boundary matrix remains unchecked. |
 | D3.17 | yes | tests/qagp.rs oracle_routes and input_and_budget_contracts; fresh qagp pieces for both types. |
@@ -149,3 +149,12 @@ Findings:
 No code was changed in this row.
 
 SVERIF: B 2026-12-07 1cb4a904ed249bfae3e8afb518e84724b51a3cf0
+
+Revision 3 — acceptance and status transition matrices (2026-12-07)
+
+Row FIX-R3-2-ADAPTIVE-TRANSITION-MATRIX adds checks only; no ignored test was turned on and no library code changed.
+- tools/sverif/fresh_points.py adds route O rows `trans_f64` and `trans_f32` (mpmath 1.3.0 `quad` at 60 digits) for romberg, adaptive_simpson and qag (fresh Lorentzian peak at 1, half-width 1/8), qags (1/sqrt(x-a)) and qagi (1/(1+(x-a)^2) on [a, inf)). The `tol` column is the unchanged fresh route tolerance 4 max(epsabs, epsrel |v|) + 64 eps max(|v|, 1).
+- acceptance_transition_matrix_f64/_f32: per routine, bisection over the bits of epsabs finds the adjacent representable pair where the first acceptance test changes. Just inside: same evaluations as the first test, abserr <= epsabs, Converged. Just outside: more evaluations (refinement), Converged. Each converged value (also at the fresh epsabs/epsrel) is within the route tolerance of the mpmath value.
+- forced_status_matrix_f64/_f32: the qags endpoint pole gives BadIntegrand; the qagi divergent tail gives a nonconverged status (SubdivisionLimit here); a Workspace of 2 gives SubdivisionLimit for qag, qags and qagi; Romberg gives EvaluationLimit at the default budget and NoConvergence when its 20-row table is full; adaptive_simpson gives EvaluationLimit with 7 calls. All values and abserr are finite.
+- Statements now yes: D2.9, D2.10, D3.4, D3.10, D3.11, D3.12, D3.13. The other F3 rows stay SKIPPED with their reasons.
+- `cargo test --offline --test sverif`: 37 passed, 0 failed, 0 ignored.
