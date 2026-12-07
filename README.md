@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-07 05:38:17 UTC
+Updated: 2026-12-07 12:07:33 UTC
 Development branch: `dev-002`
-Commits main..dev-002: 99
-Commits to the 500 close: 401
+Commits main..dev-002: 109
+Commits to the 500 close: 391
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 124 | 6 | 0 | 1 |
+| 134 | 5 | 0 | 0 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `QUAD-SVERIF-FIX-R2-2-BINDING-FORCED-STATUS`
+- None.
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
