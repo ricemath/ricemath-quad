@@ -2,9 +2,9 @@
 #[path = "sampled.rs"]
 mod sampled_validation;
 use ricemath_quad::{
-    EpsilonTable, Float, GAUSS_LEGENDRE_ORDERS, Options, Pair, Status, Workspace, adaptive_simpson, exp_sinh,
-    gauss_kronrod, gauss_legendre, qag, qagi, qags, romberg, simpson, sinh_sinh, tanh_sinh,
-    trapezoid, trapezoid_x,
+    EpsilonTable, Float, GAUSS_LEGENDRE_ORDERS, Options, Pair, Status, Workspace, adaptive_simpson,
+    exp_sinh, gauss_kronrod, gauss_legendre, qag, qagi, qags, romberg, simpson, sinh_sinh,
+    tanh_sinh, trapezoid, trapezoid_x,
 };
 type TestResult<T = ()> = Result<T, Box<dyn core::error::Error>>;
 fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
@@ -483,7 +483,10 @@ fn source_rule_tables<T: Float + 'static>(kind: &str) -> TestResult {
                 .map(|r| (r.1, r.3, r.4))
                 .collect();
             v.sort_by_key(|r| r.0);
-            assert!(v.iter().enumerate().all(|(i, r)| r.0 == i + 1), "{array} {n}");
+            assert!(
+                v.iter().enumerate().all(|(i, r)| r.0 == i + 1),
+                "{array} {n}"
+            );
             v.into_iter().map(|r| (r.1, r.2)).collect()
         };
         let (xgk, wgk, wg) = (get("xgk"), get("wgk"), get("wg"));
@@ -507,13 +510,16 @@ fn source_rule_tables<T: Float + 'static>(kind: &str) -> TestResult {
             pair,
         )?;
         assert_eq!(seen.len(), n as usize, "{kind} {n}: calls");
-        let close = |got: f64, (want, tol): (f64, f64)| {
-            (got - T::from_f64(want).to_f64()).abs() <= tol
-        };
+        let close =
+            |got: f64, (want, tol): (f64, f64)| (got - T::from_f64(want).to_f64()).abs() <= tol;
         assert!(close(seen[0], xgk[m - 1]), "{kind} {n}: centre");
         for (k, &j) in order.iter().enumerate().skip(1) {
             let (minus, plus) = (seen[2 * k - 1], seen[2 * k]);
-            assert!(close(-minus, xgk[j]) && close(plus, xgk[j]), "{kind} {n}: xgk({})", j + 1);
+            assert!(
+                close(-minus, xgk[j]) && close(plus, xgk[j]),
+                "{kind} {n}: xgk({})",
+                j + 1
+            );
         }
         for (k, &j) in order.iter().enumerate() {
             let target = if k == 0 { 0 } else { 2 * k };
@@ -527,7 +533,11 @@ fn source_rule_tables<T: Float + 'static>(kind: &str) -> TestResult {
                 T::ONE,
                 pair,
             )?;
-            assert!(close(r.result.to_f64(), wgk[j]), "{kind} {n}: wgk({})", j + 1);
+            assert!(
+                close(r.result.to_f64(), wgk[j]),
+                "{kind} {n}: wgk({})",
+                j + 1
+            );
         }
         // The pair's own wg table is private; the public n-point Gauss rule is the
         // observable route, and it exists for n = 7, 10, 15, 20 only (not 25, 30).
@@ -537,7 +547,13 @@ fn source_rule_tables<T: Float + 'static>(kind: &str) -> TestResult {
         for (i, &w) in wg.iter().enumerate() {
             let node = T::from_f64(xgk[2 * i + 1].0);
             let tol = T::from_f64(xgk[2 * i + 1].1);
-            let one_hot = |x: T| if (x - node).abs() <= tol { T::ONE } else { T::ZERO };
+            let one_hot = |x: T| {
+                if (x - node).abs() <= tol {
+                    T::ONE
+                } else {
+                    T::ZERO
+                }
+            };
             let g = gauss_legendre(one_hot, -T::ONE, T::ONE, pair.gauss_points())?;
             assert!(close(g.to_f64(), w), "{kind} {n}: wg({})", i + 1);
         }
@@ -591,7 +607,10 @@ fn source_declarations_map_or_skipped() {
         .filter_map(|l| l.split('\t').nth(1)?.strip_prefix("source_decl:"))
         .collect();
     for d in &decls {
-        assert!(map.iter().any(|(s, _)| s == d), "unmapped upstream subroutine {d}");
+        assert!(
+            map.iter().any(|(s, _)| s == d),
+            "unmapped upstream subroutine {d}"
+        );
     }
     for (s, _) in map {
         assert!(decls.contains(&s), "pinned sources do not declare {s}");
