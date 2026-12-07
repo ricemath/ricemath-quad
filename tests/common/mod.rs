@@ -7,5 +7,5 @@
 //! Items here are used by some test files and not by others, so each `mod common;` line that
 //! sees dead code carries its own `expect(dead_code)`.
 
-pub mod catalog;
-pub mod replay;
+pub(crate) mod catalog;
+pub(crate) mod replay;
