@@ -120,7 +120,7 @@ missing required file, on a failing `cargo package --list`, and on an archive ov
 
 Output line of the gate step:
 
-    crates.io package: 134 files, archive 457470 bytes
+    crates.io package: 80 files, archive 364120 bytes
 
 Extra paths in `include` (tuple `EXTRA` of the gate step): none. The package holds the crate and
 the tests of its functions, not the tests of the repository (owner decision 2026-12-07).
