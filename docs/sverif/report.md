@@ -42,12 +42,12 @@ Verification of release 0.1, 2026-12-06, base fb81cfcca1b3f4576211693a51ddf51704
 | D5.16 | yes | F4 closed in recheck 2: python/pyo3/tests/test_forced.py (run by tools/gate.sh) forces all six nonconverged statuses through computing calls in both precisions. |
 | D5.17 | yes | Revision 1: cgo TestAgreement asserts independent fixture O weighted sums for rules, O/X for samples and O/mpmath-shanks X for sequences, in addition to Go parity, with unchanged f64 route tolerances. Fixed-rule fixtures contain O only; no extra upstream X comparison is claimed. |
 | D6.1, D6.3 | yes | F2 closed in recheck 1 (fix row QUAD-SVERIF-FIX-2-PRECISION-DOCS merged; documented_current_inventory passes). Earlier finding: check_fn_docs.py passes structural sections, but qagp Usage lacks units and gauss_legendre docs only say f32/f64 accepted, not caller-type arithmetic. |
-| D6.2 | SKIPPED | F3: gate runs examples/doctests; one executable example per public item and precision not established. |
+| D6.2 | yes | tests/doc_examples.rs `one_example_per_public_item_and_precision` plus `item_examples_f64::example_*` and `item_examples_f32::example_*`: 33 public items, one example each in f64 and f32 (84 tests pass). |
 | D6.4 | yes | Routine Usage/Errors docs state finite/infinite domains, reversal, options, workspace and status obligations; qagp missing units tracked F2. |
 | D6.5 | yes | F2 closed in recheck 1 (documented_current_inventory passes). Earlier finding: PLAN.md Scope still puts implemented qagp and the present Python package in Later, not in 0.1. |
 | D7.1 | yes | tools/check_fixtures.py passes; generator sources imported conditionally, never modified; new TSV comes only from fresh_points.py. |
 | D7.2 | yes | Spec-named tests call shared replay O/X/P assertions; qagp uses its independent tests/data route checks; generator-level table comparison is not an extra runtime X call. |
-| D7.3 | SKIPPED | F3: common route bounds and new bounds inspected; complete audit of every assertion allowance not established. |
+| D7.3 | SKIPPED | Audit done (table "D7.3 allowance audit" below): every allowance is named with its route formula. Reason for SKIPPED: 16 literal allowances in tests/mutants_6_tanh_sinh_src_mod.rs, tests/mutants_other_rules.rs, tests/mutants_tanh_sinh.rs, tests/qag.rs and tests/tanh_sinh.rs are not derived from a route formula or are wider than it; those files are outside the file set of this row, so a follow-up row must tighten them. |
 | D7.4 | yes | Ignored witness names F1; every incomplete check is explicitly SKIPPED/F3. Installed platform checks are exercised by gate, MSRV not claimed. |
 | D7.5 | SKIPPED | F3: fresh typed finite bounds differ from fixtures, generated closed forms independent of crate; mpmath and upstream values unavailable. |
 | D7.6 | yes | TMPDIR and XDG_CACHE_HOME set to target/sverif-tmp and target/sverif-cache; nice -n 10 bash tools/gate.sh exited 0; final line GATE GREEN. |
