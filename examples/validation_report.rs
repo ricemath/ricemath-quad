@@ -1,10 +1,3 @@
-#![expect(
-    clippy::needless_pass_by_value,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
-    clippy::unwrap_used,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Replay the independent fixture routes and write their measured results as JSON.
 
 #[path = "../tests/common/mod.rs"]

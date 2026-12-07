@@ -1,9 +1,3 @@
-#![expect(
-    clippy::panic,
-    clippy::print_stdout,
-    clippy::unwrap_used,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Embedded fixture calls evaluated directly by the Rust core for the Node replay.
 #[path = "../../tests/common/mod.rs"]
 #[expect(

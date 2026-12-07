@@ -1,13 +1,3 @@
-#![expect(
-    clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
-    clippy::expect_used,
-    clippy::needless_pass_by_value,
-    clippy::std_instead_of_core,
-    clippy::undocumented_unsafe_blocks,
-    trivial_casts,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Replay every fixture family through the C ABI and compare core result bits.
 #[path = "../../tests/common/mod.rs"]
 #[expect(
