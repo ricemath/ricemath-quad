@@ -414,3 +414,342 @@ fn binding_docs_preserve_precision_and_units() {
         }
     }
 }
+
+/// Public items that each need one executable example per precision (D6.2).
+const PUBLIC_ITEMS: [&str; 33] = [
+    "Float",
+    "Options",
+    "Error",
+    "Integral",
+    "Status",
+    "Segment",
+    "Workspace",
+    "adaptive_simpson",
+    "exp_sinh",
+    "EpsilonTable",
+    "Extrapolation",
+    "GAUSS_LEGENDRE_ORDERS",
+    "gauss_legendre",
+    "Pair",
+    "RuleEstimate",
+    "gauss_kronrod",
+    "qag",
+    "qagi",
+    "qags",
+    "qagp",
+    "romberg",
+    "simpson",
+    "trapezoid",
+    "trapezoid_x",
+    "sinh_sinh",
+    "tanh_sinh",
+    "gauss_legendre_batch",
+    "trapezoid_batch",
+    "simpson_batch",
+    "batch_kernel",
+    "BatchError",
+    "BATCH_CHUNK",
+    "VERSION",
+];
+
+// One example per public item, instantiated once per precision below.
+macro_rules! item_examples {
+    ($m:ident, $t:ty) => {
+        mod $m {
+            use ricemath_quad::batch::{
+                BATCH_CHUNK, BatchError, batch_kernel, gauss_legendre_batch, simpson_batch,
+                trapezoid_batch,
+            };
+            use ricemath_quad::{
+                EpsilonTable, Error, Extrapolation, Float, GAUSS_LEGENDRE_ORDERS, Integral,
+                Options, Pair, RuleEstimate, Segment, Status, VERSION, Workspace, adaptive_simpson,
+                exp_sinh, gauss_kronrod, gauss_legendre, qag, qagi, qags, romberg, simpson,
+                sinh_sinh, tanh_sinh, trapezoid, trapezoid_x,
+            };
+            type T = $t;
+            // Allowance: the caller tolerance max(epsabs, epsrel |I|) of Options::tolerance.
+            fn near(value: T, exact: T, o: &Options<T>) {
+                assert!(
+                    (value - exact).abs() <= o.tolerance(exact),
+                    "{value} vs {exact}"
+                );
+            }
+            #[test]
+            fn example_float() {
+                assert_eq!(
+                    <T as Float>::from_f64(0.5).to_bits(),
+                    <T as Float>::HALF.to_bits()
+                );
+                assert_eq!(<T as Float>::MANTISSA_DIGITS, T::MANTISSA_DIGITS);
+            }
+            #[test]
+            fn example_options() {
+                let o = Options::<T>::default();
+                assert_eq!(o.validate(), Ok(()));
+                assert!(o.tolerance(1.0) >= o.epsrel);
+            }
+            #[test]
+            fn example_error() {
+                let e = gauss_kronrod(|_: T| T::NAN, 0.0, 1.0, Pair::Gk15).unwrap_err();
+                assert!(matches!(e, Error::NonFiniteValue { .. }));
+            }
+            #[test]
+            fn example_integral() {
+                let o = Options::<T>::default();
+                let r: Integral<T> =
+                    qags(|x| x, 0.0, 2.0, &o, &mut Workspace::<T, 50>::new()).unwrap();
+                assert!(r.is_converged());
+                near(r.value, 2.0, &o);
+            }
+            #[test]
+            fn example_status() {
+                let o = Options::<T>::default();
+                let r = qag(
+                    |x| x,
+                    0.0,
+                    1.0,
+                    Pair::Gk21,
+                    &o,
+                    &mut Workspace::<T, 50>::new(),
+                );
+                assert_eq!(r.unwrap().status, Status::Converged);
+                assert_eq!(Status::Converged.ier(), 0);
+            }
+            #[test]
+            fn example_segment() {
+                let mut w = Workspace::<T, 50>::new();
+                let o = Options::<T>::default();
+                let r = qag(|x: T| x.sqrt(), 0.0, 1.0, Pair::Gk21, &o, &mut w).unwrap();
+                let parts: &[Segment<T>] = w.segments();
+                assert!(!parts.is_empty());
+                let total: T = parts.iter().map(|s| s.result).sum();
+                // Allowance: qag value is the segment sum; one eps |I| per addition.
+                let k = T::from_u32(u32::try_from(parts.len()).unwrap());
+                assert!((total - r.value).abs() <= k * T::EPSILON * r.value.abs());
+            }
+            #[test]
+            fn example_workspace() {
+                let mut w = Workspace::<T, 50>::new();
+                assert_eq!(w.capacity(), 50);
+                assert!(w.is_empty());
+                qags(|x| x * x, 0.0, 1.0, &Options::default(), &mut w).unwrap();
+                assert!(!w.is_empty());
+                w.clear();
+                assert_eq!(w.len(), 0);
+            }
+            #[test]
+            fn example_adaptive_simpson() {
+                let o = Options::<T>::default();
+                near(
+                    adaptive_simpson(|x| x * x, 0.0, 3.0, &o).unwrap().value,
+                    9.0,
+                    &o,
+                );
+            }
+            #[test]
+            fn example_exp_sinh() {
+                let o = Options::<T>::default();
+                let r = exp_sinh(|x: T| (-x).exp(), 0.0, T::INFINITY, &o).unwrap();
+                near(r.value, 1.0, &o);
+            }
+            #[test]
+            fn example_epsilon_table() {
+                let mut table = EpsilonTable::<T>::new();
+                for v in [1.5, 1.25, 1.125] {
+                    table.push(v);
+                }
+                assert_eq!(table.len(), 3);
+            }
+            #[test]
+            fn example_extrapolation() {
+                let mut table = EpsilonTable::<T>::new();
+                table.push(1.5);
+                table.push(1.25);
+                let e: Extrapolation<T> = table.push(1.125);
+                // Allowance: epsilon step exact on a geometric sequence; 4 eps for 3 roundings.
+                assert!((e.value - 1.0).abs() <= 4.0 * T::EPSILON);
+            }
+            #[test]
+            fn example_gauss_legendre_orders() {
+                for &n in GAUSS_LEGENDRE_ORDERS.iter() {
+                    let v = gauss_legendre(|x: T| x, 0.0, 2.0, n).unwrap();
+                    // Allowance: rule replay k eps resabs with k = 16, resabs = 2.
+                    assert!((v - 2.0).abs() <= 16.0 * T::EPSILON * 2.0, "{n}");
+                }
+            }
+            #[test]
+            fn example_gauss_legendre() {
+                let v = gauss_legendre(|x: T| x * x, 0.0, 1.0, 2).unwrap();
+                // Allowance: rule replay k eps resabs with k = 16, resabs = 1/3.
+                assert!((v - 1.0 / 3.0).abs() <= 16.0 * T::EPSILON);
+            }
+            #[test]
+            fn example_pair() {
+                assert_eq!(Pair::Gk21.kronrod_points(), 21);
+                assert_eq!(Pair::Gk21.gauss_points(), 10);
+                let e = gauss_kronrod(|x: T| x, 0.0, 1.0, Pair::Gk15).unwrap();
+                assert_eq!(e.evaluations, Pair::Gk15.kronrod_points());
+            }
+            #[test]
+            fn example_rule_estimate() {
+                let e: RuleEstimate<T> = gauss_kronrod(|x: T| x, -1.0, 1.0, Pair::Gk21).unwrap();
+                assert!(e.resabs >= e.result.abs());
+            }
+            #[test]
+            fn example_gauss_kronrod() {
+                let e = gauss_kronrod(|x: T| x * x, 0.0, 1.0, Pair::Gk21).unwrap();
+                // Allowance: rule replay k eps resabs with k = 16, resabs = 1/3.
+                assert!((e.result - 1.0 / 3.0).abs() <= 16.0 * T::EPSILON);
+            }
+            #[test]
+            fn example_qag() {
+                let o = Options::<T>::default();
+                let mut w = Workspace::<T, 50>::new();
+                let r = qag(|x: T| x.cos(), 0.0, 1.0, Pair::Gk31, &o, &mut w);
+                near(r.unwrap().value, (T::ONE).sin(), &o);
+            }
+            #[test]
+            fn example_qagi() {
+                let o = Options::<T>::default();
+                let mut w = Workspace::<T, 50>::new();
+                let r = qagi(
+                    |x| 1.0 / (1.0 + x * x),
+                    -T::INFINITY,
+                    T::INFINITY,
+                    &o,
+                    &mut w,
+                );
+                near(r.unwrap().value, T::from_f64(core::f64::consts::PI), &o);
+            }
+            #[test]
+            fn example_qags() {
+                let o = Options::<T>::default();
+                let mut w = Workspace::<T, 50>::new();
+                let r = qags(|x: T| 1.0 / x.sqrt(), 0.0, 1.0, &o, &mut w);
+                near(r.unwrap().value, 2.0, &o);
+            }
+            #[test]
+            fn example_qagp() {
+                let o = Options::<T>::default();
+                let mut w = Workspace::<T, 50>::new();
+                let r =
+                    ricemath_quad::qags::qagp(|x: T| (x - 0.5).abs(), 0.0, 1.0, &[0.5], &o, &mut w);
+                near(r.unwrap().value, 0.25, &o);
+            }
+            #[test]
+            fn example_romberg() {
+                let o = Options::<T>::default();
+                near(
+                    romberg(|x| x * x, 0.0, 1.0, &o).unwrap().value,
+                    1.0 / 3.0,
+                    &o,
+                );
+            }
+            #[test]
+            fn example_simpson() {
+                assert_eq!(simpson(&[T::ZERO, 1.0, 4.0], 3.0).unwrap(), 8.0);
+            }
+            #[test]
+            fn example_trapezoid() {
+                assert_eq!(trapezoid(&[T::ZERO, 1.0, 2.0], 0.5).unwrap(), 1.0);
+            }
+            #[test]
+            fn example_trapezoid_x() {
+                assert_eq!(
+                    trapezoid_x(&[T::ZERO, 1.0, 3.0], &[1.0, 1.0, 1.0]).unwrap(),
+                    3.0
+                );
+            }
+            #[test]
+            fn example_sinh_sinh() {
+                let o = Options::<T>::default();
+                let r = sinh_sinh(|x: T| 1.0 / (1.0 + x * x), &o).unwrap();
+                near(r.value, T::from_f64(core::f64::consts::PI), &o);
+            }
+            #[test]
+            fn example_tanh_sinh() {
+                let o = Options::<T>::default();
+                near(
+                    tanh_sinh(|x: T| 1.0 / x.sqrt(), 0.0, 1.0, &o)
+                        .unwrap()
+                        .value,
+                    2.0,
+                    &o,
+                );
+            }
+            #[test]
+            fn example_gauss_legendre_batch() {
+                let mut out = [Ok(T::ZERO)];
+                let f = |_: usize, xs: &[T], vs: &mut [T]| vs.copy_from_slice(xs);
+                gauss_legendre_batch(f, &[0.0], &[2.0], 2, &mut out).unwrap();
+                assert_eq!(out[0], Ok(2.0));
+            }
+            #[test]
+            fn example_trapezoid_batch() {
+                let mut out = [Ok(T::ZERO)];
+                trapezoid_batch(&[0.0, 2.0], 1, &[1.0], &mut out).unwrap();
+                assert_eq!(out[0], Ok(1.0));
+            }
+            #[test]
+            fn example_simpson_batch() {
+                let mut out = [Ok(T::ZERO)];
+                simpson_batch(&[0.0, 1.0, 4.0], 1, &[1.0], &mut out).unwrap();
+                assert_eq!(out[0], Ok(simpson(&[T::ZERO, 1.0, 4.0], 1.0).unwrap()));
+            }
+            #[test]
+            fn example_batch_kernel() {
+                assert!(!batch_kernel().is_empty());
+            }
+            #[test]
+            fn example_batch_error() {
+                let mut out = [Ok(T::ZERO)];
+                let e: BatchError =
+                    trapezoid_batch(&[0.0, 1.0, 2.0], 2, &[1.0, 1.0], &mut out).unwrap_err();
+                assert!(matches!(e, BatchError::SampleLayout { .. }));
+            }
+            #[test]
+            fn example_batch_chunk() {
+                let lanes = BATCH_CHUNK + 1;
+                let mut out = vec![Ok(T::ZERO); lanes];
+                let y = vec![T::ONE; 2 * lanes];
+                trapezoid_batch(&y, lanes, &vec![T::ONE; lanes], &mut out).unwrap();
+                assert!(out.iter().all(|r| *r == Ok(1.0)));
+            }
+            #[test]
+            fn example_version() {
+                assert_eq!(VERSION, env!("CARGO_PKG_VERSION"));
+                assert_eq!(<T as Float>::from_f64(1.0), 1.0);
+            }
+        }
+    };
+}
+item_examples!(item_examples_f64, f64);
+item_examples!(item_examples_f32, f32);
+
+#[test]
+fn one_example_per_public_item_and_precision() {
+    // Given each public item, when listing the example macro, then each has one named example.
+    let source = include_str!("doc_examples.rs");
+    let body = source.split("macro_rules! item_examples").nth(1).unwrap();
+    let lib = include_str!("../src/lib.rs");
+    let batch = include_str!("../src/batch.rs");
+    let lib = format!("{lib}{}", include_str!("../src/qags.rs"));
+    for item in PUBLIC_ITEMS {
+        let screaming = !item.chars().any(char::is_lowercase);
+        let mut snake = String::new();
+        for (i, c) in item.chars().enumerate() {
+            if c.is_uppercase() && i > 0 && !screaming {
+                snake.push('_');
+            }
+            snake.push(c.to_ascii_lowercase());
+        }
+        assert!(body.contains(&format!("fn example_{snake}()")), "{item}");
+        assert!(
+            lib.contains(item) || batch.contains(item),
+            "{item} not public"
+        );
+    }
+    for ty in ["f64", "f32"] {
+        assert!(source.contains(&format!("item_examples!(item_examples_{ty}, {ty});")));
+    }
+}

@@ -13,7 +13,7 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
         .skip(3)
     {
         let fields: Vec<_> = line.split('\t').collect();
-        let [ty, name, a, b, p, n, oracle, upstream, tol] = fields.as_slice() else {
+        let [ty, name, a, b, p, n, oracle, upstream, mp, tol] = fields.as_slice() else {
             return Err("invalid fresh row".into());
         };
         if *ty != kind || name.contains(":nodesum:") {
@@ -64,8 +64,35 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
             let upstream: f64 = upstream.parse()?;
             assert!((value - upstream).abs() <= tol + (upstream - oracle).abs());
         }
+        // Route O by mpmath: the two 60-digit oracles agree to the 17-digit rounding
+        // (2 ulp of f64), and the typed result meets the unchanged row allowance.
+        let mp: f64 = mp.parse()?;
+        assert!(
+            (mp - oracle).abs() <= 2.0 * f64::EPSILON * oracle.abs(),
+            "{line}"
+        );
+        assert!((value - mp).abs() <= tol + (mp - oracle).abs(), "{line}");
     }
     Ok(())
+}
+#[test]
+fn every_fresh_row_has_mpmath_oracle() {
+    // Given the fresh table, when read, then each row carries a route O mpmath value.
+    let table = include_str!("sverif/generated/fresh_points.tsv");
+    assert!(
+        table
+            .lines()
+            .nth(2)
+            .is_some_and(|l| l.contains("\tmpmath\ttol"))
+    );
+    let mut rows = 0;
+    for line in table.lines().skip(3) {
+        let f: Vec<_> = line.split('\t').collect();
+        assert_eq!(f.len(), 10, "{line}");
+        assert!(f[8].parse::<f64>().is_ok_and(f64::is_finite), "{line}");
+        rows += 1;
+    }
+    assert!(rows >= 300);
 }
 fn integrate<T: Float + 'static>(
     name: &str,
@@ -177,7 +204,7 @@ fn node_sums<T: Float + 'static>(kind: &str) -> TestResult<(usize, usize)> {
         .skip(3)
     {
         let fields: Vec<_> = line.split('\t').collect();
-        let [ty, name, a, b, p, n, oracle, _, tol] = fields.as_slice() else {
+        let [ty, name, a, b, p, n, oracle, _, _, tol] = fields.as_slice() else {
             return Err("invalid fresh row".into());
         };
         let Some((routine, rest)) = name.split_once(":nodesum:") else {
@@ -302,11 +329,15 @@ fn epsilon_rows<T: Float + 'static>(kind: &str, prefix: &str) -> TestResult {
             (parse(f[2])?, parse(f[3])?, parse(f[4])?, f[5].parse()?),
         )?
         .to_f64();
-        let (oracle, upstream, tol): (f64, f64, f64) =
-            (f[6].parse()?, f[7].parse()?, f[8].parse()?);
+        let (oracle, upstream, mp, tol): (f64, f64, f64, f64) =
+            (f[6].parse()?, f[7].parse()?, f[8].parse()?, f[9].parse()?);
         assert!(
             (value - oracle).abs() <= tol,
             "O {line}: actual {value:.17e}"
+        );
+        assert!(
+            (value - mp).abs() <= tol + (mp - oracle).abs(),
+            "O mpmath {line}: actual {value:.17e}"
         );
         assert!(
             (value - upstream).abs() <= tol + (upstream - oracle).abs(),
