@@ -6,7 +6,7 @@ loads the ctypes layer over a self-built C library (``RICEMATH_QUAD_LIB``). Both
 same public names, signatures and error classes.
 """
 
-from ._errors import LibraryNotFoundError
+from ._missing import LibraryNotFoundError
 
 try:
     from . import _native_pyo3 as _backend

@@ -342,26 +342,27 @@ PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_QUAD_LIB="$PWD/target/pytho
 
 step "Python: wheel build, install and replay"
 if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
-  python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheels", "target/wheel-venv", "target/wheel-run", "python/build")]'
-  CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 CARGO_TARGET_DIR="$PWD/target/wheel-build" PYRMQUAD_CARGO_FEATURES=catalog \
-    python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels ./python
+  python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheels", "target/wheel-venv", "target/wheel-run", "python/build", "python/pyrmquad/__pycache__")]'
+  # python/pyproject.toml builds with maturin: the pyo3 module pyrmquad._native_pyo3 and the ctypes layer.
+  (cd python && CARGO_TARGET_DIR="$PWD/../target/wheel-build" CARGO_BUILD_JOBS=2 maturin build --offline --locked --release -i python3 -o ../target/wheels)
   WHEELS=$(find target/wheels -name '*.whl')
   test "$(printf '%s\n' "$WHEELS" | wc -l)" -eq 1 || fail "expected exactly one wheel: $WHEELS"
   case "$WHEELS" in
-    target/wheels/pyrmquad-0.1.0-py3-none-any.whl) fail "wheel is pure: $WHEELS" ;;
-    target/wheels/pyrmquad-0.1.0-py3-none-*.whl) ;;
+    target/wheels/pyrmquad-0.1.0-cp311-abi3-*.whl) ;;
     *) fail "unexpected wheel name: $WHEELS" ;;
   esac
-  python3 -I -m zipfile -l "$WHEELS" | grep -q 'pyrmquad/_lib/libricemath_quad_capi' || fail "wheel has no pyrmquad/_lib/ library"
+  python3 -I -m zipfile -l "$WHEELS" | grep -q 'pyrmquad/_native_pyo3' || fail "wheel has no pyrmquad/_native_pyo3 module"
+  python3 -I -m zipfile -l "$WHEELS" | grep -q 'pyrmquad/_native.py' || fail "wheel has no ctypes layer"
   python3 -m venv --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$WHEELS"
   mkdir -p target/wheel-run
   (
     cd target/wheel-run
     unset RICEMATH_QUAD_LIB PYTHONPATH
-    ../wheel-venv/bin/python -I -c 'import pyrmquad._native as n; assert "wheel-venv" in n.__file__, n.__file__; assert n.lib._name.endswith(("so", "dylib", "dll")) and "/_lib/" in n.lib._name, n.lib._name'
-    PYTHONDONTWRITEBYTECODE=1 RICEMATH_QUAD_CATALOG="$OLDPWD/target/python/catalog_results.tsv" \
-      ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --rootdir . "$OLDPWD/python/tests/test_replay.py"
+    ../wheel-venv/bin/python -I -c 'import pyrmquad, pyrmquad._native_pyo3 as n; assert "wheel-venv" in n.__file__, n.__file__; assert pyrmquad._backend is n; assert pyrmquad.qag is n.qag'
+    # The replay through the pyo3 module and the parity test load the C library only for reference callbacks.
+    PYTHONDONTWRITEBYTECODE=1 RICEMATH_QUAD_LIB="$OLDPWD/target/python/release/libricemath_quad_capi.so" RICEMATH_QUAD_CATALOG="$OLDPWD/target/python/catalog_results.tsv" \
+      ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --rootdir . "$OLDPWD/python/pyo3/tests/test_replay.py" "$OLDPWD/python/pyo3/tests/test_parity.py"
   )
 else
   echo "SKIPPED: setuptools or wheel is not installed"

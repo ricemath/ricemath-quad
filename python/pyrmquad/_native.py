@@ -6,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-from ._errors import LibraryNotFoundError
+from ._missing import LibraryNotFoundError
 
 
 def load() -> ct.CDLL:

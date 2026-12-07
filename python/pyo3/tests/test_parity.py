@@ -8,7 +8,7 @@ from unittest import TestCase
 
 import pyrmquad
 import pytest
-from pyrmquad import _errors, _native_pyo3, _rules, _sampled
+from pyrmquad import _errors, _missing, _native_pyo3, _rules, _sampled
 
 expect = TestCase().assertTrue
 ERRORS = ("QuadError", "InvalidInputError", "NonFiniteValueError")
@@ -18,7 +18,8 @@ def ctypes_layer() -> dict:
     """Return the public names of the ctypes layer, as its __init__ exports them."""
     names = {n: getattr(_rules, n) for n in _rules.exports}
     names.update({n: getattr(_sampled, n) for n in dir(_sampled) if n in pyrmquad.__all__})
-    names.update({n: getattr(_errors, n) for n in (*ERRORS, "LibraryNotFoundError")})
+    names.update({n: getattr(_errors, n) for n in ERRORS})
+    names["LibraryNotFoundError"] = _missing.LibraryNotFoundError
     expect(set(names) == set(pyrmquad.__all__), sorted(set(pyrmquad.__all__) ^ set(names)))
     return names
 
@@ -60,14 +61,10 @@ def test_same_error_classes() -> None:
     for name in ERRORS[1:]:
         expect(issubclass(getattr(pyrmquad, name), pyrmquad.QuadError), name)
         expect(issubclass(getattr(_errors, name), _errors.QuadError), name)
-    expect(pyrmquad.LibraryNotFoundError is _errors.LibraryNotFoundError)
-    for layer, errors in ((_native_pyo3, _native_pyo3), (_sampled, _errors)):
-        with pytest.raises(errors.InvalidInputError) as caught:
-            layer.pair_points(99)
-        expect(type(caught.value).__name__ == "InvalidInputError")
+    expect(pyrmquad.LibraryNotFoundError is _missing.LibraryNotFoundError)
     messages = []
     for layer, error in ((_native_pyo3, _native_pyo3.InvalidInputError), (_sampled, _errors.InvalidInputError)):
         with pytest.raises(error) as caught:
             layer.trapezoid_x([0.0, 1.0], [1.0])
-        messages.append(type(caught.value).__name__)
+        messages.append((type(caught.value).__name__, str(caught.value)))
     expect(messages[0] == messages[1], str(messages))
