@@ -8,8 +8,8 @@ import struct
 from pathlib import Path
 from unittest import TestCase
 
-import pytest
 import pyrmquad as quad
+import pytest
 
 expect = TestCase().assertTrue
 ROOT = Path(__file__).resolve().parents[2]

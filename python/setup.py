@@ -44,7 +44,7 @@ class BuildWithLibrary(build_py):
         features = os.environ.get("PYRMQUAD_CARGO_FEATURES")
         if features:
             command += ["--features", features]
-        subprocess.run(command, cwd=ROOT, check=True)  # noqa: S603, S607
+        subprocess.run(command, cwd=ROOT, check=True)  # noqa: S603
         target_dir = Path(os.environ.get("CARGO_TARGET_DIR") or ROOT / "target")
         if not target_dir.is_absolute():
             target_dir = ROOT / target_dir
