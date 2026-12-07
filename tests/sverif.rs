@@ -44,6 +44,9 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
         };
         o.epsabs = T::from_f64(ea);
         o.epsrel = T::from_f64(er);
+        if regime == "cusp" {
+            o.max_evaluations = 1_000_000;
+        }
         let f = |x: T| match regime {
             "exp" => x.exp(),
             "cusp" => (x - p).abs(),

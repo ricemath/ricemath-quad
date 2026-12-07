@@ -209,3 +209,60 @@ func callbackPayloads[T q.Float](t *testing.T) {
 	v, err := scalar(0, func(x T) T { return x }, T(0), T(1), 1, nil, nil)
 	require(t, err == nil && v == T(0.5), "callback recovery", v, err)
 }
+
+// Given forced stopping conditions, when C computes an integral, then all result fields survive cgo.
+func TestForcedStatuses(t *testing.T) {
+	t.Run("f64", forcedStatuses[float64])
+	t.Run("f32", forcedStatuses[float32])
+}
+
+func forcedStatuses[T q.Float](t *testing.T) {
+	eps := math.Nextafter(1, 2) - 1
+	if _, ok := any(T(0)).(float32); ok {
+		eps = float64(math.Nextafter32(1, 2) - 1)
+	}
+	tight := q.DefaultOptions[T]()
+	tight.Epsabs, tight.Epsrel, tight.MaxEvaluations = T(1e-30), 0, 1_000_000
+	limited := tight
+	limited.MaxEvaluations = 1
+	for _, c := range []struct {
+		name string
+		op   int
+		f    func(T) T
+		a, b T
+		o    q.Options[T]
+		want q.Status
+	}{
+		{"budget", 2, func(x T) T { return x * x }, 0, 1, limited, q.StatusEvaluationLimit},
+		{"roundoff", 2, func(T) T { return 1 }, 0, 1, tight, q.StatusRoundoff},
+		{"storage", 2, func(x T) T { return T(math.Sin(10000 * float64(x))) }, 0, 1, tight, q.StatusSubdivisionLimit},
+		{"bad_integrand", 3, func(x T) T {
+			if x < T(1+32*eps) {
+				return 1
+			}
+			return 3
+		}, 1, T(1 + 64*eps), tight, q.StatusBadIntegrand},
+		{"levels", 8, func(x T) T { return T(math.Sqrt(float64(x))) }, 0, 1, tight, q.StatusNoConvergence},
+		{"divergent", 4, func(T) T { return 1 }, 0, T(math.Inf(1)), q.DefaultOptions[T](), q.StatusDivergent},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			calls := uint32(0)
+			got, err := integral(c.op, func(x T) T { calls++; return c.f(x) }, c.a, c.b, q.PairGk21.Key(), 50, c.o)
+			require(t, err == nil && got.Status == c.want, c.name, got, err)
+			w := q.NewWorkspace[T](50)
+			var want q.Integral[T]
+			switch c.op {
+			case 2:
+				want, err = q.QAG(c.f, c.a, c.b, q.PairGk21, c.o, w)
+			case 3:
+				want, err = q.QAGS(c.f, c.a, c.b, c.o, w)
+			case 4:
+				want, err = q.QAGI(c.f, c.a, c.b, c.o, w)
+			case 8:
+				want, err = q.Romberg(c.f, c.a, c.b, c.o)
+			}
+			require(t, err == nil && got == want && calls == got.Evaluations, c.name, got, want, calls, err)
+			require(t, !math.IsNaN(float64(got.Value)) && got.Abserr >= 0 && got.Evaluations <= c.o.MaxEvaluations, got)
+		})
+	}
+}
