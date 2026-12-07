@@ -1,15 +1,15 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["maturin>=1.16,<2"]
+build-backend = "maturin"
 
 [project]
 name = "pyrmquad"
 version = "0.1.0"
-description = "Numerical integration for f32 and f64 (QUADPACK, Gauss-Kronrod, double exponential) over the ricemath-quad C library."
+description = "Numerical integration for f32 and f64 (QUADPACK, Gauss-Kronrod, double exponential) compiled with pyo3; a ctypes layer over the ricemath-quad C library is the fallback."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = []
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -26,8 +26,12 @@ classifiers = [
 [project.urls]
 Repository = "https://github.com/ricemath/ricemath-quad-rust"
 
-[tool.setuptools]
-packages = ["pyrmquad"]
-
-[tool.setuptools.package-data]
-pyrmquad = ["_lib/*", "py.typed", "*.pyi"]
+[tool.maturin]
+# The wheel holds the pyo3 module pyrmquad._native_pyo3 (abi3, Python 3.11 and later) and the
+# ctypes layer of pyrmquad/ as the fallback for a self-built C library.
+manifest-path = "pyo3/Cargo.toml"
+bindings = "pyo3"
+module-name = "pyrmquad._native_pyo3"
+python-source = "."
+python-packages = ["pyrmquad"]
+include = [{ path = "pyrmquad/py.typed", format = "wheel" }, { path = "pyrmquad/*.pyi", format = "wheel" }]

@@ -14,7 +14,13 @@ except ImportError:
     _backend = None
 
 if _backend is not None:
-    globals().update({name: getattr(_backend, name) for name in _backend.__dict__ if not name.startswith("_")})
+    globals().update(
+        {
+            name: value
+            for name, value in vars(_backend).items()
+            if not name.startswith("_") and not isinstance(value, type(_backend))
+        }
+    )
     __version__: str = _backend.__version__
 else:
     from . import _rules
