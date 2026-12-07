@@ -67,7 +67,7 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
     }
     Ok(())
 }
-fn integrate<T: Float>(
+fn integrate<T: Float + 'static>(
     name: &str,
     regime: &str,
     point: (T, T, T, Pair),
