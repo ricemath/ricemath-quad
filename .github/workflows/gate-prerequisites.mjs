@@ -288,6 +288,111 @@ for (const field of ["cff-version", "title", "license"])
     );
   });
 
+const repository = new URL("../..", import.meta.url).pathname;
+function packageStep({ list, code = 0 } = {}) {
+  const root = mkdtempSync(join(tmpdir(), "quad-package-"));
+  try {
+    mkdirSync(join(root, "bin"));
+    writeFileSync(join(root, "list.txt"), list ?? "");
+    writeFileSync(
+      join(root, "bin", "cargo"),
+      `#!/bin/sh\ncat "${join(root, "list.txt")}"\nexit ${code}\n`,
+      { mode: 0o755 },
+    );
+    const start = gate.indexOf('step "crates.io package: file list and size"');
+    assert.ok(start >= 0, "gate must check the crates.io package");
+    const end = gate.indexOf("\nstep ", start + 1);
+    return spawnSync(
+      "/bin/bash",
+      [
+        "-c",
+        "set -euo pipefail; step() { :; };\n" +
+          gate.slice(start, end < 0 ? undefined : end),
+      ],
+      {
+        cwd: root,
+        encoding: "utf8",
+        timeout: 5000,
+        env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` },
+      },
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+function repositoryList() {
+  const result = spawnSync(
+    "cargo",
+    ["package", "--list", "--allow-dirty", "--offline"],
+    { cwd: repository, encoding: "utf8", timeout: 30000 },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout;
+}
+
+test("Given the package list of this repository, when checked, then it passes", () => {
+  const result = packageStep({ list: repositoryList() });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /^crates\.io package: \d+ files, archive \d+ bytes$/m);
+});
+test("Given an extra path tools/gate.sh, when checked, then it fails and names it", () => {
+  const result = packageStep({ list: `${repositoryList()}tools/gate.sh\n` });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /path tools\/gate\.sh is not allowed/);
+});
+test("Given a list without LICENSE-MIT, when checked, then it fails", () => {
+  const list = repositoryList().replace(/^LICENSE-MIT\n/m, "");
+  const result = packageStep({ list });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /required path LICENSE-MIT/);
+});
+test("Given a cargo that exits 1, when checked, then it fails", () => {
+  const result = packageStep({ list: "Cargo.toml\n", code: 1 });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /failed with exit 1/);
+});
+test("Given release.yml, when read, then it publishes from a tag with trusted publishing only", () => {
+  const workflow = readFileSync(
+    new URL("./release.yml", import.meta.url),
+    "utf8",
+  );
+  assert.match(workflow, /^name: release$/m);
+  assert.match(workflow, /^on:\n  push:\n    tags: \["v\*"\]\n\npermissions:/m);
+  assert.doesNotMatch(workflow, /pull_request|workflow_dispatch|schedule|branches/);
+  assert.match(workflow, /^permissions:\n  contents: read$/m);
+  assert.deepEqual(
+    [...workflow.matchAll(/^  ([\w-]+):$/gm)].map((match) => match[1]),
+    ["check", "publish-crate"],
+  );
+  const check = workflow.slice(
+    workflow.indexOf("  check:"),
+    workflow.indexOf("  publish-crate:"),
+  );
+  const publish = workflow.slice(workflow.indexOf("  publish-crate:"));
+  assert.doesNotMatch(check, /id-token/);
+  assert.equal(workflow.match(/id-token: write/g).length, 1);
+  assert.match(publish, /needs: check/);
+  assert.match(publish, /environment: crates-io/);
+  assert.match(publish, /permissions:\n      contents: read\n      id-token: write/);
+  assert.match(check, /run: nice -n 10 tools\/gate\.sh/);
+  assert.match(check, /test "\$\{GITHUB_REF_NAME\}" = "v\$\{v\}"/);
+  assert.match(check, /run: cargo publish --dry-run --locked/);
+  assert.match(publish, /id: exists/);
+  assert.match(
+    publish,
+    /uses: rust-lang\/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1\.0\.6\n\s+id: auth\n\s+if: steps\.exists\.outputs\.found == 'false'/,
+  );
+  assert.match(
+    publish,
+    /if: steps\.exists\.outputs\.found == 'false'\n\s+run: cargo publish --locked\n\s+env:\n\s+CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/,
+  );
+  assert.doesNotMatch(workflow, /secrets\./);
+  const uses = workflow.split("\n").filter((line) => line.includes("uses:"));
+  assert.equal(uses.length, 7);
+  for (const line of uses)
+    assert.match(line, /uses: [\w/-]+@[0-9a-f]{40} # \S+/);
+});
+
 test("Given ci.yml, when read, then both events run one pinned gate job", () => {
   const workflow = readFileSync(new URL("./ci.yml", import.meta.url), "utf8");
   assert.match(workflow, /^name: gate$/m);

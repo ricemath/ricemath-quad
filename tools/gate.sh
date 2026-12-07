@@ -118,6 +118,91 @@ except (OSError, ValueError) as error:
     sys.exit(f"release files: {error}")
 PYTHON
 
+step "crates.io package: file list and size"
+python3 -I - <<'PYTHON'
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+# Paths outside the fixed set that a test under tests/ reads; a name that ends in "/" is a folder.
+EXTRA = (
+    "PLAN.md",
+    "spec/",
+    "benches/batch.rs",
+    "tools/oracle/rules.py",
+    "python/ricemath_quad/__init__.pyi",
+    "docs/sverif/report.md",
+    "docs/metadata.toml",
+    "docs/guide/",
+    "docs/validation/",
+    "docs/validation-report.json",
+    "docs/benchmarks.md",
+    "docs/c-api.md",
+    "docs/wasm.md",
+    "docs/python.md",
+    "docs/perl.md",
+    "docs/go.md",
+    "docs/excel.md",
+)
+FIXED = (
+    "Cargo.toml",
+    "Cargo.toml.orig",
+    "Cargo.lock",
+    ".cargo_vcs_info.json",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "NOTICE",
+    "PROVENANCE.md",
+    "CHANGELOG.md",
+    "CITATION.cff",
+)
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+LIMIT = 5000000
+
+
+def fail(message):
+    sys.exit(f"crates.io package: {message}")
+
+
+def allowed(path):
+    if path in FIXED or path.startswith(("src/", "tests/", "examples/")):
+        return True
+    return any(path == extra or (extra.endswith("/") and path.startswith(extra)) for extra in EXTRA)
+
+
+command = ["cargo", "package", "--list", "--allow-dirty", "--offline"]
+try:
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+except OSError as error:
+    fail(f"{' '.join(command)} cannot run: {error}")
+if result.returncode != 0:
+    fail(f"{' '.join(command)} failed with exit {result.returncode}: {result.stderr.strip()}")
+paths = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+for path in paths:
+    if not allowed(path):
+        fail(f"path {path} is not allowed in the package (add it to include and EXTRA only if a test reads it)")
+for path in REQUIRED:
+    if path not in paths:
+        fail(f"required path {path} is not in the package")
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in paths:
+            if Path(path).is_file():
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    fail(f"archive is {size} bytes, more than {LIMIT} bytes")
+print(f"crates.io package: {len(paths)} files, archive {size} bytes")
+PYTHON
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
