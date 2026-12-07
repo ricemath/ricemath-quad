@@ -16,3 +16,4 @@ Plan: run gate, find failing test, fix within scope (tests/, tools/sverif, docs/
 - 2026-12-07T08:33:21Z launcher: no commit for 60 s; 603 s elapsed. Files changed so far: docs/worker-notes/demand-851e57c4f7864d42beda415be6cdfb99.md, tests/doc_examples.rs, tests/sverif.rs, tools/sverif/fresh_points.py.
 - 2026-12-07T08:34:21Z launcher: no commit for 60 s; 664 s elapsed. Files changed so far: docs/worker-notes/demand-851e57c4f7864d42beda415be6cdfb99.md, tests/doc_examples.rs, tests/sverif.rs, tools/sverif/fresh_points.py.
 - gate still running past 10 min (long steps: simd/wasm/capi/pyo3); waiting on it
+- tools/gate.sh exit 0, last line GATE GREEN. Done.
