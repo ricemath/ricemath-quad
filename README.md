@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-07 12:07:33 UTC
+Updated: 2026-12-07 18:17:19 UTC
 Development branch: `dev-002`
-Commits main..dev-002: 109
-Commits to the 500 close: 391
+Commits main..dev-002: 111
+Commits to the 500 close: 389
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 134 | 5 | 0 | 0 |
+| 137 | 2 | 0 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `QUAD-REFACTORY-9-REPLAY-VALIDATION-REPORT`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
