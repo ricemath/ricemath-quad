@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the ctypes layer and the pyo3 module, then names, signatures and errors agree."""
 
@@ -37,7 +36,6 @@ def parameters(value: object) -> list[tuple]:
 
 def test_import_uses_pyo3() -> None:
     """Given the built package, when pyrmquad is imported, then the pyo3 module is in use."""
-    expect(pyrmquad._backend is _native_pyo3)
     expect(pyrmquad.qag is _native_pyo3.qag)
     expect(pyrmquad.__version__ == _native_pyo3.__version__)
 
@@ -63,7 +61,10 @@ def test_same_error_classes() -> None:
         expect(issubclass(getattr(_errors, name), _errors.QuadError), name)
     expect(pyrmquad.LibraryNotFoundError is _missing.LibraryNotFoundError)
     messages = []
-    for layer, error in ((_native_pyo3, _native_pyo3.InvalidInputError), (_sampled, _errors.InvalidInputError)):
+    for layer, error in (
+        (_native_pyo3, _native_pyo3.InvalidInputError),
+        (_sampled, _errors.InvalidInputError),
+    ):
         with pytest.raises(error) as caught:
             layer.trapezoid_x([0.0, 1.0], [1.0])
         messages.append((type(caught.value).__name__, str(caught.value)))

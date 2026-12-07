@@ -20,9 +20,7 @@ def test_wheel_content() -> None:
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
     module = [
-        n
-        for n in names
-        if n.startswith("pyrmquad/_native_pyo3") and n.endswith((".so", ".pyd"))
+        n for n in names if n.startswith("pyrmquad/_native_pyo3") and n.endswith((".so", ".pyd"))
     ]
     expect(len(module) == 1, f"extension module missing in {names}")
     expect("pyrmquad/__init__.pyi" in names, str(names))
