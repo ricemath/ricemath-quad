@@ -1084,7 +1084,12 @@ mod tests {
                         let saved = out;
                         count = 0;
                         for (f, op, dest, code) in [
-                            (None, core::ptr::from_ref(&o), core::ptr::from_mut(&mut out), 261),
+                            (
+                                None,
+                                core::ptr::from_ref(&o),
+                                core::ptr::from_mut(&mut out),
+                                261,
+                            ),
                             (
                                 RmQuadFn::<$t>::Some(lorentz),
                                 core::ptr::null(),
@@ -1507,7 +1512,8 @@ mod tests {
                     let mut terms = [<$t>::from(0_u8); 10];
                     let mut sum: $t = 0.0;
                     for (i, term) in terms.iter_mut().enumerate() {
-                        sum += (if i % 2 == 0 { 1.0 } else { -1.0 }) / <$t>::from(u8::try_from(i + 1).unwrap());
+                        sum += (if i % 2 == 0 { 1.0 } else { -1.0 })
+                            / <$t>::from(u8::try_from(i + 1).unwrap());
                         *term = sum;
                     }
                     let mut result = RmQuadExtrapolation::<$t>::default();
@@ -1559,9 +1565,15 @@ mod tests {
     #[test]
     fn rule_lists() {
         let orders = ricemath_quad::GAUSS_LEGENDRE_ORDERS;
-        assert_eq!(rm_quad_gauss_legendre_order_count(), u32::try_from(orders.len()).unwrap());
+        assert_eq!(
+            rm_quad_gauss_legendre_order_count(),
+            u32::try_from(orders.len()).unwrap()
+        );
         for (i, &order) in orders.iter().enumerate() {
-            assert_eq!(rm_quad_gauss_legendre_order(u32::try_from(i).unwrap()), order);
+            assert_eq!(
+                rm_quad_gauss_legendre_order(u32::try_from(i).unwrap()),
+                order
+            );
         }
         for index in [u32::try_from(orders.len()).unwrap(), u32::MAX] {
             assert_eq!(rm_quad_gauss_legendre_order(index), 0);
