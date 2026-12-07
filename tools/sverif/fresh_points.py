@@ -108,7 +108,7 @@ except ImportError:
     mpmath = None
 
 
-def rule_sum(routine: str, xs: list, ys: list):
+def rule_sum(routine: str, xs: list, ys: list) -> mpmath.mpf:
     """Exact sampled-rule value in mpmath arithmetic (trapezoid, or composite Simpson)."""
     n = len(ys)
     if routine != "simpson" or n == 2:

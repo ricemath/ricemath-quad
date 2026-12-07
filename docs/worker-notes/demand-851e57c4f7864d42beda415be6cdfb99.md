@@ -5,3 +5,4 @@ Plan: run gate, find failing test, fix within scope (tests/, tools/sverif, docs/
 - gate failed on rustfmt only (doc_examples.rs, sverif.rs); ran rustfmt; rerunning gate
 - edition was 2024, reformatted with rustfmt --edition 2024; cargo fmt --check OK; rerunning gate
 - fixed 2 clippy errors in doc_examples.rs (float const compare via to_bits, usize->u32 try_from); rerunning gate
+- ruff ANN201 on fresh_points.py rule_sum: added -> mpmath.mpf (future annotations present); lints ok; rerunning gate
