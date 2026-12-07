@@ -7,17 +7,9 @@ go/qagi.go 1
 go/quad.go 1
 src/float.rs 1
 src/lib.rs 1
-tests/catalog.rs 1
 tests/common/mod.rs 1
-tests/fixtures.rs 1
 tests/mutants_other_rules.rs 2
 tests/mutants_qag_qagi.rs 3
-tests/mutants_qags.rs 1
-tests/qag.rs 2
-tests/qags.rs 2
-tests/replay_guard.rs 1
-tests/romberg.rs 2
-tests/sinh_sinh.rs 1
 tests/tanh_sinh.rs 1
 tests/validation_pages.rs 1
 tools/lint/test_edge_inputs.rs 6
