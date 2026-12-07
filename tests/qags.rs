@@ -40,7 +40,11 @@ fn input_rules() {
     );
     assert!(matches!(
         qags(
-            |x| if x.total_cmp(&0.5).is_eq() { f64::NAN } else { x },
+            |x| if x.total_cmp(&0.5).is_eq() {
+                f64::NAN
+            } else {
+                x
+            },
             0.0,
             1.0,
             &o,

@@ -31,7 +31,7 @@ fn both_types_hold_the_same_rows() {
     let c64: Vec<_> = read_cases::<f64>().iter().map(key).collect();
     let c32: Vec<_> = read_cases::<f32>().iter().map(key).collect();
     assert_eq!(c64, c32);
-    let mut want: Vec<String> = ROUTINES.iter().map(|s| s.to_string()).collect();
+    let mut want: Vec<String> = ROUTINES.iter().copied().map(String::from).collect();
     want.sort();
     assert_eq!(names(c64.into_iter().map(|k| k.0)), want);
     let r64: Vec<_> = read_rules::<f64>()

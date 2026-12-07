@@ -59,7 +59,7 @@ fn fixture_evaluation_counts() {
         for s in w.segments() {
             assert_eq!(
                 (s.b - s.a).abs(),
-                (reference.b - reference.a).abs() / 2.0_f64.powi(s.level as i32)
+                (reference.b - reference.a).abs() / 2.0_f64.powi(i32::try_from(s.level).unwrap())
             );
         }
     }
