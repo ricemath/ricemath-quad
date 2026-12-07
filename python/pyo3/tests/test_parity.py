@@ -3,6 +3,8 @@
 
 import enum
 import inspect
+from collections.abc import Callable
+from typing import Any
 from unittest import TestCase
 
 import pyrmquad
@@ -23,11 +25,11 @@ def ctypes_layer() -> dict:
     return names
 
 
-def parameters(value: object) -> list[tuple]:
+def parameters(value: Callable[..., object]) -> list[tuple]:
     """Return name, kind and default of each parameter, enum defaults as int."""
     out = []
     for p in inspect.signature(value).parameters.values():
-        default = p.default
+        default: Any = p.default
         if isinstance(default, enum.Enum) or type(default).__name__ in {"Pair", "Status"}:
             default = int(default)
         out.append((p.name, p.kind, default))
@@ -46,7 +48,7 @@ def test_same_names_and_signatures() -> None:
         expect(hasattr(pyrmquad, name), f"pyrmquad lacks {name}")
         value = getattr(pyrmquad, name)
         if isinstance(reference, type) and issubclass(reference, enum.Enum):
-            members = {m.name: int(m) for m in reference}
+            members = {m.name: int(m.value) for m in reference}
             expect({k: int(getattr(value, k)) for k in members} == members, name)
         elif isinstance(reference, type) and issubclass(reference, BaseException):
             expect(isinstance(value, type) and issubclass(value, Exception), name)
