@@ -127,7 +127,7 @@ def mpmath_value(routine: str, regime: str, span: tuple, n: int,
     if mpmath is None:
         return "-"
     with mpmath.workdps(60):
-        a, b, p = (mpmath.mpf(x) for x in span)
+        a, b, p = (mpmath.mpf(x if isinstance(x, float) else str(x)) for x in span)
         if routine == "epsilon_table":
             value = p
         elif routine in ("trapezoid", "trapezoid_x", "simpson"):
@@ -169,7 +169,9 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
             rows.append("	".join(map(str, (kind, f"{routine}:{regime}", a, b, p, 21,
                                            format(value, ".17g"),
                                            scipy_value(routine, regime,
-                                                       (float(a), float(b), float(p))), tol))))
+                                                       (float(a), float(b), float(p))),
+                                           mpmath_value(routine, regime, (a, b, p), 21),
+                                           tol))))
     for routine in ("trapezoid", "trapezoid_x", "simpson"):
         for n in (2, 3, 4, 5, 6):
             p = Decimal("-0.34375")
@@ -187,11 +189,15 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
                                            format(value, ".17g"),
                                            scipy_value(routine, "cubic", (0, 1, float(p)),
                                                        [float(y) for y in ys],
-                                                       [float(x) for x in xs]), tol))))
+                                                       [float(x) for x in xs]),
+                                           mpmath_value(routine, "cubic", (0, 1, p), n,
+                                                        (xs, ys)), tol))))
     p = Decimal("0.71875")
     tol = 4*max(ea, er*float(p)) + 64*eps
     rows.append("	".join(map(str, (kind, "epsilon_table:alternating", 0, 1, p, 12,
-                                   format(p, ".17g"), "-", tol))))
+                                   format(p, ".17g"), "-",
+                                   mpmath_value("epsilon_table", "alternating", (0, 1, p), 12),
+                                   tol))))
     return rows
 
 
@@ -203,8 +209,9 @@ def generate(upstream_src: Path | None) -> str:
              f"python {sys.version.split()[0]} mpmath {versions['mpmath']} "
              f"scipy {versions['scipy']} upstream none"),
             ("# precision: 60 decimal digits; Decimal closed forms; "
-             "route X SciPy 1.16.3 quad/trapezoid/simpson in upstream column"),
-            "kind\troutine\ta\tb\tparameter\tn\toracle\tupstream\ttol"]
+             "route X SciPy 1.16.3 quad/trapezoid/simpson in upstream column; "
+             "route O mpmath 60-digit quad or exact rule sum in mpmath column"),
+            "kind\troutine\ta\tb\tparameter\tn\toracle\tupstream\tmpmath\ttol"]
     selectors = {"gauss_legendre": [*range(1, 21), 24, 32, 40, 48, 64, 96, 128],
                  "gauss_kronrod": [15, 21, 31, 41, 51, 61], "qag": [15, 21, 31, 41, 51, 61]}
     with localcontext(prec=60):
@@ -227,7 +234,9 @@ def generate(upstream_src: Path | None) -> str:
                                              "exp_sinh", "sinh_sinh", "epsilon_table")
                           else scipy_value(routine, "linear", (a, b, p)))
                     rows.extend("\t".join(map(str, (kind, routine, a, b, p, selector,
-                                                  format(value, ".17g"), up, tol)))
+                                                  format(value, ".17g"), up,
+                                                  mpmath_value(routine, "linear", (a, b, p),
+                                                               selector), tol)))
                                 for selector in selectors.get(routine, [n]))
             rows.extend(extra_points(kind, ea, er, eps))
     return "\n".join(rows) + "\n"
