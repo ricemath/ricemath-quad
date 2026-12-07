@@ -1,11 +1,5 @@
 //! Embedded fixture calls evaluated directly by the Rust core for the Node replay.
 #[path = "../../tests/common/mod.rs"]
-#[expect(
-    clippy::expect_used,
-    clippy::indexing_slicing,
-    clippy::panic,
-    reason = "lint standard v1 baseline: the shared fixture readers index rows and stop on bad data"
-)]
 mod common;
 use common::catalog::{PROBLEMS, problem};
 use ricemath_quad::{self as quad, Error, Float, Options, Pair, Status, Workspace};

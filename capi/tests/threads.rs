@@ -1,11 +1,5 @@
 //! Concurrent C boundary calls reproduce every sequential output field.
 #[path = "../../tests/common/mod.rs"]
-#[expect(
-    clippy::expect_used,
-    clippy::indexing_slicing,
-    clippy::panic,
-    reason = "lint standard v1 baseline: the shared fixture readers index rows and stop on bad data"
-)]
 mod common;
 
 use common::catalog::{PROBLEMS, Problem};

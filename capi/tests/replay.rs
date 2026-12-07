@@ -1,11 +1,5 @@
 //! Replay every fixture family through the C ABI and compare core result bits.
 #[path = "../../tests/common/mod.rs"]
-#[expect(
-    clippy::expect_used,
-    clippy::indexing_slicing,
-    clippy::panic,
-    reason = "lint standard v1 baseline: the shared fixture readers index rows and stop on bad data"
-)]
 mod common;
 use common::catalog::{PROBLEMS, Problem, problem};
 use core::ffi::c_void;
