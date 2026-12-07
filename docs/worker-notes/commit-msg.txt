@@ -1,0 +1,3 @@
+QUAD-REFACTORY-9: owner question on the bloat budget for tests/common visibility edits
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
