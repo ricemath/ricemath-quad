@@ -204,7 +204,7 @@ fn node_sums<T: Float + 'static>(kind: &str) -> TestResult<(usize, usize)> {
         .skip(3)
     {
         let fields: Vec<_> = line.split('\t').collect();
-        let [ty, name, a, b, p, n, oracle, _, tol] = fields.as_slice() else {
+        let [ty, name, a, b, p, n, oracle, _, _, tol] = fields.as_slice() else {
             return Err("invalid fresh row".into());
         };
         let Some((routine, rest)) = name.split_once(":nodesum:") else {
