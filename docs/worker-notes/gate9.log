@@ -477,3 +477,4 @@ All checks passed!
     Blocking waiting for file lock on package cache
    Compiling ricemath-quad-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/wasm)
    Compiling ricemath-quad-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/capi)
+   Compiling ricemath-quad v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work)
