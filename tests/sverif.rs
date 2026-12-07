@@ -193,3 +193,72 @@ fn later_nonfinite_callback_payload() {
         if x.is_finite() && value == f64::INFINITY)
     );
 }
+
+// Given each callback routine and precision, a later nonfinite value retains its exact payload.
+fn later_payload_matrix<T: Float>() {
+    for routine in 0..11 {
+        for bad in [T::INFINITY, -T::INFINITY, T::NAN] {
+            let (mut calls, mut at) = (0, T::ZERO);
+            let mut f = |x: T| {
+                calls += 1;
+                at = x;
+                if calls == 3 { bad } else { T::ONE }
+            };
+            let (a, b) = (T::from_f64(0.21875), T::from_f64(1.59375));
+            let o = Options::default();
+            let mut w = Workspace::<T, 50>::new();
+            let result = match routine {
+                0 => gauss_legendre(&mut f, a, b, 3).map(|_| ()),
+                1 => gauss_kronrod(&mut f, a, b, Pair::Gk21).map(|_| ()),
+                2 => qag(&mut f, a, b, Pair::Gk21, &o, &mut w).map(|_| ()),
+                3 => qags(&mut f, a, b, &o, &mut w).map(|_| ()),
+                4 => qags::qagp(&mut f, a, b, &[(a + b) * T::HALF], &o, &mut w).map(|_| ()),
+                5 => qagi(&mut f, a, T::INFINITY, &o, &mut w).map(|_| ()),
+                6 => tanh_sinh(&mut f, a, b, &o).map(|_| ()),
+                7 => exp_sinh(&mut f, a, T::INFINITY, &o).map(|_| ()),
+                8 => sinh_sinh(&mut f, &o).map(|_| ()),
+                9 => romberg(&mut f, a, b, &o).map(|_| ()),
+                _ => adaptive_simpson(&mut f, a, b, &o).map(|_| ()),
+            };
+            assert_eq!(calls, 3, "routine {routine}");
+            let Err(ricemath_quad::Error::NonFiniteValue { x, value }) = result else {
+                panic!("routine {routine}: {result:?}");
+            };
+            assert_eq!(x, at, "routine {routine}");
+            assert!(value == bad || value.is_nan() && bad.is_nan());
+        }
+    }
+}
+
+#[test]
+fn later_payloads_f64() {
+    later_payload_matrix::<f64>();
+}
+
+#[test]
+fn later_payloads_f32() {
+    later_payload_matrix::<f32>();
+}
+
+// Given adjacent representable relative tolerances, validation includes the exact typed floor.
+#[test]
+fn adjacent_tolerance_floor() {
+    macro_rules! check {
+        ($ty:ty) => {{
+            let floor = (50.0 * <$ty>::EPSILON).max(0.5e-28);
+            let mut o = Options::<$ty>::default();
+            o.epsabs = 0.0;
+            o.epsrel = <$ty>::from_bits(floor.to_bits() - 1);
+            assert!(o.validate().is_err());
+            o.epsrel = floor;
+            assert_eq!(o.validate(), Ok(()));
+            o.epsrel = <$ty>::from_bits(floor.to_bits() + 1);
+            assert_eq!(o.validate(), Ok(()));
+            o.epsabs = <$ty>::from_bits(1);
+            o.epsrel = 0.0;
+            assert_eq!(o.validate(), Ok(()));
+        }};
+    }
+    check!(f64);
+    check!(f32);
+}
