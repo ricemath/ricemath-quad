@@ -9,3 +9,4 @@ Gate exposed batch callback-payload compatibility for overflowing widths. Narrow
 The midpoint-only fix passes all focused suites and batch special-value compatibility. Restarted the complete gate with the final implementation; ordinary sums still use the exact original multiply-after-add ordering.
 Complete workspace tests and the committed validation-report comparison pass with the final midpoint fix. Gate continues through no_std and SIMD/cross-target checks, then binding replays.
 Host no_std tests, documentation, microcontroller build and SIMD suites pass. Scalar/SIMD batch comparisons remain bit-identical; the gate is checking aarch64 under QEMU before C and WebAssembly replay.
+Gate passed Rust, cross-target, C smoke and WebAssembly bitwise fixture replays, then staticcheck hit a read-only default cache directory. Rerunning the unchanged gate with XDG_CACHE_HOME set to target/gate-cache inside the checkout.
