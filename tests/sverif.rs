@@ -483,6 +483,8 @@ fn forced_status_matrix<T: Float + 'static>() -> TestResult {
     o.epsabs = T::from_f64(1e-30);
     let mut big = o.clone();
     big.max_evaluations = 1_000_000;
+    let mut small = o.clone();
+    small.max_evaluations = 7;
     let mut w2 = Workspace::<T, 2>::new();
     let mut w = Workspace::<T, 50>::new();
     let cusp = |x: T| (x - p).abs().sqrt();
@@ -532,15 +534,14 @@ fn forced_status_matrix<T: Float + 'static>() -> TestResult {
             romberg(cusp, a, b, &big)?,
             Some(Status::NoConvergence),
         ),
-        // Evaluation budget of adaptive Simpson.
+        // Evaluation budget of adaptive Simpson: seven calls cannot finish the cusp.
         (
             "adaptive_simpson budget",
-            adaptive_simpson(cusp, a, b, &o)?,
+            adaptive_simpson(cusp, a, b, &small)?,
             Some(Status::EvaluationLimit),
         ),
     ];
     for (what, r, stated) in cases {
-        eprintln!("{what}: {r:?}");
         assert_ne!(r.status, Status::Converged, "{what}: {r:?}");
         if let Some(s) = stated {
             assert_eq!(r.status, s, "{what}: {r:?}");
