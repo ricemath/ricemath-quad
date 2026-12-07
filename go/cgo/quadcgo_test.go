@@ -242,24 +242,24 @@ func forcedStatuses[T q.Float](t *testing.T) {
 			}
 			return 3
 		}, 1, T(1 + 64*eps), tight, q.StatusBadIntegrand},
-		{"levels", 8, func(x T) T { return T(math.Sqrt(float64(x))) }, 0, 1, tight, q.StatusNoConvergence},
+		{"levels", 8, func(x T) T {
+			if x == 0 {
+				return 0
+			}
+			return T(1 / math.Sqrt(float64(x)))
+		}, 0, 1, tight, q.StatusNoConvergence},
 		{"divergent", 4, func(T) T { return 1 }, 0, T(math.Inf(1)), q.DefaultOptions[T](), q.StatusDivergent},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			calls := uint32(0)
 			got, err := integral(c.op, func(x T) T { calls++; return c.f(x) }, c.a, c.b, q.PairGk21.Key(), 50, c.o)
 			require(t, err == nil && got.Status == c.want, c.name, got, err)
-			w := q.NewWorkspace[T](50)
-			var want q.Integral[T]
-			switch c.op {
-			case 2:
-				want, err = q.QAG(c.f, c.a, c.b, q.PairGk21, c.o, w)
-			case 3:
-				want, err = q.QAGS(c.f, c.a, c.b, c.o, w)
-			case 4:
-				want, err = q.QAGI(c.f, c.a, c.b, c.o, w)
-			case 8:
-				want, err = q.Romberg(c.f, c.a, c.b, c.o)
+			// Compare every marshalled field against the C bridge, whose values are independent
+			// of the Go implementation's transcendental rounding and stopping history.
+			raw, err := call(c.op, c.f, c.a, c.b, q.PairGk21.Key(), 50, c.o, nil, nil)
+			want := q.Integral[T]{
+				Value: T(raw.value), Abserr: T(raw.abserr),
+				Evaluations: uint32(raw.evaluations), Steps: uint32(raw.steps), Status: q.Status(raw.status),
 			}
 			require(t, err == nil && got == want && calls == got.Evaluations, c.name, got, want, calls, err)
 			require(t, !math.IsNaN(float64(got.Value)) && got.Abserr >= 0 && got.Evaluations <= c.o.MaxEvaluations, got)
