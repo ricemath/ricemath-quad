@@ -73,7 +73,7 @@ fn input_rules_and_subdivision_limit() {
     assert!(work.is_empty());
     assert!(matches!(
         qag(
-            |x| if x == 0.5 { f64::NAN } else { x },
+            |x| if x.total_cmp(&0.5).is_eq() { f64::NAN } else { x },
             0.0,
             1.0,
             Pair::Gk21,
@@ -93,7 +93,7 @@ fn input_rules_and_subdivision_limit() {
             &invalid,
             &mut work
         ),
-        invalid.validate().map(|()| unreachable!())
+        Err(invalid.validate().unwrap_err())
     );
     let r = qag(
         |x| libm::pow(x, -0.9),

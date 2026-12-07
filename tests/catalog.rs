@@ -5,6 +5,7 @@ mod common;
 
 use common::catalog::{Class, PROBLEMS};
 use common::replay::read_problems;
+use ricemath_quad::Float;
 
 #[test]
 fn catalog_matches_the_f64_fixture() {
@@ -35,7 +36,7 @@ fn functions_give_the_probe_values() {
     }
     for (p, r) in PROBLEMS.iter().zip(read_problems::<f32>()) {
         for (x, y, t) in r.probes {
-            let v = f64::from(p.f(x) as f32);
+            let v = f64::from(<f32 as Float>::from_f64(p.f(x)));
             assert!(
                 (v - y).abs() <= t,
                 "{} f32: f({x}) = {v}, fixture {y} (t = {t})",

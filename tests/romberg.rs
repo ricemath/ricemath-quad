@@ -36,13 +36,13 @@ fn input_rules() {
         (0.0, 0, Status::Converged)
     );
     assert!(matches!(
-        romberg(|x| if x == 0.5 { f64::NAN } else { x }, 0.0, 1.0, &o),
+        romberg(|x| if x.total_cmp(&0.5).is_eq() { f64::NAN } else { x }, 0.0, 1.0, &o),
         Err(Error::NonFiniteValue { x: 0.5, .. })
     ));
     o.epsabs = -1.0;
     assert_eq!(
         romberg(|_| panic!(), 0.0, 1.0, &o),
-        o.validate().map(|()| unreachable!())
+        Err(o.validate().unwrap_err())
     );
 }
 
