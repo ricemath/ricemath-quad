@@ -326,7 +326,7 @@ fn extrapolate_sequence_limit_block_1() {
 
 #[test]
 fn public_precision_and_units_contract() {
-    // Given public docs, when checked, then precision and qagp units are explicit.
+    // Given crate docs, when checked, then precision conventions and coordinate units are explicit.
     let root = include_str!("../src/lib.rs");
     for required in [
         "caller type",
