@@ -178,7 +178,10 @@ fn epsilon_boundary<T: Float>(regime: &str, point: (T, T, T, u32)) -> TestResult
         let r = table.push(p + a * power);
         power = power * b;
         // Route P: never negative or NaN; T::MAX until three results exist.
-        assert!(r.abserr >= T::ZERO && !r.abserr.is_nan(), "{regime} {i}: {r:?}");
+        assert!(
+            r.abserr >= T::ZERO && !r.abserr.is_nan(),
+            "{regime} {i}: {r:?}"
+        );
         if i < 2 {
             assert_eq!(r.abserr, T::MAX, "{regime} {i}");
         }
@@ -217,10 +220,17 @@ fn epsilon_rows<T: Float + 'static>(kind: &str, prefix: &str) -> TestResult {
             continue;
         }
         let parse = |s: &str| s.parse::<f64>().map(T::from_f64);
-        let value = epsilon_boundary(regime, (parse(f[2])?, parse(f[3])?, parse(f[4])?, f[5].parse()?))?
-            .to_f64();
-        let (oracle, upstream, tol): (f64, f64, f64) = (f[6].parse()?, f[7].parse()?, f[8].parse()?);
-        assert!((value - oracle).abs() <= tol, "O {line}: actual {value:.17e}");
+        let value = epsilon_boundary(
+            regime,
+            (parse(f[2])?, parse(f[3])?, parse(f[4])?, f[5].parse()?),
+        )?
+        .to_f64();
+        let (oracle, upstream, tol): (f64, f64, f64) =
+            (f[6].parse()?, f[7].parse()?, f[8].parse()?);
+        assert!(
+            (value - oracle).abs() <= tol,
+            "O {line}: actual {value:.17e}"
+        );
         assert!(
             (value - upstream).abs() <= tol + (upstream - oracle).abs(),
             "X mpmath.shanks {line}: actual {value:.17e}"
