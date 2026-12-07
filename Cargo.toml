@@ -13,6 +13,12 @@ include = [
     "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
+    # Extra files that a test under tests/ reads (see docs/release-checklist-0.1.md).
+    "/PLAN.md", "/spec/**", "/benches/batch.rs", "/tools/oracle/rules.py",
+    "/python/ricemath_quad/__init__.pyi", "/python/pyo3/ricemath_quad_pyo3.pyi",
+    "/docs/sverif/report.md", "/docs/metadata.toml", "/docs/guide/**", "/docs/validation/**",
+    "/docs/validation-report.json", "/docs/benchmarks.md", "/docs/c-api.md", "/docs/wasm.md",
+    "/docs/python.md", "/docs/perl.md", "/docs/go.md", "/docs/excel.md",
 ]
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 publish = false
