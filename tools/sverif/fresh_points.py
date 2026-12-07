@@ -115,12 +115,6 @@ def scipy_value(
     return format(float(integrate.quad(f, a, b, points=pts, limit=200)[0]), ".17g")
 
 
-try:
-    import mpmath
-except ImportError:
-    mpmath = None
-
-
 def rule_sum(routine: str, xs: list, ys: list) -> _mpf:
     """Exact sampled-rule value in mpmath arithmetic (trapezoid, or composite Simpson)."""
     n = len(ys)
@@ -372,10 +366,14 @@ def qk_abserr(diff: Num, asc: Num, resabs: Num, kind: str) -> Num:
 
 def node_row(head: tuple[str, str, int], span: tuple[float, float, float],
              value: Num, tol: Num) -> str:
-    """Format one node-sum row; the upstream column is unused."""
+    """Format one node-sum row; the upstream column is unused.
+
+    The oracle is itself the route O mpmath sum, so the mpmath column repeats it.
+    """
     kind, name, n = head
-    return "\t".join(map(str, (kind, name, *span, n, mp.nstr(value, 17, strip_zeros=False),
-                               "-", format(float(tol), ".17g"))))
+    oracle = mp.nstr(value, 17, strip_zeros=False)
+    return "\t".join(map(str, (kind, name, *span, n, oracle, "-", oracle,
+                               format(float(tol), ".17g"))))
 
 
 def kronrod_rows(kind: str, name: str, span: tuple[float, float, float],
@@ -443,11 +441,8 @@ def generate(upstream_src: Path | None) -> str:
              f"scipy {versions['scipy']} upstream none"),
             ("# precision: 60 decimal digits; Decimal closed forms; "
              "route X SciPy 1.16.3 quad/trapezoid/simpson in upstream column; "
-<<<<<<< HEAD
              "route O mpmath 60-digit quad or exact rule sum in mpmath column; "
-=======
              "nodesum rows: mpmath 90-digit GL/Kronrod nodes, 60-digit sums at float nodes; "
->>>>>>> origin/dev-002
              "epsilon_table zero_/precision_ rows: X mpmath.shanks on the same float terms"),
             "kind\troutine\ta\tb\tparameter\tn\toracle\tupstream\tmpmath\ttol"]
     selectors = {"gauss_legendre": [*range(1, 21), 24, 32, 40, 48, 64, 96, 128],
