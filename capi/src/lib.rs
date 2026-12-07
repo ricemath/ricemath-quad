@@ -621,6 +621,11 @@ pub extern "C" fn rm_quad_version() -> *const c_char {
     VERSION.as_ptr().cast()
 }
 #[cfg(test)]
+#[expect(
+    clippy::cognitive_complexity,
+    clippy::too_many_lines,
+    reason = "the macro-built replay tests stay whole until a continuation row splits them"
+)]
 mod tests {
     use super::*;
     #[rustfmt::skip]
@@ -1612,7 +1617,7 @@ mod tests {
         let version = unsafe { CStr::from_ptr(rm_quad_version()) };
         assert_eq!(version.to_str().unwrap(), ricemath_quad::VERSION);
         let bytes = detail_text::<128>(&"a".repeat(200));
-        assert_eq!(&bytes[..127], &[c_char::from_ne_bytes([b'a']); 127]);
+        assert_eq!(&bytes[..127], &[c_char::from_ne_bytes(*b"a"); 127]);
         assert_eq!(bytes[127], 0);
         for (i, p) in Pair::ALL.into_iter().enumerate() {
             assert_eq!(pair_of(u32::try_from(i).unwrap() + 1), Some(p));

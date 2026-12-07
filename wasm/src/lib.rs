@@ -243,6 +243,17 @@ pub extern "C" fn rm_quad_wasm_pair_points(pair: u32) -> u32 {
     capi::rm_quad_pair_points(pair)
 }
 #[cfg(test)]
+#[expect(
+    unreachable_pub,
+    trivial_numeric_casts,
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_ptr_alignment,
+    clippy::cognitive_complexity,
+    clippy::multiple_unsafe_ops_per_block,
+    clippy::std_instead_of_core,
+    reason = "the dense native contract test stays whole until a continuation row splits it"
+)]
 mod tests {
     use super::*;
     use core::{
@@ -322,7 +333,6 @@ mod tests {
     clippy::indexing_slicing,
     clippy::panic,
     clippy::unreadable_literal,
-    dead_code,
     unreachable_pub,
     reason = "the shared test catalog lives outside this crate and is not changed here"
 )]
@@ -330,6 +340,7 @@ mod tests {
     not(test),
     expect(
         clippy::enum_glob_use,
+        dead_code,
         reason = "lint standard v1 baseline: refactory clears it"
     )
 )]
