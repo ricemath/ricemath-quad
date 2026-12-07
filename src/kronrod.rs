@@ -179,12 +179,12 @@ pub struct RuleEstimate<T> {
 /// if resabs > uflow / (50 * epmach): abserr = max(50 * epmach * resabs, abserr)
 /// ```
 ///
-/// If the sum or difference of the limits overflows, the limits are halved before that
-/// operation to keep the midpoint and half-length finite.
-///
 /// with `epmach` = [`Float::EPSILON`] and `uflow` = [`Float::MIN_POSITIVE`] of the type.
 /// `b < a` is allowed and gives the negative `result` (the same bits; `resabs`, `resasc` and
 /// `abserr` do not change). `a == b` gives zeros and does not call `f` (QUADPACK calls `f`).
+///
+/// If the sum or difference of the limits overflows, the limits are halved before that
+/// operation to keep the midpoint and half-length finite.
 ///
 /// # Usage
 /// For one interval with an error estimate; use [`qag`](fn@crate::qag) to subdivide until a
