@@ -3988,3 +3988,150 @@ Result: PASS
 == Excel: tsc --strict --noEmit
 
 == Excel: eslint (typescript-eslint strict) and prettier --check
+Checking formatting...
+All matched files use Prettier code style!
+
+== Excel: manifest check
+
+== Excel: custom functions under Node over the wasm module
+TAP version 13
+# Subtest: Given JSDoc, when a param changes, then --check names its function
+ok 1 - Given JSDoc, when a param changes, then --check names its function
+  ---
+  duration_ms: 156.149879
+  type: 'test'
+  ...
+# Subtest: Given incomplete JSDoc, when generated, then the function is named
+ok 2 - Given incomplete JSDoc, when generated, then the function is named
+  ---
+  duration_ms: 176.753639
+  type: 'test'
+  ...
+# Subtest: Given invalid manifests, when validated, then they fail
+ok 3 - Given invalid manifests, when validated, then they fail
+  ---
+  duration_ms: 438.164609
+  type: 'test'
+  ...
+# Subtest: Given metadata, when registered, then the map covers every function
+ok 4 - Given metadata, when registered, then the map covers every function
+  ---
+  duration_ms: 78.784346
+  type: 'test'
+  ...
+# Subtest: Given the sources, when built, then manifest resources and wrapper exist
+ok 5 - Given the sources, when built, then manifest resources and wrapper exist
+  ---
+  duration_ms: 1448.533102
+  type: 'test'
+  ...
+# Subtest: engine() before setEngine throws
+ok 6 - engine() before setEngine throws
+  ---
+  duration_ms: 1.957379
+  type: 'test'
+  ...
+# Subtest: RICEMATH_QUAD_WASM is set
+ok 7 - RICEMATH_QUAD_WASM is set
+  ---
+  duration_ms: 0.370005
+  type: 'test'
+  ...
+# Subtest: trapezoid equals the wrapper f64 member bit for bit
+ok 8 - trapezoid equals the wrapper f64 member bit for bit
+  ---
+  duration_ms: 20.329489
+  type: 'test'
+  ...
+# Subtest: an invalid input throws \#NUM! naming the input
+ok 9 - an invalid input throws \#NUM! naming the input
+  ---
+  duration_ms: 5.6344
+  type: 'test'
+  ...
+# Subtest: other exceptions pass through call
+ok 10 - other exceptions pass through call
+  ---
+  duration_ms: 0.856561
+  type: 'test'
+  ...
+# Subtest: Given the module, when the example runs, then the document output agrees
+ok 11 - Given the module, when the example runs, then the document output agrees
+  ---
+  duration_ms: 158.78233
+  type: 'test'
+  ...
+# Subtest: Given changed output, when compared, then the document line is named
+ok 12 - Given changed output, when compared, then the document line is named
+  ---
+  duration_ms: 179.0414
+  type: 'test'
+  ...
+# Subtest: Given the source, when documented, then the ts block is identical
+ok 13 - Given the source, when documented, then the ts block is identical
+  ---
+  duration_ms: 0.564192
+  type: 'test'
+  ...
+# Subtest: Given metadata, when documented, then every ID and section appears
+ok 14 - Given metadata, when documented, then every ID and section appears
+  ---
+  duration_ms: 0.937366
+  type: 'test'
+  ...
+# Subtest: Given no optional bits, when decoded, then the value is absent
+ok 15 - Given no optional bits, when decoded, then the value is absent
+  ---
+  duration_ms: 3.315893
+  type: 'test'
+  ...
+# Subtest: Given generated fixtures, when read, then all tabular rows have fields
+ok 16 - Given generated fixtures, when read, then all tabular rows have fields
+  ---
+  duration_ms: 31.062983
+  type: 'test'
+  ...
+# Subtest: Given sampled members, when bound, then each has a custom function
+ok 17 - Given sampled members, when bound, then each has a custom function
+  ---
+  duration_ms: 0.493918
+  type: 'test'
+  ...
+# Subtest: Given sampled boundaries, when called, then wrapper bits and input errors agree
+ok 18 - Given sampled boundaries, when called, then wrapper bits and input errors agree
+  ---
+  duration_ms: 16.336258
+  type: 'test'
+  ...
+# Subtest: Given a missing binding, when checked, then the wrapper member is named
+ok 19 - Given a missing binding, when checked, then the wrapper member is named
+  ---
+  duration_ms: 1.764151
+  type: 'test'
+  ...
+# Subtest: Given wrapper members, when checked, then each non-callback has one custom function
+ok 20 - Given wrapper members, when checked, then each non-callback has one custom function
+  ---
+  duration_ms: 4.027099
+  type: 'test'
+  ...
+# Subtest: Given Rust results, when replayed through Excel, then bits or Excel errors agree
+ok 21 - Given Rust results, when replayed through Excel, then bits or Excel errors agree
+  ---
+  duration_ms: 66.148447
+  type: 'test'
+  ...
+# Excel replay: 175 f64 rows with equal bits or mapped errors; 318 callback rows excluded; 0 unbound non-callback rows
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3609.597779
+
+== Excel: add-in build
+
+GATE GREEN
