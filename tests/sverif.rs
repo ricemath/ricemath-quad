@@ -150,8 +150,13 @@ fn later_nonfinite_callback_payload() {
 fn documented_current_inventory() {
     // Given Scope, when compared with specs and stubs, then present surfaces are classified.
     let plan = include_str!("../PLAN.md");
-    let scope = plan.split("## Scope of release 0.1").nth(1).unwrap()
-        .split("## Design points").next().unwrap();
+    let scope = plan
+        .split("## Scope of release 0.1")
+        .nth(1)
+        .unwrap()
+        .split("## Design points")
+        .next()
+        .unwrap();
     let (present, later) = scope.split_once("Later, not in 0.1:").unwrap();
     for name in ["qagp", "Python", "ctypes", "pyo3"] {
         assert!(present.contains(name), "present surface: {name}");
@@ -169,6 +174,9 @@ fn documented_current_inventory() {
     }
     assert!(present.contains("Python does not expose `qagp`"));
     for deferred in ["qawo", "qawf", "qaws", "qawc", "qng"] {
-        assert!(later.contains(deferred), "missing deferred family: {deferred}");
+        assert!(
+            later.contains(deferred),
+            "missing deferred family: {deferred}"
+        );
     }
 }

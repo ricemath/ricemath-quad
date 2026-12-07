@@ -1,6 +1,9 @@
 //! The float trait of the crate: the constants and operations that the rules need, for `f32`
 //! and `f64`.
 //!
+//! Arithmetic in generic algorithms uses the caller type, including intermediate values.
+//! Converting a stored f64 coefficient to f32 once does not promote subsequent arithmetic.
+//!
 //! Design point Q1 (`PLAN.md`): the trait is sealed, so only `f32` and `f64` implement it.
 //! Every function that is not exact in IEEE 754 arithmetic (`sqrt`, `exp`, `exp_m1`, `ln`,
 //! `ln_1p`, `powf`, `sin`, `cos`, `sinh`, `cosh`, `tanh`) goes through the crate `libm`, so a
