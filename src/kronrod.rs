@@ -151,6 +151,8 @@ impl Pair {
 }
 
 /// The result of one Gauss-Kronrod pair on one interval (the outputs of QUADPACK `dqkNN`).
+/// All four numeric estimates have integrand units times coordinate units;
+/// `evaluations` is a dimensionless count. Arithmetic uses the caller type `T`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RuleEstimate<T> {
     /// The Kronrod approximation to the integral of `f` (QUADPACK `result`).

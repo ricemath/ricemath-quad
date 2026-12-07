@@ -67,9 +67,9 @@ impl Status {
 /// The result of an adaptive routine. Design point Q4 of `PLAN.md`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Integral<T> {
-    /// The approximation to the integral.
+    /// The approximation to the integral, in integrand units times coordinate units.
     pub value: T,
-    /// The estimate of the absolute error.
+    /// The estimate of the absolute error, in the same units as `value`.
     pub abserr: T,
     /// The number of calls of the integrand.
     pub evaluations: u32,
