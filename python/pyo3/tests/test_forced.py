@@ -7,7 +7,7 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-import ricemath_quad_pyo3 as quad
+from pyrmquad import _native_pyo3 as quad
 
 EPS = {"": sys.float_info.epsilon, "_f32": 2.0**-23}
 

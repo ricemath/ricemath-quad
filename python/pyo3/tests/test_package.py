@@ -8,7 +8,7 @@ import tomllib
 from pathlib import Path
 from unittest import TestCase
 
-import ricemath_quad_pyo3 as quad
+from pyrmquad import _native_pyo3 as quad
 
 expect = TestCase().assertTrue
 ROOT = Path(__file__).resolve().parents[1]

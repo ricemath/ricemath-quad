@@ -20,10 +20,13 @@ def test_wheel_content() -> None:
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
     module = [
-        n for n in names if n.startswith("ricemath_quad_pyo3") and n.endswith((".so", ".pyd"))
+        n
+        for n in names
+        if n.startswith("pyrmquad/_native_pyo3") and n.endswith((".so", ".pyd"))
     ]
     expect(len(module) == 1, f"extension module missing in {names}")
-    expect("ricemath_quad_pyo3.pyi" in names or "ricemath_quad_pyo3/__init__.pyi" in names)
-    expect("py.typed" in names or "ricemath_quad_pyo3/py.typed" in names, str(names))
+    expect("pyrmquad/__init__.pyi" in names, str(names))
+    expect("pyrmquad/py.typed" in names, str(names))
+    expect("pyrmquad/_native.py" in names, "the ctypes layer is the fallback")
     manifest = tomllib.loads((ROOT / "python/pyo3/Cargo.toml").read_text())
     expect(wheel.name.split("-")[1] == manifest["package"]["version"], wheel.name)

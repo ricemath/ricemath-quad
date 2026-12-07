@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import TestCase
 
 import pytest
-import ricemath_quad_pyo3 as quad
+from pyrmquad import _native_pyo3 as quad
 
 expect = TestCase().assertTrue
 CHUNK, SENTINEL, NONFINITE = 64, 42, 2
