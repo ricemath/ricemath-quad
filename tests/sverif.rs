@@ -317,10 +317,22 @@ fn adjacent_tolerance_floor() {
 #[test]
 fn every_finite_routine_has_scipy_evidence() -> TestResult {
     let table = include_str!("sverif/generated/fresh_points.tsv");
-    assert!(table.lines().next().is_some_and(|l| l.contains("mpmath 1.3.0 scipy 1.16.3")));
+    assert!(
+        table
+            .lines()
+            .next()
+            .is_some_and(|l| l.contains("mpmath 1.3.0 scipy 1.16.3"))
+    );
     for name in [
-        "qag", "qags", "qagp", "tanh_sinh", "romberg", "adaptive_simpson", "trapezoid",
-        "trapezoid_x", "simpson",
+        "qag",
+        "qags",
+        "qagp",
+        "tanh_sinh",
+        "romberg",
+        "adaptive_simpson",
+        "trapezoid",
+        "trapezoid_x",
+        "simpson",
     ] {
         let rows = table.lines().skip(3).filter(|l| {
             let f: Vec<_> = l.split('\t').collect();
