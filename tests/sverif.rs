@@ -432,7 +432,7 @@ fn documented_current_inventory() {
     assert!(present.contains("qags::qagp"));
     for stub in [
         include_str!("../python/pyrmquad/__init__.pyi"),
-        include_str!("../python/pyo3/ricemath_quad_pyo3.pyi"),
+        include_str!("../python/pyrmquad/_native_pyo3.pyi"),
     ] {
         assert!(stub.contains("def qags("));
         assert!(!stub.contains("def qagp("));

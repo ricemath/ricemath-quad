@@ -35,8 +35,8 @@ Python extension build tool. Neither Python package exposes `qagp`.
 
 ## Install
 
-The PyPI package `pyrmquad` is a platform wheel with the C library of `capi/`
-inside (`pyrmquad/_lib/`), so no build step is needed:
+The PyPI package `pyrmquad` is an abi3 platform wheel with the compiled pyo3
+module `pyrmquad._native_pyo3` inside, so no build step is needed:
 
 ```sh
 pip install pyrmquad
@@ -46,10 +46,10 @@ pip install pyrmquad
 import pyrmquad
 ```
 
-The package loads `RICEMATH_QUAD_LIB` if it is set, else the library in
-`pyrmquad/_lib/` of the installed wheel, else the repository library in
-`target/release/`. To build the wheel from a checkout (needs cargo, setuptools
-and wheel): `python3 -m pip wheel --no-deps -w target/wheels python`.
+Without the compiled module (a source checkout), the ctypes layer loads
+`RICEMATH_QUAD_LIB` if it is set, else the repository library in
+`target/release/`. To build the wheel from a checkout (needs cargo and
+maturin): `cd python && maturin build --release -o ../target/wheels`.
 
 ## Setup
 
@@ -160,10 +160,17 @@ transcendental functions or for arbitrary rearrangements of arithmetic.
 
 ## pyo3 package
 
-`python/pyo3/` holds a second binding, the module `ricemath_quad_pyo3`, written with
+`python/pyo3/` holds a second binding, the module `pyrmquad._native_pyo3`, written with
 pyo3. It has its own `Cargo.lock` and is not in the workspace.
 
-Build the wheel with `maturin build --offline --release -m python/pyo3/Cargo.toml`. The wheel
+The wheel `pyrmquad` uses the compiled module: `python/pyproject.toml` builds with maturin,
+and `import pyrmquad` takes its names from `pyrmquad._native_pyo3` when that module is present.
+The ctypes layer (`pyrmquad/_native.py`, `_rules.py`, `_sampled.py`) stays in the package as
+the fallback for a self-built C library: a source checkout without the compiled module loads
+it through `RICEMATH_QUAD_LIB`. `python/pyo3/tests/test_parity.py` checks that both expose the
+same names, signatures and error classes.
+
+Build the wheel with `cd python && maturin build --offline --release`. The wheel
 is abi3: one wheel serves Python 3.11 and newer.
 
 The package has the same names, parameters and exception classes as the ctypes package.

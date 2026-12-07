@@ -20,7 +20,7 @@ def test_package(tmp_path: Path) -> None:
     """Given the package, when inspecting it, then signatures, metadata and loader agree."""
     tree = ast.parse((ROOT / "python/pyrmquad/__init__.pyi").read_text())
     package = ROOT / "python/pyrmquad"
-    for module in ("_errors", "_native", "_sampled"):
+    for module in ("_errors", "_missing", "_native", "_sampled"):
         tree.body.extend(ast.parse((package / f"{module}.py").read_text()).body)
     declarations = {
         node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))

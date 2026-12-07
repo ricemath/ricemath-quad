@@ -1,24 +1,54 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Standard-library Python bindings over the ricemath quadrature C library."""
+"""Numerical integration over the compiled pyo3 module, else the ctypes layer.
 
-from . import _rules
-from ._errors import InvalidInputError, NonFiniteValueError, QuadError
-from ._native import LibraryNotFoundError, lib
-from ._sampled import (
-    Extrapolation,
-    epsilon_limit,
-    epsilon_limit_f32,
-    gauss_legendre_orders,
-    pair_points,
-    simpson,
-    simpson_f32,
-    trapezoid,
-    trapezoid_f32,
-    trapezoid_x,
-    trapezoid_x_f32,
-)
+The wheel holds the compiled module ``pyrmquad._native_pyo3``. A source checkout without it
+loads the ctypes layer over a self-built C library (``RICEMATH_QUAD_LIB``). Both expose the
+same public names, signatures and error classes.
+"""
 
-globals().update({name: getattr(_rules, name) for name in _rules.exports})
+from pkgutil import extend_path
+
+from ._missing import LibraryNotFoundError
+
+# A source checkout on PYTHONPATH next to an unpacked pyo3 wheel: find the compiled module in
+# the other pyrmquad/ folder too.
+__path__ = extend_path(__path__, __name__)
+
+try:
+    from . import _native_pyo3 as _backend  # pyright: ignore[reportMissingModuleSource]
+except ImportError:
+    _backend = None
+
+if _backend is not None:
+    globals().update(
+        {
+            name: value
+            for name, value in vars(_backend).items()
+            if not name.startswith("_") and not isinstance(value, type(_backend))
+        }
+    )
+    __version__: str = _backend.__version__
+else:
+    from . import _rules
+    from ._errors import InvalidInputError, NonFiniteValueError, QuadError
+    from ._native import lib
+    from ._sampled import (
+        Extrapolation,
+        epsilon_limit,
+        epsilon_limit_f32,
+        gauss_legendre_orders,
+        pair_points,
+        simpson,
+        simpson_f32,
+        trapezoid,
+        trapezoid_f32,
+        trapezoid_x,
+        trapezoid_x_f32,
+    )
+
+    globals().update({name: getattr(_rules, name) for name in _rules.exports})
+    __version__: str = lib.rm_quad_version().decode()
+
 __all__ = [
     "Extrapolation",
     "Integral",
@@ -63,4 +93,3 @@ __all__ = [
     "trapezoid_x",
     "trapezoid_x_f32",
 ]
-__version__: str = lib.rm_quad_version().decode()
