@@ -27,6 +27,7 @@ pub struct RmQuadError<T> {
 pub const RM_QUAD_WASM_UNKNOWN_ROUTINE: i32 = 100;
 /// Shared results; read them before another call overwrites them.
 #[repr(C)]
+#[derive(Debug)]
 pub struct RmQuadWasmBuffers<T> {
     /// Adaptive result, written only on success.
     pub integral: RmQuadIntegral<T>,
@@ -92,7 +93,7 @@ fn host_call(handle: u32, x: f64) -> f64 {
 macro_rules! typed {
     ($t:ty, $index:tt, $trampoline:ident, $buffers:ident, $defaults:ident, $integrate:ident, $gl:ident, $gk:ident, $sampled:ident, $epsilon:ident,
     $default:ident, $qag:ident, $qags:ident, $qagi:ident, $tanh:ident, $exp:ident, $sinh:ident, $romberg:ident, $simpson:ident, $legendre:ident, $kronrod:ident, $trap:ident, $trapx:ident, $simp:ident, $eps:ident) => {
-        unsafe extern "C" fn $trampoline(x: $t, ctx: *mut c_void) -> $t { host_call(ctx.addr() as u32, f64::from(x)) as $t }
+        unsafe extern "C" fn $trampoline(x: $t, ctx: *mut c_void) -> $t { <$t as ricemath_quad::Float>::from_f64(host_call(u32::try_from(ctx.addr()).unwrap_or(u32::MAX), f64::from(x))) }
         /// Returns the stable address of this precision's result buffers.
         #[unsafe(no_mangle)]
         pub extern "C" fn $buffers() -> *const RmQuadWasmBuffers<$t> {
@@ -102,7 +103,7 @@ macro_rules! typed {
         #[unsafe(no_mangle)]
         pub extern "C" fn $defaults() -> u32 { let mut o = RmQuadOptions::default();
             // SAFETY: local output is exclusive; shared storage is accessed only after the call.
-            unsafe { capi::$default(&mut o); (*($buffers() as *mut RmQuadWasmBuffers<$t>)).scalar = [o.epsabs, o.epsrel]; } o.max_evaluations }
+            unsafe { capi::$default(&mut o); (*($buffers().cast_mut())).scalar = [o.epsabs, o.epsrel]; } o.max_evaluations }
         /// Runs routine 0 through 7; writes integral on success and error on every return.
         #[unsafe(no_mangle)]
         pub extern "C" fn $integrate( routine: u32, handle: u32, a: $t, b: $t, pair: u32, limit: u32, epsabs: $t, epsrel: $t, max_evaluations: u32,
@@ -117,21 +118,21 @@ macro_rules! typed {
                     &options, &mut out, &mut detail, ), _ => RM_QUAD_WASM_UNKNOWN_ROUTINE, } };
             let code = capi::rm_quad_error_kind(code);
             // SAFETY: no reference into shared storage exists during callbacks.
-            unsafe { let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = module_error(code, &detail); if code == 0 { (*p).integral = out; } }
+            unsafe { let p = $buffers().cast_mut(); (*p).error = module_error(code, &detail); if code == 0 { (*p).integral = out; } }
             code }
         /// Applies Gauss-Legendre, writing `scalar[0]` on success.
         #[unsafe(no_mangle)]
         pub extern "C" fn $gl(handle: u32, a: $t, b: $t, n: u32) -> i32 { let mut out = 0.0; let mut detail = detail();
             // SAFETY: local outputs are exclusive and the trampoline accepts the opaque handle.
             unsafe { let code = capi::$legendre( Some($trampoline), core::ptr::without_provenance_mut(handle as usize), a, b, n, &mut out, &mut detail, );
-                let code = capi::rm_quad_error_kind(code); let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = module_error(code, &detail); if code == 0 { (*p).scalar[0] = out; } code } }
+                let code = capi::rm_quad_error_kind(code); let p = $buffers().cast_mut(); (*p).error = module_error(code, &detail); if code == 0 { (*p).scalar[0] = out; } code } }
         /// Applies Gauss-Kronrod, writing rule on success.
         #[unsafe(no_mangle)]
         pub extern "C" fn $gk(handle: u32, a: $t, b: $t, pair: u32) -> i32 { let mut out = RmQuadRule::default(); let mut detail = detail();
             // SAFETY: local outputs are exclusive and the trampoline accepts the opaque handle.
             unsafe { let code = capi::$kronrod( Some($trampoline), core::ptr::without_provenance_mut(handle as usize), a, b, pair, &mut out, &mut detail, );
-                let code = capi::rm_quad_error_kind(code); let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = module_error(code, &detail); if code == 0 { (*p).rule = out; } code } }
-        /// Applies sampled rule 0 (trapezoid), 1 (trapezoid_x), or 2 (Simpson).
+                let code = capi::rm_quad_error_kind(code); let p = $buffers().cast_mut(); (*p).error = module_error(code, &detail); if code == 0 { (*p).rule = out; } code } }
+        /// Applies sampled rule 0 (trapezoid), 1 (`trapezoid_x`), or 2 (Simpson).
         /// # Safety
         /// Required arrays must contain n aligned readable elements for the entire call.
         /// Arrays must not overlap result buffers. Null arrays are accepted when n is zero.
@@ -141,7 +142,7 @@ macro_rules! typed {
             // SAFETY: caller supplies valid arrays; all C outputs are local and disjoint.
             unsafe { let code = match rule { 0 => capi::$trap(y, n as usize, dx, &mut out, &mut detail),
                     1 => capi::$trapx(x, y, n as usize, &mut out, &mut detail), 2 => capi::$simp(y, n as usize, dx, &mut out, &mut detail),
-                    _ => RM_QUAD_WASM_UNKNOWN_ROUTINE, }; let code = capi::rm_quad_error_kind(code); let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = module_error(code, &detail); if code == 0 {
+                    _ => RM_QUAD_WASM_UNKNOWN_ROUTINE, }; let code = capi::rm_quad_error_kind(code); let p = $buffers().cast_mut(); (*p).error = module_error(code, &detail); if code == 0 {
                     (*p).scalar[0] = out; } code } }
         /// Extrapolates terms, writing value and abserr to scalar on success.
         /// # Safety
@@ -149,7 +150,7 @@ macro_rules! typed {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $epsilon(terms: *const $t, n: u32) -> i32 { let mut out = RmQuadExtrapolation::default(); let mut detail = detail();
             // SAFETY: caller supplies valid terms; all C outputs are local and disjoint.
-            unsafe { let code = capi::$eps(terms, n as usize, &mut out, &mut detail); let code = capi::rm_quad_error_kind(code); let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = module_error(code, &detail);
+            unsafe { let code = capi::$eps(terms, n as usize, &mut out, &mut detail); let code = capi::rm_quad_error_kind(code); let p = $buffers().cast_mut(); (*p).error = module_error(code, &detail);
                 if code == 0 { (*p).scalar = [out.value, out.abserr]; } code } } }; }
 fn detail() -> RmQuadErrorDetail {
     capi::fault_at(0, "", "", &[]).detail()
@@ -190,7 +191,7 @@ pub unsafe extern "C" fn rm_quad_wasm_alloc(bytes: u32) -> *mut u8 {
     if bytes == 0 {
         return core::ptr::null_mut();
     }
-    let Ok(layout) = std::alloc::Layout::from_size_align(bytes as usize, 8) else {
+    let Ok(layout) = core::alloc::Layout::from_size_align(bytes as usize, 8) else {
         return core::ptr::null_mut();
     };
     // SAFETY: layout is nonzero and valid.
@@ -204,8 +205,9 @@ pub unsafe extern "C" fn rm_quad_wasm_free(ptr: *mut u8, bytes: u32) {
     if ptr.is_null() {
         return;
     }
-    let layout =
-        std::alloc::Layout::from_size_align(bytes as usize, 8).expect("matching allocation layout");
+    // SAFETY: the caller guarantees a live alloc result with this byte count, and alloc
+    // returns non-null only after from_size_align accepted the same size and alignment.
+    let layout = unsafe { core::alloc::Layout::from_size_align_unchecked(bytes as usize, 8) };
     // SAFETY: caller guarantees pointer and layout match a live allocation.
     unsafe {
         std::alloc::dealloc(ptr, layout);
@@ -341,7 +343,7 @@ mod common {
 #[cfg(feature = "catalog")]
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_quad_wasm_catalog_len() -> u32 {
-    common::catalog::PROBLEMS.len() as u32
+    u32::try_from(common::catalog::PROBLEMS.len()).unwrap_or(u32::MAX)
 }
 /// Evaluate a fixture integrand using libm; an out-of-range index returns NaN.
 #[cfg(feature = "catalog")]
