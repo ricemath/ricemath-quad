@@ -3936,4 +3936,55 @@ All checks passed!
     Finished `release` profile [optimized] target(s) in 16.35s
 📖 Found type stub file at ricemath_quad_pyo3.pyi
 📦 Built wheel for abi3 Python ≥ 3.11 to target/pyo3/wheels/ricemath_quad_pyo3-0.1.0-cp311-abi3-manylinux_2_34_x86_64.whl
-............................................
+..........................................................               [100%]
+58 passed in 7.69s
+
+== Perl: perl -c and podchecker (perl/)
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/Quad/Error.pm syntax OK
+perl/lib/Math/RiceMath/Quad/FFI.pm syntax OK
+perl/lib/Math/RiceMath/Quad.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+perl/lib/Math/RiceMath/Quad/Error.pm pod syntax OK.
+perl/lib/Math/RiceMath/Quad/FFI.pm pod syntax OK.
+perl/lib/Math/RiceMath/Quad.pm pod syntax OK.
+perl/t/lib/Replay.pm pod syntax OK.
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/Quad/Error.pm source OK
+perl/lib/Math/RiceMath/Quad/FFI.pm source OK
+perl/lib/Math/RiceMath/Quad.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/02-part2.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/lib/Replay.pm source OK
+
+== Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+   Compiling ricemath-quad-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/capi)
+    Finished `release` profile [optimized] target(s) in 4.31s
+perl/t/00-dist.t .... ok
+perl/t/02-part2.t ... ok
+perl/t/10-replay.t .. ok
+perl/t/20-docs.t .... ok
+perl/t/21-dist.t .... ok
+All tests successful.
+Files=5, Tests=300,  7 wallclock secs ( 0.09 usr  0.01 sys +  6.17 cusr  0.37 csys =  6.64 CPU)
+Result: PASS
+
+== Excel: functions.json matches the JSDoc
+
+== Excel: tsc --strict --noEmit
+
+== Excel: eslint (typescript-eslint strict) and prettier --check
