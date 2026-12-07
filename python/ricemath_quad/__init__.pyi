@@ -1,4 +1,12 @@
 # Copyright (c) 2026 Kevin J. Rice
+# Precision and units: unsuffixed calls use f64; _f32 calls compute in f32,
+# including intermediate sums. Inputs and callback returns round to that type;
+# Python callback arithmetic itself uses Python floats. Tables convert f64 to the
+# selected type once (PLAN Q7); this is separate from rounding a whole algorithm.
+# Coordinates/spacing use X, samples/callbacks Y, integrals/abserr/epsabs X*Y;
+# epsrel/counts/codes are dimensionless. Sequence results/errors use term units.
+# See docs/python.md for input ranges and spec/*.yaml for source/read status.
+# Neither Python package exposes qagp.
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import IntEnum

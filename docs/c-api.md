@@ -1,5 +1,25 @@
 # C library
 
+## Units, precision and sources
+
+Limits, break points and spacing use coordinate units X; callbacks and samples use
+integrand units Y. Integrals, absolute errors and absolute tolerances use X × Y;
+relative tolerances, counts, orders and codes are dimensionless. Sequence results
+and errors use term units. Finite routines require finite limits; `qagi` requires
+at least one infinite limit and `exp_sinh` exactly one. Samples must be finite and
+nonempty, with matching coordinate lengths; spacing may be negative or zero.
+The sections below give API names and ranges.
+
+Core arithmetic, including sums and error estimates, uses the caller type (`f32`
+or `f64`). Rounding published coefficients once from f64 to f32 is a separate
+convention; Simpson's rational factors use caller-type arithmetic. Gauss/Kronrod
+tables convert from f64 once (PLAN Q7); double exponential pi constants convert
+before transforms. Callback arithmetic has host-language rounding even when its
+arguments and returns round to the selected type.
+
+See `spec/*.yaml` and `PROVENANCE.md` for sources and reading status. Unread papers/books use
+`read: none`; absent locators use `missing`. Route labels and indirect citations do not claim direct reading.
+
 The C library in `capi/` is a thin layer over the Rust crate, with no algorithm of
 its own. Its results have the bits of the Rust crate: `capi/tests/replay.rs`
 replays every fixture row through the C boundary for both f64 and f32 and compares

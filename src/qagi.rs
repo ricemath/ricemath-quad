@@ -16,6 +16,8 @@ use crate::{Error, Float, Integral, Options, Workspace};
 /// is exceeded; no initial rule gives zero and infinite error.
 ///
 /// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`), including intermediate sums.
+/// See the crate precision contract and `spec/qagi.yaml` for source/read status.
 ///
 /// Use this for a convergent half-infinite or whole-line integral; use
 /// [`crate::qags()`] when both limits are finite.

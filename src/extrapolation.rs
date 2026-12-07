@@ -6,6 +6,7 @@
 use crate::Float;
 
 /// A sequence estimate and absolute error, as returned by QUADPACK `dqelg` for `qags`.
+/// Both fields have the units of the sequence terms and use the caller type `T`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Extrapolation<T> {
     /// The extrapolated sequence limit (QUADPACK `result`).
@@ -15,6 +16,8 @@ pub struct Extrapolation<T> {
 }
 
 /// The condensed epsilon table of QUADPACK `dqelg`, used for extrapolation by `qags`.
+/// Arithmetic uses the caller type `T`, including intermediate extrapolation differences.
+/// Source/read status is recorded in `spec/epsilon_table.yaml`.
 #[derive(Clone, Debug)]
 pub struct EpsilonTable<T> {
     epstab: [T; 52],

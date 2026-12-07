@@ -152,6 +152,8 @@ impl Pair {
 }
 
 /// The result of one Gauss-Kronrod pair on one interval (the outputs of QUADPACK `dqkNN`).
+/// All four numeric estimates have integrand units times coordinate units;
+/// `evaluations` is a dimensionless count. Arithmetic uses the caller type `T`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RuleEstimate<T> {
     /// The Kronrod approximation to the integral of `f` (QUADPACK `result`).
@@ -187,6 +189,9 @@ pub struct RuleEstimate<T> {
 /// the midpoint finite.
 ///
 /// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`), including intermediate sums.
+/// See the crate precision contract and `spec/gauss_kronrod.yaml` for source/read status.
+/// Table nodes and weights are stored as `f64` and rounded once to `T` before use.
 /// For one interval with an error estimate; use [`qag`](fn@crate::qag) to subdivide until a
 /// tolerance is met and [`gauss_legendre`](fn@crate::gauss_legendre) when no estimate is needed.
 /// `a`, `b` are finite, in the units of `x`; `result` and `abserr` have the units of `f`
