@@ -337,18 +337,7 @@ mod tests {
 }
 
 #[cfg(feature = "catalog")]
-#[path = "../../tests/common/mod.rs"]
-#[expect(
-    clippy::elidable_lifetime_names,
-    clippy::float_cmp,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::too_many_lines,
-    clippy::unreadable_literal,
-    dead_code,
-    unreachable_pub,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
+#[path = "../../tests/common/catalog.rs"]
 #[cfg_attr(
     not(test),
     expect(
@@ -356,7 +345,12 @@ mod tests {
         reason = "lint standard v1 baseline: refactory clears it"
     )
 )]
-mod common;
+mod catalog_problems;
+/// Alias that keeps the `common::catalog::PROBLEMS` paths of this file.
+#[cfg(feature = "catalog")]
+mod common {
+    pub(super) use super::catalog_problems as catalog;
+}
 /// Number of embedded fixture problems (available only with `catalog`).
 #[cfg(feature = "catalog")]
 #[unsafe(no_mangle)]

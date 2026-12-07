@@ -1,18 +1,5 @@
 //! Fixture catalog callbacks for binding tests, not part of the C API or its header.
-#[path = "../../tests/common/mod.rs"]
-#[expect(
-    clippy::elidable_lifetime_names,
-    clippy::expect_used,
-    clippy::float_cmp,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
-    clippy::unreadable_literal,
-    dead_code,
-    unreachable_pub,
-    reason = "shared fixture support includes helpers unused by catalog callbacks"
-)]
+#[path = "../../tests/common/catalog.rs"]
 #[cfg_attr(
     not(test),
     expect(
@@ -20,7 +7,11 @@
         reason = "shared catalog uses enum variants directly"
     )
 )]
-mod common;
+mod catalog_problems;
+/// Alias that keeps the `common::catalog::PROBLEMS` paths of this file.
+mod common {
+    pub(super) use super::catalog_problems as catalog;
+}
 use core::ffi::c_void;
 
 /// Number of problems available to the test callbacks.
