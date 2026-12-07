@@ -65,5 +65,9 @@ def test_same_error_classes() -> None:
         with pytest.raises(errors.InvalidInputError) as caught:
             layer.pair_points(99)
         expect(type(caught.value).__name__ == "InvalidInputError")
-    with pytest.raises(pyrmquad.InvalidInputError) as fast, pytest.raises(_errors.InvalidInputError) as slow:
-        pass
+    messages = []
+    for layer, error in ((_native_pyo3, _native_pyo3.InvalidInputError), (_sampled, _errors.InvalidInputError)):
+        with pytest.raises(error) as caught:
+            layer.trapezoid_x([0.0, 1.0], [1.0])
+        messages.append(type(caught.value).__name__)
+    expect(messages[0] == messages[1], str(messages))
