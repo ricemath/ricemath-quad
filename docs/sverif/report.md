@@ -5,7 +5,7 @@ Verification of release 0.1, 2026-12-06, base fb81cfcca1b3f4576211693a51ddf51704
 | D1.1, D1.2 | yes | fresh_f32/f64 compile all 27 GL orders and all six pairs; src/gauss.rs and kronrod.rs. |
 | D1.3, D1.4, D1.5, D1.6, D1.7 | yes | tests/sverif.rs fresh_f32/f64 compile and call each signature; workspace capacities additionally in tests/edge_inputs.rs. |
 | D1.8, D1.9 | yes | src/lib.rs:72-89; Float seal in src/float.rs; Options non_exhaustive and Error payload declarations. |
-| D1.10, D1.11 | SKIPPED | F3: documented source mapping agrees with PROVENANCE/specs; pinned upstream source comparison unavailable. |
+| D1.10, D1.11 | SKIPPED | F3: no pinned QUADPACK sources were supplied (`fresh_points.py --upstream-src` not run; header `upstream none`), so the pinned upstream source comparison is not made. Documented source mapping agrees with PROVENANCE/specs. The checks exist: tests/sverif.rs source_rule_tables_f64/f32 and source_declarations_map_or_skipped. |
 | D1.12, D1.13 | yes | PLAN.md Scope explicitly lists later families; classification discrepancy recorded as F2.; qags::qagp compiles in fresh tests; C smoke/link and replay include qagp. F2 records stale PLAN classification. |
 | D1.14 | yes | rg todo!|unimplemented!|panic! src finds only gauss.rs:117 and kronrod.rs:361 test callbacks; all 15 specs implemented. |
 | D1.15 | yes | Cargo.toml only libm, default std, publish=false; core arrays and Float/libm; default unsafe prohibition src/lib.rs:37. Gate checks no_std. |
@@ -180,6 +180,11 @@ Fix row FIX-R3-4-PROPERTY-PAYLOAD-MATRIX (tests only, no ignored test turned on)
 
 QUAD-SVERIF-FIX-R3-3 (epsilon table boundaries, part of F3):
 - tools/sverif/fresh_points.py now writes `epsilon_table:zero_*` and `epsilon_table:precision_*` rows (terms p + a*b^i, rounded in the row type) with an mpmath.shanks X value on the same float terms. tests/sverif.rs epsilon_zero_denominator_f64/f32 and epsilon_precision_loss_f64/f32 check them; D3.15 and D3.16 are now yes. No ignored test was turned on. The other F3 statement IDs keep their SKIPPED reasons above.
+
+QUAD-SVERIF-FIX-R3-6 (pinned upstream source, part of F3):
+- `fresh_points.py --upstream-src <dir>` checks each file against the sha256 of NOTICE (stops on a missing or changed file), then writes `source_decl:<subroutine>` rows (declared subroutines) and `source_gk:<xgk|wgk|wg>` rows (DATA values of dqk15 to dqk61 in source order, parsed by tools/oracle/rules.py read_quadpack).
+- tests/sverif.rs source_rule_tables_f64/f32 probe gauss_kronrod on [-1, 1]: the callback order must be the centre, then xgk(2), xgk(4), ..., then xgk(1), xgk(3), ... (each as -x, +x); a one-hot callback returns each wgk. The wg values are checked through the public gauss_legendre rule of the same order (n = 7, 10, 15, 20); n = 25 and 30 have no public rule and the pair's own wg table is private, so those wg values are not checked. source_declarations_map_or_skipped checks every declared subroutine against the D1.10 mapping.
+- No pinned sources were supplied in this run, so the TSV has no source rows, the checks pass with nothing to compare, and D1.10, D1.11 stay SKIPPED. D1.11 (SciPy exports) is not covered by the QUADPACK sources. No ignored test was turned on.
 
 SVERIF: B 2026-12-07 1cb4a904ed249bfae3e8afb518e84724b51a3cf0
 
