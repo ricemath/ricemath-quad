@@ -35,8 +35,8 @@ Python extension build tool. Neither Python package exposes `qagp`.
 
 ## Install
 
-The PyPI package `pyrmquad` is a platform wheel with the C library of `capi/`
-inside (`pyrmquad/_lib/`), so no build step is needed:
+The PyPI package `pyrmquad` is an abi3 platform wheel with the compiled pyo3
+module `pyrmquad._native_pyo3` inside, so no build step is needed:
 
 ```sh
 pip install pyrmquad
@@ -46,10 +46,10 @@ pip install pyrmquad
 import pyrmquad
 ```
 
-The package loads `RICEMATH_QUAD_LIB` if it is set, else the library in
-`pyrmquad/_lib/` of the installed wheel, else the repository library in
-`target/release/`. To build the wheel from a checkout (needs cargo, setuptools
-and wheel): `python3 -m pip wheel --no-deps -w target/wheels python`.
+Without the compiled module (a source checkout), the ctypes layer loads
+`RICEMATH_QUAD_LIB` if it is set, else the repository library in
+`target/release/`. To build the wheel from a checkout (needs cargo and
+maturin): `cd python && maturin build --release -o ../target/wheels`.
 
 ## Setup
 
