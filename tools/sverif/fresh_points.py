@@ -150,6 +150,54 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
     tol = 4*max(ea, er*float(p)) + 64*eps
     rows.append("	".join(map(str, (kind, "epsilon_table:alternating", 0, 1, p, 12,
                                    format(p, ".17g"), "-", tol))))
+    rows.extend(epsilon_boundaries(kind, ea, er, eps))
+    return rows
+
+
+def typed(kind: str, x: float) -> float:
+    """Round one f64 operation result to the row type, as the Rust test does in T."""
+    return x if kind == "f64" else struct.unpack("f", struct.pack("f", x))[0]
+
+
+def shanks_value(terms: list[float]) -> str:
+    """Route X: last even-column mpmath.shanks estimate on the same float terms.
+
+    mpmath.shanks stops a row at a zero difference. With no estimate (constant
+    sequence) the X value is the last term, which is the exact limit of the terms.
+    """
+    if mpmath is None:
+        return "-"
+    with mpmath.workprec(200):
+        table = mpmath.shanks([mpmath.mpf(t) for t in terms])
+        found = [row[j] for row in table for j in range(1, len(row), 2)]
+        return format(float(found[-1] if found else mpmath.mpf(terms[-1])), ".17g")
+
+
+def epsilon_boundaries(kind: str, ea: float, er: float, eps: float) -> list[str]:
+    """Epsilon table rows t_i = p + a*b**i (D3.15 zero denominators, D3.16 precision loss).
+
+    Columns a and b hold the amplitude and ratio. Each power and term is rounded to the
+    row type in the same order as tests/sverif.rs. O is the exact limit p.
+    """
+    shift = 52 if kind == "f64" else 23
+    cases = (("zero_constant", Decimal(0), Decimal("0.5"), Decimal("0.71875"), 6),
+             ("zero_geometric", Decimal("0.25"), Decimal("-0.375"), Decimal("0.6875"), 10),
+             ("zero_geometric", Decimal("-1.5"), Decimal("0.625"), Decimal("1.40625"), 12),
+             ("precision_ulp", Decimal(2) ** -shift, Decimal("-0.5"), Decimal("1.09375"), 8),
+             ("precision_ulp", Decimal(2) ** (2 - shift), Decimal("-0.5"), Decimal("1.09375"), 10),
+             ("precision_cross", Decimal(2) ** (12 - shift), Decimal("-0.5"),
+              Decimal("1.09375"), 16),
+             ("precision_cross", Decimal(2) ** (6 - shift), Decimal("0.75"),
+              Decimal("0.84375"), 24))
+    rows = []
+    for regime, a, b, p, n in cases:
+        terms, power = [], 1.0
+        for _ in range(n):
+            terms.append(typed(kind, float(p) + typed(kind, float(a) * power)))
+            power = typed(kind, power * float(b))
+        tol = 4*max(ea, er*float(p)) + 64*eps*max(float(p), 1)
+        rows.append("	".join(map(str, (kind, f"epsilon_table:{regime}", a, b, p, n,
+                                       format(p, ".17g"), shanks_value(terms), tol))))
     return rows
 
 
@@ -186,7 +234,8 @@ def generate(upstream_src: Path | None) -> str:
              f"python {sys.version.split()[0]} mpmath {versions['mpmath']} "
              f"scipy {versions['scipy']} upstream none"),
             ("# precision: 60 decimal digits; Decimal closed forms; "
-             "route X SciPy 1.16.3 quad/trapezoid/simpson in upstream column"),
+             "route X SciPy 1.16.3 quad/trapezoid/simpson in upstream column; "
+             "epsilon_table zero_/precision_ rows: X mpmath.shanks on the same float terms"),
             "kind\troutine\ta\tb\tparameter\tn\toracle\tupstream\ttol"]
     selectors = {"gauss_legendre": [*range(1, 21), 24, 32, 40, 48, 64, 96, 128],
                  "gauss_kronrod": [15, 21, 31, 41, 51, 61], "qag": [15, 21, 31, 41, 51, 61]}
