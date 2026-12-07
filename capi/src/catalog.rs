@@ -1,9 +1,5 @@
 //! Fixture catalog callbacks for binding tests, not part of the C API or its header.
 #[path = "../../tests/common/catalog.rs"]
-#[expect(
-    unreachable_pub,
-    reason = "lint standard v1 baseline: the shared test catalog keeps its items pub"
-)]
 #[cfg_attr(
     not(test),
     expect(dead_code, reason = "shared catalog uses enum variants directly")

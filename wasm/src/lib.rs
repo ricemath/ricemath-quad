@@ -327,10 +327,6 @@ mod tests {
 
 #[cfg(feature = "catalog")]
 #[path = "../../tests/common/catalog.rs"]
-#[expect(
-    unreachable_pub,
-    reason = "lint standard v1 baseline: the shared test catalog keeps its items pub"
-)]
 #[cfg_attr(
     not(test),
     expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")

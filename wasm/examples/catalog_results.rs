@@ -1,6 +1,6 @@
 //! Embedded fixture calls evaluated directly by the Rust core for the Node replay.
 #[path = "../../tests/common/catalog.rs"]
-pub mod catalog;
+mod catalog;
 use catalog::{PROBLEMS, problem};
 use ricemath_quad::{self as quad, Error, Float, Options, Pair, Status, Workspace};
 use std::collections::BTreeMap;
