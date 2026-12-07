@@ -47,51 +47,7 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
         if regime == "cusp" {
             o.max_evaluations = 1_000_000;
         }
-        let f = |x: T| match regime {
-            "exp" => x.exp(),
-            "cusp" => (x - p).abs(),
-            "jump" => {
-                if x < p {
-                    T::ONE
-                } else {
-                    T::from_u32(3)
-                }
-            }
-            "sqrt" => T::ONE / (x - a).sqrt(),
-            _ => x + p,
-        };
-        let mut w = Workspace::<T, 50>::new();
-        let integral = match name {
-            "qag" => Some(qag(f, a, b, pair, &o, &mut w)?),
-            "qags" => Some(qags(f, a, b, &o, &mut w)?),
-            "qagp" => Some(qags::qagp(
-                f,
-                a,
-                b,
-                &[if regime == "jump" || regime == "cusp" {
-                    p
-                } else {
-                    (a + b) * T::HALF
-                }],
-                &o,
-                &mut w,
-            )?),
-            "tanh_sinh" => Some(tanh_sinh(f, a, b, &o)?),
-            "romberg" => Some(romberg(f, a, b, &o)?),
-            "adaptive_simpson" => Some(adaptive_simpson(f, a, b, &o)?),
-            "qagi" | "exp_sinh" => {
-                let bound = if a.is_finite() { a } else { b };
-                let tail =
-                    |x: T| T::ONE / ((T::ONE + (x - bound).abs()) * (T::ONE + (x - bound).abs()));
-                Some(if name == "qagi" {
-                    qagi(tail, a, b, &o, &mut w)?
-                } else {
-                    exp_sinh(tail, a, b, &o)?
-                })
-            }
-            "sinh_sinh" => Some(sinh_sinh(|x: T| T::ONE / (T::ONE + (x - p) * (x - p)), &o)?),
-            _ => None,
-        };
+        let integral = integrate(name, regime, (a, b, p, pair), &o)?;
         let value = if let Some(r) = integral {
             assert_eq!(r.status, Status::Converged, "{line}: {r:?}");
             assert!(
@@ -110,6 +66,59 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
         }
     }
     Ok(())
+}
+fn integrate<T: Float>(
+    name: &str,
+    regime: &str,
+    point: (T, T, T, Pair),
+    o: &Options<T>,
+) -> TestResult<Option<ricemath_quad::Integral<T>>> {
+    let (a, b, p, pair) = point;
+    let f = |x: T| match regime {
+        "exp" => x.exp(),
+        "cusp" => (x - p).abs(),
+        "jump" => {
+            if x < p {
+                T::ONE
+            } else {
+                T::from_u32(3)
+            }
+        }
+        "sqrt" => T::ONE / (x - a).sqrt(),
+        _ => x + p,
+    };
+    let mut w = Workspace::<T, 50>::new();
+    Ok(match name {
+        "qag" => Some(qag(f, a, b, pair, o, &mut w)?),
+        "qags" => Some(qags(f, a, b, o, &mut w)?),
+        "qagp" => Some(qags::qagp(
+            f,
+            a,
+            b,
+            &[if regime == "jump" || regime == "cusp" {
+                p
+            } else {
+                (a + b) * T::HALF
+            }],
+            o,
+            &mut w,
+        )?),
+        "tanh_sinh" => Some(tanh_sinh(f, a, b, o)?),
+        "romberg" => Some(romberg(f, a, b, o)?),
+        "adaptive_simpson" => Some(adaptive_simpson(f, a, b, o)?),
+        "qagi" | "exp_sinh" => {
+            let bound = if a.is_finite() { a } else { b };
+            let tail =
+                |x: T| T::ONE / ((T::ONE + (x - bound).abs()) * (T::ONE + (x - bound).abs()));
+            Some(if name == "qagi" {
+                qagi(tail, a, b, o, &mut w)?
+            } else {
+                exp_sinh(tail, a, b, o)?
+            })
+        }
+        "sinh_sinh" => Some(sinh_sinh(|x: T| T::ONE / (T::ONE + (x - p) * (x - p)), o)?),
+        _ => None,
+    })
 }
 fn scalar<T: Float + 'static>(
     name: &str,
