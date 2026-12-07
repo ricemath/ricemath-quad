@@ -11,7 +11,7 @@ from unittest import TestCase
 
 import pytest
 from pyrmquad import _errors, _rules, _sampled
-from pyrmquad import _native_pyo3 as quad
+from pyrmquad import _native_pyo3 as quad  # pyright: ignore[reportMissingModuleSource]
 
 # The ctypes layer itself: `import pyrmquad` resolves to the pyo3 module when it is present.
 ctypes = SimpleNamespace(

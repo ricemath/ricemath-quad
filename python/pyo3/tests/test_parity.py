@@ -4,12 +4,12 @@
 import enum
 import inspect
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 from unittest import TestCase
 
 import pyrmquad
 import pytest
-from pyrmquad import _errors, _missing, _native_pyo3, _rules, _sampled
+from pyrmquad import _errors, _missing, _native_pyo3, _rules, _sampled  # pyright: ignore[reportMissingModuleSource]
 
 expect = TestCase().assertTrue
 ERRORS = ("QuadError", "InvalidInputError", "NonFiniteValueError")
@@ -31,7 +31,7 @@ def parameters(value: Callable[..., object]) -> list[tuple]:
     for p in inspect.signature(value).parameters.values():
         default: Any = p.default
         if isinstance(default, enum.Enum) or type(default).__name__ in {"Pair", "Status"}:
-            default = int(default)
+            default = int(cast(Any, default))
         out.append((p.name, p.kind, default))
     return out
 

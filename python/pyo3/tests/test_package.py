@@ -8,7 +8,7 @@ import tomllib
 from pathlib import Path
 from unittest import TestCase
 
-from pyrmquad import _native_pyo3 as quad
+from pyrmquad import _native_pyo3 as quad  # pyright: ignore[reportMissingModuleSource]
 
 expect = TestCase().assertTrue
 ROOT = Path(__file__).resolve().parents[1]

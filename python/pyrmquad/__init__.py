@@ -15,7 +15,7 @@ from ._missing import LibraryNotFoundError
 __path__ = extend_path(__path__, __name__)
 
 try:
-    from . import _native_pyo3 as _backend
+    from . import _native_pyo3 as _backend  # pyright: ignore[reportMissingModuleSource]
 except ImportError:
     _backend = None
 
