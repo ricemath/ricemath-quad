@@ -147,6 +147,27 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
     return rows
 
 
+def transition_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
+    """Route O: mpmath quad references for the acceptance-transition matrix (kind trans_*)."""
+    import mpmath  # pylint: disable=import-outside-toplevel
+    rows = []
+    a, b = "0.40625", "1.78125"
+    with mpmath.workdps(60):
+        ma, mb = mpmath.mpf(a), mpmath.mpf(b)
+        cases = {"romberg:exp": (mpmath.exp, mb),
+                 "adaptive_simpson:exp": (mpmath.exp, mb),
+                 "qag:exp": (mpmath.exp, mb),
+                 "qags:sqrt": (lambda x: 1 / mpmath.sqrt(x - ma), mb),
+                 "qagi:lorentz": (lambda x: 1 / (1 + (x - ma) ** 2), mpmath.inf)}
+        for name, (f, upper) in cases.items():
+            value = float(mpmath.quad(f, [ma, upper]))
+            tol = 4 * max(ea, er * abs(value)) + 64 * eps * max(abs(value), 1)
+            hi = "inf" if upper == mpmath.inf else b
+            rows.append("\t".join(map(str, (f"trans_{kind}", name, a, hi, 0, 0,
+                                           format(value, ".17g"), "-", tol))))
+    return rows
+
+
 def generate(upstream_src: Path | None) -> str:
     """Write Decimal closed forms and report unavailable oracle packages honestly."""
     versions, forbidden = packages(upstream_src), fixture_bounds()
@@ -182,6 +203,7 @@ def generate(upstream_src: Path | None) -> str:
                                                   format(value, ".17g"), up, tol)))
                                 for selector in selectors.get(routine, [n]))
             rows.extend(extra_points(kind, ea, er, eps))
+            rows.extend(transition_points(kind, ea, er, eps))
     return "\n".join(rows) + "\n"
 
 
