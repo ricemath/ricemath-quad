@@ -9,6 +9,7 @@
 //! crate (spec `spec/gauss_kronrod.yaml`).
 
 use crate::float::Float;
+use crate::gauss::interval_geometry;
 use crate::outcome::{Error, check_finite_limits, eval};
 use crate::tables;
 
@@ -178,6 +179,9 @@ pub struct RuleEstimate<T> {
 /// if resabs > uflow / (50 * epmach): abserr = max(50 * epmach * resabs, abserr)
 /// ```
 ///
+/// If the sum or difference of the limits overflows, the limits are halved before that
+/// operation to keep the midpoint and half-length finite.
+///
 /// with `epmach` = [`Float::EPSILON`] and `uflow` = [`Float::MIN_POSITIVE`] of the type.
 /// `b < a` is allowed and gives the negative `result` (the same bits; `resabs`, `resasc` and
 /// `abserr` do not change). `a == b` gives zeros and does not call `f` (QUADPACK calls `f`).
@@ -241,8 +245,7 @@ pub(crate) fn apply<T: Float, F: FnMut(T) -> T>(
         reason: "invalid Gauss-Kronrod table index",
     };
     let wgk = |j: usize| t.wgk.get(j).copied().map(T::from_f64).ok_or_else(invalid);
-    let centr = T::HALF * (a + b);
-    let hlgth = T::HALF * (b - a);
+    let (centr, hlgth) = interval_geometry(a, b);
     let dhlgth = hlgth.abs();
     let mut fv1 = [T::ZERO; 31];
     let mut fv2 = [T::ZERO; 31];

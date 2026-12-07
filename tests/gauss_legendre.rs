@@ -67,24 +67,31 @@ fn check_large_finite_intervals<T: ricemath_quad::Float>() {
         let lo = T::MAX * T::from_f64(alpha);
         let hi = T::MAX * T::from_f64(beta);
         for &n in GAUSS_LEGENDRE_ORDERS {
-            let bound = T::from_u32((2 * (n + 4)).next_power_of_two())
-                * T::EPSILON * expected;
+            let bound = T::from_u32((2 * (n + 4)).next_power_of_two()) * T::EPSILON * expected;
             let mut values = [T::ZERO; 2];
             for (index, (a, b)) in [(lo, hi), (hi, lo)].into_iter().enumerate() {
                 let mut calls = 0;
                 let mut f = |x: T| {
-                    assert!(x.is_finite() && x >= lo && x <= hi, "sample outside [{lo}, {hi}]: {x}");
+                    assert!(
+                        x.is_finite() && x >= lo && x <= hi,
+                        "sample outside [{lo}, {hi}]: {x}"
+                    );
                     calls += 1;
                     T::from_f64(0.25) + T::from_f64(0.125) * (x / T::MAX)
                 };
                 let value = gauss_legendre(&mut f, a, b, n).unwrap();
                 assert_eq!(calls, n);
                 let oriented = if index == 0 { expected } else { -expected };
-                assert!(value.is_finite() && (value - oriented).abs() <= bound,
-                    "value {value}, expected {oriented}, bound {bound}");
+                assert!(
+                    value.is_finite() && (value - oriented).abs() <= bound,
+                    "value {value}, expected {oriented}, bound {bound}"
+                );
                 values[index] = value;
             }
-            assert_eq!(values[0].to_f64().to_bits(), (-values[1]).to_f64().to_bits());
+            assert_eq!(
+                values[0].to_f64().to_bits(),
+                (-values[1]).to_f64().to_bits()
+            );
         }
     }
 }

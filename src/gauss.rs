@@ -19,7 +19,8 @@ pub const GAUSS_LEGENDRE_ORDERS: &[u32] = &tables::GL_ORDERS;
 /// `centr - hlgth * x` and `centr + hlgth * x` for each positive node `x` (largest first), and
 /// at `centr` when `n` is odd, and returns `hlgth * sum(w * f)`. `b < a` is allowed and gives
 /// the negative of the integral over `[b, a]` (the same bits). `a == b` gives 0 and does not
-/// call `f`.
+/// call `f`. If the sum or difference of the limits overflows, the limits are halved
+/// before that operation to keep the midpoint and half-length finite.
 ///
 /// Evaluations: exactly `n` (0 when `a == b`).
 ///
@@ -65,8 +66,7 @@ pub fn gauss_legendre<T: Float, F: FnMut(T) -> T>(
     if a == b {
         return Ok(T::ZERO);
     }
-    let centr = T::HALF * (a + b);
-    let hlgth = T::HALF * (b - a);
+    let (centr, hlgth) = interval_geometry(a, b);
     let mut sum = T::ZERO;
     for (&x, &w) in xs.iter().zip(ws) {
         let w = T::from_f64(w);
@@ -80,6 +80,24 @@ pub fn gauss_legendre<T: Float, F: FnMut(T) -> T>(
         }
     }
     Ok(sum * hlgth)
+}
+
+/// Midpoint and signed half-length for finite bounds. Keep the original rule arithmetic
+/// whenever its intermediates are finite, so ordinary inputs retain their rounding.
+pub(crate) fn interval_geometry<T: Float>(a: T, b: T) -> (T, T) {
+    let sum = a + b;
+    let difference = b - a;
+    let centr = if sum.is_finite() {
+        T::HALF * sum
+    } else {
+        T::HALF * a + T::HALF * b
+    };
+    let hlgth = if difference.is_finite() {
+        T::HALF * difference
+    } else {
+        T::HALF * b - T::HALF * a
+    };
+    (centr, hlgth)
 }
 
 #[cfg(test)]
