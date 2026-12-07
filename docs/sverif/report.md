@@ -123,3 +123,14 @@ Revision validation: focused Rust suite 30 passed, 1 existing ignored witness, 0
 `nice -n 10 bash tools/gate.sh` and exited 1 at prerequisites because Rust target
 `aarch64-unknown-linux-gnu` is not installed. The gate was not weakened; this run does not claim
 `GATE GREEN`. Baseline validation and coverage counts above describe the earlier review only.
+
+Recheck 1 (2026-12-06)
+
+Fix rows FIX-1, FIX-2 and FIX-3 have merged. Findings:
+- F1 closed (yes): `cargo test --offline --test sverif` gives `32 passed; 0 failed; 0 ignored`, including large_finite_midpoint. No `#[ignore]` remains in tests/sverif.rs.
+- F2 closed (yes): documented_current_inventory passes; D6.1, D6.3 and D6.5 are now yes.
+- F3 open, grade B: `fresh_points.py --require-oracles` exits 2 with `pinned oracle packages required: {'scipy': 'unavailable'}`; mpmath imports but scipy does not in the active Python. The alternate interpreter was not run in this session (the call needed approval), so the fresh SciPy and upstream-source statements stay SKIPPED: D1.10, D1.11, D2.1 to D2.14 (SciPy parts), D3.4, D3.5, D3.10 to D3.13, D3.15, D3.16, D4.13, D4.14, D5.13, D6.2, D7.3, D7.5.
+- F4 open, grade B: wasm and pyo3 forced-status tests (D5.6, D5.16) are still not written. No ignored test exists for them.
+No code was changed in this row. The gate was not run in this session; no GATE GREEN claim is made here.
+
+SVERIF: B 2026-12-06 ab037d9b898db72c16378dfadb7d48f30fa8b0c2
