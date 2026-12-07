@@ -359,6 +359,7 @@ if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
   (
     cd target/wheel-run
     unset RICEMATH_QUAD_LIB PYTHONPATH
+    ../wheel-venv/bin/python -I -c 'import pyrmquad._native as n; assert "wheel-venv" in n.__file__, n.__file__; assert n.lib._name.endswith(("so", "dylib", "dll")) and "/_lib/" in n.lib._name, n.lib._name'
     PYTHONDONTWRITEBYTECODE=1 RICEMATH_QUAD_CATALOG="$OLDPWD/target/python/catalog_results.tsv" \
       ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --rootdir . "$OLDPWD/python/tests/test_replay.py"
   )
