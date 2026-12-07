@@ -478,3 +478,791 @@ All checks passed!
    Compiling ricemath-quad-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/wasm)
    Compiling ricemath-quad-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/capi)
    Compiling ricemath-quad v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 49.91s
+     Running unittests src/lib.rs (target/debug/build/ricemath-quad/31e222bf21622ea2/out/ricemath_quad-31e222bf21622ea2)
+
+running 36 tests
+test extrapolation::mutation_tests::settled_history_error_includes_all_three_estimates ... ok
+test float::tests::libm_functions_are_used ... ok
+test float::tests::min_max_and_flags ... ok
+test gauss::tests::errors ... ok
+test gauss::tests::counts_and_symmetry ... ok
+test kronrod::tests::counts_symmetry_and_errors ... ok
+test kronrod::tests::pair_facts ... ok
+test options::tests::defaults ... ok
+test options::tests::tolerance_rule ... ok
+test options::tests::validate_rejects_bad_fields ... ok
+test outcome::tests::errors_display ... ok
+test outcome::tests::limits_and_values ... ok
+test outcome::tests::status_codes ... ok
+test qagi::mutation_tests::subnormal_error_survives_zero_deviation ... ok
+test qagi::mutation_tests::mapped_polynomials_match_finite_rule ... ok
+test qagi::mutation_tests::whole_line_visits_opposite_nodes_in_pairs ... ok
+test qags::tests::equal_epsilon_error_keeps_the_previous_estimate ... ok
+test qags::tests::extrapolated_zero_distinguishes_cancellation_from_divergence ... ok
+test qags::tests::extrapolation_stagnation_requires_six_strictly_small_errors ... ok
+test qags::tests::finish_adds_correction_and_compares_relative_errors_strictly ... ok
+test qagi::mutation_tests::underflow_floor_boundary ... ok
+test qags::tests::finish_divergence_boundaries_are_strict ... ok
+test qags::tests::partition_records_both_child_levels_and_error_order ... ok
+test qags::tests::prepare_preserves_selection_until_large_intervals_are_exhausted ... ok
+test qags::tests::prepare_scan_boundaries_and_equal_large_error ... ok
+test qags::tests::increasing_errors_trigger_twenty_late_roundoff_events ... ok
+test qags::tests::prepare_selected_width_equal_to_small_enters_extrapolation ... ok
+test qags::tests::prepare_tracks_only_errors_on_strictly_large_children ... ok
+test tanh_sinh::mutation_tests::all_three_probes_must_be_strictly_inside ... ok
+test tanh_sinh::mutation_tests::boundary_power_is_not_extrapolated ... ok
+test qags::tests::roundoff_counters_require_both_unsaturated_children ... ok
+test tanh_sinh::mutation_tests::fit_accepts_only_stable_integrable_growth ... ok
+test tanh_sinh::mutation_tests::node_stops_for_zero_distance_or_subnormal_weight ... ok
+test tanh_sinh::mutation_tests::tail_radius_is_strict ... ok
+test tests::version_is_set ... ok
+test workspace::tests::empty_and_filled ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/adaptive_simpson.rs (target/debug/build/ricemath-quad/88d149cddf2703ce/out/adaptive_simpson-88d149cddf2703ce)
+
+running 25 tests
+test common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+test cubic_is_exact_in_five_calls ... ok
+test depth_limit_is_reported ... ok
+test input_rules_and_budget ... ok
+test replay_f32 ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+test replay_f64 ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+     Running tests/batch.rs (target/debug/build/ricemath-quad/584fafbda3fdcf89/out/batch-584fafbda3fdcf89)
+
+running 30 tests
+test cases::edge_lanes ... ok
+test cases::chunk_edges ... ok
+test cases::gauss_legendre_lanes_equal_scalar_f32 ... ok
+test cases::invalid_order ... ok
+test cases::kernel_name ... ok
+test cases::layout_errors ... ok
+test cases::sampled_lanes_equal_scalar_f32 ... ok
+test cases::sampled_lanes_equal_scalar_f64 ... ok
+test common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test cases::gauss_legendre_lanes_equal_scalar_f64 ... ok
+test common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+test default_build_uses_scalar_kernel ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/batch_kernels.rs (target/debug/build/ricemath-quad/d6ed1844e022ea0f/out/batch_kernels-d6ed1844e022ea0f)
+
+running 3 tests
+test cases::dispatch_matches_scalar_rules ... ok
+test cases::odd_lane_counts ... ok
+test cases::special_values ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/benchmarks_doc.rs (target/debug/build/ricemath-quad/7b8c1c4b0a93c8ca/out/benchmarks_doc-7b8c1c4b0a93c8ca)
+
+running 3 tests
+test document_has_heading_command_and_machine_line ... ok
+test document_has_one_positive_row_per_case ... ok
+test harness_names_the_batch_functions_and_kernel_variable ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/catalog.rs (target/debug/build/ricemath-quad/4a3f41e45868867c/out/catalog-4a3f41e45868867c)
+
+running 23 tests
+test common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test catalog_matches_the_f64_fixture ... ok
+test common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+test functions_give_the_probe_values ... ok
+test the_catalog_has_every_class ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-quad/8675295834e8c4ee/out/doc_examples-8675295834e8c4ee)
+
+running 84 tests
+test extrapolate_sequence_limit_block_1 ... ok
+test gauss_legendre_gauss_kronrod_quadrature_block_1 ... ok
+test binding_docs_preserve_precision_and_units ... ok
+test guide_edge_inputs ... ok
+test guide_index_covers_readme_tasks ... ok
+test integrate_function_finite_interval_block_1 ... ok
+test integrate_function_infinite_interval_block_1 ... ok
+test integrate_sampled_data_block_1 ... ok
+test item_examples_f32::example_adaptive_simpson ... ok
+test item_examples_f32::example_batch_chunk ... ok
+test item_examples_f32::example_batch_error ... ok
+test item_examples_f32::example_batch_kernel ... ok
+test item_examples_f32::example_epsilon_table ... ok
+test item_examples_f32::example_error ... ok
+test item_examples_f32::example_exp_sinh ... ok
+test item_examples_f32::example_extrapolation ... ok
+test item_examples_f32::example_float ... ok
+test item_examples_f32::example_gauss_kronrod ... ok
+test guide_pages_and_runnable_blocks ... ok
+test item_examples_f32::example_gauss_legendre ... ok
+test item_examples_f32::example_gauss_legendre_batch ... ok
+test item_examples_f32::example_integral ... ok
+test item_examples_f32::example_gauss_legendre_orders ... ok
+test item_examples_f32::example_options ... ok
+test item_examples_f32::example_pair ... ok
+test item_examples_f32::example_qag ... ok
+test item_examples_f32::example_qagi ... ok
+test item_examples_f32::example_qagp ... ok
+test item_examples_f32::example_romberg ... ok
+test item_examples_f32::example_qags ... ok
+test item_examples_f32::example_rule_estimate ... ok
+test item_examples_f32::example_segment ... ok
+test item_examples_f32::example_simpson ... ok
+test item_examples_f32::example_simpson_batch ... ok
+test item_examples_f32::example_sinh_sinh ... ok
+test item_examples_f32::example_status ... ok
+test item_examples_f32::example_trapezoid ... ok
+test item_examples_f32::example_trapezoid_batch ... ok
+test item_examples_f32::example_tanh_sinh ... ok
+test item_examples_f32::example_trapezoid_x ... ok
+test item_examples_f32::example_version ... ok
+test item_examples_f32::example_workspace ... ok
+test item_examples_f64::example_adaptive_simpson ... ok
+test item_examples_f64::example_batch_chunk ... ok
+test item_examples_f64::example_batch_error ... ok
+test item_examples_f64::example_batch_kernel ... ok
+test item_examples_f64::example_epsilon_table ... ok
+test item_examples_f64::example_error ... ok
+test item_examples_f64::example_extrapolation ... ok
+test item_examples_f64::example_float ... ok
+test item_examples_f64::example_gauss_kronrod ... ok
+test item_examples_f64::example_exp_sinh ... ok
+test item_examples_f64::example_gauss_legendre ... ok
+test item_examples_f64::example_gauss_legendre_batch ... ok
+test item_examples_f64::example_gauss_legendre_orders ... ok
+test item_examples_f64::example_integral ... ok
+test item_examples_f64::example_options ... ok
+test item_examples_f64::example_pair ... ok
+test item_examples_f64::example_qag ... ok
+test item_examples_f64::example_qagi ... ok
+test item_examples_f64::example_qagp ... ok
+test item_examples_f64::example_qags ... ok
+test item_examples_f64::example_romberg ... ok
+test item_examples_f64::example_rule_estimate ... ok
+test item_examples_f64::example_simpson ... ok
+test item_examples_f64::example_segment ... ok
+test item_examples_f64::example_simpson_batch ... ok
+test item_examples_f64::example_status ... ok
+test item_examples_f64::example_sinh_sinh ... ok
+test item_examples_f64::example_trapezoid ... ok
+test item_examples_f64::example_tanh_sinh ... ok
+test item_examples_f64::example_trapezoid_batch ... ok
+test item_examples_f64::example_trapezoid_x ... ok
+test item_examples_f64::example_workspace ... ok
+test item_examples_f64::example_version ... ok
+test one_example_per_public_item_and_precision ... ok
+test public_precision_and_units_contract ... ok
+test package_and_repository_metadata_limits ... ok
+test readme_block_1 ... ok
+test readme_rust_blocks_match_runnable_tests ... ok
+test readme_sections_and_root_function_index ... ok
+test routine_docs_state_precision_and_source ... ok
+test unread_citations_keep_honest_read_status ... ok
+test readme_and_guide_links_resolve ... ok
+
+test result: ok. 84 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tools/lint/test_edge_inputs.rs (target/debug/build/ricemath-quad/1596a8b21edc0aaa/out/edge_inputs-1596a8b21edc0aaa)
+
+running 8 tests
+test edge_inputs::gauss_legendre_orders ... ok
+test edge_inputs::infinite_limit_routines ... ok
+test edge_inputs::integrand_returns_special_values ... ok
+test edge_inputs::epsilon_table_special_values ... ok
+test edge_inputs::options_special_values ... ok
+test edge_inputs::sampled_slices ... ok
+test edge_inputs::zero_and_small_workspace ... ok
+test edge_inputs::limits_special_values ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+     Running tests/exp_sinh.rs (target/debug/build/ricemath-quad/fa0aa56a9590ca94/out/exp_sinh-fa0aa56a9590ca94)
+
+running 25 tests
+test budget_preserves_complete_levels ... ok
+test common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test invalid_limits ... ok
+test orientations_and_errors ... ok
+test replay_f32 ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+test replay_f64 ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+     Running tests/extrapolation.rs (target/debug/build/ricemath-quad/57666a2b1ce22297/out/extrapolation-57666a2b1ce22297)
+
+running 27 tests
+test append_then_push_has_the_same_length_as_two_pushes ... ok
+test common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test first_two_results_have_unknown_error ... ok
+test geometric_extrapolation_and_constant_convergence ... ok
+test geometric_sequence_can_continue_after_convergence ... ok
+test long_sequence_stays_bounded ... ok
+test replays_f32_sequences ... ok
+test replays_f64_sequences ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+     Running tests/fixtures.rs (target/debug/build/ricemath-quad/c9eeb9ec1802ab87/out/fixtures-c9eeb9ec1802ab87)
+
+running 22 tests
+test common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test both_types_hold_the_same_rows ... ok
+test common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+test every_routine_has_converged_rows ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/gauss_legendre.rs (target/debug/build/ricemath-quad/cb2cdd62c23f49d7/out/gauss_legendre-cb2cdd62c23f49d7)
+
+running 26 tests
+test common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+test exact_for_polynomials_up_to_degree_2n_minus_1 ... ok
+test gauss_legendre_replays_the_f32_fixtures ... ok
+test large_finite_intervals_f32 ... ok
+test large_finite_intervals_f64 ... ok
+test not_exact_for_degree_2n ... ok
+test gauss_legendre_replays_the_f64_fixtures ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+
+     Running tests/generated_table_formatting.rs (target/debug/build/ricemath-quad/06a5d82587a2bc72/out/generated_table_formatting-06a5d82587a2bc72)
+
+running 3 tests
+test generated_table_docs_escape_code_identifiers ... ok
+test generated_table_literals_have_readable_digit_groups ... ok
+test emitter_reproduces_all_table_literals_and_documentation ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/kronrod.rs (target/debug/build/ricemath-quad/21bbc627e40ec9a8/out/kronrod-21bbc627e40ec9a8)
+
+running 25 tests
+test common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+test exact_for_polynomials_up_to_the_kronrod_degree ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+test gauss_kronrod_replays_the_f32_fixtures ... ok
+test large_finite_intervals_f32 ... ok
+test large_finite_intervals_f64 ... ok
+test gauss_kronrod_replays_the_f64_fixtures ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+     Running tests/mutants_3_replay.rs (target/debug/build/ricemath-quad/b10c6c4a5892afff/out/mutants_3_replay-b10c6c4a5892afff)
+
+running 26 tests
+test fixed_rules::common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test fixed_rules::common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test fixed_rules::common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test fixed_rules::common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test fixed_rules::common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
+test fixed_rules::common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test fixed_rules::common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test fixed_rules::common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test fixed_rules::common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test fixed_rules::common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test fixed_rules::common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test fixed_rules::common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test fixed_rules::common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test fixed_rules::common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test fixed_rules::common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test fixed_rules::common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test fixed_rules::common::replay::mutation_tests::run_validation_boundaries ... ok
+test fixed_rules::common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test fixed_rules::common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+test fixed_rules::common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+test fixed_rules::exact_for_polynomials_up_to_degree_2n_minus_1 ... ok
+test fixed_rules::gauss_legendre_replays_the_f64_fixtures ... ok
+test fixed_rules::large_finite_intervals_f32 ... ok
+test fixed_rules::large_finite_intervals_f64 ... ok
+test fixed_rules::not_exact_for_degree_2n ... ok
+test fixed_rules::gauss_legendre_replays_the_f32_fixtures ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+
+     Running tests/mutants_5_qags.rs (target/debug/build/ricemath-quad/d83d1e33ed42d1a7/out/mutants_5_qags-d83d1e33ed42d1a7)
+
+running 5 tests
+test break_points_reject_endpoints_duplicates_and_wrong_order_before_evaluation ... ok
+test break_point_roundoff_distinguishes_tolerance_equality ... ok
+test initial_error_equal_to_tolerance_needs_no_bisection ... ok
+test cancelling_endpoint_singularities_are_not_divergent ... ok
+test saturated_pieces_share_priority_and_smooth_pieces_keep_their_error ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_6_tanh_sinh_src_mod.rs (target/debug/build/ricemath-quad/0786a87e19b7b54a/out/mutants_6_tanh_sinh_src_mod-0786a87e19b7b54a)
+
+running 9 tests
+test epsilon_table_error_is_never_negative ... ok
+test gauss_legendre_batch_passes_chunk_start_index ... ok
+test scalar_override_preserves_runner_arguments ... ok
+
+running 1 test
+test scalar_override_selects_scalar_kernel ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+
+test scalar_override_selects_scalar_kernel ... ok
+test exp_sinh_budget_boundary_and_direction ... ok
+test tanh_sinh_budget_boundary_and_mirror ... ok
+test tanh_sinh_endpoint_power_either_end ... ok
+test tanh_sinh_equal_and_tiny_ranges_never_call_f ... ok
+test sinh_sinh_budget_boundary_and_odd_symmetry ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/mutants_other_rules.rs (target/debug/build/ricemath-quad/dcf40492a2d9bd42/out/mutants_other_rules-dcf40492a2d9bd42)
+
+running 17 tests
+test epsilon_equal_neighbors_compact_and_large_errors_stay_finite ... ok
+test epsilon_known_limits_and_error_history ... ok
+test epsilon_candidate_selection_respects_binary_scaling ... ok
+test epsilon_linear_sequences_discard_irregular_diagonals ... ok
+test even_sample_correction_preserves_quadratics ... ok
+test infinite_rules_accept_the_maximum_evaluation_budget ... ok
+test infinite_zero_levels_at_exact_budget ... ok
+test kronrod_error_floor_excludes_its_exact_underflow_boundary ... ok
+test kronrod_subnormal_error_is_not_rounded_up ... ok
+test minimum_budgets_and_partial_simpson_partition ... ok
+test populated_workspace_and_all_statuses ... ok
+test shifted_half_line_budget_counts_both_distinct_tails ... ok
+test simpson_quartic_one_panel_error ... ok
+test simpson_refinement_and_error_are_additive ... ok
+test transform_tail_work_is_independent_of_integrand_scale ... ok
+test unrepresentable_half_line_nodes_are_not_evaluated ... ok
+test infinite_rules_skip_overflowing_weights ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/mutants_qag_qagi.rs (target/debug/build/ricemath-quad/2d9256ea1777e235/out/mutants_qag_qagi-2d9256ea1777e235)
+
+running 6 tests
+test qag_collapsed_interval_and_exact_error_boundary ... ok
+test qag_equal_children_preserve_partition_order ... ok
+test qag_roundoff_after_refinement ... ok
+test qag_tolerance_exactly_at_initial_error ... ok
+test qagi_rational_tails_and_reversals ... ok
+test qag_guards_roundoff_counters ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_qags.rs (target/debug/build/ricemath-quad/1809b0313efe44e6/out/mutants_qags-1809b0313efe44e6)
+
+running 24 tests
+test budgets_and_small_oscillatory_partition ... ok
+test common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+test initial_rule_and_exact_roundoff_boundary ... ok
+test nonfinite_during_bisection_stops_at_sample ... ok
+test fixture_evaluation_counts ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+     Running tests/mutants_tanh_sinh.rs (target/debug/build/ricemath-quad/059b9d70b1f51a26/out/mutants_tanh_sinh-059b9d70b1f51a26)
+
+running 7 tests
+test nonfinite_second_anchor_is_reported ... ok
+test nonfinite_anchor_reports_exact_argument_and_value ... ok
+test single_precision_rounded_anchors_stay_inside ... ok
+test singular_tails_reverse_without_changing_error_or_work ... ok
+test strict_tolerance_stops_at_completed_level ... ok
+test rounded_endpoints_are_never_called_or_charged ... ok
+test zero_integrand_has_exact_budget_and_level_contract ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tools/lint/test_properties.rs (target/debug/build/ricemath-quad/a46a04c4c1cb3499/out/properties-a46a04c4c1cb3499)
+
+running 10 tests
+test properties::epsilon_table_geometric_limit ... ok
+test properties::affine_change_of_variable ... ok
+test properties::interval_additivity ... ok
+test properties::gauss_legendre_is_exact_for_polynomials ... ok
+test properties::linearity ... ok
+test properties::reversed_limits_negate ... ok
+test properties::kronrod_is_exact_for_polynomials ... ok
+test properties::sampled_rules_exact_cancellation_regression ... ok
+test properties::sampled_rules_scale ... ok
+test properties::sampled_rules_exact ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+
+     Running tests/qag.rs (target/debug/build/ricemath-quad/b17a9a2dcfde2b33/out/qag-b17a9a2dcfde2b33)
+
+running 25 tests
+test common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+test evaluation_budgets_and_pairs ... ok
+test initial_roundoff_and_empty_workspace ... ok
+test input_rules_and_subdivision_limit ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+     Running tests/qagi.rs (target/debug/build/ricemath-quad/be05f0a451e78a63/out/qagi-be05f0a451e78a63)
+
+running 25 tests
+test common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+test invalid_limits ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+test reversed_tails_errors_and_budget ... ok
+test whole_line_uses_thirty_calls_per_rule ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+
+     Running tests/qagp.rs (target/debug/build/ricemath-quad/ea5dfc0844ce5662/out/qagp-ea5dfc0844ce5662)
+
+running 2 tests
+test input_and_budget_contracts ... ok
+test oracle_routes ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/qags.rs (target/debug/build/ricemath-quad/2a2e70bd3e522e15/out/qags-2a2e70bd3e522e15)
+
+running 23 tests
+test common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+test input_rules ... ok
+test replay_f32 ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+test replay_f64 ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-quad/10f202682114fe4c/out/replay_guard-10f202682114fe4c)
+
+running 31 tests
+test a_trapezoid_for_simpson_fails - should panic ... ok
+test a_missing_convergence_fails - should panic ... ok
+test a_wrong_evaluation_count_fails - should panic ... ok
+test a_wrong_gauss_legendre_value_fails - should panic ... ok
+test a_value_off_by_a_small_factor_fails - should panic ... ok
+test a_wrong_kronrod_pair_fails - should panic ... ok
+test common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test a_wrong_kronrod_estimate_fails - should panic ... ok
+test common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test the_last_term_is_not_the_limit - should panic ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+test the_sample_helper_accepts_a_correct_trapezoid ... ok
+test the_routine_helper_accepts_a_correct_answer ... ok
+test too_many_evaluations_fail - should panic ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+     Running tests/romberg.rs (target/debug/build/ricemath-quad/1359c03fe8ad8c4e/out/romberg-1359c03fe8ad8c4e)
+
+running 25 tests
+test common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+test evaluation_budget_and_levels ... ok
+test exhausted_levels_do_not_claim_convergence ... ok
+test input_rules ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+     Running tests/sampled.rs (target/debug/build/ricemath-quad/96142fb1c753eb9d/out/sampled-96142fb1c753eb9d)
+
+running 24 tests
+test common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test common::replay::mutation_tests::kronrod_honesty_equality_has_no_extra_diagnostic ... ok
+test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
+test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
+test common::replay::mutation_tests::kronrod_report_preserves_normalized_error ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+test input_rules_f32 ... ok
+test input_rules_f64 ... ok
+test replay_f32 ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+test replay_f64 ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+     Running tests/sinh_sinh.rs (target/debug/build/ricemath-quad/ca49d99e0b9293b2/out/sinh_sinh-ca49d99e0b9293b2)
+
+running 24 tests
+test common::catalog::mutation_tests::step_at_and_immediately_around_each_threshold ... ok
+test common::catalog::mutation_tests::unknown_problem_id_is_rejected - should panic ... ok
+test common::catalog::mutation_tests::generated_metadata_and_probes_match_catalog ... ok
+test common::replay::mutation_tests::immutable_f32_boundaries_cannot_equal_their_tolerances ... ok
+test common::replay::mutation_tests::immutable_f64_boundaries_cannot_equal_their_tolerances ... ok
