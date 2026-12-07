@@ -2,7 +2,7 @@
 #[path = "sampled.rs"]
 mod sampled_validation;
 use ricemath_quad::{
-    EpsilonTable, Float, Options, Pair, Status, Workspace, adaptive_simpson, exp_sinh,
+    EpsilonTable, Float, GAUSS_LEGENDRE_ORDERS, Options, Pair, Status, Workspace, adaptive_simpson, exp_sinh,
     gauss_kronrod, gauss_legendre, qag, qagi, qags, romberg, simpson, sinh_sinh, tanh_sinh,
     trapezoid, trapezoid_x,
 };
@@ -528,6 +528,11 @@ fn source_rule_tables<T: Float + 'static>(kind: &str) -> TestResult {
                 pair,
             )?;
             assert!(close(r.result.to_f64(), wgk[j]), "{kind} {n}: wgk({})", j + 1);
+        }
+        // The pair's own wg table is private; the public n-point Gauss rule is the
+        // observable route, and it exists for n = 7, 10, 15, 20 only (not 25, 30).
+        if !GAUSS_LEGENDRE_ORDERS.contains(&pair.gauss_points()) {
+            continue;
         }
         for (i, &w) in wg.iter().enumerate() {
             let node = T::from_f64(xgk[2 * i + 1].0);
