@@ -473,13 +473,12 @@ fn deep_integrand<T: Float>(routine: usize, a: T) -> impl Fn(T) -> T {
     }
 }
 
+/// Result, call count, last callback coordinate and whether the bad value was returned.
+type Injected<T> = (Result<(T, T), ricemath_quad::Error<T>>, usize, T, bool);
+
 /// Runs `routine` with `bad` returned at the first call where `hit(call, x)` holds; returns
 /// the result, the call count, the coordinate of the last call and whether `bad` was returned.
-fn inject<T: Float>(
-    routine: usize,
-    bad: T,
-    hit: &dyn Fn(usize, T) -> bool,
-) -> (Result<(T, T), ricemath_quad::Error<T>>, usize, T, bool) {
+fn inject<T: Float>(routine: usize, bad: T, hit: &dyn Fn(usize, T) -> bool) -> Injected<T> {
     let (a, b) = (T::from_f64(0.21875), T::from_f64(1.59375));
     let lim = if routine == 5 || routine == 7 {
         (a, T::INFINITY)
@@ -502,12 +501,7 @@ fn inject<T: Float>(
     (r, calls, at, fired)
 }
 
-fn assert_payload<T: Float>(
-    routine: usize,
-    bad: T,
-    got: (Result<(T, T), ricemath_quad::Error<T>>, usize, T, bool),
-    call: Option<usize>,
-) {
+fn assert_payload<T: Float>(routine: usize, bad: T, got: Injected<T>, call: Option<usize>) {
     let (result, calls, at, fired) = got;
     assert!(fired, "routine {routine}: injection point not reached");
     if let Some(call) = call {
