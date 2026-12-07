@@ -27,7 +27,7 @@ def packages(upstream_src: Path | None) -> dict[str, str]:
     versions = {}
     for name in ("mpmath", "scipy", "gen_fixtures", "gen_qagp", "problems", "rules"):
         versions[name] = "unavailable"
-        with suppress(ImportError):
+        with suppress(Exception):
             module = importlib.import_module(name)
             versions[name] = getattr(module, "__version__", "repository")
     return versions
@@ -73,6 +73,35 @@ def point(routine: str, i: int, pi: Decimal) -> tuple[float, float, float, int, 
     return a, b, p, n, value
 
 
+try:
+    from scipy import integrate
+except ImportError:
+    integrate = None
+
+
+def scipy_value(
+    routine: str,
+    regime: str,
+    span: tuple[float, float, float],
+    ys: list[float] | None = None,
+    xs: list[float] | None = None,
+) -> str:
+    """Route X: SciPy float64 value, or "-" when SciPy is not importable."""
+    a, b, p = span
+    if integrate is None:
+        return "-"
+    if routine in ("trapezoid", "trapezoid_x", "simpson"):
+        fn = integrate.simpson if routine == "simpson" else integrate.trapezoid
+        return format(float(fn(ys, x=xs)), ".17g")
+    if routine == "epsilon_table" or routine in ("gauss_legendre", "gauss_kronrod"):
+        return "-"
+    f = {"exp": math.exp, "cusp": lambda x: abs(x - p),
+         "jump": lambda x: 1.0 if x < p else 3.0,
+         "sqrt": lambda x: 1.0 / math.sqrt(x - a)}.get(regime, lambda x: x + p)
+    pts = [p] if regime in ("cusp", "jump") else None
+    return format(float(integrate.quad(f, a, b, points=pts, limit=200)[0]), ".17g")
+
+
 def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
     """Use elementary antiderivatives and exact sums on fresh typed dyadic data."""
     rows = []
@@ -90,7 +119,9 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
                      "sqrt": 2*(b-a).sqrt()}[regime]
             tol = 4*max(ea, er*abs(float(value))) + 64*eps*max(abs(float(value)), 1)
             rows.append("	".join(map(str, (kind, f"{routine}:{regime}", a, b, p, 21,
-                                           format(value, ".17g"), "-", tol))))
+                                           format(value, ".17g"),
+                                           scipy_value(routine, regime,
+                                                       (float(a), float(b), float(p))), tol))))
     for routine in ("trapezoid", "trapezoid_x", "simpson"):
         for n in (2, 3, 4, 5, 6):
             p = Decimal("-0.34375")
@@ -105,7 +136,10 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
                     value += p * (5*ys[-1]/12 + 2*ys[-2]/3 - ys[-3]/12)
             tol = (2*n+8)*eps*abs(float(value))
             rows.append("	".join(map(str, (kind, f"{routine}:cubic", 0, 1, p, n,
-                                           format(value, ".17g"), "-", tol))))
+                                           format(value, ".17g"),
+                                           scipy_value(routine, "cubic", (0, 1, float(p)),
+                                                       [float(y) for y in ys],
+                                                       [float(x) for x in xs]), tol))))
     p = Decimal("0.71875")
     tol = 4*max(ea, er*float(p)) + 64*eps
     rows.append("	".join(map(str, (kind, "epsilon_table:alternating", 0, 1, p, 12,
@@ -120,7 +154,8 @@ def generate(upstream_src: Path | None) -> str:
     rows = [(f"# generator: tools/sverif/fresh_points.py {date} "
              f"python {sys.version.split()[0]} mpmath {versions['mpmath']} "
              f"scipy {versions['scipy']} upstream none"),
-            "# precision: 60 decimal digits; Decimal closed forms; route X SKIPPED",
+            ("# precision: 60 decimal digits; Decimal closed forms; "
+             "route X SciPy 1.16.3 quad/trapezoid/simpson in upstream column"),
             "kind\troutine\ta\tb\tparameter\tn\toracle\tupstream\ttol"]
     selectors = {"gauss_legendre": [*range(1, 21), 24, 32, 40, 48, 64, 96, 128],
                  "gauss_kronrod": [15, 21, 31, 41, 51, 61], "qag": [15, 21, 31, 41, 51, 61]}
@@ -140,8 +175,11 @@ def generate(upstream_src: Path | None) -> str:
                     elif routine in {"gauss_legendre", "gauss_kronrod"}:
                         # Replay rule allowance k*eps*resabs: k=pow2ceil(2*(points+4)).
                         tol = 16 * eps * abs(float(value))
+                    up = ("-" if routine in ("trapezoid", "trapezoid_x", "simpson", "qagi",
+                                             "exp_sinh", "sinh_sinh", "epsilon_table")
+                          else scipy_value(routine, "linear", (a, b, p)))
                     rows.extend("\t".join(map(str, (kind, routine, a, b, p, selector,
-                                                  format(value, ".17g"), "-", tol)))
+                                                  format(value, ".17g"), up, tol)))
                                 for selector in selectors.get(routine, [n]))
             rows.extend(extra_points(kind, ea, er, eps))
     return "\n".join(rows) + "\n"
