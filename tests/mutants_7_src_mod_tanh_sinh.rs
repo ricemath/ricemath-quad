@@ -27,11 +27,23 @@ fn qags_with_a_full_workspace_returns_a_result() {
     // limit with a result, and never writes past the end of the workspace.
     for n in 0..3 {
         let f = |x: f64| (50.0 * x + f64::from(n)).sin();
-        let r = qags(f, 0.0, 3.0, &Options::default(), &mut Workspace::<f64, 3>::new())
-            .expect("a full workspace is a status, not an error");
+        let r = qags(
+            f,
+            0.0,
+            3.0,
+            &Options::default(),
+            &mut Workspace::<f64, 3>::new(),
+        )
+        .expect("a full workspace is a status, not an error");
         assert_eq!(r.status, Status::SubdivisionLimit);
-        let r = qags(f, 0.0, 3.0, &Options::default(), &mut Workspace::<f64, 8>::new())
-            .expect("a full workspace is a status, not an error");
+        let r = qags(
+            f,
+            0.0,
+            3.0,
+            &Options::default(),
+            &mut Workspace::<f64, 8>::new(),
+        )
+        .expect("a full workspace is a status, not an error");
         assert_ne!(r.status, Status::Converged);
     }
 }
