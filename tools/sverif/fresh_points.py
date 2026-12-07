@@ -78,6 +78,11 @@ try:
 except ImportError:
     integrate = None
 
+try:
+    import mpmath
+except ImportError:
+    mpmath = None
+
 
 def scipy_value(
     routine: str,
@@ -149,12 +154,11 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
 
 def transition_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
     """Route O: mpmath quad references for the acceptance-transition matrix (kind trans_*)."""
-    import mpmath  # pylint: disable=import-outside-toplevel
     rows = []
     a, b = "0.40625", "1.78125"
     with mpmath.workdps(60):
         ma, mb = mpmath.mpf(a), mpmath.mpf(b)
-        def peak(x):
+        def peak(x: object) -> object:
             return 1 / (mpmath.mpf(1) / 64 + (x - 1) ** 2)
         cases = {"romberg:peak": (peak, mb),
                  "adaptive_simpson:peak": (peak, mb),
