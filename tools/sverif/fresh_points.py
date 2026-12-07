@@ -73,6 +73,46 @@ def point(routine: str, i: int, pi: Decimal) -> tuple[float, float, float, int, 
     return a, b, p, n, value
 
 
+def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
+    """Use elementary antiderivatives and exact sums on fresh typed dyadic data."""
+    rows = []
+    for routine in FINITE:
+        if routine in {"gauss_legendre", "gauss_kronrod"}:
+            continue  # Integral values cannot replace actual-node rule oracles.
+        regimes = ("exp", "cusp") if routine != "qagp" else ("exp", "cusp", "jump")
+        if routine in {"qags", "qagp", "tanh_sinh"}:
+            regimes += ("sqrt",)
+        for regime in regimes:
+            a, b, p = Decimal("0.21875"), Decimal("1.59375"), Decimal("0.6875")
+            value = {"exp": lambda: b.exp() - a.exp(),
+                     "cusp": lambda: ((p-a)**2 + (b-p)**2) / 2,
+                     "jump": lambda: (p-a) + 3*(b-p),
+                     "sqrt": lambda: 2*(b-a).sqrt()}[regime]()
+            tol = 4*max(ea, er*abs(float(value))) + 64*eps*max(abs(float(value)), 1)
+            rows.append("	".join(map(str, (kind, f"{routine}:{regime}", a, b, p, 21,
+                                           format(value, ".17g"), "-", tol))))
+    for routine in ("trapezoid", "trapezoid_x", "simpson"):
+        for n in (2, 3, 4, 5, 6):
+            p = Decimal("-0.34375")
+            xs = [Decimal(i*i if routine == "trapezoid_x" else i)*p for i in range(n)]
+            ys = [Decimal(i)**3 + Decimal("0.5") for i in range(n)]
+            if routine != "simpson" or n == 2:
+                value = sum((xs[i+1]-xs[i])*(ys[i]+ys[i+1])/2 for i in range(n-1))
+            else:
+                stop = n-1 if n % 2 else n-2
+                value = p/3 * sum(ys[i]+4*ys[i+1]+ys[i+2] for i in range(0, stop, 2))
+                if n % 2 == 0:
+                    value += p * (5*ys[-1]/12 + 2*ys[-2]/3 - ys[-3]/12)
+            tol = (2*n+8)*eps*abs(float(value))
+            rows.append("	".join(map(str, (kind, f"{routine}:cubic", 0, 1, p, n,
+                                           format(value, ".17g"), "-", tol))))
+    p = Decimal("0.71875")
+    tol = 4*max(ea, er*float(p)) + 64*eps
+    rows.append("	".join(map(str, (kind, "epsilon_table:alternating", 0, 1, p, 12,
+                                   format(p, ".17g"), "-", tol))))
+    return rows
+
+
 def generate(upstream_src: Path | None) -> str:
     """Write Decimal closed forms and report unavailable oracle packages honestly."""
     versions, forbidden = packages(upstream_src), fixture_bounds()
@@ -102,11 +142,20 @@ def generate(upstream_src: Path | None) -> str:
                     rows.extend("\t".join(map(str, (kind, routine, a, b, p, selector,
                                                   format(value, ".17g"), "-", tol)))
                                 for selector in selectors.get(routine, [n]))
+            rows.extend(extra_points(kind, ea, er, eps))
     return "\n".join(rows) + "\n"
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--upstream-src", type=Path)
+    parser.add_argument("--require-oracles", action="store_true",
+                        help="fail rather than generate partial evidence without pinned O/X packages")
     args = parser.parse_args()
+    if args.require_oracles:
+        found = packages(args.upstream_src)
+        expected = {"mpmath": "1.3.0", "scipy": "1.16.3"}
+        missing = {name: found[name] for name, version in expected.items() if found[name] != version}
+        if missing:
+            parser.error(f"pinned oracle packages required: {missing}")
     (ROOT / "tests/sverif/generated/fresh_points.tsv").write_text(generate(args.upstream_src))
