@@ -19,7 +19,8 @@ pub const GAUSS_LEGENDRE_ORDERS: &[u32] = &tables::GL_ORDERS;
 /// `centr - hlgth * x` and `centr + hlgth * x` for each positive node `x` (largest first), and
 /// at `centr` when `n` is odd, and returns `hlgth * sum(w * f)`. `b < a` is allowed and gives
 /// the negative of the integral over `[b, a]` (the same bits). `a == b` gives 0 and does not
-/// call `f`.
+/// call `f`. If the sum of the limits overflows, the limits are halved before adding
+/// them to keep the midpoint finite.
 ///
 /// Evaluations: exactly `n` (0 when `a == b`).
 ///
@@ -68,7 +69,7 @@ pub fn gauss_legendre<T: Float, F: FnMut(T) -> T>(
     if a == b {
         return Ok(T::ZERO);
     }
-    let centr = T::HALF * (a + b);
+    let centr = midpoint(a, b);
     let hlgth = T::HALF * (b - a);
     let mut sum = T::ZERO;
     for (&x, &w) in xs.iter().zip(ws) {
@@ -83,6 +84,17 @@ pub fn gauss_legendre<T: Float, F: FnMut(T) -> T>(
         }
     }
     Ok(sum * hlgth)
+}
+
+/// Midpoint for finite bounds. Keep the original rule arithmetic whenever the sum is
+/// finite, so ordinary inputs retain their rounding.
+pub(crate) fn midpoint<T: Float>(a: T, b: T) -> T {
+    let sum = a + b;
+    if sum.is_finite() {
+        T::HALF * sum
+    } else {
+        T::HALF * a + T::HALF * b
+    }
 }
 
 #[cfg(test)]
