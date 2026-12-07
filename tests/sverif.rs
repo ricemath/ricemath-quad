@@ -530,9 +530,11 @@ fn deep_payload_matrix<T: Float>() {
     let a = T::from_f64(0.21875);
     for routine in 0..ROUTINES {
         let (_, total, _, _) = inject::<T>(routine, T::ZERO, &|_, _| false);
+        // Adaptive routines go past one GK21 panel; tanh-sinh past its first level.
+        let first = if routine == 6 { 21 } else { 61 };
         if routine >= 2 && routine != 8 {
             assert!(
-                total > 61,
+                total > first,
                 "routine {routine}: only {total} calls, not deep"
             );
         }
