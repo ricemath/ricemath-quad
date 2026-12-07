@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given forced cases, when the pyo3 routines compute, then each nonconverged status is returned."""
 
@@ -9,7 +8,6 @@ import pytest
 import ricemath_quad_pyo3 as quad
 
 EPS = {"": sys.float_info.epsilon, "_f32": 2.0**-23}
-TIGHT = {"epsabs": 1e-30, "epsrel": 0.0}
 
 
 def options(suffix: str, epsabs: float, epsrel: float, budget: int | None = None) -> object:
@@ -22,19 +20,19 @@ def cases(suffix: str) -> list[tuple]:
     """List (label, status, routine, call, integrand) for the six forced statuses."""
     width = 100 * EPS[suffix]
     cut = 1 + 0.3 * width
-    fn = lambda name: getattr(quad, name + suffix)  # noqa: E731
-    wave = lambda x: math.sin(1000 * x)  # noqa: E731
+    fn = lambda name: getattr(quad, name + suffix)
+    wave = lambda x: math.sin(1000 * x)
     return [
         ("budget", quad.Status.EVALUATION_LIMIT, wave,
          lambda f: fn("qag")(f, 0.0, 1.0, 2, 200, options(suffix, 1e-14, 0.0, 100))),
         ("roundoff", quad.Status.ROUNDOFF, lambda x: 1.0,
-         lambda f: fn("qags")(f, 0.0, 1.0, 200, options(suffix, **TIGHT))),
+         lambda f: fn("qags")(f, 0.0, 1.0, 200, options(suffix, 1e-30, 0.0))),
         ("workspace", quad.Status.SUBDIVISION_LIMIT, wave,
          lambda f: fn("qag")(f, 0.0, 1.0, 2, 50, options(suffix, 1e-14, 0.0, 1_000_000))),
         ("small interval", quad.Status.BAD_INTEGRAND, lambda x: -1.0 if x < cut else 1.0,
-         lambda f: fn("qag")(f, 1.0, 1.0 + width, 2, 50, options(suffix, **TIGHT))),
+         lambda f: fn("qag")(f, 1.0, 1.0 + width, 2, 50, options(suffix, 1e-30, 0.0))),
         ("level", quad.Status.NO_CONVERGENCE, lambda x: 1.0 if x == 0 else 0.0,
-         lambda f: fn("romberg")(f, 0.0, 1.0, options(suffix, **TIGHT, budget=(1 << 19) + 1))),
+         lambda f: fn("romberg")(f, 0.0, 1.0, options(suffix, 1e-30, 0.0, (1 << 19) + 1))),
         ("divergent", quad.Status.DIVERGENT, lambda x: 1 / (x * x),
          lambda f: fn("qags")(f, 0.0, 1.0, 200)),
     ]
