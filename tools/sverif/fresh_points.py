@@ -4,13 +4,19 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import functools
 import importlib
+import itertools
 import math
 import struct
 import sys
 from contextlib import suppress
 from decimal import Decimal, localcontext
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 ROOT = Path(__file__).resolve().parents[2]
 FINITE = ("gauss_legendre", "gauss_kronrod", "qag", "qags", "qagp",
@@ -147,72 +153,169 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
     return rows
 
 
+try:
+    from mpmath import mp, mpf
+except ImportError:
+    mp = mpf = None
+
 GL_ORDERS = (*range(1, 21), 24, 32, 40, 48, 64, 96, 128)
 GK_GAUSS = {15: 7, 21: 10, 31: 15, 41: 20, 51: 25, 61: 30}
+ULP = {"f64": (2.0 ** -52, 2.0 ** -1022), "f32": (2.0 ** -23, 2.0 ** -126)}
+RULES: dict[tuple[str, int], list[tuple[mpf, mpf]]] = {}
 
 
-def legendre(mp, n: int, x):
-    """Return P_n(x) and P_n'(x) by the three-term recurrence."""
+def legendre(n: int, x: mpf) -> tuple[mpf, mpf | None]:
+    """Return P_n(x) and P_n'(x) by the three-term recurrence (no derivative at the ends)."""
     p0, p1 = mp.mpf(1), x
     if n == 0:
         return p0, mp.mpf(0)
     for k in range(2, n + 1):
         p0, p1 = p1, ((2 * k - 1) * x * p1 - (k - 1) * p0) / k
     if abs(x) == 1:
-        return p1, None  # derivative unused at the ends
+        return p1, None
     return p1, n * (x * p1 - p0) / (x * x - 1)
 
 
-def gauss_rule(mp, n: int) -> list[tuple[object, object]]:
+def leg(k: int, x: mpf) -> mpf:
+    """Return P_k(x)."""
+    return legendre(k, x)[0]
+
+
+def gauss_rule(n: int) -> list[tuple[mpf, mpf]]:
     """Gauss-Legendre nodes by Newton on P_n at the mpmath precision; weights 2/((1-x^2)P'^2)."""
     rule = []
     for i in range(1, n + 1):
         x = mp.cos(mp.pi * (i - mp.mpf(1) / 4) / (n + mp.mpf(1) / 2))
         for _ in range(100):
-            value, slope = legendre(mp, n, x)
+            value, slope = legendre(n, x)
             step = value / slope
             x -= step
             if abs(step) < mp.mpf(10) ** (-mp.dps + 5):
                 break
-        slope = legendre(mp, n, x)[1]
+        slope = legendre(n, x)[1]
         rule.append((x, 2 / ((1 - x * x) * slope * slope)))
-    return rule
+    return sorted(rule)
 
 
-def kronrod_rule(mp, n: int) -> list[tuple[object, object]]:
-    """Kronrod 2n+1 rule: roots of the Stieltjes polynomial E_{n+1} (Legendre basis) between
-    the Gauss nodes, and weights from exactness for P_0 to P_2n."""
-    gauss = gauss_rule(mp, n)
-    aux = gauss_rule(mp, 2 * n)  # exact for the degree 3n+1 products below
-
-    def p(k, x):
-        return legendre(mp, k, x)[0]
-
+def stieltjes_coefficients(n: int) -> list[tuple[int, mpf]]:
+    """Legendre coefficients c_j of E_{n+1} = P_{n+1} + sum c_j P_j, orthogonal to P_n P_k."""
+    aux = gauss_rule(2 * n)  # exact for the degree 3n+1 products below
     js = [j for j in range(n) if (j - n - 1) % 2 == 0]
-    ks = [k for k in range(1, n + 1, 2)]
-    matrix = mp.matrix(len(ks), len(js))
-    rhs = mp.matrix(len(ks), 1)
+    ks = list(range(1, n + 1, 2))
+    if not js:
+        return []
+    matrix, rhs = mp.matrix(len(ks), len(js)), mp.matrix(len(ks), 1)
     for r, k in enumerate(ks):
         for c, j in enumerate(js):
-            matrix[r, c] = mp.fsum(w * p(n, x) * p(j, x) * p(k, x) for x, w in aux)
-        rhs[r] = -mp.fsum(w * p(n, x) * p(n + 1, x) * p(k, x) for x, w in aux)
-    coef = mp.lu_solve(matrix, rhs) if js else []
+            matrix[r, c] = mp.fsum(w * leg(n, x) * leg(j, x) * leg(k, x) for x, w in aux)
+        rhs[r] = -mp.fsum(w * leg(n, x) * leg(n + 1, x) * leg(k, x) for x, w in aux)
+    coef = mp.lu_solve(matrix, rhs)
+    return [(j, coef[c]) for c, j in enumerate(js)]
 
-    def stieltjes(x):
-        return p(n + 1, x) + mp.fsum(coef[c] * p(j, x) for c, j in enumerate(js))
 
-    edges = [mp.mpf(-1), *sorted(x for x, _ in gauss), mp.mpf(1)]
-    new = [mp.findroot(stieltjes, (lo, hi), solver="anderson")
-           for lo, hi in zip(edges, edges[1:])]
-    nodes = sorted([x for x, _ in gauss] + new)
-    vander = mp.matrix(2 * n + 1, 2 * n + 1)
-    moments = mp.matrix(2 * n + 1, 1)
+def stieltjes(n: int, coef: list[tuple[int, mpf]], x: mpf) -> mpf:
+    """Evaluate the Stieltjes polynomial E_{n+1} at x."""
+    return leg(n + 1, x) + mp.fsum(c * leg(j, x) for j, c in coef)
+
+
+def kronrod_rule(n: int) -> list[tuple[mpf, mpf]]:
+    """Kronrod 2n+1 rule: roots of E_{n+1} between the Gauss nodes, weights from P_0 to P_2n."""
+    gauss = [x for x, _ in gauss_rule(n)]
+    root = functools.partial(stieltjes, n, stieltjes_coefficients(n))
+    edges = [mp.mpf(-1), *gauss, mp.mpf(1)]
+    nodes = sorted(gauss + [mp.findroot(root, pair, solver="anderson")
+                            for pair in itertools.pairwise(edges)])
+    vander, moments = mp.matrix(2 * n + 1, 2 * n + 1), mp.matrix(2 * n + 1, 1)
     moments[0] = 2
     for k in range(2 * n + 1):
         for c, x in enumerate(nodes):
-            vander[k, c] = p(k, x)
+            vander[k, c] = leg(k, x)
     weights = mp.lu_solve(vander, moments)
     return [(x, weights[c]) for c, x in enumerate(nodes)]
+
+
+def rule90(family: str, n: int) -> list[tuple[mpf, mpf]]:
+    """Gauss ("g") or Kronrod ("k", n = Gauss points) rule at 90 digits, computed once."""
+    if (family, n) not in RULES:
+        with mp.workdps(90):
+            RULES[family, n] = gauss_rule(n) if family == "g" else kronrod_rule(n)
+    return RULES[family, n]
+
+
+def typed(x: float, kind: str) -> float:
+    """Round a float64 to the typed float."""
+    return struct.unpack("f", struct.pack("f", x))[0] if kind == "f32" else x
+
+
+def float_nodes(rule: list[tuple[mpf, mpf]], span: tuple[float, float],
+                kind: str) -> tuple[list[tuple[mpf, mpf]], mpf]:
+    """Map rule nodes with the typed rule arithmetic centr -+ hlgth * x; keep exact weights."""
+    a, b = span
+    centr, hlgth = typed(0.5 * (a + b), kind), typed(0.5 * (b - a), kind)
+    out = []
+    for t, w in rule:
+        x = typed(float(abs(t)), kind)
+        absc = typed(hlgth * x, kind)
+        node = typed(centr - absc if t < 0 else centr + absc, kind) if x else centr
+        out.append((w, mp.mpf(node)))
+    return out, mp.mpf(hlgth)
+
+
+def allowance(points: int, kind: str) -> float:
+    """Rule allowance k*eps with k = pow2ceil(2*(points+4))."""
+    return 2 ** (2 * (points + 4) - 1).bit_length() * ULP[kind][0]
+
+
+def qk_abserr(diff: mpf, asc: mpf, resabs: mpf, kind: str) -> mpf:
+    """QUADPACK qk error estimate from |(resk - resg) * hlgth|, resasc and resabs."""
+    eps, uflow = ULP[kind]
+    err = abs(diff)
+    if asc > 0 and err > 0:
+        err = asc * min(1, (200 * err / asc) ** mp.mpf(1.5))
+    if resabs > uflow / (50 * eps):
+        err = max(50 * eps * resabs, err)
+    return err
+
+
+def node_row(head: tuple[str, str, int], span: tuple[float, float, float],
+             value: mpf, tol: mpf) -> str:
+    """Format one node-sum row; the upstream column is unused."""
+    kind, name, n = head
+    return "\t".join(map(str, (kind, name, *span, n, mp.nstr(value, 17, strip_zeros=False),
+                               "-", format(float(tol), ".17g"))))
+
+
+def kronrod_rows(kind: str, name: str, span: tuple[float, float, float],
+                 f: Callable[[mpf], mpf]) -> list[str]:
+    """Kronrod result, resabs, resasc and abserr from 60-digit sums at the float nodes."""
+    rows = []
+    for k, g in GK_GAUSS.items():
+        krule = rule90("k", g)
+        gauss = {mp.nstr(x, 40): w for x, w in rule90("g", g)}
+        pts, h = float_nodes(krule, span[:2], kind)
+        fx = [(w, f(x), gauss.get(mp.nstr(t, 40)))
+              for (t, _), (w, x) in zip(krule, pts, strict=True)]
+        resk = mp.fsum(w * y for w, y, _ in fx)
+        resg = mp.fsum(gw * y for _, y, gw in fx if gw is not None)
+        resabs = abs(h) * mp.fsum(abs(w * y) for w, y, _ in fx)
+        resasc = abs(h) * mp.fsum(abs(w * (y - resk / 2)) for w, y, _ in fx)
+        tol = allowance(k, kind)
+        delta = tol * (resabs + resasc)
+        diff = abs((resk - resg) * h)
+        corners = [qk_abserr(d, s, resabs, kind) for d in (diff + delta, max(diff - delta, 0))
+                   for s in (resasc + delta, max(resasc - delta, 0))]
+        lo, hi = min(corners) * (1 - tol), max(corners) * (1 + tol)
+        prefix = f"gauss_kronrod:nodesum:{name}"
+        rows += [node_row((kind, f"{prefix}:result", k), span, h * resk, tol * resabs),
+                 node_row((kind, f"{prefix}:resabs", k), span, resabs, tol * resabs),
+                 node_row((kind, f"{prefix}:resasc", k), span, resasc, delta),
+                 node_row((kind, f"{prefix}:abserr", k), span, (lo + hi) / 2, (hi - lo) / 2)]
+    return rows
+
+
+def poly(p: float, x: mpf) -> mpf:
+    """Smooth polynomial input x^3 + p."""
+    return x ** 3 + mp.mpf(p)
 
 
 def node_sum_rows(kind: str) -> list[str]:
@@ -222,76 +325,23 @@ def node_sum_rows(kind: str) -> list[str]:
     table type) and then to the typed float, and mapped with the rule arithmetic
     centr -+ hlgth * x in that float. f is evaluated exactly at the float nodes.
     """
-    import mpmath
-    mp = mpmath.mp
-    to32 = (lambda x: struct.unpack("f", struct.pack("f", x))[0])
-    rnd = to32 if kind == "f32" else (lambda x: x)
-    eps, uflow = ((2.0 ** -52, 2.0 ** -1022) if kind == "f64" else (2.0 ** -23, 2.0 ** -126))
     rows = []
-
-    def nodes(rule, a, b):
-        centr, hlgth = rnd(0.5 * (a + b)), rnd(0.5 * (b - a))
-        out = []
-        for t, w in rule:
-            x = rnd(float(abs(t)))
-            absc = rnd(hlgth * x)
-            node = centr if x == 0 else rnd(centr - absc if t < 0 else centr + absc)
-            out.append((t, w, mp.mpf(node)))
-        return out, mp.mpf(hlgth)
-
-    def allowance(points):
-        return 2 ** (2 * (points + 4) - 1).bit_length() * eps
-
-    def row(name, a, b, p, n, value, tol):
-        return "\t".join(map(str, (kind, name, a, b, p, n, mp.nstr(value, 17, strip_zeros=False),
-                                   "-", format(float(tol), ".17g"))))
-
-    mp.dps = 90
-    gl = {n: gauss_rule(mp, n) for n in GL_ORDERS}
-    gk = {k: (gauss_rule(mp, g), kronrod_rule(mp, g)) for k, g in GK_GAUSS.items()}
-    mp.dps = 60
     for i in range(2):
-        a, b, p = 0.3125 + i / 32, 1.6875 + i / 16, 0.4375 + i / 32
-        fs = {"poly": lambda x, p=p: x ** 3 + mp.mpf(p), "exp": mp.exp}
-        for regime, f in fs.items():
+        span = (0.3125 + i / 32, 1.6875 + i / 16, 0.4375 + i / 32)
+        for name, f in (("poly", functools.partial(poly, span[2])), ("exp", mp.exp)):
             for n in GL_ORDERS:
-                pts, h = nodes(gl[n], a, b)
-                value = h * mp.fsum(w * f(x) for _, w, x in pts)
-                resabs = abs(h) * mp.fsum(abs(w * f(x)) for _, w, x in pts)
-                rows.append(row(f"gauss_legendre:nodesum:{regime}", a, b, p, n, value,
-                                allowance(n) * resabs))
-            for k, (grule, krule) in gk.items():
-                pts, h = nodes(krule, a, b)
-                gnodes = {mp.nstr(t, 40) for t, _ in grule}
-                fx = [(w, f(x), mp.nstr(t, 40) in gnodes) for t, w, x in pts]
-                resk = mp.fsum(w * y for w, y, _ in fx)
-                resg = mp.fsum(gw * f(x) for (t, gw), (_, _, x) in
-                               zip(sorted(grule), [q for q in pts
-                                                   if mp.nstr(q[0], 40) in gnodes]))
-                assert sum(g for _, _, g in fx) == len(grule)
-                resabs = abs(h) * mp.fsum(abs(w * y) for w, y, _ in fx)
-                resasc = abs(h) * mp.fsum(abs(w * (y - resk / 2)) for w, y, _ in fx)
-                delta = allowance(k) * (resabs + resasc)
-
-                def abserr(diff, asc):
-                    err = abs(diff)
-                    if asc > 0 and err > 0:
-                        err = asc * min(1, (200 * err / asc) ** mp.mpf(1.5))
-                    if resabs > uflow / (50 * eps):
-                        err = max(50 * eps * resabs, err)
-                    return err
-
-                diff = abs((resk - resg) * h)
-                corners = [abserr(d, s) for d in (diff + delta, max(diff - delta, 0))
-                           for s in (resasc + delta, max(resasc - delta, 0))]
-                lo, hi = min(corners), max(corners)
-                hi *= 1 + allowance(k)
-                lo *= 1 - allowance(k)
-                name = f"gauss_kronrod:nodesum:{regime}"
-                rows.append(row(f"{name}:result", a, b, p, k, h * resk, allowance(k) * resabs))
-                rows.append(row(f"{name}:resabs", a, b, p, k, resabs, allowance(k) * resabs))
-                rows.append(row(f"{name}:resasc", a, b, p, k, resasc, delta))
-                rows.append(row(f"{name}:abserr", a, b, p, k, (lo + hi) / 2, (hi - lo) / 2))
+                rule = rule90("g", n)
+                with mp.workdps(60):
+                    pts, h = float_nodes(rule, span[:2], kind)
+                    value = h * mp.fsum(w * f(x) for w, x in pts)
+                    resabs = abs(h) * mp.fsum(abs(w * f(x)) for w, x in pts)
+                    rows.append(node_row((kind, f"gauss_legendre:nodesum:{name}", n), span,
+                                         value, allowance(n, kind) * resabs))
+            for g in GK_GAUSS.values():
+                rule90("g", g)
+                rule90("k", g)
+            with mp.workdps(60):
+                rows += kronrod_rows(kind, name, span, f)
     return rows
 
 
