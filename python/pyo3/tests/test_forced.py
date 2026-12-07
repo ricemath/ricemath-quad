@@ -3,6 +3,8 @@
 
 import math
 import sys
+from collections.abc import Callable
+from typing import Any
 
 import pytest
 import ricemath_quad_pyo3 as quad
@@ -10,18 +12,18 @@ import ricemath_quad_pyo3 as quad
 EPS = {"": sys.float_info.epsilon, "_f32": 2.0**-23}
 
 
-def options(suffix: str, epsabs: float, epsrel: float, budget: int | None = None) -> object:
+def options(suffix: str, epsabs: float, epsrel: float, budget: int | None = None) -> Any:
     """Build an Options record from the defaults of the precision."""
     default = getattr(quad, "default_options" + suffix)()
     return quad.Options(epsabs, epsrel, default.max_evaluations if budget is None else budget)
 
 
-def cases(suffix: str) -> list[tuple]:
+def cases(suffix: str) -> list[tuple[str, Any, Callable[[float], float], Callable[..., Any]]]:
     """List (label, status, routine, call, integrand) for the six forced statuses."""
     width = 100 * EPS[suffix]
     cut = 1 + 0.3 * width
 
-    def fn(name: str) -> object:
+    def fn(name: str) -> Callable[..., Any]:
         return getattr(quad, name + suffix)
 
     def wave(x: float) -> float:
@@ -73,7 +75,7 @@ def test_forced_statuses(suffix: str) -> None:
     for label, status, f, call in cases(suffix):
         count = [0]
 
-        def counted(x: float, f: object = f, count: list = count) -> float:
+        def counted(x: float, f: Callable[[float], float] = f, count: list = count) -> float:
             count[0] += 1
             return f(x)
 
