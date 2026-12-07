@@ -3,7 +3,6 @@
 
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -40,11 +39,13 @@ class BuildWithLibrary(build_py):
         """Copy the Python files, then build and copy the native library."""
         super().run()
         target = os.environ.get("CARGO_BUILD_TARGET") or None
-        command = ["cargo", "build", "--release", "--locked", "-p", "ricemath-quad-capi"]
+        manifest = str(ROOT / "Cargo.toml")
+        command = ["cargo", "build", "--release", "--locked", "--manifest-path", manifest]
+        command += ["-p", "ricemath-quad-capi"]
         features = os.environ.get("PYRMQUAD_CARGO_FEATURES")
         if features:
             command += ["--features", features]
-        subprocess.run(command, cwd=ROOT, check=True)  # noqa: S603
+        self.spawn(command)
         target_dir = Path(os.environ.get("CARGO_TARGET_DIR") or ROOT / "target")
         if not target_dir.is_absolute():
             target_dir = ROOT / target_dir
