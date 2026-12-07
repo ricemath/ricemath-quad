@@ -287,21 +287,16 @@ def kronrod_rule(n: int) -> list[tuple[Num, Num]]:
     return [(x, weights[c]) for c, x in enumerate(nodes)]
 
 
-def typed(x: float, kind: str) -> float:
-    """Round a float64 to the typed float."""
-    return struct.unpack("f", struct.pack("f", x))[0] if kind == "f32" else x
-
-
 def float_nodes(rule: list[tuple[Num, Num]], span: tuple[float, float],
                 kind: str) -> tuple[list[tuple[Num, Num]], Num]:
     """Map rule nodes with the typed rule arithmetic centr -+ hlgth * x; keep exact weights."""
     a, b = span
-    centr, hlgth = typed(0.5 * (a + b), kind), typed(0.5 * (b - a), kind)
+    centr, hlgth = typed(kind, 0.5 * (a + b)), typed(kind, 0.5 * (b - a))
     out = []
     for t, w in rule:
-        x = typed(float(abs(t)), kind)
-        absc = typed(hlgth * x, kind)
-        node = typed(centr - absc if t < 0 else centr + absc, kind) if x else centr
+        x = typed(kind, float(abs(t)))
+        absc = typed(kind, hlgth * x)
+        node = typed(kind, centr - absc if t < 0 else centr + absc) if x else centr
         out.append((w, mp.mpf(node)))
     return out, mp.mpf(hlgth)
 
