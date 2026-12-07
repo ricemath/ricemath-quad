@@ -40,7 +40,11 @@ pub(crate)enum Family {
 impl Family {
     /// The family name of the fixture files.
     pub(crate)fn name(self) -> &'static str {
-        use Family::*;
+        use Family::{
+            Absk, Alg2, Alg4, Bose, Chebw, Cos, Exp, Expcos, Gammaint, Gpeak, Invsqrt1px,
+            Invsqrtabs, Logabs, Loglorentz, Logratio, Lorentz, Power, Runge, Sech, Sinc, Sqrt1p,
+            Sqrtends, Step, Xlog, Xsin,
+        };
         match self {
             Power => "power",
             Exp => "exp",
@@ -72,7 +76,11 @@ impl Family {
 
     /// The integrand (f64 code, libm).
     pub(crate)fn f(self, x: f64, p: &[f64]) -> f64 {
-        use Family::*;
+        use Family::{
+            Absk, Alg2, Alg4, Bose, Chebw, Cos, Exp, Expcos, Gammaint, Gpeak, Invsqrt1px,
+            Invsqrtabs, Logabs, Loglorentz, Logratio, Lorentz, Power, Runge, Sech, Sinc, Sqrt1p,
+            Sqrtends, Step, Xlog, Xsin,
+        };
         use libm::{cos, cosh, exp, expm1, log, pow, sin, sqrt};
         match self {
             Power => pow(x, p[0]),
