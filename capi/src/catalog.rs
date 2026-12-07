@@ -1,26 +1,25 @@
 //! Fixture catalog callbacks for binding tests, not part of the C API or its header.
-#[path = "../../tests/common/mod.rs"]
+#[path = "../../tests/common/catalog.rs"]
 #[expect(
-    clippy::elidable_lifetime_names,
-    clippy::expect_used,
-    clippy::float_cmp,
     clippy::indexing_slicing,
     clippy::panic,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
     clippy::unreadable_literal,
-    dead_code,
     unreachable_pub,
-    reason = "shared fixture support includes helpers unused by catalog callbacks"
+    reason = "the shared test catalog lives outside this crate and is not changed here"
 )]
 #[cfg_attr(
     not(test),
     expect(
         clippy::enum_glob_use,
+        dead_code,
         reason = "shared catalog uses enum variants directly"
     )
 )]
-mod common;
+mod catalog_problems;
+/// Alias that keeps the `common::catalog::PROBLEMS` paths of this file.
+mod common {
+    pub(super) use super::catalog_problems as catalog;
+}
 use core::ffi::c_void;
 
 /// Number of problems available to the test callbacks.
@@ -53,6 +52,10 @@ pub unsafe extern "C" fn rm_quad_catalog_f(x: f64, ctx: *mut c_void) -> f64 {
 /// # Safety
 /// A non-null `ctx` must point to a live, aligned `u32` for the duration of the call.
 #[unsafe(no_mangle)]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the one f64 to f32 rounding is the documented replay contract"
+)]
 pub unsafe extern "C" fn rm_quad_catalog_f_f32(x: f32, ctx: *mut c_void) -> f32 {
     // SAFETY: the caller supplies the context required by the f64 callback.
     unsafe { rm_quad_catalog_f(f64::from(x), ctx) as f32 }

@@ -1,10 +1,3 @@
-#![expect(
-    clippy::doc_markdown,
-    clippy::std_instead_of_core,
-    clippy::cast_possible_truncation,
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! C ABI for quadrature routines. Outputs change only on success.
 #[cfg(feature = "catalog")]
 pub mod catalog;
@@ -22,7 +15,7 @@ max_evaluations: u32 => "Evaluation budget.", } }
 record! { RmQuadIntegral [Default] "Adaptive integral and termination status." {
     value: T => "Integral approximation.", abserr: T => "Absolute error estimate.",
     evaluations: u32 => "Callback count.", steps: u32 => "Subinterval or level count.",
-    status: i32 => "An RM_QUAD_STATUS code.",
+    status: i32 => "An `RM_QUAD_STATUS` code.",
 } }
 record! { RmQuadRule [Default] "One Gauss-Kronrod estimate." {
     result: T => "Integral approximation.", abserr: T => "Absolute error estimate.",
@@ -277,7 +270,7 @@ unsafe fn guarded<T: Float, R>(
     {
         return Err(fault_at(5, name, "the pointer is null", arguments));
     }
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(call)) {
+    match std::panic::catch_unwind(core::panic::AssertUnwindSafe(call)) {
         Ok(Ok(value)) => {
             // SAFETY: caller guarantees writable output; null was checked.
             unsafe {
@@ -457,7 +450,7 @@ macro_rules! qagp_exports {
         /// Empty points are not read and may be null. Limits are 50, 200 or 1000.
         /// # Safety
         /// Points must hold npoints aligned, initialized, readable values in one allocation,
-        /// with total size at most isize::MAX, valid for the call. Options must be aligned
+        /// with total size at most `isize::MAX`, valid for the call. Options must be aligned
         /// and readable. Outputs must be aligned, writable, exclusive and disjoint from
         /// inputs and each other. The callback must accept the context and every sample,
         /// and must not unwind or invalidate inputs or outputs.
@@ -515,7 +508,7 @@ macro_rules! array_export {
         /// Null arrays with n > 0 or a null output return kind 5 with its position. Empty arrays are not read.
         /// # Safety
         /// Each array must hold n aligned, initialized, readable values in one allocation,
-        /// with total size at most isize::MAX, and remain valid throughout the call.
+        /// with total size at most `isize::MAX`, and remain valid throughout the call.
         /// For n = 0 arrays may be null. Non-null outputs must be aligned, writable,
         /// exclusively accessible and disjoint from each other and the arrays.
         /// `detail` is null or aligned and valid for a write of one struct, and does not
@@ -572,7 +565,7 @@ array_exports!(
 /// Returns the number of supported Gauss-Legendre orders.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_quad_gauss_legendre_order_count() -> u32 {
-    ricemath_quad::GAUSS_LEGENDRE_ORDERS.len() as u32
+    u32::try_from(ricemath_quad::GAUSS_LEGENDRE_ORDERS.len()).unwrap_or(u32::MAX)
 }
 /// Returns the order at index, or zero if the index is outside the list.
 #[unsafe(no_mangle)]
@@ -616,10 +609,12 @@ pub extern "C" fn rm_quad_error_kind_name(code: i32) -> *const c_char {
 pub extern "C" fn rm_quad_version() -> *const c_char {
     static VERSION: [u8; ricemath_quad::VERSION.len() + 1] = {
         let mut bytes = [0; ricemath_quad::VERSION.len() + 1];
-        let mut i = 0;
-        while i < ricemath_quad::VERSION.len() {
-            bytes[i] = ricemath_quad::VERSION.as_bytes()[i];
-            i += 1;
+        let mut source = ricemath_quad::VERSION.as_bytes();
+        let mut target: &mut [u8] = &mut bytes;
+        while let ([byte, source_rest @ ..], [slot, target_rest @ ..]) = (source, target) {
+            *slot = *byte;
+            source = source_rest;
+            target = target_rest;
         }
         bytes
     };
@@ -627,14 +622,9 @@ pub extern "C" fn rm_quad_version() -> *const c_char {
 }
 #[cfg(test)]
 #[expect(
-    clippy::borrow_as_ptr,
-    clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    trivial_casts,
-    trivial_numeric_casts,
-    reason = "lint standard v1 baseline: refactory clears it"
+    reason = "the macro-built replay tests stay whole until a continuation row splits them"
 )]
 mod tests {
     use super::*;
@@ -1094,9 +1084,14 @@ mod tests {
                         let saved = out;
                         count = 0;
                         for (f, op, dest, code) in [
-                            (None, &o as *const _, &mut out as *mut _, 261),
                             (
-                                Some(lorentz as unsafe extern "C" fn($t, *mut c_void) -> $t),
+                                None,
+                                core::ptr::from_ref(&o),
+                                core::ptr::from_mut(&mut out),
+                                261,
+                            ),
+                            (
+                                RmQuadFn::<$t>::Some(lorentz),
                                 core::ptr::null(),
                                 &mut out,
                                 match i {
@@ -1382,14 +1377,14 @@ mod tests {
                 }
                 let saved = out;
                 let calls = count;
-                for detail in [&mut d as *mut _, null_mut()] {
+                for detail in [core::ptr::from_mut(&mut d), null_mut()] {
                     for (f, p, n, options, output, code) in [
                         (
-                            Some(lorentz as unsafe extern "C" fn($t, *mut c_void) -> $t),
+                            RmQuadFn::<$t>::Some(lorentz),
                             core::ptr::null(),
                             1,
-                            &o as *const _,
-                            &mut out as *mut _,
+                            core::ptr::from_ref(&o),
+                            core::ptr::from_mut(&mut out),
                             1285,
                         ),
                         (None, points.as_ptr(), 2, &o, &mut out, 261),
@@ -1514,10 +1509,11 @@ mod tests {
                         assert_eq!(out.to_bits(), saved);
                         assert_eq!(call(i, x.as_ptr(), y.as_ptr(), 5, &mut out, null_mut()), 0);
                     }
-                    let mut terms = [0.0 as $t; 10];
+                    let mut terms = [<$t>::from(0_u8); 10];
                     let mut sum: $t = 0.0;
                     for (i, term) in terms.iter_mut().enumerate() {
-                        sum += (if i % 2 == 0 { 1.0 } else { -1.0 }) / ((i + 1) as $t);
+                        sum += (if i % 2 == 0 { 1.0 } else { -1.0 })
+                            / <$t>::from(u8::try_from(i + 1).unwrap());
                         *term = sum;
                     }
                     let mut result = RmQuadExtrapolation::<$t>::default();
@@ -1569,11 +1565,17 @@ mod tests {
     #[test]
     fn rule_lists() {
         let orders = ricemath_quad::GAUSS_LEGENDRE_ORDERS;
-        assert_eq!(rm_quad_gauss_legendre_order_count(), orders.len() as u32);
+        assert_eq!(
+            rm_quad_gauss_legendre_order_count(),
+            u32::try_from(orders.len()).unwrap()
+        );
         for (i, &order) in orders.iter().enumerate() {
-            assert_eq!(rm_quad_gauss_legendre_order(i as u32), order);
+            assert_eq!(
+                rm_quad_gauss_legendre_order(u32::try_from(i).unwrap()),
+                order
+            );
         }
-        for index in [orders.len() as u32, u32::MAX] {
+        for index in [u32::try_from(orders.len()).unwrap(), u32::MAX] {
             assert_eq!(rm_quad_gauss_legendre_order(index), 0);
         }
         for pair in Pair::ALL {
@@ -1620,14 +1622,17 @@ mod tests {
         names!(rm_quad_status_name; 0 => "converged", 1 => "subdivision_limit", 2 => "roundoff",
             3 => "bad_integrand", 4 => "no_convergence", 5 => "divergent",
             6 => "evaluation_limit", 7 => "unknown", -1 => "unknown");
+    }
+    #[test]
+    fn version_reason_and_pairs() {
         // SAFETY: version is static and NUL-terminated.
         let version = unsafe { CStr::from_ptr(rm_quad_version()) };
         assert_eq!(version.to_str().unwrap(), ricemath_quad::VERSION);
         let bytes = detail_text::<128>(&"a".repeat(200));
-        assert_eq!(&bytes[..127], &[b'a' as c_char; 127]);
+        assert_eq!(&bytes[..127], &[c_char::from_ne_bytes(*b"a"); 127]);
         assert_eq!(bytes[127], 0);
         for (i, p) in Pair::ALL.into_iter().enumerate() {
-            assert_eq!(pair_of(i as u32 + 1), Some(p));
+            assert_eq!(pair_of(u32::try_from(i).unwrap() + 1), Some(p));
         }
     }
 }
