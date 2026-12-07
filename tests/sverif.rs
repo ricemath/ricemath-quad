@@ -539,24 +539,40 @@ fn source_rule_tables<T: Float + 'static>(kind: &str) -> TestResult {
                 j + 1
             );
         }
-        // The pair's own wg table is private; the public n-point Gauss rule is the
-        // observable route, and it exists for n = 7, 10, 15, 20 only (not 25, 30).
-        if !GAUSS_LEGENDRE_ORDERS.contains(&pair.gauss_points()) {
-            continue;
-        }
-        for (i, &w) in wg.iter().enumerate() {
-            let node = T::from_f64(xgk[2 * i + 1].0);
-            let tol = T::from_f64(xgk[2 * i + 1].1);
-            let one_hot = |x: T| {
-                if (x - node).abs() <= tol {
-                    T::ONE
-                } else {
-                    T::ZERO
-                }
-            };
-            let g = gauss_legendre(one_hot, -T::ONE, T::ONE, pair.gauss_points())?;
-            assert!(close(g.to_f64(), w), "{kind} {n}: wg({})", i + 1);
-        }
+        source_gauss_weights::<T>(kind, pair, &xgk, &wg)?;
+    }
+    Ok(())
+}
+
+/// The wg check of [`source_rule_tables`]: the pair's own wg table is private, so the
+/// public n-point Gauss rule is the observable route; it exists for n = 7, 10, 15, 20
+/// only (not 25, 30). A one-hot callback at xgk(2i) returns wg(i).
+fn source_gauss_weights<T: Float + 'static>(
+    kind: &str,
+    pair: Pair,
+    xgk: &[(f64, f64)],
+    wg: &[(f64, f64)],
+) -> TestResult {
+    let n = pair.gauss_points();
+    if !GAUSS_LEGENDRE_ORDERS.contains(&n) {
+        return Ok(());
+    }
+    for (i, &(w, tol)) in wg.iter().enumerate() {
+        let node = T::from_f64(xgk[2 * i + 1].0);
+        let near = T::from_f64(xgk[2 * i + 1].1);
+        let one_hot = |x: T| {
+            if (x - node).abs() <= near {
+                T::ONE
+            } else {
+                T::ZERO
+            }
+        };
+        let g = gauss_legendre(one_hot, -T::ONE, T::ONE, n)?.to_f64();
+        assert!(
+            (g - T::from_f64(w).to_f64()).abs() <= tol,
+            "{kind} {n}: wg({})",
+            i + 1
+        );
     }
     Ok(())
 }
