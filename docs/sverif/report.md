@@ -117,7 +117,7 @@ wasm forced statuses and pyo3 forced statuses have not been extended. Those gaps
 continuation with those paths authorized. The generator has no new mpmath/SciPy or upstream
 weighted-sum route; obtaining sources and implementing those routes remains continuation work.
 
-Revision validation: pending final focused checks. The required gate was attempted with
+Revision validation: focused Rust suite 30 passed, 1 existing ignored witness, 0 failed (1.98s before the helper extraction); Go race suite passed all packages, and the final cgo race rerun passed in 17.940s. Go lint reports 0 issues; fixture integrity, specs, lint-standard checks, Ruff and reproducible 370-row generation pass. Final workspace Clippy with warnings denied passes; the full Rust workspace suite (including C/wasm crates and doctests) exits 0. The final focused replay after helper extraction also passes. The required gate was attempted with
 `nice -n 10 bash tools/gate.sh` and exited 1 at prerequisites because Rust target
 `aarch64-unknown-linux-gnu` is not installed. The gate was not weakened; this run does not claim
 `GATE GREEN`. Baseline validation and coverage counts above describe the earlier review only.
