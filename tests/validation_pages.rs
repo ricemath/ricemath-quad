@@ -1,7 +1,3 @@
-#![expect(
-    clippy::format_push_string,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #![doc = "Checks that validation pages agree with specs, fixtures and measured results."]
 mod common;
 

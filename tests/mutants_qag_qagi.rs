@@ -1,9 +1,3 @@
-#![expect(
-    clippy::cast_lossless,
-    clippy::manual_midpoint,
-    clippy::unreadable_literal,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Observable boundaries of the adaptive routines.
 use ricemath_quad::{Options, Pair, Status, Workspace, gauss_kronrod, qag::qag, qagi::qagi};
 

@@ -1,7 +1,3 @@
-#![expect(
-    clippy::unreachable,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Replay and input-contract tests for finite-range tanh-sinh.
 
 mod common;
