@@ -140,7 +140,7 @@ Recheck 2 (2026-12-07)
 Fix rows FIX-R2-1-SCIPY-ORACLE-ROUTES and FIX-R2-2-BINDING-FORCED-STATUS have merged. tests/sverif.rs has no `#[ignore]`, so no test was turned on in this row. Evidence commands and results:
 - `cargo test --offline --test sverif`: `33 passed; 0 failed; 0 ignored`, finished in 1.07s.
 - `python3 -I tools/sverif/fresh_points.py --require-oracles` (mpmath 1.3.0, scipy 1.16.3, numpy 2.3.5 in the active interpreter): exit 0; the regenerated tests/sverif/generated/fresh_points.tsv has no diff to the base.
-- GATE_RESULT_LINE
+- `bash tools/gate.sh`: exit 0, last line `GATE GREEN`. Its log shows `wasm forced status: 12 cases, six nonconverged statuses in f64 and f32`, the ctypes pytest step `37 passed` (with test_library_missing.py) and the pyo3 pytest step `58 passed` (with test_forced.py).
 
 Findings:
 - F1 closed (recheck 1), F2 closed (recheck 1).
