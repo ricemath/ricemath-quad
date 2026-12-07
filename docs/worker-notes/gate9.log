@@ -3814,3 +3814,36 @@ test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 
 running 4 tests
 test cases::dispatch_matches_scalar_rules ... ok
+test batch_paths_have_equal_bits ... ok
+test cases::odd_lane_counts ... ok
+test cases::special_values ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.48s
+
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.28s
+
+== C library: header is valid C99 and C++11, and each declared function links
+
+== C library: C99 smoke test
+C smoke: 204 checks
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== WebAssembly: module builds; wrapper smoke test and types check under Node
+   Compiling ricemath-quad-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/wasm)
+    Finished `release` profile [optimized] target(s) in 0.32s
+types check: 4 exports, 12 declarations, 35 members match
+wasm smoke: 40101 checks passed
+wasm forced status: 12 cases, six nonconverged statuses in f64 and f32
+
+== WebAssembly: fixture replay under Node, same bits as the Rust core (f64 and f32)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+   Compiling ricemath-quad-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/wasm)
+    Finished `release` profile [optimized] target(s) in 0.48s
+wasm replay: 636 catalog calls, 108 JavaScript calls and 350 array calls with equal bits (f64 and f32)
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Go: build, vet, standard library only (go/)
