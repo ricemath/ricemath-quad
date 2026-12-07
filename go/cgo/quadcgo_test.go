@@ -109,7 +109,9 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 			cy, ce := kronrod(f, a, b, q.Pair(n/10))
 			x, y, ex, ey = gx.Result, cy.Result, ge, ce
 		}
-		tol = float64(num(8))
+		tol = float64(values[float64](t, row[8])[0])
+		// O is an independent weighted sum at the typed rule nodes, not the integral.
+		reference(t, kind, row, y, float64(values[float64](t, row[2])[0]), tol)
 	case "samples":
 		v, coordinates := values[T](t, row[5]), values[T](t, row[4])
 		dx, op := T(0), map[string]int{"trapezoid": 10, "trapezoid_x": 11, "simpson": 12}[name]
@@ -122,7 +124,10 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 			func() (T, error) { return q.Simpson(v, dx) },
 		}[op-10]()
 		y, ey = scalar(op, nil, dx, T(0), 0, coordinates, v)
-		tol = float64(num(9))
+		tol = float64(values[float64](t, row[9])[0])
+		o, upstream := values[float64](t, row[6])[0], values[float64](t, row[8])[0]
+		reference(t, kind+" O", row, y, o, tol)
+		reference(t, kind+" X", row, y, upstream, tol+math.Abs(upstream-o))
 	case "sequences":
 		terms, tab := values[T](t, row[1]), q.NewEpsilonTable[T]()
 		for _, v := range terms {
@@ -130,7 +135,10 @@ func replay[T q.Float](t *testing.T, kind string, row []string, p catalog.Proble
 		}
 		cy, ce := epsilon(terms)
 		y, ey = cy.Value, ce
-		tol = float64(num(5))
+		tol = float64(values[float64](t, row[5])[0])
+		o, upstream := values[float64](t, row[2])[0], values[float64](t, row[4])[0]
+		reference(t, kind+" O", row, y, o, tol)
+		reference(t, kind+" X", row, y, upstream, tol+math.Abs(upstream-o))
 	}
 	require(t, ex == nil && ey == nil, kind, row, ex, ey, x, y)
 	return x, y, tol
@@ -161,4 +169,43 @@ func replayCase[T q.Float](t *testing.T, row []string, p catalog.Problem, f func
 	tol := float64(num(4))
 	require(t, ge == nil && gx.Status == q.StatusConverged && cy.Status == gx.Status && math.Abs(float64(gx.Value)-p.O) <= tol && math.Abs(float64(cy.Value)-p.O) <= tol, row, ge, ce, gx, cy)
 	return gx.Value, cy.Value, 2 * tol
+}
+
+// Given fixture O/X references, when cgo replays a row, then it meets the unchanged route bound.
+func reference[T q.Float](t *testing.T, route string, row []string, got T, want, tol float64) {
+	t.Helper()
+	require(t, !math.IsNaN(float64(got)) && math.Abs(float64(got)-want) <= tol, route, row, got, want, tol)
+}
+
+// Given typed callbacks, when C reports a fault, then Go retains the reason, coordinate and value.
+func TestTypedCallbackPayloads(t *testing.T) {
+	t.Run("f64", callbackPayloads[float64])
+	t.Run("f32", callbackPayloads[float32])
+}
+
+func callbackPayloads[T q.Float](t *testing.T) {
+	_, err := integral(3, func(x T) T { return x }, T(math.NaN()), T(1), 0, 50, q.DefaultOptions[T]())
+	var invalid *q.InvalidInputError
+	require(t, errors.Is(err, q.ErrInvalidInput) && errors.As(err, &invalid) && invalid.Reason == "the limits must be finite", err)
+	for _, bad := range []T{T(math.Inf(1)), T(math.Inf(-1)), T(math.NaN())} {
+		calls, at := 0, T(0)
+		_, err = kronrod(func(x T) T {
+			calls++
+			at = x
+			if calls == 3 {
+				return bad
+			}
+			return x
+		}, T(0.3125), T(1.6875), q.PairGk21)
+		var detail *q.NonFiniteValueError[T]
+		require(t, calls == 3 && errors.Is(err, q.ErrNonFiniteValue) && errors.As(err, &detail), calls, err)
+		require(t, detail.X == at && (detail.Value == bad || math.IsNaN(float64(detail.Value)) && math.IsNaN(float64(bad))), detail, at, bad)
+	}
+	marker := &struct{}{}
+	func() {
+		defer func() { require(t, recover() == marker, "typed callback panic did not reach caller") }()
+		_, _ = integral(3, func(T) T { panic(marker) }, T(0), T(1), 0, 50, q.DefaultOptions[T]())
+	}()
+	v, err := scalar(0, func(x T) T { return x }, T(0), T(1), 1, nil, nil)
+	require(t, err == nil && v == T(0.5), "callback recovery", v, err)
 }
