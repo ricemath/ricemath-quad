@@ -102,6 +102,54 @@ def scipy_value(
     return format(float(integrate.quad(f, a, b, points=pts, limit=200)[0]), ".17g")
 
 
+try:
+    import mpmath
+except ImportError:
+    mpmath = None
+
+
+def rule_sum(routine: str, xs: list, ys: list):
+    """Exact sampled-rule value in mpmath arithmetic (trapezoid, or composite Simpson)."""
+    n = len(ys)
+    if routine != "simpson" or n == 2:
+        return mpmath.fsum((xs[i+1]-xs[i])*(ys[i]+ys[i+1])/2 for i in range(n-1))
+    h = xs[1] - xs[0]
+    stop = n-1 if n % 2 else n-2
+    value = h/3 * mpmath.fsum(ys[i]+4*ys[i+1]+ys[i+2] for i in range(0, stop, 2))
+    if n % 2 == 0:
+        value += h * (5*ys[-1]/12 + 2*ys[-2]/3 - ys[-3]/12)
+    return value
+
+
+def mpmath_value(routine: str, regime: str, span: tuple, n: int,
+                 samples: tuple[list, list] | None = None) -> str:
+    """Route O: mpmath 60-digit quadrature of the integrand, or "-" without mpmath."""
+    if mpmath is None:
+        return "-"
+    with mpmath.workdps(60):
+        a, b, p = (mpmath.mpf(x) for x in span)
+        if routine == "epsilon_table":
+            value = p
+        elif routine in ("trapezoid", "trapezoid_x", "simpson"):
+            if samples is None:
+                ys = [mpmath.mpf(i + 1) for i in range(n)]
+                xs = [i * p for i in range(n)]
+            else:
+                xs, ys = ([mpmath.mpf(str(v)) for v in s] for s in samples)
+            value = rule_sum(routine, xs, ys)
+        elif routine in ("qagi", "exp_sinh"):
+            bound = a if mpmath.isfinite(a) else b
+            value = mpmath.quad(lambda x: 1 / (1 + abs(x - bound))**2, [a, b])
+        elif routine == "sinh_sinh":
+            value = mpmath.quad(lambda x: 1 / (1 + (x - p)**2), [-mpmath.inf, mpmath.inf])
+        else:
+            f = {"exp": mpmath.exp, "cusp": lambda x: abs(x - p),
+                 "jump": lambda x: 1 if x < p else 3,
+                 "sqrt": lambda x: 1 / mpmath.sqrt(x - a)}.get(regime, lambda x: x + p)
+            value = mpmath.quad(f, [a, p, b] if regime in ("cusp", "jump") else [a, b])
+        return format(Decimal(mpmath.nstr(value, 40)), ".17g")
+
+
 def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
     """Use elementary antiderivatives and exact sums on fresh typed dyadic data."""
     rows = []
