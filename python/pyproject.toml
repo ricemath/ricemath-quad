@@ -36,3 +36,7 @@ python-source = "."
 python-packages = ["pyrmquad"]
 exclude = ["pyrmquad/__pycache__/**"]
 include = [{ path = "pyrmquad/py.typed", format = "wheel" }, { path = "pyrmquad/*.pyi", format = "wheel" }]
+
+[tool.vulture]
+# ctypes reads argtypes and restype of a foreign function; vulture cannot see that use.
+ignore_names = ["argtypes", "restype"]
