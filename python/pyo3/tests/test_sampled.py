@@ -6,11 +6,19 @@ import csv
 import math
 import struct
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import TestCase
 
-import pyrmquad as ctypes
 import pytest
+from pyrmquad import _errors, _rules, _sampled
 from pyrmquad import _native_pyo3 as quad
+
+# The ctypes layer itself: `import pyrmquad` resolves to the pyo3 module when it is present.
+ctypes = SimpleNamespace(
+    **{n: getattr(_rules, n) for n in _rules.exports},
+    **{n: getattr(_sampled, n) for n in dir(_sampled) if not n.startswith("_")},
+    **{n: getattr(_errors, n) for n in ("QuadError", "InvalidInputError", "NonFiniteValueError")},
+)
 
 expect = TestCase().assertTrue
 ROOT = Path(__file__).resolve().parents[3]

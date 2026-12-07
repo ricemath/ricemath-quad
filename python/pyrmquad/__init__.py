@@ -6,7 +6,13 @@ loads the ctypes layer over a self-built C library (``RICEMATH_QUAD_LIB``). Both
 same public names, signatures and error classes.
 """
 
+from pkgutil import extend_path
+
 from ._missing import LibraryNotFoundError
+
+# A source checkout on PYTHONPATH next to an unpacked pyo3 wheel: find the compiled module in
+# the other pyrmquad/ folder too.
+__path__ = extend_path(__path__, __name__)
 
 try:
     from . import _native_pyo3 as _backend
