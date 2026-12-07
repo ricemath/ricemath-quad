@@ -630,7 +630,8 @@ fn transition_matrix<T: Adjacent>(kind: &str) -> TestResult {
         (o.epsabs, o.epsrel) = (T::from_f64(ea), T::from_f64(er));
         let fine = transition_run(name, a, b, &o)?;
         check(&fine, &o, "fresh tolerance");
-        assert!(f[8].parse::<f64>()? >= route_tol(&o, reference) * 0.999);
+        assert_eq!(f.len(), 10, "{line}");
+        assert!(f[9].parse::<f64>()? >= route_tol(&o, reference) * 0.999);
         // The first acceptance test: its evaluation count at a loose tolerance.
         o.epsrel = T::ZERO;
         o.epsabs = T::ONE;

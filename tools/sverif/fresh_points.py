@@ -278,8 +278,10 @@ def transition_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
             value = float(mp.quad(f, [ma, upper] if infinite else [ma, 1, upper]))
             tol = 4 * max(ea, er * abs(value)) + 64 * eps * max(abs(value), 1)
             hi = "inf" if infinite else b
+            # The oracle is itself the route O mpmath value, so the mpmath column repeats it.
             rows.append("\t".join(map(str, (f"trans_{kind}", name, a, hi, 0, 0,
-                                           format(value, ".17g"), "-", tol))))
+                                           format(value, ".17g"), "-",
+                                           format(value, ".17g"), tol))))
     return rows
 
 
