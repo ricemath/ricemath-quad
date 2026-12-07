@@ -24,6 +24,7 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
             T::from_f64(b.parse()?),
             T::from_f64(p.parse()?),
         );
+        let (name, regime) = name.split_once(':').unwrap_or((name, "linear"));
         let n: u32 = n.parse()?;
         let oracle: f64 = oracle.parse()?;
         let tol: f64 = tol.parse()?;
@@ -43,28 +44,10 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
         };
         o.epsabs = T::from_f64(ea);
         o.epsrel = T::from_f64(er);
-        let f = |x: T| x + p;
-        let mut w = Workspace::<T, 50>::new();
-        let integral = match *name {
-            "qag" => Some(qag(f, a, b, pair, &o, &mut w)?),
-            "qags" => Some(qags(f, a, b, &o, &mut w)?),
-            "qagp" => Some(qags::qagp(f, a, b, &[(a + b) * T::HALF], &o, &mut w)?),
-            "tanh_sinh" => Some(tanh_sinh(f, a, b, &o)?),
-            "romberg" => Some(romberg(f, a, b, &o)?),
-            "adaptive_simpson" => Some(adaptive_simpson(f, a, b, &o)?),
-            "qagi" | "exp_sinh" => {
-                let bound = if a.is_finite() { a } else { b };
-                let tail =
-                    |x: T| T::ONE / ((T::ONE + (x - bound).abs()) * (T::ONE + (x - bound).abs()));
-                Some(if *name == "qagi" {
-                    qagi(tail, a, b, &o, &mut w)?
-                } else {
-                    exp_sinh(tail, a, b, &o)?
-                })
-            }
-            "sinh_sinh" => Some(sinh_sinh(|x: T| T::ONE / (T::ONE + (x - p) * (x - p)), &o)?),
-            _ => None,
-        };
+        if regime == "cusp" {
+            o.max_evaluations = 1_000_000;
+        }
+        let integral = integrate(name, regime, (a, b, p, pair), &o)?;
         let value = if let Some(r) = integral {
             assert_eq!(r.status, Status::Converged, "{line}: {r:?}");
             assert!(
@@ -73,7 +56,7 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
             );
             r.value
         } else {
-            scalar(name, (a, b, p, n, pair))?
+            scalar(name, regime, (a, b, p, n, pair))?
         }
         .to_f64();
         assert!((value - oracle).abs() <= tol, "{line}: actual {value:.17e}");
@@ -84,11 +67,78 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
     }
     Ok(())
 }
-fn scalar<T: Float + 'static>(name: &str, point: (T, T, T, u32, Pair)) -> TestResult<T> {
+fn integrate<T: Float + 'static>(
+    name: &str,
+    regime: &str,
+    point: (T, T, T, Pair),
+    o: &Options<T>,
+) -> TestResult<Option<ricemath_quad::Integral<T>>> {
+    let (a, b, p, pair) = point;
+    let f = |x: T| match regime {
+        "exp" => x.exp(),
+        "cusp" => (x - p).abs(),
+        "jump" => {
+            if x < p {
+                T::ONE
+            } else {
+                T::from_u32(3)
+            }
+        }
+        "sqrt" => T::ONE / (x - a).sqrt(),
+        _ => x + p,
+    };
+    let mut w = Workspace::<T, 50>::new();
+    Ok(match name {
+        "qag" => Some(qag(f, a, b, pair, o, &mut w)?),
+        "qags" => Some(qags(f, a, b, o, &mut w)?),
+        "qagp" => Some(qags::qagp(
+            f,
+            a,
+            b,
+            &[if regime == "jump" || regime == "cusp" {
+                p
+            } else {
+                (a + b) * T::HALF
+            }],
+            o,
+            &mut w,
+        )?),
+        "tanh_sinh" => Some(tanh_sinh(f, a, b, o)?),
+        "romberg" => Some(romberg(f, a, b, o)?),
+        "adaptive_simpson" => Some(adaptive_simpson(f, a, b, o)?),
+        "qagi" | "exp_sinh" => {
+            let bound = if a.is_finite() { a } else { b };
+            let tail =
+                |x: T| T::ONE / ((T::ONE + (x - bound).abs()) * (T::ONE + (x - bound).abs()));
+            Some(if name == "qagi" {
+                qagi(tail, a, b, o, &mut w)?
+            } else {
+                exp_sinh(tail, a, b, o)?
+            })
+        }
+        "sinh_sinh" => Some(sinh_sinh(|x: T| T::ONE / (T::ONE + (x - p) * (x - p)), o)?),
+        _ => None,
+    })
+}
+fn scalar<T: Float + 'static>(
+    name: &str,
+    regime: &str,
+    point: (T, T, T, u32, Pair),
+) -> TestResult<T> {
     let (a, b, p, n, pair) = point;
     let f = |x: T| x + p;
-    let y: Vec<T> = (0..n).map(|i| T::from_u32(i + 1)).collect();
-    let x: Vec<T> = (0..n).map(|i| T::from_u32(i) * p).collect();
+    let y: Vec<T> = (0..n)
+        .map(|i| {
+            if regime == "cubic" {
+                T::from_u32(i * i * i) + T::HALF
+            } else {
+                T::from_u32(i + 1)
+            }
+        })
+        .collect();
+    let x: Vec<T> = (0..n)
+        .map(|i| T::from_u32(if regime == "cubic" { i * i } else { i }) * p)
+        .collect();
     Ok(match name {
         "gauss_legendre" => gauss_legendre(f, a, b, n)?,
         "gauss_kronrod" => gauss_kronrod(f, a, b, pair)?.result,
@@ -99,7 +149,14 @@ fn scalar<T: Float + 'static>(name: &str, point: (T, T, T, u32, Pair)) -> TestRe
             let mut table = EpsilonTable::<T>::new();
             let mut value = T::ZERO;
             for i in 0..12 {
-                let r = table.push(p + T::from_f64(0.75).powf(T::from_u32(i)));
+                let r = table.push(
+                    p + (if regime == "alternating" {
+                        T::from_f64(-0.5)
+                    } else {
+                        T::from_f64(0.75)
+                    })
+                    .powf(T::from_u32(i)),
+                );
                 assert!(r.abserr >= T::ZERO && !r.abserr.is_nan());
                 value = r.value;
             }
@@ -117,11 +174,18 @@ fn fresh_f32() -> TestResult {
     fresh::<f32>("f32")
 }
 #[test]
-#[ignore = "SVERIF F1: finite large bounds overflow the rule midpoint"]
 fn large_finite_midpoint() -> TestResult {
     let a = f64::MAX * 0.75;
     let b = f64::MAX * 0.875;
-    let r = gauss_legendre(|x| x / f64::MAX, a, b, 1)?;
+    let r = gauss_legendre(
+        |x| {
+            assert!((a..=b).contains(&x), "sample outside finite interval: {x}");
+            x / f64::MAX
+        },
+        a,
+        b,
+        1,
+    )?;
     // Integral of x/MAX is (b-a)*(a/MAX+b/MAX)/2, without overflow.
     let expected = (b - a) * (a / f64::MAX + b / f64::MAX) * 0.5;
     assert!((r - expected).abs() <= 64.0 * f64::EPSILON * expected);
@@ -179,4 +243,73 @@ fn documented_current_inventory() {
             "missing deferred family: {deferred}"
         );
     }
+}
+
+// Given each callback routine and precision, a later nonfinite value retains its exact payload.
+fn later_payload_matrix<T: Float>() {
+    for routine in 0..11 {
+        for bad in [T::INFINITY, -T::INFINITY, T::from_f64(f64::NAN)] {
+            let (mut calls, mut at) = (0, T::ZERO);
+            let mut f = |x: T| {
+                calls += 1;
+                at = x;
+                if calls == 3 { bad } else { T::ONE }
+            };
+            let (a, b) = (T::from_f64(0.21875), T::from_f64(1.59375));
+            let o = Options::default();
+            let mut w = Workspace::<T, 50>::new();
+            let result = match routine {
+                0 => gauss_legendre(&mut f, a, b, 3).map(|_| ()),
+                1 => gauss_kronrod(&mut f, a, b, Pair::Gk21).map(|_| ()),
+                2 => qag(&mut f, a, b, Pair::Gk21, &o, &mut w).map(|_| ()),
+                3 => qags(&mut f, a, b, &o, &mut w).map(|_| ()),
+                4 => qags::qagp(&mut f, a, b, &[(a + b) * T::HALF], &o, &mut w).map(|_| ()),
+                5 => qagi(&mut f, a, T::INFINITY, &o, &mut w).map(|_| ()),
+                6 => tanh_sinh(&mut f, a, b, &o).map(|_| ()),
+                7 => exp_sinh(&mut f, a, T::INFINITY, &o).map(|_| ()),
+                8 => sinh_sinh(&mut f, &o).map(|_| ()),
+                9 => romberg(&mut f, a, b, &o).map(|_| ()),
+                _ => adaptive_simpson(&mut f, a, b, &o).map(|_| ()),
+            };
+            assert_eq!(calls, 3, "routine {routine}");
+            let Err(ricemath_quad::Error::NonFiniteValue { x, value }) = result else {
+                panic!("routine {routine}: {result:?}");
+            };
+            assert_eq!(x, at, "routine {routine}");
+            assert!(value == bad || value.is_nan() && bad.is_nan());
+        }
+    }
+}
+
+#[test]
+fn later_payloads_f64() {
+    later_payload_matrix::<f64>();
+}
+
+#[test]
+fn later_payloads_f32() {
+    later_payload_matrix::<f32>();
+}
+
+// Given adjacent representable relative tolerances, validation includes the exact typed floor.
+#[test]
+fn adjacent_tolerance_floor() {
+    macro_rules! check {
+        ($ty:ty) => {{
+            let floor = (50.0 * <$ty>::EPSILON).max(0.5e-28);
+            let mut o = Options::<$ty>::default();
+            o.epsabs = 0.0;
+            o.epsrel = <$ty>::from_bits(floor.to_bits() - 1);
+            assert!(o.validate().is_err());
+            o.epsrel = floor;
+            assert_eq!(o.validate(), Ok(()));
+            o.epsrel = <$ty>::from_bits(floor.to_bits() + 1);
+            assert_eq!(o.validate(), Ok(()));
+            o.epsabs = <$ty>::from_bits(1);
+            o.epsrel = 0.0;
+            assert_eq!(o.validate(), Ok(()));
+        }};
+    }
+    check!(f64);
+    check!(f32);
 }
