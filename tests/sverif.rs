@@ -117,11 +117,18 @@ fn fresh_f32() -> TestResult {
     fresh::<f32>("f32")
 }
 #[test]
-#[ignore = "SVERIF F1: finite large bounds overflow the rule midpoint"]
 fn large_finite_midpoint() -> TestResult {
     let a = f64::MAX * 0.75;
     let b = f64::MAX * 0.875;
-    let r = gauss_legendre(|x| x / f64::MAX, a, b, 1)?;
+    let r = gauss_legendre(
+        |x| {
+            assert!((a..=b).contains(&x), "sample outside finite interval: {x}");
+            x / f64::MAX
+        },
+        a,
+        b,
+        1,
+    )?;
     // Integral of x/MAX is (b-a)*(a/MAX+b/MAX)/2, without overflow.
     let expected = (b - a) * (a / f64::MAX + b / f64::MAX) * 0.5;
     assert!((r - expected).abs() <= 64.0 * f64::EPSILON * expected);
