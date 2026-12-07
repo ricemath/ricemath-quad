@@ -11,7 +11,7 @@ import sys
 from contextlib import suppress
 from decimal import Decimal, localcontext
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, cast
 
 ROOT = Path(__file__).resolve().parents[2]
 FINITE = ("gauss_legendre", "gauss_kronrod", "qag", "qags", "qagp",
@@ -156,20 +156,16 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
 def transition_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
     """Route O: mpmath quad references for the acceptance-transition matrix (kind trans_*)."""
     if mpmath is None:
-        raise SystemExit("mpmath is required for the trans_* rows (route O)")
-    mp: Any = mpmath
+        msg = "mpmath is required for the trans_* rows (route O)"
+        raise SystemExit(msg)
+    mp = cast("Any", mpmath)
     rows = []
     a, b = "0.40625", "1.78125"
     with mp.workdps(60):
         ma, mb = mp.mpf(a), mp.mpf(b)
-
-        def peak(x: Any) -> Any:
-            return 1 / (mp.mpf(1) / 64 + (x - 1) ** 2)
-
-        cases: dict[str, tuple[Callable[[Any], Any], Any]] = {
-            "romberg:peak": (peak, mb),
-            "adaptive_simpson:peak": (peak, mb),
-            "qag:peak": (peak, mb),
+        cases = {
+            **{f"{routine}:peak": (lambda x: 1 / (mp.mpf(1) / 64 + (x - 1) ** 2), mb)
+               for routine in ("romberg", "adaptive_simpson", "qag")},
             "qags:sqrt": (lambda x: 1 / mp.sqrt(x - ma), mb),
             "qagi:lorentz": (lambda x: 1 / (1 + (x - ma) ** 2), mp.inf)}
         for name, (f, upper) in cases.items():
