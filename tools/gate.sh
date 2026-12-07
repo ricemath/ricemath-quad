@@ -340,6 +340,32 @@ cargo build --offline --locked $J --release -p ricemath-quad-capi --features cat
 cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_QUAD_LIB="$PWD/target/python/release/libricemath_quad_capi.so" RICEMATH_QUAD_CATALOG="$PWD/target/python/catalog_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
+step "Python: wheel build, install and replay"
+if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
+  python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheels", "target/wheel-venv", "target/wheel-run", "python/build")]'
+  CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 CARGO_TARGET_DIR="$PWD/target/wheel-build" PYRMQUAD_CARGO_FEATURES=catalog \
+    python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels python
+  WHEELS=$(find target/wheels -name '*.whl')
+  test "$(printf '%s\n' "$WHEELS" | wc -l)" -eq 1 || fail "expected exactly one wheel: $WHEELS"
+  case "$WHEELS" in
+    target/wheels/pyrmquad-0.1.0-py3-none-any.whl) fail "wheel is pure: $WHEELS" ;;
+    target/wheels/pyrmquad-0.1.0-py3-none-*.whl) ;;
+    *) fail "unexpected wheel name: $WHEELS" ;;
+  esac
+  python3 -I -m zipfile -l "$WHEELS" | grep -q 'pyrmquad/_lib/libricemath_quad_capi' || fail "wheel has no pyrmquad/_lib/ library"
+  python3 -m venv --system-site-packages target/wheel-venv
+  target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$WHEELS"
+  mkdir -p target/wheel-run
+  (
+    cd target/wheel-run
+    unset RICEMATH_QUAD_LIB PYTHONPATH
+    PYTHONDONTWRITEBYTECODE=1 RICEMATH_QUAD_CATALOG="$OLDPWD/target/python/catalog_results.tsv" \
+      ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --rootdir . "$OLDPWD/python/tests/test_replay.py"
+  )
+else
+  echo "SKIPPED: setuptools or wheel is not installed"
+fi
+
 step "Python: example of docs/python.md, output as in the document"
 mkdir -p target/python
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" python3 python/examples/example.py > target/python/example.actual
