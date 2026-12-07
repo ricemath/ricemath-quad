@@ -153,6 +153,13 @@ impl Class {
     }
 }
 
+/// Writes the class name of the fixture files.
+impl core::fmt::Display for Class {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
 /// One problem: an integrand of a family with its parameters, and its limits (f64).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Problem {

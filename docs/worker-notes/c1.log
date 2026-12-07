@@ -1,15 +1,8 @@
     Checking ricemath-quad-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/wasm)
-error: method `name` is never used
-   --> wasm/examples/../../tests/common/catalog.rs:143:19
-    |
-141 | impl Class {
-    | ---------- method in this implementation
-142 |     /// The class name of the fixture files.
-143 |     pub(crate) fn name(self) -> &'static str {
-    |                   ^^^^
-    |
-    = note: `-D dead-code` implied by `-D warnings`
-    = help: to override `-D warnings` add `#[expect(dead_code)]` or `#[allow(dead_code)]`
-
-error: could not compile `ricemath-quad-wasm` (example "catalog_results") due to 1 previous error
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.42s
     Checking ricemath-quad-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/capi)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.49s
+    Checking ricemath-quad v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work)
+    Checking ricemath-quad-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/capi)
+    Checking ricemath-quad-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-102811-b90c69fd06764a9d8f7dcce42b0e6a51/demand-7801b0d5d73c40b898b403ee818a95a6-20261207-135426/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.33s
