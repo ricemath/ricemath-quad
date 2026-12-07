@@ -21,6 +21,9 @@ use crate::{Error, Float, Integral, Options, Status};
 /// Reversed limits negate the value.
 ///
 /// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`), including intermediate sums.
+/// See the crate precision contract and `spec/tanh_sinh.yaml` for source/read status.
+/// The pi constant is converted from `f64` to `T`; node transforms then use `T`.
 ///
 /// Use this on finite intervals, including integrable endpoint singularities;
 /// use [`crate::qags()`] for adaptive bisection with extrapolation instead.

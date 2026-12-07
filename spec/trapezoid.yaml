@@ -10,7 +10,7 @@ quadpack: "none"
 fixture: samples/trapezoid
 citations:
   - source: "scipy.integrate.trapezoid, scipy 1.16.3 (BSD-3-Clause), scipy/integrate/_quadrature.py"
-    locator: "function trapezoid (numpy)"
+    locator: "missing"
     read: none
 validation:
   - route: O

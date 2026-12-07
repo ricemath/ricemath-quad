@@ -15,6 +15,8 @@ One-dimensional integration of a closure `f: FnMut(T) -> T` for `f32` and `f64`:
 - `EpsilonTable`: the epsilon algorithm of QUADPACK `dqelg`.
 - `qags`: adaptive integration with extrapolation (QUADPACK `dqags`/`dqagse`, the routine of
   `scipy.integrate.quad`).
+- `qags::qagp`: implemented finite integration with interior break points (`spec/qagp.yaml`),
+  available through the Rust module and C, Go/cgo and Perl surfaces.
 - `qagi`: infinite and half-infinite ranges (QUADPACK `dqagi`/`dqagie`, `dqk15i`).
 - The double exponential rules: `tanh_sinh` (finite range), `exp_sinh` (half-infinite),
   `sinh_sinh` (whole line).
@@ -25,9 +27,15 @@ Owner rules: licence `MIT OR Apache-2.0`, copyright holder Kevin J. Rice; all tr
 through `libm`; `no_std` with the default feature `std`; no unsafe code; no allocation;
 `publish = false` until the owner publishes; no dependency on another ricemath crate.
 
-Later, not in 0.1: QUADPACK `qagp` (break points), `qawo`/`qawf` (Fourier), `qaws` (algebraic and
+Current checkout binding scope includes C, WebAssembly/JavaScript, Go/cgo, Perl, Excel,
+and Python (the standard-library ctypes package and the pyo3 extension, including its batch
+API). These surfaces are implemented additions to the original 0.1 inventory, not deferred
+work. Python does not expose `qagp`; neither do WebAssembly/JavaScript or Excel. Refer to each
+binding's declarations and documentation for its actual inventory. Nothing is published.
+
+Later, not in 0.1: QUADPACK `qawo`/`qawf` (Fourier), `qaws` (algebraic and
 log weights), `qawc` (Cauchy principal value), `qng`; Gauss-Jacobi, Gauss-Laguerre and Gauss-Hermite
-rules; vector-valued integrands; multidimensional integration; the Python package; the platform
+rules; vector-valued integrands; multidimensional integration; the platform
 matrix of the owner decision of 2026-11-28 (a row of its own after 0.1).
 
 ## Design points
@@ -46,6 +54,19 @@ matrix of the owner decision of 2026-11-28 (a row of its own after 0.1).
 | Q10 | Tolerances of the case rows: f64 `epsabs = 1e-12`, `epsrel = 1e-10`; f32 `epsabs = 1e-5`, `epsrel = 1e-4`. Evaluation limits: `qag` and `qags` 2079 (21 (2 * 50 - 1)), `qagi` 1485 (2970 for both limits infinite), double exponential 4096, `romberg` 65537, `adaptive_simpson` 200001. |
 | Q11 | One public module per row, declared in the seed. A stub holds only its doc (row, signatures, spec names). Only the seed rules are re-exported at the crate root now; the report row adds the other re-exports, so no row edits `src/lib.rs`. `tests/common/mod.rs` switches off `dead_code` for itself only. |
 | Q12 | The test problems are written for this crate (`tools/oracle/problems.py`, not taken from a source), with a Rust mirror in `tests/common/catalog.rs`; the exact values are closed forms, checked against `mpmath.quad`. |
+
+## Arithmetic precision and citations
+
+Algorithms use the caller type (`f32` or `f64`) for intermediate arithmetic, transforms,
+sums and error estimates. They do not integrate in f64 and cast the final result to f32.
+Published coefficient rounding (evaluate a coefficient formula in f64, round that coefficient
+once to f32) is distinct from this algorithm convention. Simpson's rational factors are
+computed in the caller type. Tables follow Q7; double exponential pi constants are converted
+from f64 to the caller type before the transform. User callback rounding is additional.
+
+Specifications record the original source-reading status. No unread book or paper has a
+verified locator: `read: none` uses `locator: missing`. `read: via` names the intermediary;
+it does not claim direct reading. Documentation updates do not change those historical reads.
 
 ## Differences from QUADPACK and scipy
 

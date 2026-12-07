@@ -16,7 +16,7 @@ citations:
     locator: "missing"
     read: none
   - source: "scipy.integrate.quad, scipy 1.16.3 (BSD-3-Clause)"
-    locator: "behaviour only (route X); the source was not read"
+    locator: "missing"
     read: none
 validation:
   - route: O

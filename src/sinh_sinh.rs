@@ -9,6 +9,9 @@ use crate::{Error, Float, Integral, Options, Status};
 /// The error estimate is the difference of successive levels.
 ///
 /// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`), including intermediate sums.
+/// See the crate precision contract and `spec/sinh_sinh.yaml` for source/read status.
+/// The pi constant is converted from `f64` to `T`; node transforms then use `T`.
 ///
 /// Use this for convergent whole-line integrals; use [`crate::exp_sinh()`] for
 /// one infinite tail or [`crate::qagi()`] for adaptive bisection and extrapolation.
