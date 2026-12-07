@@ -659,3 +659,232 @@ fn forced_status_matrix_f64() -> TestResult {
 fn forced_status_matrix_f32() -> TestResult {
     forced_status_matrix::<f32>()
 }
+
+/// Number of callback routines in the property and deep payload matrices.
+const ROUTINES: usize = 11;
+
+/// Runs callback routine `routine`; 5 and 7 take a half line, 8 the whole line.
+fn run<T: Float>(
+    routine: usize,
+    f: &mut dyn FnMut(T) -> T,
+    lim: (T, T),
+    o: &Options<T>,
+) -> Result<(T, T), ricemath_quad::Error<T>> {
+    let (a, b) = lim;
+    let mut w = Workspace::<T, 50>::new();
+    let n = *ricemath_quad::GAUSS_LEGENDRE_ORDERS.last().unwrap_or(&3);
+    let pair = |r: ricemath_quad::Integral<T>| (r.value, r.abserr);
+    match routine {
+        0 => gauss_legendre(f, a, b, n).map(|v| (v, T::ZERO)),
+        1 => gauss_kronrod(f, a, b, Pair::Gk61).map(|r| (r.result, r.abserr)),
+        2 => qag(f, a, b, Pair::Gk21, o, &mut w).map(pair),
+        3 => qags(f, a, b, o, &mut w).map(pair),
+        4 => qags::qagp(f, a, b, &[(a + b) * T::HALF], o, &mut w).map(pair),
+        5 => qagi(f, a, b, o, &mut w).map(pair),
+        6 => tanh_sinh(f, a, b, o).map(pair),
+        7 => exp_sinh(f, a, b, o).map(pair),
+        8 => sinh_sinh(f, o).map(pair),
+        9 => romberg(f, a, b, o).map(pair),
+        _ => adaptive_simpson(f, a, b, o).map(pair),
+    }
+}
+
+/// Route tolerances of `fresh` for the precision.
+fn route_options<T: Float>() -> Options<T> {
+    let mut o = Options::<T>::default();
+    let (ea, er) = if T::MANTISSA_DIGITS == 53 {
+        (1e-12, 1e-10)
+    } else {
+        (1e-5, 1e-4)
+    };
+    o.epsabs = T::from_f64(ea);
+    o.epsrel = T::from_f64(er);
+    o
+}
+
+// Given each callback routine and precision, when the integrand or the range is reflected,
+// translated or scaled, then the result follows, stays positive and a density integrates to one.
+fn property_matrix<T: Float>() {
+    let o = route_options::<T>();
+    let h = T::from_f64(0.25);
+    let (c, k, s) = (T::HALF, T::from_u32(3), T::from_u32(2));
+    for routine in 0..ROUTINES {
+        let half_line = routine == 5 || routine == 7;
+        let whole = routine == 8;
+        // Base: 1 + x^2 on [1/4, 7/4]; exp(-x) on [1/4, inf); exp(-(x - 1/4)^2) on the line.
+        let g = move |x: T| {
+            if half_line {
+                (-x).exp()
+            } else if whole {
+                (-(x - h) * (x - h)).exp()
+            } else {
+                T::ONE + x * x
+            }
+        };
+        let (a, b) = if half_line {
+            (h, T::INFINITY)
+        } else {
+            (h, T::from_f64(1.75))
+        };
+        let tol = |u: (T, T), v: (T, T)| {
+            let d = (u.0 - v.0).abs().to_f64();
+            let t = T::from_u32(4) * o.tolerance(u.0.abs().max(v.0.abs())) + u.1 + v.1;
+            assert!(
+                d <= t.to_f64(),
+                "routine {routine}: {:?} vs {:?}, diff {d:e}",
+                u.0.to_f64(),
+                v.0.to_f64()
+            );
+        };
+        let mut base_f = g;
+        let base = run(routine, &mut base_f, (a, b), &o).unwrap();
+        // Positivity: a positive integrand gives a positive result.
+        assert!(base.0 > T::ZERO, "routine {routine}: positivity");
+        // Symmetry: the reflected integrand over the reflected range.
+        let mut refl = move |x: T| g(-x);
+        tol(base, run(routine, &mut refl, (-b, -a), &o).unwrap());
+        // Translation by c.
+        let mut tr = move |x: T| g(x - c);
+        tol(base, run(routine, &mut tr, (a + c, b + c), &o).unwrap());
+        // Scaling of the values by k.
+        let mut kv = move |x: T| k * g(x);
+        let scaled = run(routine, &mut kv, (a, b), &o).unwrap();
+        tol((k * base.0, k * base.1), scaled);
+        // Scaling of the variable by s.
+        let mut sv = move |x: T| g(x / s);
+        let stretched = run(routine, &mut sv, (s * a, s * b), &o).unwrap();
+        tol((s * base.0, s * base.1), stretched);
+        // Normalization: a density integrates to one.
+        let mut density = move |x: T| {
+            if half_line {
+                (a - x).exp()
+            } else if whole {
+                (-x * x).exp() / T::from_f64(core::f64::consts::PI).sqrt()
+            } else {
+                T::ONE / (b - a)
+            }
+        };
+        tol(
+            (T::ONE, T::ZERO),
+            run(routine, &mut density, (a, b), &o).unwrap(),
+        );
+    }
+}
+
+#[test]
+fn property_matrix_f64() {
+    property_matrix::<f64>();
+}
+
+#[test]
+fn property_matrix_f32() {
+    property_matrix::<f32>();
+}
+
+/// Integrand that forces deep refinement, extrapolation or tail calls for `routine`.
+fn deep_integrand<T: Float>(routine: usize, a: T) -> impl Fn(T) -> T {
+    move |x: T| match routine {
+        // Slow decay: the mapped integrand is singular at the infinite end.
+        5 | 7 => T::ONE / ((T::ONE + (x - a)) * (x - a).abs().sqrt()),
+        8 => T::ONE / ((T::ONE + x.abs()) * (T::ONE + x.abs()).sqrt()),
+        _ => (x - a).abs().sqrt(),
+    }
+}
+
+/// Result, call count, last callback coordinate and whether the bad value was returned.
+type Injected<T> = (Result<(T, T), ricemath_quad::Error<T>>, usize, T, bool);
+
+/// Runs `routine` with `bad` returned at the first call where `hit(call, x)` holds; returns
+/// the result, the call count, the coordinate of the last call and whether `bad` was returned.
+fn inject<T: Float>(routine: usize, bad: T, hit: &dyn Fn(usize, T) -> bool) -> Injected<T> {
+    let (a, b) = (T::from_f64(0.21875), T::from_f64(1.59375));
+    let lim = if routine == 5 || routine == 7 {
+        (a, T::INFINITY)
+    } else {
+        (a, b)
+    };
+    let g = deep_integrand::<T>(routine, a);
+    let (mut calls, mut at, mut fired) = (0, T::ZERO, false);
+    let mut f = |x: T| {
+        calls += 1;
+        at = x;
+        if !fired && hit(calls, x) {
+            fired = true;
+            bad
+        } else {
+            g(x)
+        }
+    };
+    let r = run(routine, &mut f, lim, &route_options::<T>());
+    (r, calls, at, fired)
+}
+
+fn assert_payload<T: Float>(routine: usize, bad: T, got: Injected<T>, call: Option<usize>) {
+    let (result, calls, at, fired) = got;
+    assert!(fired, "routine {routine}: injection point not reached");
+    if let Some(call) = call {
+        assert_eq!(calls, call, "routine {routine}: stopped at the bad call");
+    }
+    let Err(ricemath_quad::Error::NonFiniteValue { x, value }) = result else {
+        panic!("routine {routine}: {result:?}");
+    };
+    assert_eq!(
+        x.to_f64().to_bits(),
+        at.to_f64().to_bits(),
+        "routine {routine}: coordinate"
+    );
+    assert!(value.is_nan() && bad.is_nan() || value == bad);
+}
+
+// Given a NaN or signed infinity at a deep refinement, extrapolation or tail call, when the
+// routine runs, then the error keeps the exact callback coordinate and value.
+fn deep_payload_matrix<T: Float>() {
+    let a = T::from_f64(0.21875);
+    // Six or more bisections of [a, b] in f32, 1e-4 of the end point in f64.
+    let near = T::from_f64(if T::MANTISSA_DIGITS == 53 {
+        1e-4
+    } else {
+        1.375 / 64.0
+    });
+    for routine in 0..ROUTINES {
+        let (_, total, _, _) = inject::<T>(routine, T::ZERO, &|_, _| false);
+        // Each run goes past its first stage: GK panels, one DE level, the first Simpson steps.
+        let first = match routine {
+            6 | 7 => 21,
+            9 | 10 => 9,
+            _ => 61,
+        };
+        if routine >= 2 && routine != 8 {
+            assert!(
+                total > first,
+                "routine {routine}: only {total} calls, not deep"
+            );
+        }
+        for bad in [T::INFINITY, -T::INFINITY, T::from_f64(f64::NAN)] {
+            // The last, a late and a middle call of the clean run.
+            for call in [total, total - 1, total / 2 + 1] {
+                let got = inject(routine, bad, &move |n, _| n == call);
+                assert_payload(routine, bad, got, Some(call));
+            }
+            // Location: deep at the singular end point, or far out in the tail.
+            let deep: &dyn Fn(usize, T) -> bool = match routine {
+                5 | 7 => &|_, x: T| x > T::from_u32(1000),
+                8 => &|_, x: T| x.abs() > T::from_u32(1000),
+                2 | 3 | 4 | 6 | 10 => &move |_, x: T| x != a && (x - a).abs() < near,
+                _ => continue,
+            };
+            let got = inject(routine, bad, deep);
+            assert_payload(routine, bad, got, None);
+        }
+    }
+}
+
+#[test]
+fn deep_payloads_f64() {
+    deep_payload_matrix::<f64>();
+}
+
+#[test]
+fn deep_payloads_f32() {
+    deep_payload_matrix::<f32>();
+}

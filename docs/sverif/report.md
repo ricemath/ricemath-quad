@@ -18,7 +18,7 @@ Verification of release 0.1, 2026-12-06, base fb81cfcca1b3f4576211693a51ddf51704
 | D3.1, D3.2, D3.6 | yes | tests/edge_inputs.rs edges cases 0/1; tests/qagp.rs input_and_budget_contracts; fresh half-lines and whole line compile/run.; tests/edge_inputs.rs InvalidInput/NonFiniteValue checks; later_nonfinite_callback_payload inspects sampled x and infinity value. |
 | D3.3 | yes | F1 closed in recheck 1: large_finite_midpoint is no longer ignored and passes. |
 | D3.4 | yes | Revision 3: tests/sverif.rs acceptance_transition_matrix_f64/_f32 cover adjacent representable epsabs at the first acceptance of romberg, adaptive_simpson, qag, qags and qagi; adjacent_tolerance_floor covers the validation floor. |
-| D3.5 | SKIPPED | F3: edges case 2 covers all first nonfinite returns; new later_nonfinite_callback_payload covers GK21 only, not every later-call path. |
+| D3.5 | yes | tests/sverif.rs deep_payloads_f64/f32: for all 11 callback routines, +inf, -inf and NaN at the last, a late and the middle call of a deep run (sqrt end point; slow-decay tail), and at the first call within the deep end-point region (adaptive) or beyond x = 1000 (qagi, exp_sinh, sinh_sinh), keep the exact callback coordinate and value; first and third calls in edges case 2 and later_payloads_f64/f32. |
 | D3.7, D3.8 | yes | tests/edge_inputs.rs capacity/budget cases; tests/qagp.rs input_and_budget_contracts; routine replay counts actual callbacks. |
 | D3.9 | yes | src/gauss.rs errors test; capi/tests/smoke.c invalid pair/order; wasm smoke invalid input checks. |
 | D3.10, D3.11 | yes | Revision 3: tests/sverif.rs acceptance_transition_matrix_f64/_f32 (accept/refine transitions) and tests/sverif.rs forced_status_matrix_f64/_f32 (BadIntegrand, SubdivisionLimit, EvaluationLimit, NoConvergence) in both types. Pinned netlib source comparison is not part of this evidence. |
@@ -31,7 +31,7 @@ Verification of release 0.1, 2026-12-06, base fb81cfcca1b3f4576211693a51ddf51704
 | D4.4, D4.5, D4.6, D4.7 | yes | Common replay check_run and replay_routine assert counts/budget/honesty; qag/qags/qagi tests and qagp replay assert evaluation contracts. |
 | D4.8, D4.9 | yes | tests/gauss_legendre.rs exact_for_polynomials_up_to_degree_2n_minus_1 / not_exact_for_degree_2n; tests/kronrod.rs polynomial exactness; common est_ok checks. |
 | D4.10, D4.11, D4.12 | yes | sampled O/X/P replay and input rules; tests/extrapolation.rs first_two_results_have_unknown_error and long_sequence_stays_bounded. |
-| D4.13, D4.14 | SKIPPED | F3: properties.rs tests linearity/additivity; fresh full symmetry, translation, scaling, positivity and normalization matrix not established. |
+| D4.13, D4.14 | yes | tests/sverif.rs property_matrix_f64/f32: for all 11 callback routines, reflection symmetry, translation, value scaling, variable scaling, positivity and a unit-density normalization hold within 4 times the fresh route tolerance plus the reported error estimates; linearity/additivity in properties.rs. |
 | D5.1, D5.2, D5.3 | yes | capi/tests/link.c and smoke.c enumerate computing functions including qagp, f32, helpers, layout and constants; replay.rs compares core bits.; C smoke checks kinds/null/detail clearing and preservation; C replay error decoding and threads.rs isolation. |
 | D5.4 | yes | Revision 1: cgo TestForcedStatuses forces all six nonconverged statuses through C computing calls in both precisions and compares every returned Integral field with the C bridge. This covers the status set, not every function/status combination. |
 | D5.5 | yes | tools/wasm-replay/check-types.mjs compares JS/d.ts; smoke.mjs calls every declared routine and precision; replay.mjs compares fixture bits. |
@@ -102,10 +102,10 @@ Remaining SKIPPED statement IDs have these concrete limits:
 | D2.11, D2.12 | Fresh cubic, nonuniform, negative-spacing and odd/even Decimal sums now run; fresh SciPy comparisons remain blocked by missing scipy 1.16.3. |
 | D2.13, D2.14 | Fresh alternating sequence and split discontinuous qagp cases run; fresh upstream epsilon and discontinuity comparisons remain blocked by missing permitted sources/packages. |
 | D3.4 | Adjacent relative tolerance-floor values now run for both types; every numerical acceptance threshold is not covered by this one boundary check. A complete transition matrix still needs independent references. |
-| D3.5 | Third-call nonfinite payload matrix now covers all 11 callback routines and both types. Deep refinement, extrapolation and tail callback locations are not exhausted by third-call coverage. |
+| D3.5 | Closed by FIX-R3-4: deep_payloads_f64/f32 add deep refinement, extrapolation and tail call locations. |
 | D3.10, D3.11 | cgo now forces every nonconverged status in both types; exhaustive source-guard transitions still need pinned upstream source comparison. |
 | D3.12, D3.13 | cgo forces budget and workspace exhaustion. Fresh full endpoint/tail/storage matrices remain incomplete without independent difficult-case references. |
-| D4.13, D4.14 | Original replay properties remain; a complete fresh symmetry/translation/scaling/positivity matrix has not been written. |
+| D4.13, D4.14 | Closed by FIX-R3-4: property_matrix_f64/f32 add the fresh symmetry, translation, scaling, positivity and normalization matrix. |
 | D5.13 | python/tests/test_library_missing.py loads a missing library in process and expects LibraryNotFoundError. |
 | D6.2 | Gate examples/doctests remain baseline evidence; item-by-item examples in both precisions are incomplete and implementation/docs example paths are outside this packet. |
 | D7.3 | Added assertions retain route bounds, but no complete audit of all original assertion allowances was performed. |
@@ -147,6 +147,8 @@ Findings:
 - F4 closed (yes): wasm and pyo3 forced statuses and the missing-library test exist and run in the gate (lines `node tools/wasm-replay/forced.mjs` and the two pytest steps of tools/gate.sh). D5.6, D5.13 and D5.16 are now yes. C forcing runs through cgo TestForcedStatuses (D5.4, revision 1).
 - F3 open, grade B. mpmath is now importable, but tools/sverif/fresh_points.py has no mpmath route yet: its upstream column holds SciPy values only. So the statements that need mpmath node sums, transition matrices or pinned sources stay SKIPPED with the reasons of the revision 1 table: D1.10, D1.11 (no pinned QUADPACK sources; no download), D2.1, D2.2 (no mpmath weighted-sum route at float nodes), D2.9, D2.10, D3.4, D3.10 to D3.13 (no acceptance and status transition matrix), D3.5 (deep-call payloads not covered), D3.15, D3.16 (no epsilon-table boundary matrix), D4.13, D4.14 (no fresh property matrix), D6.2 (no example per item and precision), D7.3 (no full allowance audit), D7.5 (no mpmath O column). docs/sverif/followups.md lists one row for each group.
 No code was changed in this row.
+
+Fix row FIX-R3-4-PROPERTY-PAYLOAD-MATRIX (tests only, no ignored test turned on): tests/sverif.rs adds property_matrix_f64, property_matrix_f32, deep_payloads_f64 and deep_payloads_f32. `cargo test --offline --test sverif`: `37 passed; 0 failed; 0 ignored`. D3.5, D4.13 and D4.14 are now yes; F3 stays open for the other SKIPPED rows.
 
 QUAD-SVERIF-FIX-R3-3 (epsilon table boundaries, part of F3):
 - tools/sverif/fresh_points.py now writes `epsilon_table:zero_*` and `epsilon_table:precision_*` rows (terms p + a*b^i, rounded in the row type) with an mpmath.shanks X value on the same float terms. tests/sverif.rs epsilon_zero_denominator_f64/f32 and epsilon_precision_loss_f64/f32 check them; D3.15 and D3.16 are now yes. No ignored test was turned on. The other F3 statement IDs keep their SKIPPED reasons above.
