@@ -4,7 +4,6 @@
 from pathlib import Path
 
 import pytest
-
 from ricemath_quad import LibraryNotFoundError
 from ricemath_quad import _native as native
 
