@@ -315,7 +315,7 @@ fn adjacent_tolerance_floor() {
 }
 
 #[test]
-fn every_finite_routine_has_scipy_evidence() -> TestResult {
+fn every_finite_routine_has_scipy_evidence() {
     let table = include_str!("sverif/generated/fresh_points.tsv");
     assert!(
         table
@@ -340,5 +340,4 @@ fn every_finite_routine_has_scipy_evidence() -> TestResult {
         });
         assert!(rows.count() >= 6, "{name}: too few SciPy rows");
     }
-    Ok(())
 }
