@@ -1,25 +1,3 @@
-#![expect(
-    trivial_numeric_casts,
-    missing_debug_implementations,
-    clippy::cast_possible_truncation,
-    clippy::ptr_cast_constness,
-    clippy::doc_markdown,
-    clippy::std_instead_of_core,
-    clippy::missing_panics_doc,
-    clippy::expect_used,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
-#![cfg_attr(
-    test,
-    expect(
-        unreachable_pub,
-        clippy::cognitive_complexity,
-        clippy::cast_precision_loss,
-        clippy::multiple_unsafe_ops_per_block,
-        clippy::cast_ptr_alignment,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
 //! WebAssembly C ABI: one instance, one thread. A callback may call the module again.
 //! Only alloc allocates. A Rust panic is a trap (WebAssembly.RuntimeError).
 use core::{
@@ -49,6 +27,7 @@ pub struct RmQuadError<T> {
 pub const RM_QUAD_WASM_UNKNOWN_ROUTINE: i32 = 100;
 /// Shared results; read them before another call overwrites them.
 #[repr(C)]
+#[derive(Debug)]
 pub struct RmQuadWasmBuffers<T> {
     /// Adaptive result, written only on success.
     pub integral: RmQuadIntegral<T>,
@@ -114,7 +93,7 @@ fn host_call(handle: u32, x: f64) -> f64 {
 macro_rules! typed {
     ($t:ty, $index:tt, $trampoline:ident, $buffers:ident, $defaults:ident, $integrate:ident, $gl:ident, $gk:ident, $sampled:ident, $epsilon:ident,
     $default:ident, $qag:ident, $qags:ident, $qagi:ident, $tanh:ident, $exp:ident, $sinh:ident, $romberg:ident, $simpson:ident, $legendre:ident, $kronrod:ident, $trap:ident, $trapx:ident, $simp:ident, $eps:ident) => {
-        unsafe extern "C" fn $trampoline(x: $t, ctx: *mut c_void) -> $t { host_call(ctx.addr() as u32, f64::from(x)) as $t }
+        unsafe extern "C" fn $trampoline(x: $t, ctx: *mut c_void) -> $t { <$t as ricemath_quad::Float>::from_f64(host_call(u32::try_from(ctx.addr()).unwrap_or(u32::MAX), f64::from(x))) }
         /// Returns the stable address of this precision's result buffers.
         #[unsafe(no_mangle)]
         pub extern "C" fn $buffers() -> *const RmQuadWasmBuffers<$t> {
@@ -124,7 +103,7 @@ macro_rules! typed {
         #[unsafe(no_mangle)]
         pub extern "C" fn $defaults() -> u32 { let mut o = RmQuadOptions::default();
             // SAFETY: local output is exclusive; shared storage is accessed only after the call.
-            unsafe { capi::$default(&mut o); (*($buffers() as *mut RmQuadWasmBuffers<$t>)).scalar = [o.epsabs, o.epsrel]; } o.max_evaluations }
+            unsafe { capi::$default(&mut o); (*($buffers().cast_mut())).scalar = [o.epsabs, o.epsrel]; } o.max_evaluations }
         /// Runs routine 0 through 7; writes integral on success and error on every return.
         #[unsafe(no_mangle)]
         pub extern "C" fn $integrate( routine: u32, handle: u32, a: $t, b: $t, pair: u32, limit: u32, epsabs: $t, epsrel: $t, max_evaluations: u32,
@@ -139,21 +118,21 @@ macro_rules! typed {
                     &options, &mut out, &mut detail, ), _ => RM_QUAD_WASM_UNKNOWN_ROUTINE, } };
             let code = capi::rm_quad_error_kind(code);
             // SAFETY: no reference into shared storage exists during callbacks.
-            unsafe { let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = module_error(code, &detail); if code == 0 { (*p).integral = out; } }
+            unsafe { let p = $buffers().cast_mut(); (*p).error = module_error(code, &detail); if code == 0 { (*p).integral = out; } }
             code }
         /// Applies Gauss-Legendre, writing `scalar[0]` on success.
         #[unsafe(no_mangle)]
         pub extern "C" fn $gl(handle: u32, a: $t, b: $t, n: u32) -> i32 { let mut out = 0.0; let mut detail = detail();
             // SAFETY: local outputs are exclusive and the trampoline accepts the opaque handle.
             unsafe { let code = capi::$legendre( Some($trampoline), core::ptr::without_provenance_mut(handle as usize), a, b, n, &mut out, &mut detail, );
-                let code = capi::rm_quad_error_kind(code); let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = module_error(code, &detail); if code == 0 { (*p).scalar[0] = out; } code } }
+                let code = capi::rm_quad_error_kind(code); let p = $buffers().cast_mut(); (*p).error = module_error(code, &detail); if code == 0 { (*p).scalar[0] = out; } code } }
         /// Applies Gauss-Kronrod, writing rule on success.
         #[unsafe(no_mangle)]
         pub extern "C" fn $gk(handle: u32, a: $t, b: $t, pair: u32) -> i32 { let mut out = RmQuadRule::default(); let mut detail = detail();
             // SAFETY: local outputs are exclusive and the trampoline accepts the opaque handle.
             unsafe { let code = capi::$kronrod( Some($trampoline), core::ptr::without_provenance_mut(handle as usize), a, b, pair, &mut out, &mut detail, );
-                let code = capi::rm_quad_error_kind(code); let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = module_error(code, &detail); if code == 0 { (*p).rule = out; } code } }
-        /// Applies sampled rule 0 (trapezoid), 1 (trapezoid_x), or 2 (Simpson).
+                let code = capi::rm_quad_error_kind(code); let p = $buffers().cast_mut(); (*p).error = module_error(code, &detail); if code == 0 { (*p).rule = out; } code } }
+        /// Applies sampled rule 0 (trapezoid), 1 (`trapezoid_x`), or 2 (Simpson).
         /// # Safety
         /// Required arrays must contain n aligned readable elements for the entire call.
         /// Arrays must not overlap result buffers. Null arrays are accepted when n is zero.
@@ -163,7 +142,7 @@ macro_rules! typed {
             // SAFETY: caller supplies valid arrays; all C outputs are local and disjoint.
             unsafe { let code = match rule { 0 => capi::$trap(y, n as usize, dx, &mut out, &mut detail),
                     1 => capi::$trapx(x, y, n as usize, &mut out, &mut detail), 2 => capi::$simp(y, n as usize, dx, &mut out, &mut detail),
-                    _ => RM_QUAD_WASM_UNKNOWN_ROUTINE, }; let code = capi::rm_quad_error_kind(code); let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = module_error(code, &detail); if code == 0 {
+                    _ => RM_QUAD_WASM_UNKNOWN_ROUTINE, }; let code = capi::rm_quad_error_kind(code); let p = $buffers().cast_mut(); (*p).error = module_error(code, &detail); if code == 0 {
                     (*p).scalar[0] = out; } code } }
         /// Extrapolates terms, writing value and abserr to scalar on success.
         /// # Safety
@@ -171,7 +150,7 @@ macro_rules! typed {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $epsilon(terms: *const $t, n: u32) -> i32 { let mut out = RmQuadExtrapolation::default(); let mut detail = detail();
             // SAFETY: caller supplies valid terms; all C outputs are local and disjoint.
-            unsafe { let code = capi::$eps(terms, n as usize, &mut out, &mut detail); let code = capi::rm_quad_error_kind(code); let p = $buffers() as *mut RmQuadWasmBuffers<$t>; (*p).error = module_error(code, &detail);
+            unsafe { let code = capi::$eps(terms, n as usize, &mut out, &mut detail); let code = capi::rm_quad_error_kind(code); let p = $buffers().cast_mut(); (*p).error = module_error(code, &detail);
                 if code == 0 { (*p).scalar = [out.value, out.abserr]; } code } } }; }
 fn detail() -> RmQuadErrorDetail {
     capi::fault_at(0, "", "", &[]).detail()
@@ -212,7 +191,7 @@ pub unsafe extern "C" fn rm_quad_wasm_alloc(bytes: u32) -> *mut u8 {
     if bytes == 0 {
         return core::ptr::null_mut();
     }
-    let Ok(layout) = std::alloc::Layout::from_size_align(bytes as usize, 8) else {
+    let Ok(layout) = core::alloc::Layout::from_size_align(bytes as usize, 8) else {
         return core::ptr::null_mut();
     };
     // SAFETY: layout is nonzero and valid.
@@ -226,8 +205,9 @@ pub unsafe extern "C" fn rm_quad_wasm_free(ptr: *mut u8, bytes: u32) {
     if ptr.is_null() {
         return;
     }
-    let layout =
-        std::alloc::Layout::from_size_align(bytes as usize, 8).expect("matching allocation layout");
+    // SAFETY: the caller guarantees a live alloc result with this byte count, and alloc
+    // returns non-null only after from_size_align accepted the same size and alignment.
+    let layout = unsafe { core::alloc::Layout::from_size_align_unchecked(bytes as usize, 8) };
     // SAFETY: caller guarantees pointer and layout match a live allocation.
     unsafe {
         std::alloc::dealloc(ptr, layout);
@@ -263,6 +243,15 @@ pub extern "C" fn rm_quad_wasm_pair_points(pair: u32) -> u32 {
     capi::rm_quad_pair_points(pair)
 }
 #[cfg(test)]
+#[expect(
+    unreachable_pub,
+    trivial_numeric_casts,
+    clippy::cast_possible_truncation,
+    clippy::cast_ptr_alignment,
+    clippy::cognitive_complexity,
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "the dense native contract test stays whole until a continuation row splits it"
+)]
 mod tests {
     use super::*;
     use core::{
@@ -270,7 +259,7 @@ mod tests {
         mem::{offset_of, size_of},
     };
     use ricemath_quad::{self as q, Options, Pair, Workspace};
-    std::thread_local! { static LAST: std::cell::Cell<u32> = const { std::cell::Cell::new(0) }; }
+    std::thread_local! { static LAST: core::cell::Cell<u32> = const { core::cell::Cell::new(0) }; }
     fn lorentz(h: u32, x: f64) -> f64 {
         LAST.set(h);
         1.0 / (1.0 + x * x)
@@ -314,10 +303,10 @@ mod tests {
                     r.resabs.to_bits(), r.resasc.to_bits(), r.evaluations ), ( e.result.to_bits(), e.abserr.to_bits(), e.resabs.to_bits(), e.resasc.to_bits(),
                     e.evaluations ) ); let x: [$t; 5] = [0.0, 0.5, 2.0, 3.0, 5.0]; let y = [1.0, 4.0, 9.0, 16.0, 25.0]; let expected = [
                     q::trapezoid(&y, 0.5).unwrap(), q::trapezoid_x(&x, &y).unwrap(), q::simpson(&y, 0.5).unwrap(), ];
-                    for (rule, e) in expected.into_iter().enumerate() { assert_eq!(sampled(rule as u32, x.as_ptr(), y.as_ptr(), 5, 0.5), 0);
+                    for (rule, e) in expected.into_iter().enumerate() { assert_eq!(sampled(u32::try_from(rule).unwrap(), x.as_ptr(), y.as_ptr(), 5, 0.5), 0);
                         assert_eq!((*buffers()).scalar[0].to_bits(), e.to_bits()); } let saved = (*buffers()).scalar;
                     assert_eq!(sampled(3, x.as_ptr(), y.as_ptr(), 5, 0.5), 100); assert_eq!( ((*buffers()).error.status, (*buffers()).scalar), (100, saved) );
-                    let mut sum = 0.0; let terms: [$t; 10] = core::array::from_fn(|i| { sum += (if i % 2 == 0 { 1.0 } else { -1.0 }) / (i + 1) as $t; sum });
+                    let mut sum = 0.0; let terms: [$t; 10] = core::array::from_fn(|i| { sum += (if i % 2 == 0 { 1.0 } else { -1.0 }) / <$t>::from(u8::try_from(i + 1).unwrap()); sum });
                     let mut table = q::EpsilonTable::new(); let mut e = table.push(terms[0]); for &term in &terms[1..] { e = table.push(term); }
                     assert_eq!(epsilon(terms.as_ptr(), 10), 0); assert_eq!( (*buffers()).scalar.map(<$t>::to_bits), [e.value.to_bits(), e.abserr.to_bits()] );
                     assert_eq!(defaults(), o.max_evaluations); assert_eq!( (*buffers()).scalar.map(<$t>::to_bits), [o.epsabs.to_bits(), o.epsrel.to_bits()] ); }
@@ -328,7 +317,7 @@ mod tests {
     fn native_contract() { check!(f64, double, 208, [0, 32, 72, 88]); check!(f32, single, 156, [0, 20, 40, 48]);
         // SAFETY: allocation is live for all reads/writes; metadata strings are static.
         unsafe { let p = rm_quad_wasm_alloc(64); assert!(!p.is_null()); assert_eq!(p.addr() % 8, 0); for i in 0..8 {
-                p.cast::<f64>().add(i).write(i as f64); } for i in 0..8 { assert_eq!(p.cast::<f64>().add(i).read(), i as f64); } rm_quad_wasm_free(p, 64);
+                p.cast::<f64>().add(i).write(f64::from(u8::try_from(i).unwrap())); } for i in 0..8 { assert_eq!(p.cast::<f64>().add(i).read(), f64::from(u8::try_from(i).unwrap())); } rm_quad_wasm_free(p, 64);
             assert!(rm_quad_wasm_alloc(0).is_null()); rm_quad_wasm_free(core::ptr::null_mut(), 0);
             for (code, text) in [(0, "ok"), (3, "invalid_input"), (100, "unknown_routine")] { assert_eq!( CStr::from_ptr(rm_quad_wasm_code_name(code))
                 .to_str() .unwrap(), text ); } assert_eq!( CStr::from_ptr(rm_quad_wasm_status_name(6)) .to_str() .unwrap(), "evaluation_limit" ); assert_eq!(
@@ -337,31 +326,33 @@ mod tests {
 }
 
 #[cfg(feature = "catalog")]
-#[path = "../../tests/common/mod.rs"]
+#[path = "../../tests/common/catalog.rs"]
 #[expect(
-    clippy::elidable_lifetime_names,
-    clippy::float_cmp,
     clippy::indexing_slicing,
     clippy::panic,
-    clippy::too_many_lines,
     clippy::unreadable_literal,
-    dead_code,
     unreachable_pub,
-    reason = "lint standard v1 baseline: refactory clears it"
+    reason = "the shared test catalog lives outside this crate and is not changed here"
 )]
 #[cfg_attr(
     not(test),
     expect(
         clippy::enum_glob_use,
+        dead_code,
         reason = "lint standard v1 baseline: refactory clears it"
     )
 )]
-mod common;
+mod catalog_problems;
+/// Alias that keeps the `common::catalog::PROBLEMS` paths of this file.
+#[cfg(feature = "catalog")]
+mod common {
+    pub(super) use super::catalog_problems as catalog;
+}
 /// Number of embedded fixture problems (available only with `catalog`).
 #[cfg(feature = "catalog")]
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_quad_wasm_catalog_len() -> u32 {
-    common::catalog::PROBLEMS.len() as u32
+    u32::try_from(common::catalog::PROBLEMS.len()).unwrap_or(u32::MAX)
 }
 /// Evaluate a fixture integrand using libm; an out-of-range index returns NaN.
 #[cfg(feature = "catalog")]
