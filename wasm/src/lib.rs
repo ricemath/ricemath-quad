@@ -334,10 +334,7 @@ mod tests {
 )]
 #[cfg_attr(
     not(test),
-    expect(
-        dead_code,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
+    expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")
 )]
 mod catalog_problems;
 /// Alias that keeps the `common::catalog::PROBLEMS` paths of this file.

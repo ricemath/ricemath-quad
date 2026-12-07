@@ -7,10 +7,7 @@
 )]
 #[cfg_attr(
     not(test),
-    expect(
-        dead_code,
-        reason = "shared catalog uses enum variants directly"
-    )
+    expect(dead_code, reason = "shared catalog uses enum variants directly")
 )]
 mod catalog_problems;
 /// Alias that keeps the `common::catalog::PROBLEMS` paths of this file.
