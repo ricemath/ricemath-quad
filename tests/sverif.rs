@@ -16,7 +16,7 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
         let [ty, name, a, b, p, n, oracle, upstream, tol] = fields.as_slice() else {
             return Err("invalid fresh row".into());
         };
-        if *ty != kind {
+        if *ty != kind || name.starts_with("source_") {
             continue;
         }
         let (a, b, p) = (
@@ -432,5 +432,163 @@ fn every_finite_routine_has_scipy_evidence() {
             f[1].split(':').next() == Some(name) && f[7] != "-"
         });
         assert!(rows.count() >= 6, "{name}: too few SciPy rows");
+    }
+}
+
+/// One `source_gk` row: (array, 1-based DATA index, Kronrod points, value, tolerance).
+type SourceRow<'a> = (&'a str, usize, u32, f64, f64);
+
+/// The pinned-source rows of `fresh_points.py --upstream-src` for one float type.
+fn source_gk_rows(kind: &str) -> TestResult<Vec<SourceRow<'static>>> {
+    let mut rows = Vec::new();
+    for line in include_str!("sverif/generated/fresh_points.tsv")
+        .lines()
+        .skip(3)
+    {
+        let f: Vec<_> = line.split('\t').collect();
+        let [ty, name, a, _, _, n, oracle, _, tol] = f.as_slice() else {
+            return Err("invalid fresh row".into());
+        };
+        if let Some(array) = name.strip_prefix("source_gk:")
+            && *ty == kind
+        {
+            rows.push((array, a.parse()?, n.parse()?, oracle.parse()?, tol.parse()?));
+        }
+    }
+    Ok(rows)
+}
+
+fn upstream_pinned() -> bool {
+    include_str!("sverif/generated/fresh_points.tsv")
+        .lines()
+        .next()
+        .is_some_and(|l| !l.ends_with("upstream none"))
+}
+
+/// D1.10: each crate Gauss-Kronrod table and its evaluation order agree with the DATA
+/// statements of the pinned dqkNN.f file. The callback sees the nodes on [-1, 1]
+/// (centr = 0, hlgth = 1); a one-hot callback returns one weight.
+fn source_rule_tables<T: Float + 'static>(kind: &str) -> TestResult {
+    let rows = source_gk_rows(kind)?;
+    if !upstream_pinned() {
+        assert!(rows.is_empty(), "source rows without pinned sources");
+        return Ok(());
+    }
+    for pair in Pair::ALL {
+        let n = pair.kronrod_points();
+        let get = |array: &str| -> Vec<(f64, f64)> {
+            let mut v: Vec<_> = rows
+                .iter()
+                .filter(|r| r.0 == array && r.2 == n)
+                .map(|r| (r.1, r.3, r.4))
+                .collect();
+            v.sort_by_key(|r| r.0);
+            assert!(v.iter().enumerate().all(|(i, r)| r.0 == i + 1), "{array} {n}");
+            v.into_iter().map(|r| (r.1, r.2)).collect()
+        };
+        let (xgk, wgk, wg) = (get("xgk"), get("wgk"), get("wg"));
+        let m = xgk.len();
+        assert_eq!(2 * m - 1, n as usize, "{kind} {n}: xgk count");
+        assert_eq!(wgk.len(), m, "{kind} {n}: wgk count");
+        assert_eq!(wg.len(), pair.gauss_points().div_ceil(2) as usize);
+        // Source order: centre, then the Gauss nodes xgk(2), xgk(4), ..., then xgk(1), xgk(3), ...
+        let order: Vec<usize> = core::iter::once(m - 1)
+            .chain((1..m - 1).step_by(2))
+            .chain((0..m - 1).step_by(2))
+            .collect();
+        let mut seen = Vec::new();
+        gauss_kronrod(
+            |x: T| {
+                seen.push(x.to_f64());
+                T::ZERO
+            },
+            -T::ONE,
+            T::ONE,
+            pair,
+        )?;
+        assert_eq!(seen.len(), n as usize, "{kind} {n}: calls");
+        let close = |got: f64, (want, tol): (f64, f64)| {
+            (got - T::from_f64(want).to_f64()).abs() <= tol
+        };
+        assert!(close(seen[0], xgk[m - 1]), "{kind} {n}: centre");
+        for (k, &j) in order.iter().enumerate().skip(1) {
+            let (minus, plus) = (seen[2 * k - 1], seen[2 * k]);
+            assert!(close(-minus, xgk[j]) && close(plus, xgk[j]), "{kind} {n}: xgk({})", j + 1);
+        }
+        for (k, &j) in order.iter().enumerate() {
+            let target = if k == 0 { 0 } else { 2 * k };
+            let mut call = 0;
+            let r = gauss_kronrod(
+                |_: T| {
+                    call += 1;
+                    if call - 1 == target { T::ONE } else { T::ZERO }
+                },
+                -T::ONE,
+                T::ONE,
+                pair,
+            )?;
+            assert!(close(r.result.to_f64(), wgk[j]), "{kind} {n}: wgk({})", j + 1);
+        }
+        for (i, &w) in wg.iter().enumerate() {
+            let node = T::from_f64(xgk[2 * i + 1].0);
+            let tol = T::from_f64(xgk[2 * i + 1].1);
+            let one_hot = |x: T| if (x - node).abs() <= tol { T::ONE } else { T::ZERO };
+            let g = gauss_legendre(one_hot, -T::ONE, T::ONE, pair.gauss_points())?;
+            assert!(close(g.to_f64(), w), "{kind} {n}: wg({})", i + 1);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn source_rule_tables_f64() -> TestResult {
+    source_rule_tables::<f64>("f64")
+}
+
+#[test]
+fn source_rule_tables_f32() -> TestResult {
+    source_rule_tables::<f32>("f32")
+}
+
+/// D1.10: every subroutine declared in the pinned files maps to a crate routine (or is the
+/// internal dqpsrt); without pinned sources the report keeps D1.10 and D1.11 SKIPPED.
+#[test]
+fn source_declarations_map_or_skipped() {
+    let table = include_str!("sverif/generated/fresh_points.tsv");
+    let report = include_str!("../docs/sverif/report.md");
+    if !upstream_pinned() {
+        let line = report.lines().find(|l| l.starts_with("| D1.10, D1.11 |"));
+        assert!(
+            line.is_some_and(|l| l.contains("SKIPPED") && l.contains("pinned")),
+            "D1.10, D1.11 must be SKIPPED with the no-pinned-source reason"
+        );
+        return;
+    }
+    let map = [
+        ("dqk15", "gauss_kronrod"),
+        ("dqk21", "gauss_kronrod"),
+        ("dqk31", "gauss_kronrod"),
+        ("dqk41", "gauss_kronrod"),
+        ("dqk51", "gauss_kronrod"),
+        ("dqk61", "gauss_kronrod"),
+        ("dqag", "qag"),
+        ("dqage", "qag"),
+        ("dqags", "qags"),
+        ("dqagse", "qags"),
+        ("dqagi", "qagi"),
+        ("dqagie", "qagi"),
+        ("dqk15i", "qagi"),
+        ("dqelg", "EpsilonTable"),
+        ("dqpsrt", "internal"),
+    ];
+    let decls: Vec<_> = table
+        .lines()
+        .filter_map(|l| l.split('\t').nth(1)?.strip_prefix("source_decl:"))
+        .collect();
+    for d in &decls {
+        assert!(map.iter().any(|(s, _)| s == d), "unmapped upstream subroutine {d}");
+    }
+    for (s, _) in map {
+        assert!(decls.contains(&s), "pinned sources do not declare {s}");
     }
 }
