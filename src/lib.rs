@@ -13,6 +13,34 @@
 //! The crate is `no_std` without the default feature `std`. It allocates nothing. All
 //! transcendental math goes through `libm`, so results are the same bits on every platform.
 //!
+//! # Units and arithmetic precision
+//!
+//! Limits, break points and sample spacing use coordinate units; callbacks and samples
+//! use integrand units. Integral values, absolute errors and `epsabs` use their product.
+//! `epsrel`, node coordinates on the reference interval, weights, counts and status codes
+//! are dimensionless. Sequence estimates and their errors use the units of the terms.
+//! The caller chooses physical units; the crate performs no unit conversion.
+//!
+//! Algorithms compute in the caller type `T`: `f32` operations round in `f32`, and `f64`
+//! operations round in `f64`. An `f32` call is not an `f64` integration rounded at return.
+//! This differs from evaluating a formula for published coefficients in `f64` and rounding
+//! each coefficient once to `f32`. The general algorithms do not use that convention for
+//! their intermediate sums, transforms or error estimates. For example, Simpson's rational
+//! factors are evaluated in `T`, rather than computed in `f64` before one final cast.
+//! The generated Gauss and Kronrod tables store `f64` nodes and weights, converted once
+//! to `T` at use (PLAN Q7); the generator checks nearest `f32` rounding. The double
+//! exponential rules convert their `f64` pi constants to `T` before transforming nodes.
+//! Roundoff, overflow and attainable tolerances depend on `T`; use `Options::<f32>`
+//! defaults for `f32`, and keep the callback's own arithmetic accuracy in mind.
+//!
+//! # Sources
+//!
+//! Per-function specifications in `spec/*.yaml` record sources, locators and read status.
+//! `read: direct` records a source read for that specification, `via` names an intermediary,
+//! and `none` records no source text read. A `missing` locator is not a verified citation.
+//! The QUADPACK book and the cited papers were not read for the seed; their names do not
+//! claim that the implementation was checked against those texts. See `PROVENANCE.md`.
+//!
 //! ```
 //! use ricemath_quad::{Pair, gauss_kronrod, gauss_legendre};
 //! let v = gauss_legendre(|x: f64| x.exp(), 0.0, 1.0, 10).unwrap();

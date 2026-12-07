@@ -24,6 +24,9 @@ pub const GAUSS_LEGENDRE_ORDERS: &[u32] = &tables::GL_ORDERS;
 /// Evaluations: exactly `n` (0 when `a == b`).
 ///
 /// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`), including intermediate sums.
+/// See the crate precision contract and `spec/gauss_legendre.yaml` for source/read status.
+/// Table nodes and weights are stored as `f64` and rounded once to `T` before use.
 /// For smooth integrands at a fixed cost; use [`gauss_kronrod`](fn@crate::gauss_kronrod) for an
 /// error estimate and [`qag`](fn@crate::qag) to adapt to a tolerance.
 /// `a`, `b` are finite, in the units of `x`; the result has the units of `f` times `x`.

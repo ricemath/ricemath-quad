@@ -33,6 +33,8 @@ fn simpson<T: Float>(a: T, b: T, fa: T, fm: T, fb: T) -> T {
 /// Integrates a finite interval by adaptive Simpson rules with reused samples.
 ///
 /// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`), including intermediate sums.
+/// See the crate precision contract and `spec/adaptive_simpson.yaml` for source/read status.
 /// For a finite interval and a closure; prefer [`qag`](fn@crate::qag) for a QUADPACK error
 /// estimate and [`tanh_sinh`](fn@crate::tanh_sinh) for endpoint singularities.
 /// `a`, `b` are finite, in the units of `x`; the result has the units of `f` times `x`.

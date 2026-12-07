@@ -29,6 +29,8 @@ fn validate<T: Float>(values: &[T]) -> Result<(), Error<T>> {
 /// nonfinite samples, or nonfinite `dx` give [`Error::InvalidInput`].
 ///
 /// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`), including intermediate sums.
+/// See the crate precision contract and `spec/trapezoid.yaml` for source/read status.
 ///
 /// Use this for measured values `y` on a uniform grid; use [`crate::trapezoid_x()`]
 /// when coordinates are uneven, or [`crate::simpson()`] for a higher-order rule.
@@ -74,6 +76,8 @@ pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
 /// nonfinite coordinate or sample give [`Error::InvalidInput`].
 ///
 /// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`), including intermediate sums.
+/// See the crate precision contract and `spec/trapezoid_x.yaml` for source/read status.
 ///
 /// Use this for samples `y` at uneven coordinates `x`; use [`crate::trapezoid()`]
 /// for a uniform grid without storing coordinates.
@@ -138,6 +142,8 @@ pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
 /// A tolerance based only on the magnitudes of the samples can be too small.
 ///
 /// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`), including intermediate sums.
+/// See the crate precision contract and `spec/simpson.yaml` for source/read status.
 ///
 /// Use this for smooth sampled data on a uniform grid; use [`crate::trapezoid_x()`]
 /// for uneven coordinates or [`crate::trapezoid()`] for linear interpolation.

@@ -21,6 +21,8 @@ use crate::workspace::{Segment, Workspace};
 /// estimate is infinite. An empty workspace capacity gives `SubdivisionLimit`.
 ///
 /// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`), including intermediate sums.
+/// See the crate precision contract and `spec/qag.yaml` for source/read status.
 ///
 /// Use this for finite intervals when you want to choose the Gauss-Kronrod `pair`;
 /// use [`crate::qags()`] for extrapolation near integrable singularities.

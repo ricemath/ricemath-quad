@@ -9,9 +9,14 @@ use crate::{Error, Float, Integral, Options, Status};
 /// The error estimate is the difference of successive levels.
 ///
 /// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`), including intermediate sums.
+/// See the crate precision contract and `spec/exp_sinh.yaml` for source/read status.
+/// The pi constant is converted from `f64` to `T`; node transforms then use `T`.
 /// For `[a, +inf)` or `(-inf, b]`; use [`sinh_sinh`](fn@crate::sinh_sinh) when both limits are
 /// infinite and [`tanh_sinh`](fn@crate::tanh_sinh) when both are finite.
 /// Exactly one limit is infinite; the other is finite, in the units of `x`. `b < a` negates.
+/// The value, `abserr` and `epsabs` have integrand units times coordinate units;
+/// `epsrel` is dimensionless.
 /// For `f32` keep the `f32` default tolerances of [`Options`]; `f64` ones are out of reach.
 /// `f` must stay finite far out (watch for `inf / inf` forms). Check `status`: `Ok` can
 /// carry `EvaluationLimit` or `BadIntegrand`.
