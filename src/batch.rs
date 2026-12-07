@@ -1,4 +1,9 @@
 //! Allocation-free batches with the arithmetic order of the scalar rules.
+//!
+//! Each lane uses the caller type `T`, including intermediate sums, as in the scalar rule.
+//! Coordinates and spacing use coordinate units; samples and callbacks use integrand units;
+//! outputs use their product. Codes and counts are dimensionless. Source/read status follows
+//! `spec/gauss_legendre.yaml`, `spec/trapezoid.yaml` and `spec/simpson.yaml`.
 pub(crate) mod kernel;
 use crate::{Error, Float, outcome::check_finite_limits, tables};
 use core::fmt;
