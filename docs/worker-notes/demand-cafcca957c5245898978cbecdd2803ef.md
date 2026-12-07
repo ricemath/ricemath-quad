@@ -12,3 +12,4 @@ Host no_std tests, documentation, microcontroller build and SIMD suites pass. Sc
 Gate passed Rust, cross-target, C smoke and WebAssembly bitwise fixture replays, then staticcheck hit a read-only default cache directory. Rerunning the unchanged gate with XDG_CACHE_HOME set to target/gate-cache inside the checkout.
 Gate rerun with a writable cache is continuing; monitoring output for completion or a concrete failure.
 Gate rerun with a writable cache is continuing; monitoring output for completion or a concrete failure.
+Gate rerun with a writable cache is continuing; monitoring output for completion or a concrete failure.
