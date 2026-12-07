@@ -5,9 +5,11 @@ import argparse
 import csv
 import datetime as dt
 import functools
+import hashlib
 import importlib
 import itertools
 import math
+import re
 import struct
 import sys
 from contextlib import suppress
@@ -459,13 +461,71 @@ def node_sum_rows(kind: str) -> list[str]:
     return rows
 
 
+def pinned_hashes() -> dict[str, str]:
+    """Read the sha256 of each pinned QUADPACK file from NOTICE (no hash is typed here)."""
+    found = {}
+    for line in (ROOT / "NOTICE").read_text().splitlines():
+        match = re.fullmatch(r"\s+(dq\w+\.f)\s+([0-9a-f]{64})\s*", line)
+        if match:
+            found[match.group(1)] = match.group(2)
+    return found
+
+
+def check_upstream(upstream_src: Path) -> dict[str, Path]:
+    """Return the path of each pinned file; stop on a missing file or a sha256 mismatch."""
+    paths, wrong = {}, []
+    for name, digest in sorted(pinned_hashes().items()):
+        path = upstream_src / name
+        if not path.is_file():
+            wrong.append(f"{name}: missing")
+        elif hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            wrong.append(f"{name}: sha256 differs from NOTICE")
+        else:
+            paths[name] = path
+    if wrong or not paths:
+        sys.exit(f"pinned QUADPACK sources rejected: {wrong or 'no NOTICE hashes'}")
+    return paths
+
+
+DECL = re.compile(r"^\s+subroutine\s+(\w+)\s*\(", re.IGNORECASE | re.MULTILINE)
+KRONROD_FILES = ("dqk15.f", "dqk21.f", "dqk31.f", "dqk41.f", "dqk51.f", "dqk61.f")
+
+
+def source_rows(kind: str, paths: dict[str, Path], eps: float) -> list[str]:
+    """D1.10, D1.11: subroutine declarations and node/weight DATA of the pinned files.
+
+    source_decl:<name> rows: one per declared subroutine; the upstream column is the file.
+    source_gk:<xgk|wgk|wg> rows: a is the 1-based DATA index, n the Kronrod points of the
+    pair, oracle the decimal string of the DATA statement, in source order.
+    """
+    sys.path.insert(0, str(ROOT / "tools/oracle"))
+    read_quadpack = importlib.import_module("rules").read_quadpack  # generator DATA parser
+    rows = []
+    for name, path in paths.items():
+        text = path.read_text(encoding="ascii")
+        rows.extend("\t".join(map(str, (kind, f"source_decl:{decl.lower()}", 0, 0, 0, 0,
+                                        "-", name, "-", 0)))
+                    for decl in DECL.findall(text))
+    for name in KRONROD_FILES:
+        data = read_quadpack(paths[name])
+        points = 2 * len(data["xgk"]) - 1
+        for array, values in data.items():
+            for i, value in enumerate(values, start=1):
+                tol = 4 * eps * max(abs(float(value)), 2 ** -60)
+                rows.append("\t".join(map(str, (kind, f"source_gk:{array}", i, 0, value,
+                                                points, value, name, "-", tol))))
+    return rows
+
+
 def generate(upstream_src: Path | None) -> str:
     """Write Decimal closed forms and report unavailable oracle packages honestly."""
     versions, forbidden = packages(upstream_src), fixture_bounds()
+    paths = check_upstream(upstream_src) if upstream_src else None
+    pinned = "netlib-quadpack-sha256-NOTICE" if paths else "none"
     date = dt.datetime.now(dt.UTC).date()
     rows = [(f"# generator: tools/sverif/fresh_points.py {date} "
              f"python {sys.version.split()[0]} mpmath {versions['mpmath']} "
-             f"scipy {versions['scipy']} upstream none"),
+             f"scipy {versions['scipy']} upstream {pinned}"),
             ("# precision: 60 decimal digits; Decimal closed forms; "
              "route X SciPy 1.16.3 quad/trapezoid/simpson in upstream column; "
              "route O mpmath 60-digit quad or exact rule sum in mpmath column; "
@@ -501,6 +561,8 @@ def generate(upstream_src: Path | None) -> str:
             rows.extend(extra_points(kind, ea, er, eps))
             rows.extend(transition_points(kind, ea, er, eps))
             rows.extend(node_sum_rows(kind))
+            if paths:
+                rows.extend(source_rows(kind, paths, eps))
     return "\n".join(rows) + "\n"
 
 
