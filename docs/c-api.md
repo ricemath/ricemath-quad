@@ -25,7 +25,6 @@ files and `PROVENANCE.md` at the repository root. Unread sources use `read: none
 and `locator: missing`; a citation via another source does not claim direct reading.
 The seed did not read the cited papers or the QUADPACK book.
 
-
 The C library in `capi/` is a thin layer over the Rust crate, with no algorithm of
 its own. Its results have the bits of the Rust crate: `capi/tests/replay.rs`
 replays every fixture row through the C boundary for both f64 and f32 and compares

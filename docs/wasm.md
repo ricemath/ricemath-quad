@@ -25,7 +25,6 @@ files and `PROVENANCE.md` at the repository root. Unread sources use `read: none
 and `locator: missing`; a citation via another source does not claim direct reading.
 The seed did not read the cited papers or the QUADPACK book.
 
-
 The WebAssembly module is a thin layer over `capi/` and forwards its computations to the C ABI.
 The module is not published.
 

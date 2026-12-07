@@ -25,7 +25,6 @@ files and `PROVENANCE.md` at the repository root. Unread sources use `read: none
 and `locator: missing`; a citation via another source does not claim direct reading.
 The seed did not read the cited papers or the QUADPACK book.
 
-
 Office.js custom functions use the WebAssembly wrapper and the Rust core.
 
 ## Status
