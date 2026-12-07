@@ -373,13 +373,19 @@ fn transition_run<T: Float + 'static>(
 ) -> TestResult<ricemath_quad::Integral<T>> {
     let mut w = Workspace::<T, 50>::new();
     // Fresh Lorentzian peak at 1 with half-width 1/8: no rule resolves it in one step.
-    let peak = |x: T| T::ONE / (T::from_f64(0.015625) + (x - T::ONE) * (x - T::ONE));
+    let peak = |x: T| T::ONE / (T::from_f64(0.015_625) + (x - T::ONE) * (x - T::ONE));
     Ok(match name {
         "romberg" => romberg(peak, a, b, o)?,
         "adaptive_simpson" => adaptive_simpson(peak, a, b, o)?,
         "qag" => qag(peak, a, b, Pair::Gk21, o, &mut w)?,
         "qags" => qags(|x: T| T::ONE / (x - a).sqrt(), a, b, o, &mut w)?,
-        "qagi" => qagi(|x: T| T::ONE / (T::ONE + (x - a) * (x - a)), a, b, o, &mut w)?,
+        "qagi" => qagi(
+            |x: T| T::ONE / (T::ONE + (x - a) * (x - a)),
+            a,
+            b,
+            o,
+            &mut w,
+        )?,
         _ => return Err("unknown transition routine".into()),
     })
 }
@@ -429,7 +435,7 @@ fn transition_matrix<T: Adjacent>(kind: &str) -> TestResult {
         o.epsabs = T::ONE;
         let first = transition_run(name, a, b, &o)?.evaluations;
         let accepts = |t: T| -> TestResult<bool> {
-            let mut o = o.clone();
+            let mut o = o;
             o.epsabs = t;
             Ok(transition_run(name, a, b, &o)?.evaluations == first)
         };
@@ -481,9 +487,9 @@ fn forced_status_matrix<T: Float + 'static>() -> TestResult {
     let mut o = Options::<T>::default();
     o.epsrel = T::ZERO;
     o.epsabs = T::from_f64(1e-30);
-    let mut big = o.clone();
+    let mut big = o;
     big.max_evaluations = 1_000_000;
-    let mut small = o.clone();
+    let mut small = o;
     small.max_evaluations = 7;
     let mut w2 = Workspace::<T, 2>::new();
     let mut w = Workspace::<T, 50>::new();
