@@ -11,6 +11,7 @@ go/quad.go 1
 src/float.rs 1
 src/lib.rs 1
 tests/catalog.rs 1
+tests/common/mod.rs 1
 tests/fixtures.rs 1
 tests/mutants_other_rules.rs 2
 tests/mutants_qag_qagi.rs 3
