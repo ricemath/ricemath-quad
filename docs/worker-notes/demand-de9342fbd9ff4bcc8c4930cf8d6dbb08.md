@@ -4,3 +4,4 @@ Plan: read baseline.txt and the #[expect] lines in the files, fix sites without 
 - removed 3 file-level expects; clippy shows sites in mutants_qag_qagi (5) and validation_pages (1); tanh_sinh unreachable already clean? checking
 - fixed mutants_qag_qagi (from, literal, sum then *0.5 same ops) and validation_pages (write!); now tanh_sinh unreachable
 - clippy -D warnings clean; removed 3 baseline lines; running check_lints and gate next
+- 2026-12-07T22:12:41Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-de9342fbd9ff4bcc8c4930cf8d6dbb08.md, tests/mutants_qag_qagi.rs, tests/tanh_sinh.rs, tests/validation_pages.rs, tools/lint/baseline.txt.
