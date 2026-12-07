@@ -543,7 +543,6 @@ fn every_finite_routine_has_scipy_evidence() {
     }
 }
 
-<<<<<<< HEAD
 /// One `source_gk` row: (array, 1-based DATA index, Kronrod points, value, tolerance).
 type SourceRow<'a> = (&'a str, usize, u32, f64, f64);
 
@@ -555,7 +554,7 @@ fn source_gk_rows(kind: &str) -> TestResult<Vec<SourceRow<'static>>> {
         .skip(3)
     {
         let f: Vec<_> = line.split('\t').collect();
-        let [ty, name, a, _, _, n, oracle, _, tol] = f.as_slice() else {
+        let [ty, name, a, _, _, n, oracle, _, _, tol] = f.as_slice() else {
             return Err("invalid fresh row".into());
         };
         if let Some(array) = name.strip_prefix("source_gk:")
@@ -741,7 +740,7 @@ fn source_declarations_map_or_skipped() {
         assert!(decls.contains(&s), "pinned sources do not declare {s}");
     }
 }
-=======
+
 /// Number of callback routines in the property and deep payload matrices.
 const ROUTINES: usize = 11;
 
@@ -970,4 +969,3 @@ fn deep_payloads_f64() {
 fn deep_payloads_f32() {
     deep_payload_matrix::<f32>();
 }
->>>>>>> origin/dev-002
