@@ -1,7 +1,3 @@
-#![expect(
-    clippy::unnecessary_wraps,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! The replay helpers reject wrong results: each test gives them a broken function and expects
 //! the panic with the list of failed rows. The helpers for routines, sampled data and sequences
 //! are also shown to accept a correct answer, made here from the seed rules.
@@ -123,7 +119,7 @@ fn a_wrong_kronrod_pair_fails() {
     });
 }
 
-fn trapezoid<T: Float>(s: &common::replay::SampleCase<T>) -> Result<T, Error<T>> {
+fn trapezoid<T: Float>(s: &common::replay::SampleCase<T>) -> T {
     let mut sum = T::ZERO;
     for i in 1..s.y.len() {
         let d = match s.dx {
@@ -132,19 +128,25 @@ fn trapezoid<T: Float>(s: &common::replay::SampleCase<T>) -> Result<T, Error<T>>
         };
         sum += d * (s.y[i - 1] + s.y[i]) * T::HALF;
     }
-    Ok(sum)
+    sum
 }
 
 #[test]
 fn the_sample_helper_accepts_a_correct_trapezoid() {
-    assert_eq!(replay_samples::<f64, _>("trapezoid", trapezoid), 64);
-    assert_eq!(replay_samples::<f32, _>("trapezoid_x", trapezoid), 40);
+    assert_eq!(
+        replay_samples::<f64, _>("trapezoid", |s| Ok(trapezoid(s))),
+        64
+    );
+    assert_eq!(
+        replay_samples::<f32, _>("trapezoid_x", |s| Ok(trapezoid(s))),
+        40
+    );
 }
 
 #[test]
 #[should_panic(expected = "failed rows")]
 fn a_trapezoid_for_simpson_fails() {
-    replay_samples::<f64, _>("simpson", trapezoid);
+    replay_samples::<f64, _>("simpson", |s| Ok(trapezoid(s)));
 }
 
 #[test]

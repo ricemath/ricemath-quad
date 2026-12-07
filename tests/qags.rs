@@ -1,8 +1,3 @@
-#![expect(
-    clippy::float_cmp,
-    clippy::unreachable,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #![doc = "Replay and input-contract tests for QAGS."]
 mod common;
 
@@ -45,7 +40,11 @@ fn input_rules() {
     );
     assert!(matches!(
         qags(
-            |x| if x == 0.5 { f64::NAN } else { x },
+            |x| if x.total_cmp(&0.5).is_eq() {
+                f64::NAN
+            } else {
+                x
+            },
             0.0,
             1.0,
             &o,
@@ -62,7 +61,7 @@ fn input_rules() {
         (o.epsabs, o.epsrel, o.max_evaluations) = invalid;
         assert_eq!(
             qags(|_| panic!(), 0.0, 1.0, &o, &mut w),
-            o.validate().map(|()| unreachable!())
+            Err(o.validate().unwrap_err())
         );
     }
 }
