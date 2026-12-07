@@ -57,3 +57,52 @@ fn exact_for_polynomials_up_to_the_kronrod_degree() {
         }
     }
 }
+
+fn check_large_finite_intervals<T: ricemath_quad::Float>() {
+    // Given large finite bounds, when a rule integrates a scaled linear function in either
+    // direction, then every sample stays within the bounds and the closed form is recovered.
+    for (alpha, beta) in [(0.75, 0.875), (-0.875, -0.75), (-0.5, 0.375), (0.5, 1.0)] {
+        let expected = T::MAX * T::from_f64((beta - alpha) * (0.25 + 0.0625 * (alpha + beta)));
+        let lo = T::MAX * T::from_f64(alpha);
+        let hi = T::MAX * T::from_f64(beta);
+        for pair in Pair::ALL {
+            let bound = T::from_u32((2 * (pair.kronrod_points() + 4)).next_power_of_two())
+                * T::EPSILON
+                * expected;
+            let mut values = [T::ZERO; 2];
+            for (index, (a, b)) in [(lo, hi), (hi, lo)].into_iter().enumerate() {
+                let mut calls = 0;
+                let mut f = |x: T| {
+                    assert!(
+                        x.is_finite() && x >= lo && x <= hi,
+                        "sample outside [{lo}, {hi}]: {x}"
+                    );
+                    calls += 1;
+                    T::from_f64(0.25) + T::from_f64(0.125) * (x / T::MAX)
+                };
+                let value = gauss_kronrod(&mut f, a, b, pair).unwrap().result;
+                assert_eq!(calls, pair.kronrod_points());
+                let oriented = if index == 0 { expected } else { -expected };
+                assert!(
+                    value.is_finite() && (value - oriented).abs() <= bound,
+                    "value {value}, expected {oriented}, bound {bound}"
+                );
+                values[index] = value;
+            }
+            assert_eq!(
+                values[0].to_f64().to_bits(),
+                (-values[1]).to_f64().to_bits()
+            );
+        }
+    }
+}
+
+#[test]
+fn large_finite_intervals_f64() {
+    check_large_finite_intervals::<f64>();
+}
+
+#[test]
+fn large_finite_intervals_f32() {
+    check_large_finite_intervals::<f32>();
+}
