@@ -509,12 +509,13 @@ macro_rules! item_examples {
             fn example_segment() {
                 let mut w = Workspace::<T, 50>::new();
                 let o = Options::<T>::default();
-                let r = qags(|x: T| x.sqrt(), 0.0, 1.0, &o, &mut w).unwrap();
+                let r = qag(|x: T| x.sqrt(), 0.0, 1.0, Pair::Gk21, &o, &mut w).unwrap();
                 let parts: &[Segment<T>] = w.segments();
                 assert!(!parts.is_empty());
                 let total: T = parts.iter().map(|s| s.result).sum();
-                // Allowance: estimate abserr plus caller tolerance (qags result contract).
-                assert!((total - r.value).abs() <= r.abserr + o.tolerance(r.value));
+                // Allowance: qag value is the segment sum; one eps |I| per addition.
+                let k = T::from_u32(parts.len() as u32);
+                assert!((total - r.value).abs() <= k * T::EPSILON * r.value.abs());
             }
             #[test]
             fn example_workspace() {

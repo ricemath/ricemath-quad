@@ -7,3 +7,4 @@ Keep tools/gate.sh green. Tests only, no library change.
 
 - start: reading files.
 - 2026-12-07T08:10:44Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-8ee9631f6ddf46a898bbae0d014120ec.md.
+- added item_examples! macro (33 items x f64/f32) + coverage test; fixed trivial casts and qagp lookup; 84 pass. Next: mpmath column.
