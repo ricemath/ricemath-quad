@@ -6,8 +6,8 @@ import math
 import struct
 from unittest import TestCase
 
+import pyrmquad as ctypes
 import pytest
-import ricemath_quad as ctypes
 import ricemath_quad_pyo3 as quad
 
 expect = TestCase().assertTrue

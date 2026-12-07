@@ -1,0 +1,63 @@
+# Platform wheels of the Python package pyrmquad (python/), the C library of capi/ inside.
+# Builds and tests only: no publish step and no secret. The wheels are a workflow artifact.
+name: wheels
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    name: wheel ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-24.04, archs: x86_64 }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm, archs: aarch64 }
+          - { name: macos-x86_64, os: macos-13, archs: x86_64 }
+          - { name: macos-arm64, os: macos-14, archs: arm64 }
+          - { name: windows-amd64, os: windows-2022, archs: AMD64 }
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pypa/cibuildwheel@ee63bf16da6cddfb925f542f2c7b59ad50e93969 # v2.22.0
+        with:
+          package-dir: python
+          output-dir: wheelhouse
+        env:
+          # The wheel is py3-none-<platform>: one interpreter per platform builds it.
+          # Linux builds manylinux and musllinux wheels.
+          CIBW_BUILD: "cp312-*"
+          CIBW_ARCHS: ${{ matrix.archs }}
+          # Rust in before-all; the catalog table feeds the replay test.
+          CIBW_BEFORE_ALL_LINUX: >-
+            curl --proto =https --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal &&
+            $HOME/.cargo/bin/cargo run --locked --quiet --manifest-path {project}/Cargo.toml
+            -p ricemath-quad-wasm --features catalog --example catalog_results > {project}/catalog_results.tsv
+          CIBW_BEFORE_ALL_MACOS: >-
+            rustup show &&
+            cargo run --locked --quiet --manifest-path {project}/Cargo.toml
+            -p ricemath-quad-wasm --features catalog --example catalog_results > {project}/catalog_results.tsv
+          CIBW_BEFORE_ALL_WINDOWS: >-
+            rustup show &&
+            cargo run --locked --quiet --manifest-path {project}/Cargo.toml
+            -p ricemath-quad-wasm --features catalog --example catalog_results > {project}/catalog_results.tsv
+          CIBW_ENVIRONMENT: PYRMQUAD_CARGO_FEATURES=catalog
+          CIBW_ENVIRONMENT_LINUX: PATH="$HOME/.cargo/bin:$PATH" PYRMQUAD_CARGO_FEATURES=catalog
+          CIBW_TEST_REQUIRES: pytest
+          # The replay test of python/tests/test_replay.py, with RICEMATH_QUAD_LIB unset.
+          CIBW_TEST_COMMAND: >-
+            python -c "import os, subprocess, sys; os.environ.pop('RICEMATH_QUAD_LIB', None);
+            os.environ['RICEMATH_QUAD_CATALOG'] = sys.argv[1];
+            sys.exit(subprocess.call([sys.executable, '-m', 'pytest', '-q', '-p', 'no:cacheprovider', sys.argv[2]]))"
+            {project}/catalog_results.tsv {project}/python/tests/test_replay.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pyrmquad-wheel-${{ matrix.name }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error

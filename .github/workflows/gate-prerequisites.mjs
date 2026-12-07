@@ -165,11 +165,11 @@ test("no workflow passes", () => assert.equal(pins(null).status, 0));
 
 test("only repository-file skip paths remain", () => {
   const skips = gate.split("\n").filter((line) => line.includes("SKIPPED:"));
-  assert.equal(skips.length, 5);
+  assert.equal(skips.length, 6);
   for (const line of skips)
     assert.match(
       line,
-      /no C files|excel\/(?:tools\/addin\.mjs|manifest\.xml)|wasm target is not built/,
+      /no C files|excel\/(?:tools\/addin\.mjs|manifest\.xml)|wasm target is not built|setuptools or wheel is not installed/,
     );
   assert.doesNotMatch(gate, /have_go|have\(\)|CGO_ENABLED=0 go test/);
 });
