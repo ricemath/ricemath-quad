@@ -13,7 +13,7 @@ citations:
     locator: "missing"
     read: none
   - source: "scipy.integrate.tanhsinh, scipy 1.16.3 (BSD-3-Clause)"
-    locator: "missing"
+    locator: "behaviour only (route X); the source was not read"
     read: none
 validation:
   - route: O
@@ -23,7 +23,9 @@ validation:
     what: "scipy.integrate.tanhsinh (scipy 1.16.3 (BSD-3-Clause)) at the same tolerances; |value - x| <= tol + |x - o|"
     test: tests/sinh_sinh.rs
   - route: P
-    what: "the replay rules of tests/common/replay.rs: evaluations equal the probe count and stay within max_evals; converged rows: status Converged, abserr <= 2 * tolerance(value), the true error is not above abserr (class smooth), reversed limits give -o, the two halves add to o (class smooth)"
+    what: "the replay rules of tests/common/replay.rs: evaluations equal the probe count and stay within max_evals; converged rows: status Converged, abserr <= 2 * tolerance(value), the true error is not above abserr (class smooth), reverse <<cut 57 chars by kit>>
     test: tests/sinh_sinh.rs
 evaluations: "at most 4096 in the fixture rows (options.max_evaluations)"
 types: [f32, f64]
+
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 33 bytes)

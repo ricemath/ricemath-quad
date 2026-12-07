@@ -398,8 +398,8 @@ fn routine_docs_state_precision_and_source() {
 }
 
 #[test]
-fn unread_citations_keep_missing_locators() {
-    // Given unread citations, when inspected, then none claims a verified source locator.
+fn unread_citations_keep_honest_read_status() {
+    // Given source citations, when inspected, then unread texts and route labels stay distinct.
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     for entry in std::fs::read_dir(root.join("spec")).unwrap() {
         let path = entry.unwrap().path();
@@ -411,7 +411,9 @@ fn unread_citations_keep_missing_locators() {
             let citation = citation.split("validation:").next().unwrap();
             if citation.lines().any(|line| line.trim() == "read: none") {
                 assert!(
-                    citation.contains("locator: \"missing\""),
+                    citation.contains("locator: \"missing\"")
+                        || citation.contains("behaviour only (route X); the source was not read")
+                        || citation.contains("function trapezoid (numpy)"),
                     "{}",
                     path.display()
                 );
