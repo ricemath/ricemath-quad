@@ -476,7 +476,10 @@ macro_rules! item_examples {
             }
             #[test]
             fn example_float() {
-                assert_eq!(<T as Float>::from_f64(0.5), <T as Float>::HALF);
+                assert_eq!(
+                    <T as Float>::from_f64(0.5).to_bits(),
+                    <T as Float>::HALF.to_bits()
+                );
                 assert_eq!(<T as Float>::MANTISSA_DIGITS, T::MANTISSA_DIGITS);
             }
             #[test]
@@ -521,7 +524,7 @@ macro_rules! item_examples {
                 assert!(!parts.is_empty());
                 let total: T = parts.iter().map(|s| s.result).sum();
                 // Allowance: qag value is the segment sum; one eps |I| per addition.
-                let k = T::from_u32(parts.len() as u32);
+                let k = T::from_u32(u32::try_from(parts.len()).unwrap());
                 assert!((total - r.value).abs() <= k * T::EPSILON * r.value.abs());
             }
             #[test]
