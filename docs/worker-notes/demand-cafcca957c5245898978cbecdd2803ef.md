@@ -14,3 +14,5 @@ Gate rerun with a writable cache is continuing; monitoring output for completion
 Gate rerun with a writable cache is continuing; monitoring output for completion or a concrete failure.
 Gate rerun with a writable cache is continuing; monitoring output for completion or a concrete failure.
 Gate rerun with a writable cache is continuing; monitoring output for completion or a concrete failure.
+Gate rerun has passed Go lint/race/cross-build checks and ctypes binding tests; remaining package checks continue with the writable cache.
+Finished: unchanged project gate exits 0 with last line GATE GREEN using XDG_CACHE_HOME="$PWD/target/gate-cache". Midpoint regression enabled; large/reversed f32/f64 tests pass for every order/pair, with fixtures and tolerances unchanged.
