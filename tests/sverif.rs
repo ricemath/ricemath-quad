@@ -197,7 +197,7 @@ fn later_nonfinite_callback_payload() {
 // Given each callback routine and precision, a later nonfinite value retains its exact payload.
 fn later_payload_matrix<T: Float>() {
     for routine in 0..11 {
-        for bad in [T::INFINITY, -T::INFINITY, T::NAN] {
+        for bad in [T::INFINITY, -T::INFINITY, T::from_f64(f64::NAN)] {
             let (mut calls, mut at) = (0, T::ZERO);
             let mut f = |x: T| {
                 calls += 1;
