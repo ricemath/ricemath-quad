@@ -11,7 +11,7 @@ import sys
 from contextlib import suppress
 from decimal import Decimal, localcontext
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 FINITE = ("gauss_legendre", "gauss_kronrod", "qag", "qags", "qagp",
@@ -158,7 +158,7 @@ def transition_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
     if mpmath is None:
         msg = "mpmath is required for the trans_* rows (route O)"
         raise SystemExit(msg)
-    mp = cast("Any", mpmath)
+    mp: Any = mpmath
     rows = []
     a, b = "0.40625", "1.78125"
     with mp.workdps(60):
