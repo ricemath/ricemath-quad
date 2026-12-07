@@ -2,7 +2,7 @@
 
 #[test]
 fn readme_block_1() {
-    use ricemath_quad::{qags, Options, Workspace};
+    use ricemath_quad::{Options, Workspace, qags};
     let options = Options::<f64>::default();
     let mut workspace = Workspace::<f64, 50>::new();
     let integral = qags(|x| x * x, 0.0, 1.0, &options, &mut workspace).unwrap();
@@ -115,9 +115,11 @@ fn package_and_repository_metadata_limits() {
             if field == "categories" {
                 assert!(["science", "mathematics", "no-std"].contains(&value));
             } else if field != "search_phrases" {
-                assert!(value
-                    .chars()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'));
+                assert!(
+                    value
+                        .chars()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+                );
             }
         }
     }
@@ -168,7 +170,7 @@ fn guide_pages_and_runnable_blocks() {
 
 #[test]
 fn gauss_legendre_gauss_kronrod_quadrature_block_1() {
-    use ricemath_quad::{gauss_kronrod, gauss_legendre, Pair};
+    use ricemath_quad::{Pair, gauss_kronrod, gauss_legendre};
     let energy = gauss_legendre(|t: f64| t * t, 0.0, 1.0, 2).unwrap();
     let estimate = gauss_kronrod(|t: f64| t * t, 0.0, 1.0, Pair::Gk21).unwrap();
     assert!((energy - estimate.result).abs() <= estimate.abserr);
@@ -181,7 +183,7 @@ fn gauss_legendre_gauss_kronrod_quadrature_block_1() {
 
 #[test]
 fn integrate_function_finite_interval_block_1() {
-    use ricemath_quad::{qags, Options, Workspace};
+    use ricemath_quad::{Options, Workspace, qags};
     let options = Options::<f64>::default();
     let mut workspace = Workspace::<f64, 50>::new();
     let energy = qags(|t| t * t, 0.0, 1.0, &options, &mut workspace).unwrap();
@@ -195,7 +197,7 @@ fn integrate_function_finite_interval_block_1() {
 
 #[test]
 fn integrate_function_infinite_interval_block_1() {
-    use ricemath_quad::{qagi, Options, Workspace};
+    use ricemath_quad::{Options, Workspace, qagi};
     let options = Options::<f64>::default();
     let mut workspace = Workspace::<f64, 50>::new();
     let result = qagi(
@@ -230,7 +232,7 @@ fn integrate_sampled_data_block_1() {
 #[test]
 fn guide_edge_inputs() {
     // Given documented edge inputs, when integrated, then orientation and zero cases hold.
-    use ricemath_quad::{qags, simpson, trapezoid_x, Options, Workspace};
+    use ricemath_quad::{Options, Workspace, qags, simpson, trapezoid_x};
     let zero = qags(
         |_| f64::NAN,
         1.0,
@@ -455,14 +457,14 @@ macro_rules! item_examples {
     ($m:ident, $t:ty) => {
         mod $m {
             use ricemath_quad::batch::{
-                batch_kernel, gauss_legendre_batch, simpson_batch, trapezoid_batch, BatchError,
-                BATCH_CHUNK,
+                BATCH_CHUNK, BatchError, batch_kernel, gauss_legendre_batch, simpson_batch,
+                trapezoid_batch,
             };
             use ricemath_quad::{
-                adaptive_simpson, exp_sinh, gauss_kronrod, gauss_legendre, qag, qagi, qags,
-                romberg, simpson, sinh_sinh, tanh_sinh, trapezoid, trapezoid_x, EpsilonTable,
-                Error, Extrapolation, Float, Integral, Options, Pair, RuleEstimate, Segment,
-                Status, Workspace, GAUSS_LEGENDRE_ORDERS, VERSION,
+                EpsilonTable, Error, Extrapolation, Float, GAUSS_LEGENDRE_ORDERS, Integral,
+                Options, Pair, RuleEstimate, Segment, Status, VERSION, Workspace, adaptive_simpson,
+                exp_sinh, gauss_kronrod, gauss_legendre, qag, qagi, qags, romberg, simpson,
+                sinh_sinh, tanh_sinh, trapezoid, trapezoid_x,
             };
             type T = $t;
             // Allowance: the caller tolerance max(epsabs, epsrel |I|) of Options::tolerance.

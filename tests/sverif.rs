@@ -2,9 +2,9 @@
 #[path = "sampled.rs"]
 mod sampled_validation;
 use ricemath_quad::{
-    adaptive_simpson, exp_sinh, gauss_kronrod, gauss_legendre, qag, qagi, qags, romberg, simpson,
-    sinh_sinh, tanh_sinh, trapezoid, trapezoid_x, EpsilonTable, Float, Options, Pair, Status,
-    Workspace,
+    EpsilonTable, Float, Options, Pair, Status, Workspace, adaptive_simpson, exp_sinh,
+    gauss_kronrod, gauss_legendre, qag, qagi, qags, romberg, simpson, sinh_sinh, tanh_sinh,
+    trapezoid, trapezoid_x,
 };
 type TestResult<T = ()> = Result<T, Box<dyn core::error::Error>>;
 fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
@@ -79,10 +79,12 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
 fn every_fresh_row_has_mpmath_oracle() {
     // Given the fresh table, when read, then each row carries a route O mpmath value.
     let table = include_str!("sverif/generated/fresh_points.tsv");
-    assert!(table
-        .lines()
-        .nth(2)
-        .is_some_and(|l| l.contains("\tmpmath\ttol")));
+    assert!(
+        table
+            .lines()
+            .nth(2)
+            .is_some_and(|l| l.contains("\tmpmath\ttol"))
+    );
     let mut rows = 0;
     for line in table.lines().skip(3) {
         let f: Vec<_> = line.split('\t').collect();
@@ -222,11 +224,7 @@ fn later_nonfinite_callback_payload() {
     let result = gauss_kronrod(
         |x: f64| {
             calls += 1;
-            if calls == 3 {
-                f64::INFINITY
-            } else {
-                x
-            }
+            if calls == 3 { f64::INFINITY } else { x }
         },
         0.3125,
         1.6875,
@@ -282,11 +280,7 @@ fn later_payload_matrix<T: Float>() {
             let mut f = |x: T| {
                 calls += 1;
                 at = x;
-                if calls == 3 {
-                    bad
-                } else {
-                    T::ONE
-                }
+                if calls == 3 { bad } else { T::ONE }
             };
             let (a, b) = (T::from_f64(0.21875), T::from_f64(1.59375));
             let o = Options::default();
@@ -350,10 +344,12 @@ fn adjacent_tolerance_floor() {
 #[test]
 fn every_finite_routine_has_scipy_evidence() {
     let table = include_str!("sverif/generated/fresh_points.tsv");
-    assert!(table
-        .lines()
-        .next()
-        .is_some_and(|l| l.contains("mpmath 1.3.0 scipy 1.16.3")));
+    assert!(
+        table
+            .lines()
+            .next()
+            .is_some_and(|l| l.contains("mpmath 1.3.0 scipy 1.16.3"))
+    );
     for name in [
         "qag",
         "qags",
