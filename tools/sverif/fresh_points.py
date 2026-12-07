@@ -79,17 +79,15 @@ except ImportError:
     integrate = None
 
 
-def scipy_value(  # noqa: PLR0913, PLR0917
+def scipy_value(
     routine: str,
     regime: str,
-    a: float,
-    b: float,
-    p: float,
-    n: int,  # noqa: ARG001
+    span: tuple[float, float, float],
     ys: list[float] | None = None,
     xs: list[float] | None = None,
 ) -> str:
     """Route X: SciPy float64 value, or "-" when SciPy is not importable."""
+    a, b, p = span
     if integrate is None:
         return "-"
     if routine in ("trapezoid", "trapezoid_x", "simpson"):
@@ -122,8 +120,8 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
             tol = 4*max(ea, er*abs(float(value))) + 64*eps*max(abs(float(value)), 1)
             rows.append("	".join(map(str, (kind, f"{routine}:{regime}", a, b, p, 21,
                                            format(value, ".17g"),
-                                           scipy_value(routine, regime, float(a), float(b),
-                                                       float(p), 21), tol))))
+                                           scipy_value(routine, regime,
+                                                       (float(a), float(b), float(p))), tol))))
     for routine in ("trapezoid", "trapezoid_x", "simpson"):
         for n in (2, 3, 4, 5, 6):
             p = Decimal("-0.34375")
@@ -139,7 +137,7 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
             tol = (2*n+8)*eps*abs(float(value))
             rows.append("	".join(map(str, (kind, f"{routine}:cubic", 0, 1, p, n,
                                            format(value, ".17g"),
-                                           scipy_value(routine, "cubic", 0, 1, float(p), n,
+                                           scipy_value(routine, "cubic", (0, 1, float(p)),
                                                        [float(y) for y in ys],
                                                        [float(x) for x in xs]), tol))))
     p = Decimal("0.71875")
@@ -179,7 +177,7 @@ def generate(upstream_src: Path | None) -> str:
                         tol = 16 * eps * abs(float(value))
                     up = ("-" if routine in ("trapezoid", "trapezoid_x", "simpson", "qagi",
                                              "exp_sinh", "sinh_sinh", "epsilon_table")
-                          else scipy_value(routine, "linear", a, b, p, n))
+                          else scipy_value(routine, "linear", (a, b, p)))
                     rows.extend("\t".join(map(str, (kind, routine, a, b, p, selector,
                                                   format(value, ".17g"), up, tol)))
                                 for selector in selectors.get(routine, [n]))
