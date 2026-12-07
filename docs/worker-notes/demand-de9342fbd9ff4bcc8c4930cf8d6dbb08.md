@@ -2,3 +2,4 @@
 Task QUAD-REFACTORY-11: clear lint v1 sites in 10 test files (tanh_sinh, validation_pages, batch, exp_sinh, ...).
 Plan: read baseline.txt and the #[expect] lines in the files, fix sites without changing arithmetic, lower baseline, run gate.
 - removed 3 file-level expects; clippy shows sites in mutants_qag_qagi (5) and validation_pages (1); tanh_sinh unreachable already clean? checking
+- fixed mutants_qag_qagi (from, literal, sum then *0.5 same ops) and validation_pages (write!); now tanh_sinh unreachable
