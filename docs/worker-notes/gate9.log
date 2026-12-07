@@ -3854,3 +3854,4 @@ wasm replay: 636 catalog calls, 108 JavaScript calls and 350 array calls with eq
 0 issues.
 
 == Go: tests with the race detector, benchmarks once
+ok  	github.com/ricemath/ricemath-quad-rust/go	2.670s
