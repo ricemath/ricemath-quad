@@ -17,7 +17,7 @@ use std::path::PathBuf;
 
 use ricemath_quad::{Error, Float, Integral, Options, RuleEstimate, Status};
 
-use super::catalog::{problem, Problem};
+use super::catalog::{Problem, problem};
 
 fn num(field: &str, at: &str) -> f64 {
     field
@@ -794,7 +794,7 @@ where
 #[cfg(test)]
 mod mutation_tests {
     use super::*;
-    use std::panic::{catch_unwind, AssertUnwindSafe};
+    use std::panic::{AssertUnwindSafe, catch_unwind};
 
     fn fixtures_available() -> bool {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -901,14 +901,16 @@ mod mutation_tests {
             }
         }
         let mut fails = Vec::new();
-        assert!(check_run(
-            Err(Error::InvalidInput { reason: "bad" }),
-            0,
-            &o,
-            "case",
-            &mut fails
-        )
-        .is_none());
+        assert!(
+            check_run(
+                Err(Error::InvalidInput { reason: "bad" }),
+                0,
+                &o,
+                "case",
+                &mut fails
+            )
+            .is_none()
+        );
         assert_eq!(fails.len(), 1);
         assert!(fails[0].contains("case: error"));
     }
@@ -1149,13 +1151,8 @@ mod mutation_tests {
         rejects(
             || {
                 replay_gauss_legendre::<f64, _>(2, |c, p| {
-                    ricemath_quad::gauss_legendre(|x| p.f(x), c.a, c.b, 2).map(|v| {
-                        if c.a > c.b {
-                            v + 1.0
-                        } else {
-                            v
-                        }
-                    })
+                    ricemath_quad::gauss_legendre(|x| p.f(x), c.a, c.b, 2)
+                        .map(|v| if c.a > c.b { v + 1.0 } else { v })
                 });
             },
             "reversed",
@@ -1304,11 +1301,7 @@ mod mutation_tests {
         replay_gauss_legendre::<f64, _>(n, |c, p| {
             ricemath_quad::gauss_legendre(|x| p.f(x), c.a, c.b, n).map(|value| {
                 if c.row.id == row.id {
-                    if c.a > c.b {
-                        -edge
-                    } else {
-                        edge
-                    }
+                    if c.a > c.b { -edge } else { edge }
                 } else {
                     value
                 }
