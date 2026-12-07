@@ -168,15 +168,15 @@ fn scalar<T: Float + 'static>(
         _ => return Err("unknown routine".into()),
     })
 }
-/// Pushes t_i = p + a*b^i (powers and terms rounded in T, in the generator's order) and
-/// checks the dqelg error rules of spec/epsilon_table.yaml at every step.
+/// Pushes `t_i = p + a*b^i` (powers and terms rounded in T, in the generator's order) and
+/// checks the dqelg error rules of `spec/epsilon_table.yaml` at every step.
 fn epsilon_boundary<T: Float>(regime: &str, point: (T, T, T, u32)) -> TestResult<T> {
     let (a, b, p, n) = point;
     let mut table = EpsilonTable::<T>::new();
     let (mut power, mut last, mut known) = (T::ONE, None, 0);
     for i in 0..n {
         let r = table.push(p + a * power);
-        power = power * b;
+        power *= b;
         // Route P: never negative or NaN; T::MAX until three results exist.
         assert!(
             r.abserr >= T::ZERO && !r.abserr.is_nan(),
