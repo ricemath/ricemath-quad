@@ -78,6 +78,11 @@ try:
 except ImportError:
     integrate = None
 
+try:
+    import mpmath
+except ImportError:
+    mpmath = None
+
 
 def scipy_value(
     routine: str,
@@ -159,9 +164,7 @@ def shanks_value(terms: list[float]) -> str:
     mpmath.shanks stops a row at a zero difference. With no estimate (constant
     sequence) the X value is the last term, which is the exact limit of the terms.
     """
-    try:
-        import mpmath
-    except ImportError:
+    if mpmath is None:
         return "-"
     with mpmath.workprec(200):
         table = mpmath.shanks([mpmath.mpf(t) for t in terms])
