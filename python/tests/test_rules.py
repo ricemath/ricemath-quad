@@ -9,7 +9,7 @@ from dataclasses import FrozenInstanceError, astuple
 from pathlib import Path
 from unittest import TestCase
 
-import pyrmquad as quad
+import pyrmathquad as quad
 import pytest
 
 expect = TestCase().assertTrue

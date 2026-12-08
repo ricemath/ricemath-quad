@@ -137,7 +137,7 @@ Only the opt-in `simd` feature compiles the unsafe architecture kernels.
 
 ### Python
 
-The repository of this crate also contains a binding over the C library for Python: the package `pyrmquad` in `python/` (ctypes and pyo3, f64 and f32).
+The repository of this crate also contains a binding over the C library for Python: the package `pyrmathquad` in `python/` (ctypes and pyo3, f64 and f32).
 Status: partial. It does not expose `qagp`. See [docs/python.md](docs/python.md).
 
 ### C
