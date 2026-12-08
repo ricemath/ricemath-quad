@@ -60,7 +60,7 @@ pub fn qagi<T: Float, F: FnMut(T) -> T, const N: usize>(
             reason: "qagi requires distinct limits with at least one infinite limit",
         });
     }
-    let reversed = b <= a;
+    let reversed = b < a;
     let (lo, hi) = if reversed { (b, a) } else { (a, b) };
     let (bound, inf) = if lo.is_finite() {
         (lo, 1)
