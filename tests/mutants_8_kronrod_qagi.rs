@@ -36,7 +36,16 @@ fn constant_integrand_error_is_the_roundoff_floor() {
 fn qagi_equal_limits_are_invalid_and_reversed_limits_negate() {
     let opts = Options::<f64>::default();
     let mut w = Workspace::<f64, 50>::new();
-    assert!(qagi(|x: f64| libm::exp(-x), f64::INFINITY, f64::INFINITY, &opts, &mut w).is_err());
+    assert!(
+        qagi(
+            |x: f64| libm::exp(-x),
+            f64::INFINITY,
+            f64::INFINITY,
+            &opts,
+            &mut w
+        )
+        .is_err()
+    );
     let fwd = qagi(|x: f64| libm::exp(-x), 0.0, f64::INFINITY, &opts, &mut w).unwrap();
     let rev = qagi(|x: f64| libm::exp(-x), f64::INFINITY, 0.0, &opts, &mut w).unwrap();
     assert_eq!(rev.value.to_bits(), (-fwd.value).to_bits());
