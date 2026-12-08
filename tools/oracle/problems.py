@@ -19,12 +19,15 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
-from typing import TypedDict, Unpack
+from dataclasses import dataclass
+from typing import Any, SupportsFloat, TypeAlias, TypedDict, Unpack
 
 import mpmath
 from mpmath import mpf
 
-Num = float | mpf
+# mpmath ships no type stubs, so its number type is Any for the type checker.
+Mpf: TypeAlias = Any
+Num: TypeAlias = float | Mpf
 Fn = Callable[[Num], Num]
 
 
@@ -52,7 +55,7 @@ class MP:
     fabs = staticmethod(abs)
 
     @staticmethod
-    def pow(x: mpf, y: mpf) -> mpf:
+    def pow(x: Mpf, y: Mpf) -> Mpf:
         """Return x^y, with the limits at x = 0 and exact integer powers of a negative x."""
         if x == 0:
             return mpf(0) if y > 0 else (mpf(1) if y == 0 else mpmath.inf)
@@ -61,7 +64,7 @@ class MP:
         return mpmath.power(x, y)
 
     @staticmethod
-    def num(v: float) -> mpf:
+    def num(v: float) -> Mpf:
         """Return v as an mpmath number."""
         return mpf(v)
 
@@ -100,7 +103,7 @@ class FL:
     @staticmethod
     def num(v: float) -> float:
         """Return v as a float."""
-        return float(v)
+        return v
 
 
 Backend = type[MP] | type[FL]
@@ -175,7 +178,7 @@ CLASSES = ["smooth", "peaked", "oscillatory", "endpoint", "interior", "discontin
 INF = math.inf
 
 
-def f_mp(family: str, x: mpf, params: Sequence[float]) -> mpf:
+def f_mp(family: str, x: Mpf, params: Sequence[float]) -> Mpf:
     """Return the integrand of the family at x in mpmath."""
     return FAMILIES[family](MP, x, [mpf(v) for v in params])
 
@@ -188,76 +191,76 @@ def f_fl(family: str, x: float, params: Sequence[float]) -> float:
 # ---- exact values -----------------------------------------------------------------------------
 
 
-def _anti_power(m: list[mpf]) -> Fn:
+def _anti_power(m: list[Mpf]) -> Fn:
     return lambda x: MP.pow(x, m[0] + 1) / (m[0] + 1)
 
 
-def _anti_exp(m: list[mpf]) -> Fn:
+def _anti_exp(m: list[Mpf]) -> Fn:
     return lambda x: mpmath.exp(m[0] * x) / m[0]
 
 
-def _anti_runge(m: list[mpf]) -> Fn:
+def _anti_runge(m: list[Mpf]) -> Fn:
     r = mpmath.sqrt(m[0])
     return lambda x: mpmath.atan(r * x) / r
 
 
-def _anti_cos(m: list[mpf]) -> Fn:
+def _anti_cos(m: list[Mpf]) -> Fn:
     return lambda x: mpmath.sin(m[0] * x) / m[0]
 
 
-def _anti_xsin(m: list[mpf]) -> Fn:
+def _anti_xsin(m: list[Mpf]) -> Fn:
     k = m[0]
     return lambda x: (mpmath.sin(k * x) - k * x * mpmath.cos(k * x)) / (k * k)
 
 
-def _anti_lorentz(m: list[mpf]) -> Fn:
+def _anti_lorentz(m: list[Mpf]) -> Fn:
     c, e = m
     return lambda x: mpmath.atan((x - c) / e) / e
 
 
-def _anti_gpeak(m: list[mpf]) -> Fn:
+def _anti_gpeak(m: list[Mpf]) -> Fn:
     c, s = m
     return lambda x: mpmath.sqrt(mpmath.pi) * s / 2 * mpmath.erf((x - c) / s)
 
 
-def _anti_xlog(m: list[mpf]) -> Fn:
+def _anti_xlog(m: list[Mpf]) -> Fn:
     a = m[0] + 1
     return lambda x: mpf(0) if x == 0 else MP.pow(x, a) * (mpmath.log(x) / a - 1 / (a * a))
 
 
-def _anti_chebw(_m: list[mpf]) -> Fn:
+def _anti_chebw(_m: list[Mpf]) -> Fn:
     return mpmath.asin
 
 
-def _anti_sqrt1p(_m: list[mpf]) -> Fn:
+def _anti_sqrt1p(_m: list[Mpf]) -> Fn:
     return lambda x: 2 * mpmath.sqrt(1 + x) ** 3 / 3
 
 
-def _anti_sinc(_m: list[mpf]) -> Fn:
+def _anti_sinc(_m: list[Mpf]) -> Fn:
     return mpmath.si
 
 
-def _anti_logabs(m: list[mpf]) -> Fn:
+def _anti_logabs(m: list[Mpf]) -> Fn:
     c = m[0]
     return lambda x: (x - c) * MP.log(abs(x - c)) - x if x != c else -x
 
 
-def _anti_absk(m: list[mpf]) -> Fn:
+def _anti_absk(m: list[Mpf]) -> Fn:
     c = m[0]
     return lambda x: (x - c) * abs(x - c) / 2
 
 
-def _anti_invsqrtabs(m: list[mpf]) -> Fn:
+def _anti_invsqrtabs(m: list[Mpf]) -> Fn:
     c = m[0]
     return lambda x: mpmath.sign(x - c) * 2 * mpmath.sqrt(abs(x - c))
 
 
-def _anti_step(m: list[mpf]) -> Fn:
+def _anti_step(m: list[Mpf]) -> Fn:
     c = m[0]
     return lambda x: max(x - c, mpf(0))
 
 
-_ANTI: dict[str, Callable[[list[mpf]], Fn]] = {
+_ANTI: dict[str, Callable[[list[Mpf]], Fn]] = {
     "power": _anti_power,
     "exp": _anti_exp,
     "runge": _anti_runge,
@@ -293,7 +296,7 @@ class NoClosedFormError(RuntimeError):
         super().__init__(f"{id_}: no closed form")
 
 
-def exact_value(prob: dict) -> mpf:
+def exact_value(prob: dict) -> Mpf:
     """Return the exact integral at the working precision."""
     if prob.get("value") is not None:
         return prob["value"]()
@@ -309,28 +312,39 @@ PROBLEMS = []
 
 
 class Options(TypedDict, total=False):
-    """The optional fields of a problem."""
+    """The optional fields of a problem, as the keyword arguments of add."""
 
     hard: bool
-    value: Callable[[], mpf] | None
-    splits: Sequence[float]
+    value: Callable[[], Mpf] | None
+    splits: Sequence[SupportsFloat]
     pieces: int
     osc: float | None
     power_map: int
 
 
-def add(id_: str, family: str, params: Sequence[float], limits: tuple[float, float], cls: str,
-        **opts: Unpack[Options]) -> None:
+@dataclass(frozen=True)
+class _Fields:
+    """The optional fields of a problem, with their defaults."""
+
+    hard: bool = False
+    value: Callable[[], Mpf] | None = None
+    splits: Sequence[SupportsFloat] = ()
+    pieces: int = 1
+    osc: float | None = None
+    power_map: int = 1
+
+
+def add(id_: str, family: str, params: Sequence[SupportsFloat],
+        limits: tuple[SupportsFloat, SupportsFloat], cls: str, **opts: Unpack[Options]) -> None:
     """Append a problem to PROBLEMS; limits is the pair (a, b)."""
     if cls not in CLASSES:
         raise ValueError(cls)
     a, b = limits
+    o = _Fields(**opts)
     PROBLEMS.append({"id": id_, "family": family, "params": tuple(float(v) for v in params),
-                     "a": float(a), "b": float(b), "cls": cls, "hard": opts.get("hard", False),
-                     "value": opts.get("value"),
-                     "splits": tuple(float(s) for s in opts.get("splits", ())),
-                     "pieces": opts.get("pieces", 1), "osc": opts.get("osc"),
-                     "power_map": opts.get("power_map", 1)})
+                     "a": float(a), "b": float(b), "cls": cls, "hard": o.hard,
+                     "value": o.value, "splits": tuple(float(s) for s in o.splits),
+                     "pieces": o.pieces, "osc": o.osc, "power_map": o.power_map})
 
 pi = mpmath.pi
 for k in (0, 1, 2, 3, 5, 10, 20, 40):
@@ -412,7 +426,7 @@ add("sinc.from1", "sinc", [], (1, INF), "infinite", hard=True, value=lambda: pi 
     osc=1)
 
 
-def check_value(prob: dict, _dps: int) -> mpf:
+def check_value(prob: dict, _dps: int) -> Mpf:
     """Return mpmath.quad of the problem, for the cross-check with the closed form.
 
     The interval is split at the singular points of the problem.
