@@ -39,4 +39,5 @@ include = [{ path = "pyrmathquad/py.typed", format = "wheel" }, { path = "pyrmat
 
 [tool.vulture]
 # ctypes reads argtypes and restype of a foreign function; vulture cannot see that use.
-ignore_names = ["argtypes", "restype"]
+# inspect.signature reads __signature__ of the functions that _rules.py builds.
+ignore_names = ["argtypes", "restype", "__signature__"]
