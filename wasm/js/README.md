@@ -25,7 +25,7 @@ console.log(single.value);
 In a browser, `load()` fetches `quad.wasm` from the URL next to `quad.js`.
 
 The full interface, the units of each value and the error codes are in
-[docs/wasm.md](https://github.com/ricemath/ricemath-quad-rust/blob/main/docs/wasm.md).
+[docs/wasm.md](https://github.com/ricemath/ricemath-quad-rust/blob/HEAD/docs/wasm.md).
 
 ## Licence
 
