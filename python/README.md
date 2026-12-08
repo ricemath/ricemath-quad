@@ -27,7 +27,7 @@ import pyrmathquad as quad
 
 result = quad.qags(lambda x: x * x, 0.0, 1.0)
 print(f"value: {result.value:.12f}")
-print(f"status: {result.status.name.lower()}")
+print(f"converged: {result.status == quad.Status.CONVERGED}")
 print(f"evaluations: {result.evaluations}")
 print(f"simpson: {quad.simpson([1, 4, 9, 16, 25], 1):.6f}")
 ```
@@ -36,7 +36,7 @@ The program prints these lines:
 
 ```text
 value: 0.333333333333
-status: converged
+converged: True
 evaluations: 21
 simpson: 41.333333
 ```
