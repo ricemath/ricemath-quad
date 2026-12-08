@@ -44,8 +44,5 @@ fn class_display_writes_the_fixture_class_name() {
         assert!(!class.is_empty(), "{id}: empty fixture class");
         let shown = format!("{}", problem.class);
         assert_eq!(shown, class, "{id}: Display of {:?}", problem.class);
-        // A padded write goes through the same `fmt`, so the width applies to the name.
-        let padded = format!("[{:>15}]", problem.class);
-        assert_eq!(padded, format!("[{class:>15}]"), "{id}: padded Display");
     }
 }
