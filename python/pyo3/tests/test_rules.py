@@ -8,10 +8,10 @@ from types import SimpleNamespace
 from unittest import TestCase
 
 import pytest
-from pyrmquad import _errors, _rules, _sampled
-from pyrmquad import _native_pyo3 as quad  # pyright: ignore[reportMissingModuleSource]
+from pyrmathquad import _errors, _rules, _sampled
+from pyrmathquad import _native_pyo3 as quad  # pyright: ignore[reportMissingModuleSource]
 
-# The ctypes layer itself: `import pyrmquad` resolves to the pyo3 module when it is present.
+# The ctypes layer itself: `import pyrmathquad` resolves to the pyo3 module when it is present.
 ctypes = SimpleNamespace(
     **{n: getattr(_sampled, n) for n in dir(_sampled) if not n.startswith("_")}
     | {n: getattr(_rules, n) for n in _rules.exports}

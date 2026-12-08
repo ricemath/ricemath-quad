@@ -5,6 +5,7 @@ import ctypes as ct
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import partial
+from typing import Any
 
 from . import _native as native
 from ._errors import InvalidInputError, check
@@ -28,7 +29,8 @@ def _call(
     scalar = ct.c_float if suffix else ct.c_double
     array = (scalar * len(y))(*y)
     detail = native.rm_quad_error_detail()
-    output = (
+    # The ctypes output is a struct for epsilon_limit and a scalar otherwise, so type it as Any.
+    output: Any = (
         getattr(native, "rm_quad_extrapolation" + suffix)() if name == "epsilon_limit" else scalar()
     )
     arguments: list[object] = [array, len(y)]

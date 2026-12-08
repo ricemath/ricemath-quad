@@ -1,7 +1,7 @@
 //! Python result and enumeration types.
 use pyo3::prelude::*;
 /// An extrapolated value and absolute error estimate.
-#[pyclass(frozen, eq, get_all, module = "pyrmquad._native_pyo3")]
+#[pyclass(frozen, eq, get_all, module = "pyrmathquad._native_pyo3")]
 #[derive(Debug, PartialEq)]
 pub(crate) struct Extrapolation {
     pub(crate) value: f64,
@@ -17,7 +17,7 @@ impl Extrapolation {
 macro_rules! enumeration {
     ($name:ident, $($variant:ident = $value:literal);+ $(;)?) => {
         #[doc = stringify!($name)]
-        #[pyclass(eq, eq_int, from_py_object, rename_all = "SCREAMING_SNAKE_CASE", module = "pyrmquad._native_pyo3")]
+        #[pyclass(eq, eq_int, from_py_object, rename_all = "SCREAMING_SNAKE_CASE", module = "pyrmathquad._native_pyo3")]
         #[derive(Clone, Debug, PartialEq)]
         pub(crate) enum $name { $($variant = $value),+ }
         #[pymethods]
@@ -30,7 +30,7 @@ enumeration!(Status, Converged = 0; SubdivisionLimit = 1; Roundoff = 2; BadInteg
 enumeration!(Pair, Gk15 = 1; Gk21 = 2; Gk31 = 3; Gk41 = 4; Gk51 = 5; Gk61 = 6);
 #[rustfmt::skip]
 macro_rules! record { ($name:ident, $($field:ident: $t:ty),+) => {
-        #[doc = stringify!($name)] #[pyclass(frozen, eq, get_all, module = "pyrmquad._native_pyo3")]
+        #[doc = stringify!($name)] #[pyclass(frozen, eq, get_all, module = "pyrmathquad._native_pyo3")]
         #[derive(Clone, Debug, PartialEq)] pub(crate) struct $name { $(pub(crate) $field: $t),+ }
         #[pymethods] impl $name { #[new] fn new($($field: $t),+) -> Self { Self { $($field),+ } } }
     }; }

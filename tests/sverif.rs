@@ -431,8 +431,8 @@ fn documented_current_inventory() {
     assert!(spec.contains("status: implemented"));
     assert!(present.contains("qags::qagp"));
     for stub in [
-        include_str!("../python/pyrmquad/__init__.pyi"),
-        include_str!("../python/pyrmquad/_native_pyo3.pyi"),
+        include_str!("../python/pyrmathquad/__init__.pyi"),
+        include_str!("../python/pyrmathquad/_native_pyo3.pyi"),
     ] {
         assert!(stub.contains("def qags("));
         assert!(!stub.contains("def qagp("));

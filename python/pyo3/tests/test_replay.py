@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import TestCase
 
 import pytest
-from pyrmquad import _native_pyo3 as quad  # pyright: ignore[reportMissingModuleSource]
+from pyrmathquad import _native_pyo3 as quad  # pyright: ignore[reportMissingModuleSource]
 
 expect = TestCase().assertTrue
 FIELDS = {

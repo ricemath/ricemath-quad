@@ -3,7 +3,7 @@ requires = ["maturin>=1.16,<2"]
 build-backend = "maturin"
 
 [project]
-name = "pyrmquad"
+name = "pyrmathquad"
 version = "0.1.0"
 description = "Numerical integration for f32 and f64 (QUADPACK, Gauss-Kronrod, double exponential) compiled with pyo3; a ctypes layer over the ricemath-quad C library is the fallback."
 readme = "README.md"
@@ -27,16 +27,17 @@ classifiers = [
 Repository = "https://github.com/ricemath/ricemath-quad-rust"
 
 [tool.maturin]
-# The wheel holds the pyo3 module pyrmquad._native_pyo3 (abi3, Python 3.11 and later) and the
-# ctypes layer of pyrmquad/ as the fallback for a self-built C library.
+# The wheel holds the pyo3 module pyrmathquad._native_pyo3 (abi3, Python 3.11 and later) and the
+# ctypes layer of pyrmathquad/ as the fallback for a self-built C library.
 manifest-path = "pyo3/Cargo.toml"
 bindings = "pyo3"
-module-name = "pyrmquad._native_pyo3"
+module-name = "pyrmathquad._native_pyo3"
 python-source = "."
-python-packages = ["pyrmquad"]
-exclude = ["pyrmquad/__pycache__/**"]
-include = [{ path = "pyrmquad/py.typed", format = "wheel" }, { path = "pyrmquad/*.pyi", format = "wheel" }]
+python-packages = ["pyrmathquad"]
+exclude = ["pyrmathquad/__pycache__/**"]
+include = [{ path = "pyrmathquad/py.typed", format = "wheel" }, { path = "pyrmathquad/*.pyi", format = "wheel" }]
 
 [tool.vulture]
 # ctypes reads argtypes and restype of a foreign function; vulture cannot see that use.
-ignore_names = ["argtypes", "restype"]
+# inspect.signature reads __signature__ of the functions that _rules.py builds.
+ignore_names = ["argtypes", "restype", "__signature__"]

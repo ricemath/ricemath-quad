@@ -9,6 +9,6 @@ dynamic = ["version"]
 
 [tool.maturin]
 bindings = "pyo3"
-module-name = "pyrmquad._native_pyo3"
+module-name = "pyrmathquad._native_pyo3"
 python-source = ".."
-python-packages = ["pyrmquad"]
+python-packages = ["pyrmathquad"]

@@ -8,7 +8,7 @@ import tomllib
 from pathlib import Path
 from unittest import TestCase
 
-from pyrmquad import _native_pyo3 as quad  # pyright: ignore[reportMissingModuleSource]
+from pyrmathquad import _native_pyo3 as quad  # pyright: ignore[reportMissingModuleSource]
 
 expect = TestCase().assertTrue
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_public_stubs() -> None:
     """Given public names, when signatures are inspected, then stubs cover each name."""
-    tree = ast.parse((ROOT.parent / "pyrmquad" / "_native_pyo3.pyi").read_text())
+    tree = ast.parse((ROOT.parent / "pyrmathquad" / "_native_pyo3.pyi").read_text())
     nodes = {n.name: n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
     annotated = {n.target.id for n in tree.body if isinstance(n, ast.AnnAssign)}
     for name in (n for n in dir(quad) if not n.startswith("_")):
