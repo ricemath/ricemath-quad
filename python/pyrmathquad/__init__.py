@@ -1,4 +1,7 @@
 # Copyright (c) 2026 Kevin J. Rice
+# pyright: reportUnsupportedDunderAll=false
+# Reason: the public names are bound at import time from the compiled module or from globals(),
+# so static analysis cannot see them; the __all__ list is the authoritative export list.
 """Numerical integration over the compiled pyo3 module, else the ctypes layer.
 
 The wheel holds the compiled module ``pyrmathquad._native_pyo3``. A source checkout without it
