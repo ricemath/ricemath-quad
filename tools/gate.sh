@@ -66,6 +66,21 @@ for path in sorted(Path(".github/workflows").glob("*.yml")):
             sys.exit(1)
 PYTHON
 
+step "workflow runners: no retired macOS runner"
+python3 -I - <<'PYTHON'
+from pathlib import Path
+import re
+import sys
+
+# Retired GitHub runners: a job on them never starts, so no workflow may name them.
+RETIRED = re.compile(r"\bmacos-1[34]\b")
+for path in sorted(Path(".github/workflows").glob("*.yml")):
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        if RETIRED.search(line):
+            print(f"{path}:{number}: retired runner macos-13 or macos-14 must not be used", file=sys.stderr)
+            sys.exit(1)
+PYTHON
+
 step "pyrmathquad wheels workflow: PyPI publish job"
 python3 -I - <<'PYTHON'
 from pathlib import Path

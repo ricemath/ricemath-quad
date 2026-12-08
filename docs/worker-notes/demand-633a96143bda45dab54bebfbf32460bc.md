@@ -1,0 +1,4 @@
+- Task QUAD-PYPI-MACOS-RUNNERS-THAT-EXIST: replace macos-13/macos-14 with macos-15-intel/macos-15 in wheels.yml and docs/python-wheels.md.
+- Add a gate step in tools/gate.sh that fails when a .github/workflows/*.yml names macos-13 or macos-14.
+- Run tools/gate.sh; it must end with GATE GREEN.
+- edited wheels.yml and python-wheels.md; next gate step
