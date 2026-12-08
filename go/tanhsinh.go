@@ -140,7 +140,7 @@ func (n *tanhLevel[T]) fitAnchors(f func(T) T, anchors [2][3]T) (uint32, error) 
 	return calls, nil
 }
 
-func (n tanhLevel[T]) add(f func(T) T, x, weight, distance T, model tail[T], sum T) (T, bool, error) {
+func (n tanhLevel[T]) add(f func(T) T, x, weight, distance T, model tail[T], sum T) (total T, counted bool, err error) {
 	if model.covers(distance) {
 		return T(model.term(distance, weight)) + sum, false, nil
 	}

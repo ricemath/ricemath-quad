@@ -60,7 +60,7 @@ func (t *EpsilonTable[T]) Push(value T) Extrapolation[T] {
 }
 
 // sweep computes the new epsilon diagonal and reports whether the table converged directly.
-func (t *EpsilonTable[T]) sweep(result, abserr T, newelm int) (T, T, bool) {
+func (t *EpsilonTable[T]) sweep(result, abserr T, newelm int) (next, nextErr T, converged bool) {
 	k1, eps := t.n-1, epsilon[T]()
 	small := func(e, x, y T) bool { return e <= fmax(fabs(x), fabs(y))*eps }
 	t.epstab[t.n+1], t.epstab[t.n-1] = t.epstab[t.n-1], maxValue[T]()
