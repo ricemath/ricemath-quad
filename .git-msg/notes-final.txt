@@ -1,0 +1,3 @@
+QUAD-PYPI-NAME-PYRMATH: record worker notes for lint fixes
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
