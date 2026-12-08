@@ -3,4 +3,4 @@
 /LICENSE-APACHE
 /build/
 /*.egg-info/
-/pyrmquad/_lib/
+/pyrmathquad/_lib/

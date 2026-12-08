@@ -142,8 +142,8 @@ Only the opt-in `simd` feature compiles the unsafe architecture kernels.
 - [JavaScript and WebAssembly](docs/wasm.md): module, wrapper, and TypeScript declarations in `wasm/`.
 - [Excel add-in](docs/excel.md)
 - [Go](docs/go.md): standard-library port for `float32` and `float64` in `go/`.
-- [Python](docs/python.md): package `pyrmquad` in `python/` binds the C library with ctypes (standard library only), every routine in f64 and f32, replayed bit for bit against the fixtures; not published.
-- PyPI: the Python package `pyrmquad` is a platform wheel with the C library inside (`pip install pyrmquad`).
+- [Python](docs/python.md): package `pyrmathquad` in `python/` binds the C library with ctypes (standard library only), every routine in f64 and f32, replayed bit for bit against the fixtures; not published.
+- PyPI: the Python package `pyrmathquad` is a platform wheel with the C library inside (`pip install pyrmathquad`).
 - Perl: `Math::RiceMath::Quad` in `perl/` binds the C library with FFI::Platypus; see [docs/perl.md](docs/perl.md). Not on CPAN.
 
 ## Citations and licence

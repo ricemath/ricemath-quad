@@ -7,9 +7,9 @@ from collections.abc import Callable
 from typing import Any, cast
 from unittest import TestCase
 
-import pyrmquad
+import pyrmathquad
 import pytest
-from pyrmquad import _errors, _missing, _native_pyo3, _rules, _sampled  # pyright: ignore[reportMissingModuleSource]
+from pyrmathquad import _errors, _missing, _native_pyo3, _rules, _sampled  # pyright: ignore[reportMissingModuleSource]
 
 expect = TestCase().assertTrue
 ERRORS = ("QuadError", "InvalidInputError", "NonFiniteValueError")
@@ -18,10 +18,10 @@ ERRORS = ("QuadError", "InvalidInputError", "NonFiniteValueError")
 def ctypes_layer() -> dict:
     """Return the public names of the ctypes layer, as its __init__ exports them."""
     names = {n: getattr(_rules, n) for n in _rules.exports}
-    names.update({n: getattr(_sampled, n) for n in dir(_sampled) if n in pyrmquad.__all__})
+    names.update({n: getattr(_sampled, n) for n in dir(_sampled) if n in pyrmathquad.__all__})
     names.update({n: getattr(_errors, n) for n in ERRORS})
     names["LibraryNotFoundError"] = _missing.LibraryNotFoundError
-    expect(set(names) == set(pyrmquad.__all__), sorted(set(pyrmquad.__all__) ^ set(names)))
+    expect(set(names) == set(pyrmathquad.__all__), sorted(set(pyrmathquad.__all__) ^ set(names)))
     return names
 
 
@@ -37,16 +37,16 @@ def parameters(value: Callable[..., object]) -> list[tuple]:
 
 
 def test_import_uses_pyo3() -> None:
-    """Given the built package, when pyrmquad is imported, then the pyo3 module is in use."""
-    expect(pyrmquad.qag is _native_pyo3.qag)
-    expect(pyrmquad.__version__ == _native_pyo3.__version__)
+    """Given the built package, when pyrmathquad is imported, then the pyo3 module is in use."""
+    expect(pyrmathquad.qag is _native_pyo3.qag)
+    expect(pyrmathquad.__version__ == _native_pyo3.__version__)
 
 
 def test_same_names_and_signatures() -> None:
     """Given each public ctypes name, then pyo3 has it with the same signature."""
     for name, reference in ctypes_layer().items():
-        expect(hasattr(pyrmquad, name), f"pyrmquad lacks {name}")
-        value = getattr(pyrmquad, name)
+        expect(hasattr(pyrmathquad, name), f"pyrmathquad lacks {name}")
+        value = getattr(pyrmathquad, name)
         if isinstance(reference, type) and issubclass(reference, enum.Enum):
             members = {m.name: int(m.value) for m in reference}
             expect({k: int(getattr(value, k)) for k in members} == members, name)
@@ -59,9 +59,9 @@ def test_same_names_and_signatures() -> None:
 def test_same_error_classes() -> None:
     """Given both layers, then the error hierarchy and the raised class agree."""
     for name in ERRORS[1:]:
-        expect(issubclass(getattr(pyrmquad, name), pyrmquad.QuadError), name)
+        expect(issubclass(getattr(pyrmathquad, name), pyrmathquad.QuadError), name)
         expect(issubclass(getattr(_errors, name), _errors.QuadError), name)
-    expect(pyrmquad.LibraryNotFoundError is _missing.LibraryNotFoundError)
+    expect(pyrmathquad.LibraryNotFoundError is _missing.LibraryNotFoundError)
     messages = []
     for layer, error in (
         (_native_pyo3, _native_pyo3.InvalidInputError),

@@ -35,15 +35,15 @@ Python extension build tool. Neither Python package exposes `qagp`.
 
 ## Install
 
-The PyPI package `pyrmquad` is an abi3 platform wheel with the compiled pyo3
-module `pyrmquad._native_pyo3` inside, so no build step is needed:
+The PyPI package `pyrmathquad` is an abi3 platform wheel with the compiled pyo3
+module `pyrmathquad._native_pyo3` inside, so no build step is needed:
 
 ```sh
-pip install pyrmquad
+pip install pyrmathquad
 ```
 
 ```python
-import pyrmquad
+import pyrmathquad
 ```
 
 Without the compiled module (a source checkout), the ctypes layer loads
@@ -61,7 +61,7 @@ PYTHONPATH=python python3 python/examples/example.py
 ```
 
 Use `--offline --locked -j 2` for the repository's offline build. Put `python/`
-on `PYTHONPATH` to import `pyrmquad`. By default the package loads the
+on `PYTHONPATH` to import `pyrmathquad`. By default the package loads the
 platform's library from `target/release/`: `libricemath_quad_capi.so` on Linux,
 `libricemath_quad_capi.dylib` on macOS or `ricemath_quad_capi.dll` on Windows.
 Set `RICEMATH_QUAD_LIB=<path>` to load a shared library elsewhere; the package
@@ -160,12 +160,12 @@ transcendental functions or for arbitrary rearrangements of arithmetic.
 
 ## pyo3 package
 
-`python/pyo3/` holds a second binding, the module `pyrmquad._native_pyo3`, written with
+`python/pyo3/` holds a second binding, the module `pyrmathquad._native_pyo3`, written with
 pyo3. It has its own `Cargo.lock` and is not in the workspace.
 
-The wheel `pyrmquad` uses the compiled module: `python/pyproject.toml` builds with maturin,
-and `import pyrmquad` takes its names from `pyrmquad._native_pyo3` when that module is present.
-The ctypes layer (`pyrmquad/_native.py`, `_rules.py`, `_sampled.py`) stays in the package as
+The wheel `pyrmathquad` uses the compiled module: `python/pyproject.toml` builds with maturin,
+and `import pyrmathquad` takes its names from `pyrmathquad._native_pyo3` when that module is present.
+The ctypes layer (`pyrmathquad/_native.py`, `_rules.py`, `_sampled.py`) stays in the package as
 the fallback for a self-built C library: a source checkout without the compiled module loads
 it through `RICEMATH_QUAD_LIB`. `python/pyo3/tests/test_parity.py` checks that both expose the
 same names, signatures and error classes.

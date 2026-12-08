@@ -13,10 +13,10 @@ from pathlib import Path
 from threading import Barrier
 from unittest import TestCase
 
-import pyrmquad as quad
+import pyrmathquad as quad
 import pytest
-from pyrmquad import _native as native
-from pyrmquad._rules import _call_native
+from pyrmathquad import _native as native
+from pyrmathquad._rules import _call_native
 from test_replay import ARITHMETIC, case_call, number, numbers
 from test_replay import catalog as replay_catalog
 
