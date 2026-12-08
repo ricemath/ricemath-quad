@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "pyrmathquad"
 version = "0.1.0"
-description = "Numerical integration for f32 and f64 (QUADPACK, Gauss-Kronrod, double exponential) compiled with pyo3; a ctypes layer over the ricemath-quad C library is the fallback."
+description = "Numerical integration for Python: QUADPACK, Gauss-Kronrod and double exponential rules in f64 and f32."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
@@ -24,7 +24,10 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/ricemath/ricemath-quad-rust"
+Homepage = "https://github.com/ricemath/ricemath-quad"
+Documentation = "https://github.com/ricemath/ricemath-quad/blob/main/docs/python.md"
+Repository = "https://github.com/ricemath/ricemath-quad"
+Issues = "https://github.com/ricemath/ricemath-quad/issues"
 
 [tool.maturin]
 # The wheel holds the pyo3 module pyrmathquad._native_pyo3 (abi3, Python 3.11 and later) and the
