@@ -1,3 +1,0 @@
-QUAD-README-FOR-RUST-USERS: fix clippy and rustfmt in readme test
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
