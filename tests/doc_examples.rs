@@ -25,14 +25,15 @@ fn readme_sections_and_root_function_index() {
     assert_eq!(
         headings,
         [
-            "## Factory progress",
-            "## What you can compute",
-            "## Install and integrate a function",
-            "## Find an integration function",
-            "## Handle errors and choose inputs",
-            "## Check accuracy and validation",
+            "## Install",
+            "## Example",
+            "## What you can calculate",
+            "## Functions",
+            "## Errors and inputs",
+            "## Number types",
+            "## Accuracy and validation",
             "## Batch API and SIMD",
-            "## Use other languages",
+            "## Other languages",
             "## Citations and licence",
         ]
     );
@@ -257,10 +258,10 @@ fn guide_index_covers_readme_tasks() {
     let readme = include_str!("../README.md");
     assert!(readme.contains("(docs/guide/index.md)"));
     let tasks = readme
-        .split("## What you can compute")
+        .split("## What you can calculate")
         .nth(1)
         .unwrap()
-        .split("## Install")
+        .split("\n## ")
         .next()
         .unwrap();
     for link in tasks.split("](docs/guide/").skip(1) {
