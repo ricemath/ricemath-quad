@@ -66,6 +66,66 @@ for path in sorted(Path(".github/workflows").glob("*.yml")):
             sys.exit(1)
 PYTHON
 
+step "pyrmathquad wheels workflow: PyPI publish job"
+python3 -I - <<'PYTHON'
+from pathlib import Path
+import re
+import sys
+
+# Plain text parse of .github/workflows/wheels.yml (no YAML dependency).
+def fail(message):
+    sys.exit(f"wheels workflow: {message}")
+
+
+text = Path(".github/workflows/wheels.yml").read_text()
+lines = text.splitlines()
+on_start = lines.index("on:")
+jobs_start = lines.index("jobs:")
+trigger = "\n".join(lines[on_start:jobs_start])
+tags = re.findall(r'tags:\s*\[(.*?)\]', trigger)
+if tags != ['"py-v*"']:
+    fail('push tags must be exactly ["py-v*"]')
+if "workflow_dispatch:" not in trigger:
+    fail("workflow_dispatch trigger is required")
+
+# Split the jobs into blocks: a job key is two spaces and a name at the start of a line.
+blocks = {}
+current = None
+for line in lines[jobs_start + 1:]:
+    match = re.fullmatch(r"  ([A-Za-z][\w-]*):", line)
+    if match:
+        current = match.group(1)
+        blocks[current] = []
+    elif current is not None:
+        blocks[current].append(line)
+if "publish" not in blocks:
+    fail("job publish is missing")
+if "wheels" not in blocks:
+    fail("build job wheels is missing")
+publish = "\n".join(blocks["publish"])
+if not re.search(r"^    needs: wheels$", publish, re.M):
+    fail("job publish must need the build job wheels")
+if "name: pypi" not in publish or "url: https://pypi.org/p/pyrmathquad" not in publish:
+    fail("publish environment must be pypi with url https://pypi.org/p/pyrmathquad")
+if "startsWith(github.ref, 'refs/tags/py-v')" not in publish:
+    fail("publish must run only on a refs/tags/py-v tag")
+for name, body in blocks.items():
+    has_id_token = any("id-token: write" in line for line in body)
+    if has_id_token and name != "publish":
+        fail(f"id-token: write is allowed only in publish, found in {name}")
+if "id-token: write" not in publish:
+    fail("publish must have id-token: write")
+if "python/pyproject.toml" not in publish or "refs/tags/py-v" not in publish:
+    fail("publish must check the version against the py-v tag")
+if "packages-dir: dist" not in publish or "pypa/gh-action-pypi-publish@" not in publish:
+    fail("publish must use pypa/gh-action-pypi-publish with packages-dir dist")
+for number, line in enumerate(lines, 1):
+    if re.match(r"^\s*(?:-\s*)?uses:", line) and not re.fullmatch(
+        r"\s*(?:-\s*)?uses: [\w.-]+/[\w.-]+(?:/[\w./-]+)?@[0-9a-fA-F]{40} # \S.*", line
+    ):
+        fail(f"line {number}: uses must be pinned to 40 hex characters with a version comment")
+PYTHON
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PYTHON'
 import json

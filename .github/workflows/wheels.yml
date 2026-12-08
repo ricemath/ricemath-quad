@@ -1,11 +1,12 @@
 # Platform wheels of the Python package pyrmathquad (python/): the pyo3 module pyrmathquad._native_pyo3
 # (abi3, Python 3.11 and later) and the ctypes layer as fallback, built with maturin.
-# Builds and tests only: no publish step and no secret. The wheels are a workflow artifact.
+# It builds the wheels and publishes them on a `py-v*` tag, to PyPI by trusted publishing (no token,
+# no secret). See docs/python-release.md for the release steps.
 name: wheels
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["py-v*"]
   workflow_dispatch:
 
 permissions:
@@ -54,6 +55,52 @@ jobs:
             python -m pytest -q -p no:cacheprovider --rootdir . ../python/pyo3/tests/test_replay.py ../python/pyo3/tests/test_parity.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pyrmathquad-wheel-${{ matrix.name }}
+          name: wheels-${{ matrix.name }}
           path: wheelhouse/*.whl
           if-no-files-found: error
+
+  publish:
+    name: publish to PyPI
+    needs: wheels
+    if: startsWith(github.ref, 'refs/tags/py-v')
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/p/pyrmathquad
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: wheels-*
+          merge-multiple: true
+          path: dist
+      - name: check the version against the tag
+        shell: bash
+        run: |
+          tag="${GITHUB_REF#refs/tags/py-v}"
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("python/pyproject.toml", "rb"))["project"]["version"])')
+          if [ "$version" != "$tag" ]; then
+            echo "python/pyproject.toml version $version does not match tag py-v$tag" >&2
+            exit 1
+          fi
+      - name: check the files in dist
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=(dist/*)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "dist is empty" >&2
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            case "$(basename "$f")" in
+              pyrmathquad-*) ;;
+              *) echo "unexpected file in dist: $f" >&2; exit 1 ;;
+            esac
+          done
+      - uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+        with:
+          packages-dir: dist
