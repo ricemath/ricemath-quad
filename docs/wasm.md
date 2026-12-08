@@ -21,7 +21,8 @@ See `spec/*.yaml` and `PROVENANCE.md` for sources and reading status. Unread pap
 `read: none`; absent locators use `missing`. Route labels and indirect citations do not claim direct reading.
 
 The WebAssembly module is a thin layer over `capi/` and forwards its computations to the C ABI.
-The module is not published.
+The npm package `@ricemath/quad` (`wasm/js/`) contains the module. `wasm/build-npm.sh` builds
+it, and `.github/workflows/npm.yml` publishes it with npm trusted publishing on an `npm-v*` tag.
 
 ## Status
 
@@ -46,7 +47,7 @@ These steps print `SKIPPED` when Node or the `wasm32-unknown-unknown` target is 
 
 `node tools/wasm-replay/check-types.mjs <wasm path>` compares JavaScript value
 exports and declaration names, checks both precision interfaces against the loaded
-module, and verifies the private package metadata. It uses no TypeScript compiler.
+module, and verifies the package metadata. It uses no TypeScript compiler.
 
 `node tools/wasm-replay/smoke.mjs <wasm path>` checks imports, both precisions,
 rules, samples, errors, callback counts, nested calls and the version. It repeats
@@ -123,11 +124,12 @@ Alloc uses alignment 8; bytes = 0 returns null. Free ignores null; other pointer
 `wasm/js/quad.js` is an ES module for Node 22 and browsers. It exports `CODE` and
 `STATUS` (frozen numeric ABI constants), `QuadError`, and `load(source)`.
 `load` accepts an ArrayBuffer, a typed array of module bytes, or a compiled
-WebAssembly.Module. It returns a Promise of `{ version, exports,
+WebAssembly.Module. With no argument, `load()` loads `quad.wasm` from the folder of
+`quad.js` (node:fs in Node, fetch in a browser). It returns a Promise of `{ version, exports,
 gaussLegendreOrders, f64, f32 }`. `exports` is the raw instance exports;
-`gaussLegendreOrders` is a frozen array. No network request is made, and the
-private package includes no Wasm binary or dependencies. `quad.d.ts` supplies
-hand-written declarations.
+`gaussLegendreOrders` is a frozen array. The package has no dependencies.
+`quad.d.ts` supplies hand-written declarations. `node --test wasm/tests/package.mjs`
+packs the package, installs it in a temporary folder and calls `load()` from there.
 
 Both precision objects have these members; `f` is a function of one number:
 
@@ -186,7 +188,6 @@ console.log(quad.version, result.value, result.status);
 - The work area for `qag`, `qags` and `qagi` has 50, 200 or 1000 subintervals,
   selected by `limit`. Its final partition is not given to JavaScript.
 - `epsilonLimit` takes all terms in one call; no table is retained between calls.
-- `@ricemath/quad` in `wasm/js/package.json` is private and not published.
 - A browser example page is not made yet.
 
 ## Example

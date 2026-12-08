@@ -1,11 +1,18 @@
 {
   "name": "@ricemath/quad",
   "version": "0.1.0",
-  "private": true,
-  "description": "JavaScript wrapper of the ricemath-quad WebAssembly module. Not published.",
+  "description": "JavaScript wrapper of the ricemath-quad WebAssembly module: adaptive and fixed numerical integration.",
   "license": "MIT OR Apache-2.0",
   "type": "module",
   "main": "./quad.js",
   "types": "./quad.d.ts",
-  "exports": { ".": { "types": "./quad.d.ts", "default": "./quad.js" } }
+  "exports": { ".": { "types": "./quad.d.ts", "default": "./quad.js" } },
+  "files": ["quad.js", "quad.d.ts", "quad.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
+  "publishConfig": { "access": "public" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricemath/ricemath-quad-rust.git",
+    "directory": "wasm/js"
+  },
+  "engines": { "node": ">=22" }
 }
