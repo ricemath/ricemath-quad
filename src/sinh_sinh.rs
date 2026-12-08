@@ -69,7 +69,7 @@ pub fn sinh_sinh<T: Float, F: FnMut(T) -> T>(
         // can reduce this bound, but cannot make the level exceed the budget.
         let stride = if result.steps == 0 { 1 } else { 2 };
         let mut needed = u32::from(result.steps == 0 && node(T::ZERO).is_some());
-        for side in [T::ONE, T::ONE] {
+        for side in [-T::ONE, T::ONE] {
             let mut i = 1_u32;
             while node(side * T::from_u32(i) * h).is_some() {
                 if needed >= options.max_evaluations - result.evaluations {
