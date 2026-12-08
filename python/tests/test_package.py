@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 from unittest import TestCase
 
-import pyrmquad as quad
+import pyrmathquad as quad
 
 expect = TestCase().assertTrue
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,8 +18,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_package(tmp_path: Path) -> None:
     """Given the package, when inspecting it, then signatures, metadata and loader agree."""
-    tree = ast.parse((ROOT / "python/pyrmquad/__init__.pyi").read_text())
-    package = ROOT / "python/pyrmquad"
+    tree = ast.parse((ROOT / "python/pyrmathquad/__init__.pyi").read_text())
+    package = ROOT / "python/pyrmathquad"
     for module in ("_errors", "_missing", "_native", "_sampled"):
         tree.body.extend(ast.parse((package / f"{module}.py").read_text()).body)
     declarations = {
@@ -38,7 +38,7 @@ def test_package(tmp_path: Path) -> None:
             node = constructors[0]
         parameters = [arg.arg for arg in node.args.args if arg.arg != "self"]
         expect(list(inspect.signature(getattr(quad, name)).parameters) == parameters)
-    expect((ROOT / "python/pyrmquad/py.typed").is_file())
+    expect((ROOT / "python/pyrmathquad/py.typed").is_file())
     manifest = (ROOT / "Cargo.toml").read_text().splitlines()
     version = next(line.split(chr(34))[1] for line in manifest if line.startswith("version = "))
     expect(quad.__version__ == version)
@@ -46,7 +46,7 @@ def test_package(tmp_path: Path) -> None:
     expect([quad.pair_points(i) for i in range(7)] == [0, 15, 21, 31, 41, 51, 61])
     missing = tmp_path / "missing.so"
     result = subprocess.run(
-        [sys.executable, "-c", "import pyrmquad"],
+        [sys.executable, "-c", "import pyrmathquad"],
         env={**os.environ, "RICEMATH_QUAD_LIB": str(missing)},
         capture_output=True,
         text=True,

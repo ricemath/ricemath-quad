@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Numerical integration over the compiled pyo3 module, else the ctypes layer.
 
-The wheel holds the compiled module ``pyrmquad._native_pyo3``. A source checkout without it
+The wheel holds the compiled module ``pyrmathquad._native_pyo3``. A source checkout without it
 loads the ctypes layer over a self-built C library (``RICEMATH_QUAD_LIB``). Both expose the
 same public names, signatures and error classes.
 """
@@ -11,7 +11,7 @@ from pkgutil import extend_path
 from ._missing import LibraryNotFoundError
 
 # A source checkout on PYTHONPATH next to an unpacked pyo3 wheel: find the compiled module in
-# the other pyrmquad/ folder too.
+# the other pyrmathquad/ folder too.
 __path__ = extend_path(__path__, __name__)
 
 try:

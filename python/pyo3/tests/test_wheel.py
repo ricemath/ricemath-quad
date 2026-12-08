@@ -23,9 +23,9 @@ def wheel_names(folder: str) -> tuple[Path, list[str]]:
 
 
 def has_module(names: list[str]) -> bool:
-    """Return True when names hold exactly one compiled pyrmquad._native_pyo3."""
+    """Return True when names hold exactly one compiled pyrmathquad._native_pyo3."""
     module = [
-        n for n in names if n.startswith("pyrmquad/_native_pyo3") and n.endswith((".so", ".pyd"))
+        n for n in names if n.startswith("pyrmathquad/_native_pyo3") and n.endswith((".so", ".pyd"))
     ]
     return len(module) == 1
 
@@ -39,11 +39,11 @@ def test_wheel_content() -> None:
 
 
 def test_published_wheel_content() -> None:
-    """Given the pyrmquad wheel of the gate wheel step, then it holds module, stub and ctypes."""
-    if not list((ROOT / "target/wheels").glob("pyrmquad-*.whl")):
+    """Given the pyrmathquad wheel of the gate wheel step, then it holds module, stub and ctypes."""
+    if not list((ROOT / "target/wheels").glob("pyrmathquad-*.whl")):
         pytest.skip("the gate wheel step did not build target/wheels")
     _, names = wheel_names("target/wheels")
     expect(has_module(names), f"extension module missing in {names}")
-    expect("pyrmquad/__init__.pyi" in names, str(names))
-    expect("pyrmquad/py.typed" in names, str(names))
-    expect("pyrmquad/_native.py" in names, "the ctypes layer is the fallback")
+    expect("pyrmathquad/__init__.pyi" in names, str(names))
+    expect("pyrmathquad/py.typed" in names, str(names))
+    expect("pyrmathquad/_native.py" in names, "the ctypes layer is the fallback")

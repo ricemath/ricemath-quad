@@ -1,4 +1,4 @@
-# Platform wheels of the Python package pyrmquad (python/): the pyo3 module pyrmquad._native_pyo3
+# Platform wheels of the Python package pyrmathquad (python/): the pyo3 module pyrmathquad._native_pyo3
 # (abi3, Python 3.11 and later) and the ctypes layer as fallback, built with maturin.
 # Builds and tests only: no publish step and no secret. The wheels are a workflow artifact.
 name: wheels
@@ -49,11 +49,11 @@ jobs:
             *) lib="$PWD/target/release/libricemath_quad_capi.so" ;;
           esac
           mkdir -p wheel-run && cd wheel-run
-          python -c "import pyrmquad, pyrmquad._native_pyo3 as n; assert pyrmquad._backend is n"
+          python -c "import pyrmathquad, pyrmathquad._native_pyo3 as n; assert pyrmathquad._backend is n"
           RICEMATH_QUAD_LIB="$lib" RICEMATH_QUAD_CATALOG="$PWD/../catalog_results.tsv" \
             python -m pytest -q -p no:cacheprovider --rootdir . ../python/pyo3/tests/test_replay.py ../python/pyo3/tests/test_parity.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pyrmquad-wheel-${{ matrix.name }}
+          name: pyrmathquad-wheel-${{ matrix.name }}
           path: wheelhouse/*.whl
           if-no-files-found: error

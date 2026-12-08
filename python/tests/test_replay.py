@@ -12,10 +12,10 @@ from functools import partial
 from pathlib import Path
 from unittest import TestCase
 
-import pyrmquad as quad
+import pyrmathquad as quad
 import pytest
-from pyrmquad import _native as native
-from pyrmquad._rules import _call_native
+from pyrmathquad import _native as native
+from pyrmathquad._rules import _call_native
 
 expect = TestCase().assertTrue
 PROBLEM_COUNT, CALL_COUNT, ROUTINE_COUNT = 82, 986, 16
