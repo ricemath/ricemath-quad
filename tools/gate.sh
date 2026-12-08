@@ -85,8 +85,6 @@ trigger = "\n".join(lines[on_start:jobs_start])
 tags = re.findall(r'tags:\s*\[(.*?)\]', trigger)
 if tags != ['"py-v*"']:
     fail('push tags must be exactly ["py-v*"]')
-if re.search(r'"v\*"|\bv\*', trigger):
-    fail("no v* tag trigger is allowed")
 if "workflow_dispatch:" not in trigger:
     fail("workflow_dispatch trigger is required")
 
@@ -105,10 +103,8 @@ if "publish" not in blocks:
 if "wheels" not in blocks:
     fail("build job wheels is missing")
 publish = "\n".join(blocks["publish"])
-build_names = [name for name in blocks if name != "publish"]
-for name in build_names:
-    if not re.search(rf"^    needs: {re.escape(name)}$", "\n".join(blocks["publish"]), re.M) and name == "wheels":
-        fail("job publish must need the build job wheels")
+if not re.search(r"^    needs: wheels$", publish, re.M):
+    fail("job publish must need the build job wheels")
 if "name: pypi" not in publish or "url: https://pypi.org/p/pyrmathquad" not in publish:
     fail("publish environment must be pypi with url https://pypi.org/p/pyrmathquad")
 if "startsWith(github.ref, 'refs/tags/py-v')" not in publish:
