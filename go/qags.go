@@ -56,8 +56,8 @@ func qagsAdaptive[T Float](rl rule[T], a, b T, points uint32, opts Options[T], w
 	s.out.Abserr = maxValue[T]()
 	s.order = make([]int, work.Capacity())
 	s.small, s.erlarg, s.ertest = T(0.375)*fabs(b-a), s.errsum, s.errbnd
-	if err = s.loop(); err != nil {
-		return s.out, err
+	if loopErr := s.loop(); loopErr != nil {
+		return s.out, loopErr
 	}
 	s.finish(fabs(first.Result) >= T(1-T(50)*epsilon[T]())*first.Resabs, first.Resabs)
 	if s.out.Abserr < 0 {
