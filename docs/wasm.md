@@ -21,7 +21,8 @@ See `spec/*.yaml` and `PROVENANCE.md` for sources and reading status. Unread pap
 `read: none`; absent locators use `missing`. Route labels and indirect citations do not claim direct reading.
 
 The WebAssembly module is a thin layer over `capi/` and forwards its computations to the C ABI.
-The module is not published.
+The npm package `@ricemath/quad` (`wasm/js/`) contains the module. `wasm/build-npm.sh` builds
+it, and `.github/workflows/npm.yml` publishes it with npm trusted publishing on an `npm-v*` tag.
 
 ## Status
 
@@ -46,7 +47,7 @@ These steps print `SKIPPED` when Node or the `wasm32-unknown-unknown` target is 
 
 `node tools/wasm-replay/check-types.mjs <wasm path>` compares JavaScript value
 exports and declaration names, checks both precision interfaces against the loaded
-module, and verifies the private package metadata. It uses no TypeScript compiler.
+module, and verifies the package metadata. It uses no TypeScript compiler.
 
 `node tools/wasm-replay/smoke.mjs <wasm path>` checks imports, both precisions,
 rules, samples, errors, callback counts, nested calls and the version. It repeats
