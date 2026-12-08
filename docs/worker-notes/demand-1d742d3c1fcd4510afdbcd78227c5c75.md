@@ -18,3 +18,4 @@ Plan: read src/kronrod.rs apply (~l.289) and src/qagi.rs qagi (~l.61), write tes
 - 2026-12-08T00:14:53Z launcher: no commit for 60 s; 907 s elapsed. Files changed so far: docs/mutants/8-kronrod-qagi.md, docs/worker-notes/demand-1d742d3c1fcd4510afdbcd78227c5c75.md, tests/mutants_8_kronrod_qagi.rs.
 - 2026-12-08T00:15:54Z launcher: no commit for 60 s; 967 s elapsed. Files changed so far: docs/mutants/8-kronrod-qagi.md, docs/worker-notes/demand-1d742d3c1fcd4510afdbcd78227c5c75.md, tests/mutants_8_kronrod_qagi.rs.
 - 2026-12-08T00:16:54Z launcher: no commit for 60 s; 1028 s elapsed. Files changed so far: docs/mutants/8-kronrod-qagi.md, docs/worker-notes/demand-1d742d3c1fcd4510afdbcd78227c5c75.md, tests/mutants_8_kronrod_qagi.rs.
+- 2026-12-08T00:17:55Z launcher: no commit for 60 s; 1089 s elapsed. Files changed so far: docs/mutants/8-kronrod-qagi.md, docs/worker-notes/demand-1d742d3c1fcd4510afdbcd78227c5c75.md, tests/mutants_8_kronrod_qagi.rs.
