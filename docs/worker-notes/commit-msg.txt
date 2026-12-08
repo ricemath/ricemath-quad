@@ -1,9 +1,3 @@
-QUAD-README-FOR-RUST-USERS: README for crates.io users
-
-Rewrite README.md: crate name, description, Install, Example, guides,
-function tables, Other languages with status and links, citations.
-Remove the factory-progress block and publish-state text.
-Add tests/readme_for_users.rs; update README heading checks in
-tests/doc_examples.rs.
+QUAD-README-FOR-RUST-USERS: fix clippy and rustfmt in readme test
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
