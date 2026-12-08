@@ -106,7 +106,9 @@ def _call_native(
     kind = "rule" if name == "gauss_kronrod" else "integral"
     scalar = ct.c_float if suffix else ct.c_double
     # The ctypes output struct depends on the rule name, so its type is only known at run time.
-    output: Any = scalar() if name == "gauss_legendre" else getattr(native, "rm_quad_" + kind + suffix)()
+    output: Any = (
+        scalar() if name == "gauss_legendre" else getattr(native, "rm_quad_" + kind + suffix)()
+    )
     if not name.startswith("gauss_"):
         options = cast("Options", arguments.pop() or _defaults(suffix))
         options_type = getattr(native, "rm_quad_options" + suffix)
