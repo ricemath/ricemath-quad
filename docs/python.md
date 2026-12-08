@@ -25,7 +25,7 @@ See `spec/*.yaml` and `PROVENANCE.md` for sources and reading status. Unread pap
 Parts 1 to 4 are done: the standard-library ctypes package, every routine in
 both precisions, fixture replay with equal bits, thread checks and this checked
 example. The pyo3 package (`python/pyo3/`) is also done; see "pyo3 package".
-Nothing is published. The pyo3 wheel is built by the gate only.
+The gate builds the pyo3 wheel.
 
 ## Why ctypes
 
@@ -36,7 +36,9 @@ Python extension build tool. Neither Python package exposes `qagp`.
 ## Install
 
 The PyPI package `pyrmathquad` is an abi3 platform wheel with the compiled pyo3
-module `pyrmathquad._native_pyo3` inside, so no build step is needed:
+module `pyrmathquad._native_pyo3` inside, so no build step is needed. It needs Python 3.11
+or later and has no runtime dependency. `.github/workflows/wheels.yml` builds the wheels for
+Linux (x86_64, aarch64), macOS (x86_64, arm64) and Windows (x64).
 
 ```sh
 pip install pyrmathquad
@@ -48,8 +50,13 @@ import pyrmathquad
 
 Without the compiled module (a source checkout), the ctypes layer loads
 `RICEMATH_QUAD_LIB` if it is set, else the repository library in
-`target/release/`. To build the wheel from a checkout (needs cargo and
-maturin): `cd python && maturin build --release -o ../target/wheels`.
+`target/release/`.
+
+To build from source, install cargo and maturin, then run:
+
+```sh
+cd python && maturin build --release -o ../target/wheels
+```
 
 ## Setup
 
