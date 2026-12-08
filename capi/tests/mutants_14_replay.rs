@@ -15,7 +15,9 @@ use ricemath_quad::Error;
 use std::panic::catch_unwind;
 use std::path::Path;
 
-const NOT_RUN: Error<f64> = Error::InvalidInput { reason: "kernel called" };
+const NOT_RUN: Error<f64> = Error::InvalidInput {
+    reason: "kernel called",
+};
 
 /// Runs `f`, which must panic in `read_table` before it calls its kernel (`called` stays false).
 fn stops_at_fixture_read(called: &Cell<bool>, f: impl FnOnce()) -> String {
@@ -27,7 +29,9 @@ fn stops_at_fixture_read(called: &Cell<bool>, f: impl FnOnce()) -> String {
         .cloned()
         .or_else(|| payload.downcast_ref::<&str>().map(|s| (*s).to_string()))
         .unwrap_or_default();
-    let missing = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures");
+    let missing = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("fixtures");
     assert!(
         text.contains(&missing.display().to_string()),
         "panic is not the fixture read: {text}"
@@ -39,7 +43,9 @@ fn stops_at_fixture_read(called: &Cell<bool>, f: impl FnOnce()) -> String {
 #[test]
 fn capi_fixture_folder_is_absent() {
     // Given the capi package, when its fixture folder is looked up, then it does not exist.
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("fixtures");
     assert!(!dir.exists(), "{} exists", dir.display());
 }
 
@@ -82,7 +88,9 @@ fn sample_replay_stops_before_its_checks() {
         stops_at_fixture_read(&called, || {
             replay_samples::<f32, _>(rule, |_| {
                 called.set(true);
-                Err(Error::InvalidInput { reason: "kernel called" })
+                Err(Error::InvalidInput {
+                    reason: "kernel called",
+                })
             });
         });
     }
