@@ -32,7 +32,7 @@ try {
   equalNames(integrators, Object.keys(quad.f32), 'Integrators f32');
   equalNames(quadMembers, Object.keys(quad), 'Quad');
   const pkg = JSON.parse(await read('./package.json'));
-  assert.equal(pkg.private, true, 'package must be private');
+  assert.ok(!Object.hasOwn(pkg, 'private'), 'package must not be private');
   assert.equal(pkg.name, '@ricemath/quad', 'package name');
   assert.equal(pkg.type, 'module', 'package type');
   assert.ok(!Object.hasOwn(pkg, 'dependencies'), 'package must have no dependencies field');
