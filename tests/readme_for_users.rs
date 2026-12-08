@@ -22,8 +22,7 @@ fn readme_starts_with_crate_name_and_description() {
         .skip_while(|line| line.trim().is_empty())
         .take_while(|line| !line.trim().is_empty())
         .collect();
-    assert!(!intro.is_empty());
-    assert!(!intro[0].starts_with('#'));
+    assert!(intro.first().is_some_and(|line| !line.starts_with('#')));
     assert!(intro.join(" ").contains("integra"));
 }
 
@@ -85,8 +84,7 @@ fn readme_other_languages_have_status_and_link() {
                 Some((here, line))
             })
             .find(|(_, line)| *line == header)
-            .map(|(here, _)| here)
-            .unwrap_or_else(|| panic!("{header}"));
+            .map_or_else(|| panic!("{header}"), |(here, _)| here);
         assert!(at >= last, "{header} out of order");
         last = at;
         let body = &section[at + header.len()..];
@@ -96,10 +94,7 @@ fn readme_other_languages_have_status_and_link() {
                 || body.contains("Status: partial."),
             "{header}: status"
         );
-        assert!(
-            body.contains(&format!("]({document})")),
-            "{header}: link"
-        );
+        assert!(body.contains(&format!("]({document})")), "{header}: link");
         assert!(body.contains("The repository of this crate also contains"));
     }
 }
