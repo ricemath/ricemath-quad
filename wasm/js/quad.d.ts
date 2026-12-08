@@ -70,4 +70,5 @@ export interface Quad {
   f64: Integrators;
   f32: Integrators;
 }
-export declare function load(source: BufferSource | WebAssembly.Module): Promise<Quad>;
+/** With no argument, loads the quad.wasm file packaged next to quad.js. */
+export declare function load(source?: BufferSource | WebAssembly.Module): Promise<Quad>;

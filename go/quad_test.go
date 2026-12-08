@@ -97,8 +97,8 @@ func TestFixtureParsing(t *testing.T) {
 	_, err := fixture.Read(filepath.Join(t.TempDir(), "missing"))
 	check(t, err != nil, "missing file accepted")
 	for field, present := range map[string]bool{"-": false, "1.25": true} {
-		v, ok, err := fixture.Float(field)
-		check(t, err == nil && ok == present && (!ok || v == 1.25), field, err)
+		v, ok, floatErr := fixture.Float(field)
+		check(t, floatErr == nil && ok == present && (!ok || v == 1.25), field, floatErr)
 	}
 	_, _, err = fixture.Float("bad")
 	check(t, err != nil, "invalid number accepted")

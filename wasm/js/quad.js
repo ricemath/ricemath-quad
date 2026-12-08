@@ -33,10 +33,31 @@ export class QuadError extends Error {
   }
 }
 
-/** Instantiate caller-supplied bytes or a compiled module; performs no I/O.
- * @param {BufferSource | WebAssembly.Module} source
+/** Read the quad.wasm file packaged next to this file: node:fs for a file: URL (Node),
+ * fetch otherwise (browser).
+ * @returns {Promise<ArrayBuffer | Uint8Array>} */
+async function packaged() {
+  const url = new URL('./quad.wasm', import.meta.url);
+  if (url.protocol === 'file:') {
+    // Non-literal specifiers keep the browser bundle and the DOM-only type check free of node: modules.
+    const fsName = 'node:fs/promises', urlName = 'node:url';
+    /** @type {{readFile: (path: string) => Promise<Uint8Array>}} */
+    const fs = await import(fsName);
+    /** @type {{fileURLToPath: (url: URL) => string}} */
+    const nodeUrl = await import(urlName);
+    return fs.readFile(nodeUrl.fileURLToPath(url));
+  }
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`cannot fetch ${url.href}: HTTP ${response.status}`);
+  return response.arrayBuffer();
+}
+
+/** Instantiate caller-supplied bytes or a compiled module; with no argument, load the
+ * quad.wasm file packaged next to this file. Computes nothing itself.
+ * @param {BufferSource | WebAssembly.Module} [source]
  * @returns {Promise<{version: string, exports: WebAssembly.Exports, gaussLegendreOrders: readonly number[], f64: Integrators, f32: Integrators}>} */
 export async function load(source) {
+  if (source === undefined) source = /** @type {BufferSource} */ (await packaged());
   /** @type {Map<number, Integrand>} */
   const callbacks = new Map();
   /** @type {CallbackFrame[]} */
