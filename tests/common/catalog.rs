@@ -9,7 +9,7 @@
 
 /// One family of integrands (the names of `problems.py`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Family {
+pub(crate) enum Family {
     Power,
     Exp,
     Runge,
@@ -39,8 +39,12 @@ pub enum Family {
 
 impl Family {
     /// The family name of the fixture files.
-    pub fn name(self) -> &'static str {
-        use Family::*;
+    pub(crate) fn name(self) -> &'static str {
+        use Family::{
+            Absk, Alg2, Alg4, Bose, Chebw, Cos, Exp, Expcos, Gammaint, Gpeak, Invsqrt1px,
+            Invsqrtabs, Logabs, Loglorentz, Logratio, Lorentz, Power, Runge, Sech, Sinc, Sqrt1p,
+            Sqrtends, Step, Xlog, Xsin,
+        };
         match self {
             Power => "power",
             Exp => "exp",
@@ -71,9 +75,18 @@ impl Family {
     }
 
     /// The integrand (f64 code, libm).
-    pub fn f(self, x: f64, p: &[f64]) -> f64 {
-        use Family::*;
+    pub(crate) fn f(self, x: f64, p: &[f64]) -> f64 {
+        use Family::{
+            Absk, Alg2, Alg4, Bose, Chebw, Cos, Exp, Expcos, Gammaint, Gpeak, Invsqrt1px,
+            Invsqrtabs, Logabs, Loglorentz, Logratio, Lorentz, Power, Runge, Sech, Sinc, Sqrt1p,
+            Sqrtends, Step, Xlog, Xsin,
+        };
         use libm::{cos, cosh, exp, expm1, log, pow, sin, sqrt};
+        // A family without its parameters reads NaN; the replay then reports the row.
+        let p = [
+            p.first().copied().unwrap_or(f64::NAN),
+            p.get(1).copied().unwrap_or(f64::NAN),
+        ];
         match self {
             Power => pow(x, p[0]),
             Exp => exp(p[0] * x),
@@ -115,7 +128,7 @@ impl Family {
 
 /// The class of a problem (the column `class` of the fixtures).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Class {
+pub(crate) enum Class {
     Smooth,
     Peaked,
     Oscillatory,
@@ -127,7 +140,7 @@ pub enum Class {
 
 impl Class {
     /// The class name of the fixture files.
-    pub fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> &'static str {
         match self {
             Class::Smooth => "smooth",
             Class::Peaked => "peaked",
@@ -140,36 +153,45 @@ impl Class {
     }
 }
 
+/// Writes the class name of the fixture files.
+impl core::fmt::Display for Class {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
 /// One problem: an integrand of a family with its parameters, and its limits (f64).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Problem {
-    pub id: &'static str,
-    pub family: Family,
-    pub params: &'static [f64],
-    pub a: f64,
-    pub b: f64,
-    pub class: Class,
+pub(crate) struct Problem {
+    pub(crate) id: &'static str,
+    pub(crate) family: Family,
+    pub(crate) params: &'static [f64],
+    pub(crate) a: f64,
+    pub(crate) b: f64,
+    pub(crate) class: Class,
     /// True for a problem that only the QUADPACK routines are expected to do.
-    pub hard: bool,
+    pub(crate) hard: bool,
 }
 
 impl Problem {
     /// The integrand at `x` (f64 code).
-    pub fn f(&self, x: f64) -> f64 {
+    pub(crate) fn f(&self, x: f64) -> f64 {
         self.family.f(x, self.params)
     }
 }
 
 /// The problem with this id. Panics when the id is not in the catalog.
-pub fn problem(id: &str) -> &'static Problem {
-    PROBLEMS
-        .iter()
-        .find(|p| p.id == id)
-        .unwrap_or_else(|| panic!("{id}: not in the catalog of tests/common/catalog.rs"))
+pub(crate) fn problem(id: &str) -> &'static Problem {
+    let found = PROBLEMS.iter().find(|p| p.id == id);
+    assert!(
+        found.is_some(),
+        "{id}: not in the catalog of tests/common/catalog.rs"
+    );
+    found.unwrap_or(&PROBLEMS[0])
 }
 
 /// Every problem of the catalog, in the order of `tests/fixtures/problems.tsv`.
-pub static PROBLEMS: [Problem; 82] = [
+pub(crate) static PROBLEMS: [Problem; 82] = [
     Problem {
         id: "power.k0",
         family: Family::Power,
@@ -650,7 +672,7 @@ pub static PROBLEMS: [Problem; 82] = [
     Problem {
         id: "absk.c1/3",
         family: Family::Absk,
-        params: &[0.3333333333333333],
+        params: &[0.333_333_333_333_333_3],
         a: 0.0,
         b: 1.0,
         class: Class::Interior,

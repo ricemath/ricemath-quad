@@ -75,7 +75,8 @@ func TestQAGBudgetsAndLimits(t *testing.T) {
 		ruleCheck(t, err == nil && r.IsConverged() && r.Evaluations == n && math.Abs(r.Value-1.0/3) < 1e-14, "square: %+v %v", r, err)
 	}
 	o = DefaultOptions[float64]()
-	first, _ := GaussKronrod(peak, 0, 1, PairGk21)
+	first, firstErr := GaussKronrod(peak, 0, 1, PairGk21)
+	ruleCheck(t, firstErr == nil, "first: %v", firstErr)
 	for _, capacity := range []int{0, 1, 4} {
 		w := NewWorkspace[float64](capacity)
 		r, err := QAG(peak, 0, 1, PairGk21, o, w)

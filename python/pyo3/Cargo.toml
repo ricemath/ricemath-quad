@@ -6,7 +6,7 @@ rust-version = "1.85"
 license = "MIT OR Apache-2.0"
 publish = false
 [lib]
-name = "ricemath_quad_pyo3"
+name = "_native_pyo3"
 crate-type = ["cdylib"]
 [dependencies]
 ricemath-quad = { path = "../.." }

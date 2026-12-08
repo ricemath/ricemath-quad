@@ -33,6 +33,24 @@ The package adds no crate and needs only the Python standard library at runtime.
 It loads the C library built by the offline, locked Cargo build. The separate pyo3 package is also implemented. The ctypes route needs no
 Python extension build tool. Neither Python package exposes `qagp`.
 
+## Install
+
+The PyPI package `pyrmquad` is an abi3 platform wheel with the compiled pyo3
+module `pyrmquad._native_pyo3` inside, so no build step is needed:
+
+```sh
+pip install pyrmquad
+```
+
+```python
+import pyrmquad
+```
+
+Without the compiled module (a source checkout), the ctypes layer loads
+`RICEMATH_QUAD_LIB` if it is set, else the repository library in
+`target/release/`. To build the wheel from a checkout (needs cargo and
+maturin): `cd python && maturin build --release -o ../target/wheels`.
+
 ## Setup
 
 From the repository root, build the shared library and run the example:
@@ -43,7 +61,7 @@ PYTHONPATH=python python3 python/examples/example.py
 ```
 
 Use `--offline --locked -j 2` for the repository's offline build. Put `python/`
-on `PYTHONPATH` to import `ricemath_quad`. By default the package loads the
+on `PYTHONPATH` to import `pyrmquad`. By default the package loads the
 platform's library from `target/release/`: `libricemath_quad_capi.so` on Linux,
 `libricemath_quad_capi.dylib` on macOS or `ricemath_quad_capi.dll` on Windows.
 Set `RICEMATH_QUAD_LIB=<path>` to load a shared library elsewhere; the package
@@ -142,10 +160,17 @@ transcendental functions or for arbitrary rearrangements of arithmetic.
 
 ## pyo3 package
 
-`python/pyo3/` holds a second binding, the module `ricemath_quad_pyo3`, written with
+`python/pyo3/` holds a second binding, the module `pyrmquad._native_pyo3`, written with
 pyo3. It has its own `Cargo.lock` and is not in the workspace.
 
-Build the wheel with `maturin build --offline --release -m python/pyo3/Cargo.toml`. The wheel
+The wheel `pyrmquad` uses the compiled module: `python/pyproject.toml` builds with maturin,
+and `import pyrmquad` takes its names from `pyrmquad._native_pyo3` when that module is present.
+The ctypes layer (`pyrmquad/_native.py`, `_rules.py`, `_sampled.py`) stays in the package as
+the fallback for a self-built C library: a source checkout without the compiled module loads
+it through `RICEMATH_QUAD_LIB`. `python/pyo3/tests/test_parity.py` checks that both expose the
+same names, signatures and error classes.
+
+Build the wheel with `cd python && maturin build --offline --release`. The wheel
 is abi3: one wheel serves Python 3.11 and newer.
 
 The package has the same names, parameters and exception classes as the ctypes package.

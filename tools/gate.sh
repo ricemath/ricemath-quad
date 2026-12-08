@@ -118,6 +118,73 @@ except (OSError, ValueError) as error:
     sys.exit(f"release files: {error}")
 PYTHON
 
+step "crates.io package: file list and size"
+python3 -I - <<'PYTHON'
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+# Paths outside the fixed set that a test of the crate reads; empty: the package needs none.
+EXTRA = ()
+FIXED = (
+    "Cargo.toml",
+    "Cargo.toml.orig",
+    "Cargo.lock",
+    ".cargo_vcs_info.json",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "NOTICE",
+    "PROVENANCE.md",
+    "CHANGELOG.md",
+    "CITATION.cff",
+)
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+LIMIT = 5000000
+
+
+def fail(message):
+    sys.exit(f"crates.io package: {message}")
+
+
+def allowed(path):
+    if path in FIXED or path.startswith(("src/", "tests/", "examples/")):
+        return True
+    return any(path == extra or (extra.endswith("/") and path.startswith(extra)) for extra in EXTRA)
+
+
+command = ["cargo", "package", "--list", "--allow-dirty", "--offline"]
+try:
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+except OSError as error:
+    fail(f"{' '.join(command)} cannot run: {error}")
+if result.returncode != 0:
+    fail(f"{' '.join(command)} failed with exit {result.returncode}: {result.stderr.strip()}")
+paths = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+for path in paths:
+    if not allowed(path):
+        fail(f"path {path} is not allowed in the package (add it to include and EXTRA only if a test reads it)")
+for path in REQUIRED:
+    if path not in paths:
+        fail(f"required path {path} is not in the package")
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in paths:
+            if Path(path).is_file():
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    fail(f"archive is {size} bytes, more than {LIMIT} bytes")
+print(f"crates.io package: {len(paths)} files, archive {size} bytes")
+PYTHON
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
@@ -272,6 +339,34 @@ cargo clippy --offline --locked $J -p ricemath-quad-capi --features catalog --al
 cargo build --offline --locked $J --release -p ricemath-quad-capi --features catalog --target-dir target/python
 cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results > target/python/catalog_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_QUAD_LIB="$PWD/target/python/release/libricemath_quad_capi.so" RICEMATH_QUAD_CATALOG="$PWD/target/python/catalog_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
+
+step "Python: wheel build, install and replay"
+if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
+  python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheels", "target/wheel-venv", "target/wheel-run", "python/build", "python/pyrmquad/__pycache__")]'
+  # python/pyproject.toml builds with maturin: the pyo3 module pyrmquad._native_pyo3 and the ctypes layer.
+  (cd python && CARGO_TARGET_DIR="$PWD/../target/wheel-build" CARGO_BUILD_JOBS=2 maturin build --offline --locked --release -i python3 -o ../target/wheels)
+  WHEELS=$(find target/wheels -name '*.whl')
+  test "$(printf '%s\n' "$WHEELS" | wc -l)" -eq 1 || fail "expected exactly one wheel: $WHEELS"
+  case "$WHEELS" in
+    target/wheels/pyrmquad-0.1.0-cp311-abi3-*.whl) ;;
+    *) fail "unexpected wheel name: $WHEELS" ;;
+  esac
+  python3 -I -m zipfile -l "$WHEELS" | grep -q 'pyrmquad/_native_pyo3' || fail "wheel has no pyrmquad/_native_pyo3 module"
+  python3 -I -m zipfile -l "$WHEELS" | grep -q 'pyrmquad/_native.py' || fail "wheel has no ctypes layer"
+  python3 -m venv --system-site-packages target/wheel-venv
+  target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$WHEELS"
+  mkdir -p target/wheel-run
+  (
+    cd target/wheel-run
+    unset RICEMATH_QUAD_LIB PYTHONPATH
+    ../wheel-venv/bin/python -I -c 'import pyrmquad, pyrmquad._native_pyo3 as n; assert "wheel-venv" in n.__file__, n.__file__; assert pyrmquad._backend is n; assert pyrmquad.qag is n.qag'
+    # The replay through the pyo3 module and the parity test load the C library only for reference callbacks.
+    PYTHONDONTWRITEBYTECODE=1 RICEMATH_QUAD_LIB="$OLDPWD/target/python/release/libricemath_quad_capi.so" RICEMATH_QUAD_CATALOG="$OLDPWD/target/python/catalog_results.tsv" \
+      ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --rootdir . "$OLDPWD/python/pyo3/tests/test_replay.py" "$OLDPWD/python/pyo3/tests/test_parity.py"
+  )
+else
+  echo "SKIPPED: setuptools or wheel is not installed"
+fi
 
 step "Python: example of docs/python.md, output as in the document"
 mkdir -p target/python

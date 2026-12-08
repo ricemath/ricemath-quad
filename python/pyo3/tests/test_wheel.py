@@ -7,23 +7,43 @@ import zipfile
 from pathlib import Path
 from unittest import TestCase
 
+import pytest
+
 expect = TestCase().assertTrue
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def test_wheel_content() -> None:
-    """Given the one built wheel, then it holds the module, stub and marker with the version."""
-    wheels = list((ROOT / "target/pyo3/wheels").glob("*.whl"))
-    expect(len(wheels) == 1, f"expected one wheel, found {wheels}")
-    wheel = wheels[0]
-    expect("-cp311-abi3-" in wheel.name, wheel.name)
-    with zipfile.ZipFile(wheel) as archive:
-        names = archive.namelist()
+def wheel_names(folder: str) -> tuple[Path, list[str]]:
+    """Return the one wheel in folder and its file names."""
+    wheels = list((ROOT / folder).glob("*.whl"))
+    expect(len(wheels) == 1, f"expected one wheel in {folder}, found {wheels}")
+    expect("-cp311-abi3-" in wheels[0].name, wheels[0].name)
+    with zipfile.ZipFile(wheels[0]) as archive:
+        return wheels[0], archive.namelist()
+
+
+def has_module(names: list[str]) -> bool:
+    """Return True when names hold exactly one compiled pyrmquad._native_pyo3."""
     module = [
-        n for n in names if n.startswith("ricemath_quad_pyo3") and n.endswith((".so", ".pyd"))
+        n for n in names if n.startswith("pyrmquad/_native_pyo3") and n.endswith((".so", ".pyd"))
     ]
-    expect(len(module) == 1, f"extension module missing in {names}")
-    expect("ricemath_quad_pyo3.pyi" in names or "ricemath_quad_pyo3/__init__.pyi" in names)
-    expect("py.typed" in names or "ricemath_quad_pyo3/py.typed" in names, str(names))
+    return len(module) == 1
+
+
+def test_wheel_content() -> None:
+    """Given the one pyo3 wheel built by the gate, then it holds the module with the version."""
+    wheel, names = wheel_names("target/pyo3/wheels")
+    expect(has_module(names), f"extension module missing in {names}")
     manifest = tomllib.loads((ROOT / "python/pyo3/Cargo.toml").read_text())
     expect(wheel.name.split("-")[1] == manifest["package"]["version"], wheel.name)
+
+
+def test_published_wheel_content() -> None:
+    """Given the pyrmquad wheel of the gate wheel step, then it holds module, stub and ctypes."""
+    if not list((ROOT / "target/wheels").glob("pyrmquad-*.whl")):
+        pytest.skip("the gate wheel step did not build target/wheels")
+    _, names = wheel_names("target/wheels")
+    expect(has_module(names), f"extension module missing in {names}")
+    expect("pyrmquad/__init__.pyi" in names, str(names))
+    expect("pyrmquad/py.typed" in names, str(names))
+    expect("pyrmquad/_native.py" in names, "the ctypes layer is the fallback")

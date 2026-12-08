@@ -6,24 +6,32 @@ import os
 import sys
 from pathlib import Path
 
-
-class LibraryNotFoundError(OSError):
-    """The native library could not be loaded."""
+from ._missing import LibraryNotFoundError
 
 
 def load() -> ct.CDLL:
-    """Load the explicit override or the repository release library."""
+    """Load the override, else the library of the installed wheel, else the repository build."""
     filenames = {
         "darwin": "libricemath_quad_capi.dylib",
         "win32": "ricemath_quad_capi.dll",
     }
     filename = filenames.get(sys.platform, "libricemath_quad_capi.so")
+    bundled = Path(__file__).resolve().parent / "_lib" / filename
     default = Path(__file__).resolve().parents[2] / "target/release" / filename
     override = os.environ.get("RICEMATH_QUAD_LIB")
+    if override is not None:
+        candidate = override
+    elif bundled.is_file():
+        candidate = str(bundled)
+    else:
+        candidate = str(default)
     try:
-        return ct.CDLL(override if override is not None else str(default))
+        return ct.CDLL(candidate)
     except OSError as error:
-        message = f"Cannot load RICEMATH_QUAD_LIB={override!r}; repository library: {default}"
+        message = (
+            f"Cannot load RICEMATH_QUAD_LIB={override!r}; wheel library: {bundled}; "
+            f"repository library: {default}"
+        )
         raise LibraryNotFoundError(message) from error
 
 

@@ -327,20 +327,9 @@ mod tests {
 
 #[cfg(feature = "catalog")]
 #[path = "../../tests/common/catalog.rs"]
-#[expect(
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::unreadable_literal,
-    unreachable_pub,
-    reason = "the shared test catalog lives outside this crate and is not changed here"
-)]
 #[cfg_attr(
     not(test),
-    expect(
-        clippy::enum_glob_use,
-        dead_code,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
+    expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")
 )]
 mod catalog_problems;
 /// Alias that keeps the `common::catalog::PROBLEMS` paths of this file.

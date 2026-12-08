@@ -1,19 +1,5 @@
-#![expect(
-    clippy::float_cmp,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Replay and API checks for the infinite-range rule.
 
-#[expect(
-    clippy::elidable_lifetime_names,
-    clippy::float_cmp,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
-    clippy::unreadable_literal,
-    dead_code,
-    unreachable_pub,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod common;
 
 use ricemath_quad::{Options, sinh_sinh::sinh_sinh};
@@ -71,6 +57,6 @@ fn errors_and_budget() {
         assert!(r.evaluations <= budget);
         assert!(r.value.is_finite() && r.abserr.is_finite());
         nodes.sort_by(f64::total_cmp);
-        assert!(nodes.windows(2).all(|w| w[0] != w[1]));
+        assert!(nodes.windows(2).all(|w| w[0] < w[1]));
     }
 }

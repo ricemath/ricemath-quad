@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-07 12:07:33 UTC
+Updated: 2026-12-07 18:17:19 UTC
 Development branch: `dev-002`
-Commits main..dev-002: 109
-Commits to the 500 close: 391
+Commits main..dev-002: 111
+Commits to the 500 close: 389
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 134 | 5 | 0 | 0 |
+| 137 | 2 | 0 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `QUAD-REFACTORY-9-REPLAY-VALIDATION-REPORT`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
@@ -142,7 +142,8 @@ Only the opt-in `simd` feature compiles the unsafe architecture kernels.
 - [JavaScript and WebAssembly](docs/wasm.md): module, wrapper, and TypeScript declarations in `wasm/`.
 - [Excel add-in](docs/excel.md)
 - [Go](docs/go.md): standard-library port for `float32` and `float64` in `go/`.
-- [Python](docs/python.md): package `ricemath_quad` in `python/` binds the C library with ctypes (standard library only), every routine in f64 and f32, replayed bit for bit against the fixtures; not published.
+- [Python](docs/python.md): package `pyrmquad` in `python/` binds the C library with ctypes (standard library only), every routine in f64 and f32, replayed bit for bit against the fixtures; not published.
+- PyPI: the Python package `pyrmquad` is a platform wheel with the C library inside (`pip install pyrmquad`).
 - Perl: `Math::RiceMath::Quad` in `perl/` binds the C library with FFI::Platypus; see [docs/perl.md](docs/perl.md). Not on CPAN.
 
 ## Citations and licence

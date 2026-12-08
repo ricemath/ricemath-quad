@@ -1,19 +1,4 @@
-#![expect(
-    clippy::float_cmp,
-    clippy::unreachable,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Replay and input-contract tests.
-#[expect(
-    clippy::elidable_lifetime_names,
-    clippy::float_cmp,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
-    clippy::unreadable_literal,
-    dead_code,
-    unreachable_pub,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod common;
 
 use ricemath_quad::{Error, Options, Status, adaptive_simpson::adaptive_simpson};
@@ -58,7 +43,16 @@ fn input_rules_and_budget() {
         (0.0, 0, Status::Converged)
     );
     assert!(matches!(
-        adaptive_simpson(|x| if x == 0.25 { f64::NAN } else { x }, 0.0, 1.0, &o),
+        adaptive_simpson(
+            |x| if x.to_bits() == 0.25_f64.to_bits() {
+                f64::NAN
+            } else {
+                x
+            },
+            0.0,
+            1.0,
+            &o
+        ),
         Err(Error::NonFiniteValue { .. })
     ));
     for budget in [1, 2, 3, 4, 5, 10, 20] {
@@ -79,10 +73,8 @@ fn input_rules_and_budget() {
         assert_eq!(r.status, Status::EvaluationLimit);
     }
     o.epsrel = f64::NAN;
-    assert_eq!(
-        adaptive_simpson(|_| panic!(), 0.0, 1.0, &o),
-        o.validate().map(|()| unreachable!())
-    );
+    let invalid = o.validate().unwrap_err();
+    assert_eq!(adaptive_simpson(|_| panic!(), 0.0, 1.0, &o), Err(invalid));
 }
 
 #[test]

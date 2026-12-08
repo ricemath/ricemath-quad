@@ -1,24 +1,11 @@
-#![expect(
-    clippy::cast_possible_truncation,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Checks of the shared test catalog itself: it matches the problem fixtures, and each
 //! function gives the probe values of the fixture.
 
-#[expect(
-    clippy::elidable_lifetime_names,
-    clippy::float_cmp,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
-    clippy::unreadable_literal,
-    dead_code,
-    unreachable_pub,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod common;
 
 use common::catalog::{Class, PROBLEMS};
 use common::replay::read_problems;
+use ricemath_quad::Float;
 
 #[test]
 fn catalog_matches_the_f64_fixture() {
@@ -49,7 +36,7 @@ fn functions_give_the_probe_values() {
     }
     for (p, r) in PROBLEMS.iter().zip(read_problems::<f32>()) {
         for (x, y, t) in r.probes {
-            let v = f64::from(p.f(x) as f32);
+            let v = f64::from(<f32 as Float>::from_f64(p.f(x)));
             assert!(
                 (v - y).abs() <= t,
                 "{} f32: f({x}) = {v}, fixture {y} (t = {t})",

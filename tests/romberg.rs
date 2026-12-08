@@ -1,19 +1,4 @@
-#![expect(
-    clippy::float_cmp,
-    clippy::unreachable,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Replay and input-contract tests.
-#[expect(
-    clippy::elidable_lifetime_names,
-    clippy::float_cmp,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
-    clippy::unreadable_literal,
-    dead_code,
-    unreachable_pub,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod common;
 
 use ricemath_quad::{Error, Options, Status, romberg::romberg};
@@ -51,13 +36,22 @@ fn input_rules() {
         (0.0, 0, Status::Converged)
     );
     assert!(matches!(
-        romberg(|x| if x == 0.5 { f64::NAN } else { x }, 0.0, 1.0, &o),
+        romberg(
+            |x| if x.total_cmp(&0.5).is_eq() {
+                f64::NAN
+            } else {
+                x
+            },
+            0.0,
+            1.0,
+            &o
+        ),
         Err(Error::NonFiniteValue { x: 0.5, .. })
     ));
     o.epsabs = -1.0;
     assert_eq!(
         romberg(|_| panic!(), 0.0, 1.0, &o),
-        o.validate().map(|()| unreachable!())
+        Err(o.validate().unwrap_err())
     );
 }
 

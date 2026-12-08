@@ -11,7 +11,8 @@
 //! - [`replay_samples`]: a sampled-data rule (`samples.tsv`).
 //! - [`replay_sequences`]: the epsilon algorithm (`sequences.tsv`).
 
-use std::cell::Cell;
+use core::cell::Cell;
+use core::cmp::Ordering;
 use std::fs;
 use std::path::PathBuf;
 
@@ -20,9 +21,31 @@ use ricemath_quad::{Error, Float, Integral, Options, RuleEstimate, Status};
 use super::catalog::{Problem, problem};
 
 fn num(field: &str, at: &str) -> f64 {
-    field
-        .parse()
-        .unwrap_or_else(|e| panic!("{at}: bad number {field:?}: {e}"))
+    let parsed = field.parse::<f64>();
+    assert!(parsed.is_ok(), "{at}: bad number {field:?}: {parsed:?}");
+    parsed.unwrap_or(f64::NAN)
+}
+
+/// An integer field; stops the test on a malformed value.
+fn int<P: core::str::FromStr + Default>(field: &str, at: &str) -> P {
+    let parsed = field.parse::<P>().ok();
+    assert!(parsed.is_some(), "{at}: bad integer {field:?}");
+    parsed.unwrap_or_default()
+}
+
+/// The fields of a row as an array of the column count `N` of its table.
+fn fixed<const N: usize>(f: Vec<String>) -> [String; N] {
+    let n = f.len();
+    let row: Result<[String; N], _> = f.try_into();
+    assert!(row.is_ok(), "row has {n} fields, not {N}");
+    row.unwrap_or_else(|_| core::array::from_fn(|_| String::new()))
+}
+
+/// The problem row with this id; stops the test when the id has no row.
+fn problem_row<'a>(problems: &'a [ProblemRow], id: &str) -> Option<&'a ProblemRow> {
+    let prow = problems.iter().find(|p| p.id == id);
+    assert!(prow.is_some(), "{id}: problem row");
+    prow
 }
 
 fn opt(field: &str, at: &str) -> Option<f64> {
@@ -50,7 +73,9 @@ pub fn read_table(name: &str, columns: &str) -> Vec<Vec<String>> {
     let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name]
         .iter()
         .collect();
-    let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let text = fs::read_to_string(&path);
+    assert!(text.is_ok(), "{}: {text:?}", path.display());
+    let text = text.unwrap_or_default();
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     assert_eq!(lines.next(), Some(columns), "{name}: column line");
     let n = columns.split('\t').count();
@@ -105,12 +130,14 @@ pub fn read_problems<T: Float>() -> Vec<ProblemRow> {
     read_table(&file_of::<T>("problems"), cols)
         .into_iter()
         .map(|f| {
+            let f: [String; 13] = fixed(f);
             let at = f[0].as_str();
             let probes = f[12]
                 .split(',')
                 .map(|p| {
                     let v: Vec<f64> = p.split(':').map(|s| num(s, at)).collect();
                     assert_eq!(v.len(), 3, "{at}: bad probe {p:?}");
+                    let v: [f64; 3] = v.try_into().unwrap_or([f64::NAN; 3]);
                     (v[0], v[1], v[2])
                 })
                 .collect();
@@ -178,8 +205,8 @@ fn problem_rows<T: Float>() -> Vec<ProblemRow> {
         assert!(
             p.family.name() == r.family
                 && p.params == r.params.as_slice()
-                && T::from_f64(p.a).to_f64() == r.a
-                && T::from_f64(p.b).to_f64() == r.b
+                && same(T::from_f64(p.a).to_f64(), r.a)
+                && same(T::from_f64(p.b).to_f64(), r.b)
                 && p.class.name() == r.class
                 && p.hard == r.hard,
             "{}: catalog and fixture differ",
@@ -189,7 +216,12 @@ fn problem_rows<T: Float>() -> Vec<ProblemRow> {
     rows
 }
 
-fn case<'a, T: Float>(row: &'a ProblemRow) -> Case<'a, T> {
+/// `a == b` for floats, written through `partial_cmp` (the same result, `NaN` included).
+fn same<F: PartialOrd + Copy>(a: F, b: F) -> bool {
+    a.partial_cmp(&b) == Some(Ordering::Equal)
+}
+
+fn case<T: Float>(row: &ProblemRow) -> Case<'_, T> {
     Case {
         problem: problem(&row.id),
         row,
@@ -220,6 +252,7 @@ pub fn read_rules<T: Float>() -> Vec<RuleRow> {
     read_table(&file_of::<T>("rules"), cols)
         .into_iter()
         .map(|f| {
+            let f: [String; 10] = fixed(f);
             let at = format!("{} {}", f[0], f[1]);
             RuleRow {
                 rule: f[0].clone(),
@@ -274,10 +307,9 @@ where
     let mut report = RuleReport::default();
     let mut failures = Vec::new();
     for row in &rows {
-        let prow = problems
-            .iter()
-            .find(|p| p.id == row.id)
-            .expect("problem row");
+        let Some(prow) = problem_row(&problems, &row.id) else {
+            continue;
+        };
         let c = case::<T>(prow);
         let probe = Probe::new(c.problem);
         let at = format!("{name} {}", row.id);
@@ -331,16 +363,15 @@ where
     T: Float,
     R: FnMut(&Case<'_, T>, &Probe<'_, T>) -> Result<RuleEstimate<T>, Error<T>>,
 {
-    let points: u32 = pair[2..].parse().expect("pair name gkNN");
+    let points: u32 = int(pair.get(2..).unwrap_or_default(), "pair name gkNN");
     let (rows, problems) = rule_rows::<T>(pair);
     let e = eps::<T>();
     let mut report = RuleReport::default();
     let mut failures = Vec::new();
     for row in &rows {
-        let prow = problems
-            .iter()
-            .find(|p| p.id == row.id)
-            .expect("problem row");
+        let Some(prow) = problem_row(&problems, &row.id) else {
+            continue;
+        };
         let c = case::<T>(prow);
         let probe = Probe::new(c.problem);
         let at = format!("{pair} {}", row.id);
@@ -364,11 +395,19 @@ where
         if (r.resabs.to_f64() - row.resabs).abs() > row.tol {
             failures.push(format!("{at}: O: resabs {} vs {:e}", r.resabs, row.resabs));
         }
-        let resasc_o = row.resasc.expect("gk row has resasc");
+        assert!(row.resasc.is_some(), "{at}: gk row has resasc");
+        let resasc_o = row.resasc.unwrap_or(f64::NAN);
         if (r.resasc.to_f64() - resasc_o).abs() > 3.0 * row.tol + 256.0 * e * resasc_o {
             failures.push(format!("{at}: O: resasc {} vs {resasc_o:e}", r.resasc));
         }
-        let (lo, hi) = (row.abserr_lo.expect("lo"), row.abserr_hi.expect("hi"));
+        assert!(
+            row.abserr_lo.is_some() && row.abserr_hi.is_some(),
+            "{at}: lo, hi"
+        );
+        let (lo, hi) = (
+            row.abserr_lo.unwrap_or(f64::NAN),
+            row.abserr_hi.unwrap_or(f64::NAN),
+        );
         if !(lo <= abserr && abserr <= hi) {
             failures.push(format!(
                 "{at}: O: abserr {abserr:e} not in [{lo:e}, {hi:e}]"
@@ -429,6 +468,7 @@ pub fn read_cases<T: Float>() -> Vec<CaseRow> {
     read_table(&file_of::<T>("cases"), cols)
         .into_iter()
         .map(|f| {
+            let f: [String; 10] = fixed(f);
             let at = format!("{} {}", f[0], f[1]);
             assert!(f[6] == "converged" || f[6] == "any", "{at}: bad expect");
             CaseRow {
@@ -437,7 +477,7 @@ pub fn read_cases<T: Float>() -> Vec<CaseRow> {
                 epsabs: num(&f[2], &at),
                 epsrel: num(&f[3], &at),
                 tol: num(&f[4], &at),
-                max_evals: f[5].parse().expect("max_evals"),
+                max_evals: int(&f[5], &at),
                 converged: f[6] == "converged",
                 x: opt(&f[7], &at),
             }
@@ -543,10 +583,9 @@ where
     let mut report = Report::default();
     let mut failures = Vec::new();
     for row in &rows {
-        let prow = problems
-            .iter()
-            .find(|p| p.id == row.id)
-            .expect("problem row");
+        let Some(prow) = problem_row(&problems, &row.id) else {
+            continue;
+        };
         let c = case::<T>(prow);
         let mut o = Options::<T>::default();
         o.epsabs = T::from_f64(row.epsabs);
@@ -597,39 +636,56 @@ where
         if prow.class == "smooth" && err > r.abserr.to_f64() + 64.0 * e * prow.l1.max(prow.nf) {
             failures.push(format!("{at}: P: true error {err:e} > abserr {}", r.abserr));
         }
-        let finite = prow.a.is_finite() && prow.b.is_finite();
-        if finite {
-            let rev = Case {
-                a: c.b,
-                b: c.a,
-                ..c
-            };
-            match run_case(&mut solver, &rev, &o, &at, &mut failures) {
-                Some(s)
-                    if s.status == Status::Converged
-                        && (s.value.to_f64() + prow.o).abs() <= row.tol => {}
-                other => failures.push(format!("{at}: P: reversed limits give {other:?}")),
-            }
-        }
-        if finite && prow.class == "smooth" {
-            let m = T::HALF * (c.a + c.b);
-            let left = run_case(&mut solver, &Case { b: m, ..c }, &o, &at, &mut failures);
-            let right = run_case(&mut solver, &Case { a: m, ..c }, &o, &at, &mut failures);
-            match (left, right) {
-                (Some(l), Some(r2))
-                    if l.status == Status::Converged && r2.status == Status::Converged =>
-                {
-                    let s = l.value.to_f64() + r2.value.to_f64();
-                    if (s - prow.o).abs() > 2.0 * row.tol {
-                        failures.push(format!("{at}: P: halves sum to {s:e}, not {:e}", prow.o));
-                    }
-                }
-                other => failures.push(format!("{at}: P: halves give {other:?}")),
-            }
-        }
+        check_limits(&mut solver, &c, row.tol, &o, &at, &mut failures);
     }
     finish(&file, &failures);
     report
+}
+
+/// Route P of [`replay_routine`] for finite limits: the reversed limits give `Converged` and
+/// `|value + o| <= tol`; for class smooth, the halves `[a, m]` and `[m, b]` give `Converged`
+/// and their sum is within `2 tol` of `o`.
+fn check_limits<T, S>(
+    solver: &mut S,
+    c: &Case<'_, T>,
+    tol: f64,
+    o: &Options<T>,
+    at: &str,
+    failures: &mut Vec<String>,
+) where
+    T: Float,
+    S: FnMut(&Case<'_, T>, &Probe<'_, T>, &Options<T>) -> Run<T>,
+{
+    let prow = c.row;
+    let finite = prow.a.is_finite() && prow.b.is_finite();
+    if finite {
+        let rev = Case {
+            a: c.b,
+            b: c.a,
+            ..*c
+        };
+        match run_case(solver, &rev, o, at, failures) {
+            Some(s)
+                if s.status == Status::Converged && (s.value.to_f64() + prow.o).abs() <= tol => {}
+            other => failures.push(format!("{at}: P: reversed limits give {other:?}")),
+        }
+    }
+    if finite && prow.class == "smooth" {
+        let m = T::HALF * (c.a + c.b);
+        let left = run_case(solver, &Case { b: m, ..*c }, o, at, failures);
+        let right = run_case(solver, &Case { a: m, ..*c }, o, at, failures);
+        match (left, right) {
+            (Some(l), Some(r2))
+                if l.status == Status::Converged && r2.status == Status::Converged =>
+            {
+                let s = l.value.to_f64() + r2.value.to_f64();
+                if (s - prow.o).abs() > 2.0 * tol {
+                    failures.push(format!("{at}: P: halves sum to {s:e}, not {:e}", prow.o));
+                }
+            }
+            other => failures.push(format!("{at}: P: halves give {other:?}")),
+        }
+    }
 }
 
 // ---- sampled data -----------------------------------------------------------------------------
@@ -657,8 +713,9 @@ pub fn read_samples<T: Float>() -> Vec<SampleCase<T>> {
     read_table(&file_of::<T>("samples"), cols)
         .into_iter()
         .map(|f| {
+            let f: [String; 11] = fixed(f);
             let at = format!("{} {} {}", f[0], f[1], f[2]);
-            let n: usize = f[2].parse().expect("n");
+            let n: usize = int(&f[2], &at);
             let y: Vec<T> = list(&f[5], &at).into_iter().map(T::from_f64).collect();
             assert_eq!(y.len(), n, "{at}: ys");
             SampleCase {
@@ -711,7 +768,10 @@ where
             failures.push(format!("{at}: X: {y:e} vs scipy {:e}", row.x_scipy));
         }
         if row.exact_poly {
-            let o = problems.iter().find(|p| p.id == row.id).expect("problem").o;
+            let Some(prow) = problem_row(&problems, &row.id) else {
+                continue;
+            };
+            let o = prow.o;
             if (y - o).abs() > row.tol {
                 failures.push(format!("{at}: P: {y:e} is not the exact {o:e}"));
             }
@@ -748,12 +808,15 @@ pub struct SequenceRow<T> {
 pub fn read_sequences<T: Float>() -> Vec<SequenceRow<T>> {
     read_table(&file_of::<T>("sequences"), "id\tterms\to\to_dec\tx\ttol")
         .into_iter()
-        .map(|f| SequenceRow {
-            id: f[0].clone(),
-            terms: list(&f[1], &f[0]).into_iter().map(T::from_f64).collect(),
-            o: num(&f[2], &f[0]),
-            x: num(&f[4], &f[0]),
-            tol: num(&f[5], &f[0]),
+        .map(|f| {
+            let f: [String; 6] = fixed(f);
+            SequenceRow {
+                id: f[0].clone(),
+                terms: list(&f[1], &f[0]).into_iter().map(T::from_f64).collect(),
+                o: num(&f[2], &f[0]),
+                x: num(&f[4], &f[0]),
+                tol: num(&f[5], &f[0]),
+            }
         })
         .collect()
 }
@@ -794,7 +857,8 @@ where
 #[cfg(test)]
 mod mutation_tests {
     use super::*;
-    use std::panic::{AssertUnwindSafe, catch_unwind};
+    use core::panic::AssertUnwindSafe;
+    use std::panic::catch_unwind;
 
     fn fixtures_available() -> bool {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -1018,7 +1082,7 @@ mod mutation_tests {
                             5 => {
                                 if (c.a.to_bits() != c.row.a.to_bits()
                                     || c.b.to_bits() != c.row.b.to_bits())
-                                    && c.a == c.row.a
+                                    && same(c.a, c.row.a)
                                 {
                                     r.status = Status::Roundoff;
                                 }
@@ -1169,6 +1233,19 @@ mod mutation_tests {
         let r = replay_kronrod::<f64, _>("gk15", kronrod);
         assert_eq!(r.rows, 58);
         assert!(r.est_rows > 0 && r.max_o_ratio > 0.0 && r.max_o_ratio <= 1.0);
+        routine_kernels_pass();
+        sample_kernels_pass();
+        assert_eq!(
+            replay_sequences::<f64, _>(|terms| {
+                let last = sequence(terms);
+                (last.0, 0.0)
+            }),
+            read_sequences::<f64>().len()
+        );
+    }
+
+    /// The qags and qagi part of `correct_kernels_pass_all_routes`.
+    fn routine_kernels_pass() {
         for routine in ["qags", "qagi"] {
             let cases = read_cases::<f64>();
             let mut extra = 0;
@@ -1189,7 +1266,7 @@ mod mutation_tests {
                 } else {
                     ricemath_quad::qags::qags(|x| p.f(x), c.a, c.b, o, &mut w)
                 }?;
-                if c.a == c.row.a && c.b == c.row.b {
+                if same(c.a, c.row.a) && same(c.b, c.row.b) {
                     let row = cases
                         .iter()
                         .find(|r| r.routine == routine && r.id == c.row.id)
@@ -1210,6 +1287,10 @@ mod mutation_tests {
             assert_eq!(r.rows, rows.count());
             assert!(r.converged_rows > 0 && r.evaluations > 0 && r.max_o_ratio > 0.0);
         }
+    }
+
+    /// The sampled-data part of `correct_kernels_pass_all_routes`.
+    fn sample_kernels_pass() {
         for rule in ["trapezoid", "trapezoid_x", "simpson"] {
             let calls = Cell::new(0_usize);
             let n = replay_samples::<f64, _>(rule, |c| {
@@ -1235,13 +1316,6 @@ mod mutation_tests {
                 .sum();
             assert_eq!(calls.get(), expected);
         }
-        assert_eq!(
-            replay_sequences::<f64, _>(|terms| {
-                let last = sequence(terms);
-                (last.0, 0.0)
-            }),
-            read_sequences::<f64>().len()
-        );
     }
 
     #[test]
@@ -1294,7 +1368,9 @@ mod mutation_tests {
         }
         let row = read_rules::<f64>()
             .into_iter()
-            .find(|r| r.rule.starts_with("gl") && ((r.o_rule + r.tol) - r.o_rule).abs() == r.tol)
+            .find(|r| {
+                r.rule.starts_with("gl") && same(((r.o_rule + r.tol) - r.o_rule).abs(), r.tol)
+            })
             .unwrap();
         let n = row.rule[2..].parse().unwrap();
         let edge = row.o_rule + row.tol;

@@ -1,9 +1,3 @@
-#![expect(
-    clippy::cast_lossless,
-    clippy::manual_midpoint,
-    clippy::unreadable_literal,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Observable boundaries of the adaptive routines.
 use ricemath_quad::{Options, Pair, Status, Workspace, gauss_kronrod, qag::qag, qagi::qagi};
 
@@ -131,7 +125,8 @@ fn qag_collapsed_interval_and_exact_error_boundary() {
     ] {
         let cut = a + (b - a) * 0.3;
         let f = |x: f64| if x < cut { -1.0 } else { 1.0 };
-        let mid = (a + b) * 0.5;
+        let sum = a + b;
+        let mid = sum * 0.5;
         let left = gauss_kronrod(f, a, mid, Pair::Gk21).unwrap();
         let right = gauss_kronrod(f, mid, b, Pair::Gk21).unwrap();
         let boundary = left.abserr + right.abserr;
@@ -178,13 +173,13 @@ fn qag_guards_roundoff_counters() {
                 if batch == 0 {
                     if x < 0.3 { -1e-15 } else { 1e-15 }
                 } else if mode == 3 {
-                    1048576.0 * (1.0 + x + (batch as f64) * 1e-7)
+                    1_048_576.0 * (1.0 + x + f64::from(batch) * 1e-7)
                 } else if mode == 0 {
-                    (batch as f64) * (1.0 + x)
+                    f64::from(batch) * (1.0 + x)
                 } else if mode == 1 {
                     (if batch % 2 == 0 { -1.0 } else { 1.0 }) * (1.0 + x)
                 } else if batch % 2 == 1 {
-                    libm::pow(4.0, batch as f64) * (if node % 2 == 0 { -1.0 } else { 1.0 })
+                    libm::pow(4.0, f64::from(batch)) * (if node % 2 == 0 { -1.0 } else { 1.0 })
                 } else {
                     1.0 + x
                 }

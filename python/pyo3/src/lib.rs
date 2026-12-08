@@ -7,6 +7,7 @@ mod types;
 use pyo3::prelude::*;
 #[rustfmt::skip]
 #[pymodule]
+#[pyo3(name = "_native_pyo3")]
 fn ricemath_quad_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", ricemath_quad::VERSION)?;
     macro_rules! exceptions { ($($name:ident);+) => { $(m.add(stringify!($name), m.py().get_type::<errors::$name>())?;)+ }; }

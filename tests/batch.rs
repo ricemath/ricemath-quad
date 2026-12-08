@@ -1,14 +1,4 @@
 //! Bitwise scalar equivalence and batch layout contracts.
-#[expect(
-    clippy::elidable_lifetime_names,
-    clippy::float_cmp,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
-    clippy::unreadable_literal,
-    dead_code,
-    unreachable_pub,
-    reason = "Shared catalog and fixture readers retain their existing lint baseline"
-)]
 mod common;
 #[rustfmt::skip]
 mod cases {

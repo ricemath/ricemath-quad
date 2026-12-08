@@ -12,8 +12,8 @@ import sys
 import timeit
 from array import array
 
-import ricemath_quad as ctypes_package
-import ricemath_quad_pyo3 as pyo3_package
+import pyrmquad as ctypes_package
+from pyrmquad import _native_pyo3 as pyo3_package  # pyright: ignore[reportMissingModuleSource]
 
 LANES = 10_000
 

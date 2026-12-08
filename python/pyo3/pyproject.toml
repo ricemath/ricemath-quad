@@ -6,3 +6,9 @@ build-backend = "maturin"
 name = "ricemath-quad-pyo3"
 requires-python = ">=3.11"
 dynamic = ["version"]
+
+[tool.maturin]
+bindings = "pyo3"
+module-name = "pyrmquad._native_pyo3"
+python-source = ".."
+python-packages = ["pyrmquad"]

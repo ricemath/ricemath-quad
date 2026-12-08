@@ -9,8 +9,8 @@ from dataclasses import FrozenInstanceError, astuple
 from pathlib import Path
 from unittest import TestCase
 
+import pyrmquad as quad
 import pytest
-import ricemath_quad as quad
 
 expect = TestCase().assertTrue
 
