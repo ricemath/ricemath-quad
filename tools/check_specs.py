@@ -93,7 +93,8 @@ def check_status(where: pathlib.Path, top: dict[str, str], code: dict[str, str],
     if status not in ("planned", "implemented"):
         return [f"{where}: status must be planned or implemented"], False
     if exists != (status == "implemented"):
-        return [f"{where}: status {status}, but the signature in src/{mod}.rs exists: {exists}"], False
+        fault = f"{where}: status {status}, but the signature in src/{mod}.rs exists: {exists}"
+        return [fault], False
     if status == "implemented":
         return [f"{where}: test file {t} missing" for t in tests if not (ROOT / t).is_file()], True
     return [], False
