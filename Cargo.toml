@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-quad"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Numerical integration and quadrature for f32 and f64: QUADPACK QAG/QAGS/QAGI, Gauss-Legendre, Gauss-Kronrod, double exponential, Simpson and trapezoid rules; no_std, no allocation."
