@@ -52,10 +52,10 @@ def publish_problems(lines: list[str]) -> list[Problem]:
         job = owner[number]
         block = [text for n, text in enumerate(lines, 1) if job and owner[n] == job]
         if TAG_RUN_IF not in block:
-            rule = "publish can run on workflow_dispatch: job {} has no tag-only if"
-            problems.append((number, rule.format(job)))
+            why = f"publish can run on workflow_dispatch: job {job} has no tag-only if"
+            problems.append((number, why))
         if "    environment: npm" not in block:
-            problems.append((number, "publish has no environment: npm (job {})".format(job)))
+            problems.append((number, f"publish has no environment: npm (job {job})"))
     return problems
 
 
