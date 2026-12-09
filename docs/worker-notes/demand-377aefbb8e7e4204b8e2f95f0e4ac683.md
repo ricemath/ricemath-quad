@@ -1,0 +1,1 @@
+- Plan: fix npm.yml (tag/dispatch split, dry-run on dispatch, environment npm), add tools/check_npm_workflow.py with self-test, call from gate.sh.
