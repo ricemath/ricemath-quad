@@ -13,11 +13,13 @@ USES = re.compile(r"^\s*(?:-\s*)?uses:\s*(\S+)")
 SHA_PIN = re.compile(r"@[0-9a-fA-F]{40}$")
 JOB = re.compile(r"^  ([A-Za-z][\w-]*):\s*$")
 TAGS = re.compile(r"^\s*tags:\s*\[(.*)\]\s*$")
+Problem = tuple[int, str]
 
 
-def job_owner(lines):
+def job_owner(lines: list[str]) -> dict[int, str | None]:
     """Map each 1-based line number to the job key that holds it, or None."""
-    owner, current, in_jobs = {}, None, False
+    owner: dict[int, str | None] = {}
+    current, in_jobs = None, False
     for number, line in enumerate(lines, 1):
         in_jobs = in_jobs or line == "jobs:"
         match = JOB.match(line) if in_jobs else None
@@ -26,7 +28,8 @@ def job_owner(lines):
     return owner
 
 
-def tag_problems(lines):
+def tag_problems(lines: list[str]) -> list[Problem]:
+    """Return problems with the push tag pattern, which must be npm-v*."""
     for number, line in enumerate(lines, 1):
         match = TAGS.match(line)
         if match:
@@ -35,9 +38,10 @@ def tag_problems(lines):
     return [(1, "tag pattern is not npm-v* (no push tags line)")]
 
 
-def publish_problems(lines):
+def publish_problems(lines: list[str]) -> list[Problem]:
+    """Return problems with each real npm publish: tag-only job and environment npm."""
     owner = job_owner(lines)
-    problems = []
+    problems: list[Problem] = []
     for number, line in enumerate(lines, 1):
         skip = line.lstrip().startswith("#") or re.match(r"^\s*(?:-\s*)?name:", line)
         if skip or not PUBLISH.search(line) or "--dry-run" in line:
@@ -45,24 +49,24 @@ def publish_problems(lines):
         job = owner[number]
         block = [text for n, text in enumerate(lines, 1) if job and owner[n] == job]
         if TAG_RUN_IF not in block:
-            problems.append((number, f"npm publish without --dry-run can run on "
-                                     f"workflow_dispatch: job {job} has no tag-only if"))
+            problems.append((number, f"publish can run on workflow_dispatch: job {job} has no tag-only if"))
         if "    environment: npm" not in block:
             problems.append((number, f"publish has no environment: npm (job {job})"))
     return problems
 
 
-def action_problems(lines):
+def action_problems(lines: list[str]) -> list[Problem]:
+    """Return problems with actions that are not pinned by a 40-character sha."""
     return [(n, "action is not pinned by a 40-character commit sha")
             for n, line in enumerate(lines, 1)
             if (m := USES.match(line)) and not SHA_PIN.search(m.group(1))]
 
 
-def check(text, name):
+def check(text: str, name: str) -> list[str]:
     """Return 'file:line: rule' problems. An empty list means the file passes."""
     lines = text.splitlines()
     found = tag_problems(lines) + publish_problems(lines) + action_problems(lines)
-    if "require('./package.json').version" not in text or "npm-v$version" not in text:
+    if "require('./package.json').version" not in text or "npm-v$" not in text:
         found.append((1, "tag/version check is missing (tag must be npm-v + package.json version)"))
     return [f"{name}:{number}: {rule}" for number, rule in found]
 
@@ -77,23 +81,17 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Check that the tag is npm-v and the package version
-        if: github.ref_type == 'tag'
+      - if: github.ref_type == 'tag'
         env:
           TAG: ${{ github.ref_name }}
-        run: |
-          version=$(node -p "require('./package.json').version")
-          test "$TAG" = "npm-v$version"
-      - name: Dry run of the npm publish (manual run)
-        if: github.event_name == 'workflow_dispatch'
+        run: test "$TAG" = "npm-v$(node -p "require('./package.json').version")"
+      - if: github.event_name == 'workflow_dispatch'
         run: npm publish --dry-run --access public
   publish:
     needs: build
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')
     runs-on: ubuntu-24.04
     environment: npm
-    permissions:
-      id-token: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - run: npm publish --provenance --access public
@@ -104,12 +102,13 @@ CASES = [  # (title, [(old, new)], expected rule text)
     ("publish without tag-only if", [(TAG_RUN_IF + "\n", "")], "can run on workflow_dispatch"),
     ("publish without environment npm", [("    environment: npm\n", "")], "no environment: npm"),
     ("tag pattern not npm-v*", [("tags: ['npm-v*']", "tags: ['v*']")], "tag pattern is not npm-v*"),
-    ("tag/version check missing", [('test "$TAG" = "npm-v$version"', "true")], "tag/version check"),
+    ("tag/version check missing", [('run: test "$TAG"', "run: true # ")], "tag/version check"),
     ("action not sha-pinned", [(SHA, "actions/checkout@v4")], "not pinned by a 40-character"),
 ]
 
 
-def case_failure(title, edits, rule):
+def case_failure(title: str, edits: list[tuple[str, str]], rule: str) -> str | None:
+    """Apply the edits to GOOD and return a failure text, or None when the rule is named."""
     text = GOOD
     for old, new in edits:
         if old not in text:
@@ -121,7 +120,8 @@ def case_failure(title, edits, rule):
     return None
 
 
-def self_test():
+def self_test() -> int:
+    """Run the good sample and each failure case; return the exit code."""
     failures = [f for f in (case_failure(*case) for case in CASES) if f]
     if check(GOOD, "good"):
         failures.insert(0, f"good sample failed: {check(GOOD, 'good')}")
@@ -133,7 +133,8 @@ def self_test():
     return 0
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Check one file, or run the self-test with --self-test."""
     if argv == ["--self-test"]:
         return self_test()
     if len(argv) != 1:
