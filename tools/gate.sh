@@ -66,6 +66,10 @@ for path in sorted(Path(".github/workflows").glob("*.yml")):
             sys.exit(1)
 PYTHON
 
+step "workflow action pins: known-bad pypi pin and short shas"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py
+
 step "workflow runners: no retired macOS runner"
 python3 -I - <<'PYTHON'
 from pathlib import Path
