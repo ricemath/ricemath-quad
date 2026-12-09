@@ -22,7 +22,7 @@ const r = quad.f64.qags(f, 0, 1);
 console.log(r.value.toPrecision(12), r.status);
 // 0.785398163397 converged
 console.log(quad.f64.simpson([1, 4, 9, 16, 25], 1).toPrecision(12));
-// 42.6666666667
+// 41.3333333333
 const s = quad.f32.tanhSinh(f, 0, 1);
 console.log(s.value.toPrecision(5));
 // 0.78540
