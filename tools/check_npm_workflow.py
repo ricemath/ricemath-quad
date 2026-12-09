@@ -99,18 +99,13 @@ jobs:
       - run: npm publish --provenance --access public
 """
 
-CASES = [
-    ("publish without tag-only if can run on workflow_dispatch",
-     [(TAG_RUN_IF + "\n", "")], "can run on workflow_dispatch"),
-    ("publish without environment npm",
-     [("    environment: npm\n", "")], "no environment: npm"),
-    ("tag pattern is not npm-v*",
-     [("tags: ['npm-v*']", "tags: ['v*']")], "tag pattern is not npm-v*"),
-    ("tag/version check missing",
-     [('test "$TAG" = "npm-v$version"', "true")], "tag/version check is missing"),
-    ("action not pinned by a 40-character sha",
-     [("actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683", "actions/checkout@v4")],
-     "not pinned by a 40-character commit sha"),
+SHA = "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683"
+CASES = [  # (title, [(old, new)], expected rule text)
+    ("publish without tag-only if", [(TAG_RUN_IF + "\n", "")], "can run on workflow_dispatch"),
+    ("publish without environment npm", [("    environment: npm\n", "")], "no environment: npm"),
+    ("tag pattern not npm-v*", [("tags: ['npm-v*']", "tags: ['v*']")], "tag pattern is not npm-v*"),
+    ("tag/version check missing", [('test "$TAG" = "npm-v$version"', "true")], "tag/version check"),
+    ("action not sha-pinned", [(SHA, "actions/checkout@v4")], "not pinned by a 40-character"),
 ]
 
 
@@ -120,17 +115,14 @@ def case_failure(title, edits, rule):
         if old not in text:
             return f"{title}: edit target not found: {old!r}"
         text = text.replace(old, new, 1)
-    problems = check(text, "case")
-    matching = [p for p in problems if rule in p]
-    if not matching:
-        return f"{title}: expected rule {rule!r}, got {problems}"
-    if not re.match(r"^case:\d+: ", matching[0]):
-        return f"{title}: problem has no line number: {matching[0]}"
+    matching = [p for p in check(text, "case") if rule in p]
+    if not matching or not re.match(r"^case:\d+: ", matching[0]):
+        return f"{title}: expected a numbered {rule!r} problem"
     return None
 
 
 def self_test():
-    failures = [f for f in [case_failure(*case) for case in CASES] if f]
+    failures = [f for f in (case_failure(*case) for case in CASES) if f]
     if check(GOOD, "good"):
         failures.insert(0, f"good sample failed: {check(GOOD, 'good')}")
     for failure in failures:
