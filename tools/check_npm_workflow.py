@@ -15,6 +15,7 @@ JOB = re.compile(r"^  ([A-Za-z][\w-]*):\s*$")
 TAGS = re.compile(r"^\s*tags:\s*\[(.*)\]\s*$")
 # The tag must be compared with "npm-v" + version, as a real comparison (= or !=).
 TAG_COMPARE = re.compile(r'"\$TAG"\s*(?:=|!=)\s*"npm-v\$')
+TAG_RULE = "tag/version check is missing: tag must be npm-v + package.json version"
 Problem = tuple[int, str]
 
 
@@ -51,9 +52,10 @@ def publish_problems(lines: list[str]) -> list[Problem]:
         job = owner[number]
         block = [text for n, text in enumerate(lines, 1) if job and owner[n] == job]
         if TAG_RUN_IF not in block:
-            problems.append((number, f"publish can run on workflow_dispatch: job {job} has no tag-only if"))
+            rule = "publish can run on workflow_dispatch: job {} has no tag-only if"
+            problems.append((number, rule.format(job)))
         if "    environment: npm" not in block:
-            problems.append((number, f"publish has no environment: npm (job {job})"))
+            problems.append((number, "publish has no environment: npm (job {})".format(job)))
     return problems
 
 
@@ -69,7 +71,7 @@ def check(text: str, name: str) -> list[str]:
     lines = text.splitlines()
     found = tag_problems(lines) + publish_problems(lines) + action_problems(lines)
     if not TAG_COMPARE.search(text) or "require('./package.json').version" not in text:
-        found.append((1, "tag/version check is missing (tag must be npm-v + package.json version)"))
+        found.append((1, TAG_RULE))
     return [f"{name}:{number}: {rule}" for number, rule in found]
 
 
