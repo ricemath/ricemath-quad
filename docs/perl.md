@@ -22,7 +22,7 @@ See `spec/*.yaml` and `PROVENANCE.md` for sources and reading status. Unread pap
 
 ## Status
 
-`Math::RiceMath::Quad` version 0.1.0 is in `perl/`; it is not on CPAN.
+`Math::RiceMath::Quad` version 0.1.1 is in `perl/`; it is not on CPAN.
 It wraps the C library in both f64 and f32. The gate checks the example below,
 the distribution tarball, and fixture replay against the Rust core.
 

@@ -66,6 +66,25 @@ for path in sorted(Path(".github/workflows").glob("*.yml")):
             sys.exit(1)
 PYTHON
 
+step "workflow action pins: known-bad pypi pin and short shas"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py
+
+step "workflow runners: no retired macOS runner"
+python3 -I - <<'PYTHON'
+from pathlib import Path
+import re
+import sys
+
+# Retired GitHub runners: a job on them never starts, so no workflow may name them.
+RETIRED = re.compile(r"\bmacos-1[34]\b")
+for path in sorted(Path(".github/workflows").glob("*.yml")):
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        if RETIRED.search(line):
+            print(f"{path}:{number}: retired runner macos-13 or macos-14 must not be used", file=sys.stderr)
+            sys.exit(1)
+PYTHON
+
 step "pyrmathquad wheels workflow: PyPI publish job"
 python3 -I - <<'PYTHON'
 from pathlib import Path
@@ -176,6 +195,18 @@ try:
         require(isinstance(creator, dict) and creator.get("orcid") == "", "creator orcid must be empty")
 except (OSError, ValueError) as error:
     sys.exit(f"release files: {error}")
+PYTHON
+
+step "pyrmathquad version equals the crate version"
+python3 -I - <<'PYTHON'
+from pathlib import Path
+import sys
+import tomllib
+
+crate = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
+python = tomllib.loads(Path("python/pyproject.toml").read_text())["project"]["version"]
+if python != crate:
+    sys.exit(f"python version: python/pyproject.toml has {python}, Cargo.toml has {crate}")
 PYTHON
 
 step "crates.io package: file list and size"
@@ -414,7 +445,7 @@ if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
   WHEELS=$(find target/wheels -name '*.whl')
   test "$(printf '%s\n' "$WHEELS" | wc -l)" -eq 1 || fail "expected exactly one wheel: $WHEELS"
   case "$WHEELS" in
-    target/wheels/pyrmathquad-0.1.0-cp311-abi3-*.whl) ;;
+    target/wheels/pyrmathquad-0.1.1-cp311-abi3-*.whl) ;;
     *) fail "unexpected wheel name: $WHEELS" ;;
   esac
   python3 -I -m zipfile -l "$WHEELS" | grep -q 'pyrmathquad/_native_pyo3' || fail "wheel has no pyrmathquad/_native_pyo3 module"

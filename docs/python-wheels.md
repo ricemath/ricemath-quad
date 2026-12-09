@@ -10,8 +10,8 @@ It works with CPython 3.11 and later.
 |---|---|---|
 | `ubuntu-24.04` | x86_64 | `manylinux_<version>_x86_64` |
 | `ubuntu-24.04-arm` | aarch64 | `manylinux_<version>_aarch64` |
-| `macos-13` | x86_64 | `macosx_<version>_x86_64` |
-| `macos-14` | arm64 | `macosx_<version>_arm64` |
+| `macos-15-intel` | x86_64 | `macosx_<version>_x86_64` |
+| `macos-15` | arm64 | `macosx_<version>_arm64` |
 | `windows-2022` | x64 | `win_amd64` |
 
 The workflow sets `manylinux: auto` for the Linux wheels and `manylinux: "off"` for the other wheels.
@@ -44,7 +44,7 @@ The job keeps the wheel as a workflow artifact with the name `wheels-<name>`.
 ## How a release is made
 
 The workflow builds the wheels and publishes them to PyPI when you push a tag that matches `py-v*`.
-The tag `py-v<version>` must name the `version` in `python/pyproject.toml`, for example `py-v0.1.0` for version `0.1.0`.
+The tag `py-v<version>` must name the `version` in `python/pyproject.toml`, for example `py-v0.1.1` for version `0.1.1`.
 The Rust tag `v*` does not start the workflow.
 A run that you start by hand (`workflow_dispatch`) builds the wheels only.
 

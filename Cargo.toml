@@ -16,6 +16,9 @@ include = [
     "!/tests/benchmarks_doc.rs", "!/tests/doc_examples.rs", "!/tests/generated_table_formatting.rs",
     "!/tests/sverif.rs", "!/tests/validation_pages.rs",
 ]
+# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
+publish = false
+
 [features]
 default = ["std"]
 std = []

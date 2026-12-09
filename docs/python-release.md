@@ -13,11 +13,17 @@ Create the trusted publisher on PyPI before the first release. Its fields:
 - workflow: `wheels.yml`
 - environment: `pypi`
 
+## Version
+
+The version of the Python package follows the version of the crate `ricemath-quad`: `version` in
+`python/pyproject.toml` equals `version` in the root `Cargo.toml`, and the gate checks this.
+The first PyPI release is 0.1.1 and its tag is `py-v0.1.1`.
+
 ## Release steps
 
-1. Bump `version` in `python/pyproject.toml`.
+1. Bump `version` in `python/pyproject.toml` together with the crate version.
 2. Merge the change to `main`.
-3. Push the tag `py-v<version>` on `main`, for example `py-v0.1.0` for version `0.1.0`.
+3. Push the tag `py-v<version>` on `main`, for example `py-v0.1.1` for version `0.1.1`.
    The workflow fails before upload if the tag and the version differ.
 
 The Rust tag `v*` does not start this workflow.
