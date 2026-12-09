@@ -1,1 +1,0 @@
-- start: fixing lint/bloat findings in tools/check_npm_workflow.py (exec bit, complexity, <=150 lines)
