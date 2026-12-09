@@ -13,6 +13,8 @@ USES = re.compile(r"^\s*(?:-\s*)?uses:\s*(\S+)")
 SHA_PIN = re.compile(r"@[0-9a-fA-F]{40}$")
 JOB = re.compile(r"^  ([A-Za-z][\w-]*):\s*$")
 TAGS = re.compile(r"^\s*tags:\s*\[(.*)\]\s*$")
+# The tag must be compared with "npm-v" + version, as a real comparison (= or !=).
+TAG_COMPARE = re.compile(r'"\$TAG"\s*(?:=|!=)\s*"npm-v\$')
 Problem = tuple[int, str]
 
 
@@ -66,7 +68,7 @@ def check(text: str, name: str) -> list[str]:
     """Return 'file:line: rule' problems. An empty list means the file passes."""
     lines = text.splitlines()
     found = tag_problems(lines) + publish_problems(lines) + action_problems(lines)
-    if "require('./package.json').version" not in text or "npm-v$" not in text:
+    if not TAG_COMPARE.search(text) or "require('./package.json').version" not in text:
         found.append((1, "tag/version check is missing (tag must be npm-v + package.json version)"))
     return [f"{name}:{number}: {rule}" for number, rule in found]
 
@@ -102,7 +104,7 @@ CASES = [  # (title, [(old, new)], expected rule text)
     ("publish without tag-only if", [(TAG_RUN_IF + "\n", "")], "can run on workflow_dispatch"),
     ("publish without environment npm", [("    environment: npm\n", "")], "no environment: npm"),
     ("tag pattern not npm-v*", [("tags: ['npm-v*']", "tags: ['v*']")], "tag pattern is not npm-v*"),
-    ("tag/version check missing", [('run: test "$TAG"', "run: true # ")], "tag/version check"),
+    ("tag/version check missing", [('run: test "$TAG"', "run: test 1")], "tag/version check"),
     ("action not sha-pinned", [(SHA, "actions/checkout@v4")], "not pinned by a 40-character"),
 ]
 
