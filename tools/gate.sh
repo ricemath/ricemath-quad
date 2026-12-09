@@ -70,6 +70,10 @@ step "workflow action pins: known-bad pypi pin and short shas"
 python3 -I tools/check_action_pins.py --self-test
 python3 -I tools/check_action_pins.py
 
+step "npm publish workflow: publish only on tag npm-v*, environment npm"
+python3 -I tools/check_npm_workflow.py --self-test
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+
 step "workflow runners: no retired macOS runner"
 python3 -I - <<'PYTHON'
 from pathlib import Path
