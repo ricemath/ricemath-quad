@@ -42,7 +42,9 @@ def check_text(name: str, text: str) -> list[str]:
             continue
         ref = target.split("@", 1)[1]
         if not FULL_SHA.fullmatch(ref):
-            errors.append(f"{name}:{number}: uses {target} must pin a 40-character lowercase hex commit")
+            errors.append(
+                f"{name}:{number}: uses {target} must pin a 40-character lowercase hex commit"
+            )
     return errors
 
 
