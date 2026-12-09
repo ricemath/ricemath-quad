@@ -11,7 +11,6 @@ appear in any workflow. A failure names the file and the line.
 import pathlib
 import re
 import sys
-import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WORKFLOWS = ".github/workflows"
@@ -48,14 +47,6 @@ def check_text(name: str, text: str) -> list[str]:
     return errors
 
 
-def check_root(root: pathlib.Path) -> list[str]:
-    """Return the error messages for every workflow file under root."""
-    errors = []
-    for path in sorted((root / WORKFLOWS).glob("*.yml")):
-        errors.extend(check_text(str(path.relative_to(root)), path.read_text()))
-    return errors
-
-
 def self_test() -> None:
     """Check that the bad pin, a short sha and a correct file behave as expected."""
     cases = [
@@ -64,13 +55,9 @@ def self_test() -> None:
         ("correct file", f"      - uses: {GOOD_PYPI_PIN} # v1.14.3\n", True),
     ]
     for label, body, should_pass in cases:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = pathlib.Path(tmp)
-            (root / WORKFLOWS).mkdir(parents=True)
-            (root / WORKFLOWS / "case.yml").write_text("jobs:\n  j:\n" + body)
-            errors = check_root(root)
-            if (not errors) != should_pass:
-                sys.exit(f"check_action_pins self-test failed: {label}: {errors}")
+        errors = check_text("case.yml", "jobs:\n  j:\n" + body)
+        if (not errors) != should_pass:
+            sys.exit(f"check_action_pins self-test failed: {label}: {errors}")
     print("check_action_pins self-test: ok")
 
 
@@ -79,7 +66,9 @@ def main(argv: list[str]) -> int:
     if argv[1:] == ["--self-test"]:
         self_test()
         return 0
-    errors = check_root(ROOT)
+    errors = []
+    for path in sorted((ROOT / WORKFLOWS).glob("*.yml")):
+        errors.extend(check_text(str(path.relative_to(ROOT)), path.read_text()))
     for error in errors:
         print(error, file=sys.stderr)
     if errors:
