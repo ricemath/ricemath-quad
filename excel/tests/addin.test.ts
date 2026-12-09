@@ -52,7 +52,7 @@ await test("Given invalid manifests, when validated, then they fail", (): void =
     ],
     ["excel/src/register.js", "missing.js"],
     ["</Hosts>", "</Hostz>"],
-    ["0.1.0.0", "0.2.0.0"],
+    ["0.1.1.0", "0.2.0.0"],
   ]) {
     const dir = sandbox();
     assert.ok(from !== undefined && to !== undefined);

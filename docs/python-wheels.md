@@ -44,7 +44,7 @@ The job keeps the wheel as a workflow artifact with the name `wheels-<name>`.
 ## How a release is made
 
 The workflow builds the wheels and publishes them to PyPI when you push a tag that matches `py-v*`.
-The tag `py-v<version>` must name the `version` in `python/pyproject.toml`, for example `py-v0.1.0` for version `0.1.0`.
+The tag `py-v<version>` must name the `version` in `python/pyproject.toml`, for example `py-v0.1.1` for version `0.1.1`.
 The Rust tag `v*` does not start the workflow.
 A run that you start by hand (`workflow_dispatch`) builds the wheels only.
 

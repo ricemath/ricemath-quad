@@ -193,6 +193,18 @@ except (OSError, ValueError) as error:
     sys.exit(f"release files: {error}")
 PYTHON
 
+step "pyrmathquad version equals the crate version"
+python3 -I - <<'PYTHON'
+from pathlib import Path
+import sys
+import tomllib
+
+crate = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
+python = tomllib.loads(Path("python/pyproject.toml").read_text())["project"]["version"]
+if python != crate:
+    sys.exit(f"python version: python/pyproject.toml has {python}, Cargo.toml has {crate}")
+PYTHON
+
 step "crates.io package: file list and size"
 python3 -I - <<'PYTHON'
 import os
@@ -429,7 +441,7 @@ if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
   WHEELS=$(find target/wheels -name '*.whl')
   test "$(printf '%s\n' "$WHEELS" | wc -l)" -eq 1 || fail "expected exactly one wheel: $WHEELS"
   case "$WHEELS" in
-    target/wheels/pyrmathquad-0.1.0-cp311-abi3-*.whl) ;;
+    target/wheels/pyrmathquad-0.1.1-cp311-abi3-*.whl) ;;
     *) fail "unexpected wheel name: $WHEELS" ;;
   esac
   python3 -I -m zipfile -l "$WHEELS" | grep -q 'pyrmathquad/_native_pyo3' || fail "wheel has no pyrmathquad/_native_pyo3 module"
