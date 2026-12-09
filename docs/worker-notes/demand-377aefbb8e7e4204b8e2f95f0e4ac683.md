@@ -1,2 +1,0 @@
-- Plan: fix npm.yml (tag/dispatch split, dry-run on dispatch, environment npm), add tools/check_npm_workflow.py with self-test, call from gate.sh.
-- Self-test ok, real npm.yml check ok, node gate-prerequisites 70 pass. actionlint not installed. chmod 644 denied (file is 664). Full gate not run. Final: committing.
