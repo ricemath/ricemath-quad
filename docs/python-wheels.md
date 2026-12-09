@@ -10,8 +10,8 @@ It works with CPython 3.11 and later.
 |---|---|---|
 | `ubuntu-24.04` | x86_64 | `manylinux_<version>_x86_64` |
 | `ubuntu-24.04-arm` | aarch64 | `manylinux_<version>_aarch64` |
-| `macos-13` | x86_64 | `macosx_<version>_x86_64` |
-| `macos-14` | arm64 | `macosx_<version>_arm64` |
+| `macos-15-intel` | x86_64 | `macosx_<version>_x86_64` |
+| `macos-15` | arm64 | `macosx_<version>_arm64` |
 | `windows-2022` | x64 | `win_amd64` |
 
 The workflow sets `manylinux: auto` for the Linux wheels and `manylinux: "off"` for the other wheels.
