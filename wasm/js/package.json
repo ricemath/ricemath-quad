@@ -2,6 +2,9 @@
   "name": "@ricemath/quad",
   "version": "0.1.1",
   "description": "JavaScript wrapper of the ricemath-quad WebAssembly module: adaptive and fixed numerical integration.",
+  "keywords": ["quadrature", "integration", "quadpack", "gauss-kronrod", "no-std", "webassembly", "wasm"],
+  "homepage": "https://github.com/ricemath/ricemath-quad/blob/HEAD/docs/wasm.md",
+  "bugs": { "url": "https://github.com/ricemath/ricemath-quad/issues" },
   "license": "MIT OR Apache-2.0",
   "type": "module",
   "main": "./quad.js",
@@ -11,7 +14,7 @@
   "publishConfig": { "access": "public" },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ricemath/ricemath-quad-rust.git",
+    "url": "git+https://github.com/ricemath/ricemath-quad.git",
     "directory": "wasm/js"
   },
   "engines": { "node": ">=22" }
