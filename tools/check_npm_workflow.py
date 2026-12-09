@@ -70,6 +70,8 @@ def check(text, name):
     for number, line in enumerate(lines, 1):
         if line.lstrip().startswith("#") or not PUBLISH.search(line):
             continue
+        if re.match(r"^\s*(?:-\s*)?name:", line):
+            continue  # a step name is text, not a command
         if DRY_RUN.search(line):
             continue
         job = next((j for j, (s, e) in jobs.items() if s <= number <= e), None)
