@@ -5,13 +5,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-quad-rust/go/internal/fixture"
+	"ricemath.com/quad/internal/fixture"
 )
 
 func sequenceReplay[T Float](t *testing.T) {
-	name := "../tests/fixtures/sequences.tsv"
+	name := "testdata/fixtures/sequences.tsv"
 	if is32[T]() {
-		name = "../tests/fixtures/sequences_f32.tsv"
+		name = "testdata/fixtures/sequences_f32.tsv"
 	}
 	table, err := fixture.Read(name)
 	if err != nil {

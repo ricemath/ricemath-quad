@@ -7,6 +7,7 @@ import (
 	"maps"
 	"math"
 	"os"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"slices"
@@ -18,7 +19,15 @@ import (
 var update = flag.Bool("update", false, "regenerate tables.go from the Rust tables")
 
 func TestTablesMatchTheRustFile(t *testing.T) {
-	data, err := os.ReadFile("../../../src/generated/tables.rs")
+	rel := "src/generated/tables.rs"
+	path := filepath.Join("..", "..", "..", filepath.FromSlash(rel))
+	if _, statErr := os.Stat(path); statErr != nil {
+		if os.Getenv("RICEMATH_REPO_TESTS") == "1" {
+			t.Fatalf("%s: not found (%v)", rel, statErr)
+		}
+		t.Skipf("%s: not in a clone of the repository", rel)
+	}
+	data, err := os.ReadFile(path)
 	require(t, err == nil, err)
 	re := regexp.MustCompile(`const (\w+): \[(f64|u32); (\d+)\] = \[([^]]*)\];`)
 	arrays := map[string][]float64{}

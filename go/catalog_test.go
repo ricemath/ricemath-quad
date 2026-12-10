@@ -6,14 +6,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-quad-rust/go/internal/catalog"
-	"github.com/ricemath/ricemath-quad-rust/go/internal/fixture"
+	"ricemath.com/quad/internal/catalog"
+	"ricemath.com/quad/internal/fixture"
 )
 
 func TestCatalog(t *testing.T) {
 	maxRatio := 0.0
 	for _, suffix := range []string{"", "_f32"} {
-		path := "../tests/fixtures/problems" + suffix + ".tsv"
+		path := "testdata/fixtures/problems" + suffix + ".tsv"
 		ps, err := catalog.ReadProblems(path)
 		ruleCheck(t, err == nil, "%v", err)
 		table, err := fixture.Read(path)

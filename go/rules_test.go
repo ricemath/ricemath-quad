@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-quad-rust/go/internal/catalog"
-	"github.com/ricemath/ricemath-quad-rust/go/internal/fixture"
+	"ricemath.com/quad/internal/catalog"
+	"ricemath.com/quad/internal/fixture"
 )
 
 func ruleNumber(t *testing.T, s string) float64 {
@@ -28,13 +28,13 @@ func replayRules[T Float](t *testing.T) {
 	if is32[T]() {
 		suffix = "_f32"
 	}
-	ps, err := catalog.ReadProblems("../tests/fixtures/problems" + suffix + ".tsv")
+	ps, err := catalog.ReadProblems("testdata/fixtures/problems" + suffix + ".tsv")
 	ruleCheck(t, err == nil, "%v", err)
 	problems := make(map[string]catalog.Problem, len(ps))
 	for _, p := range ps {
 		problems[p.ID] = p
 	}
-	table, err := fixture.Read("../tests/fixtures/rules" + suffix + ".tsv")
+	table, err := fixture.Read("testdata/fixtures/rules" + suffix + ".tsv")
 	ruleCheck(t, err == nil, "%v", err)
 	ruleCheck(t, len(table.Rows) == 1914, "rows: %d", len(table.Rows))
 	for _, row := range table.Rows {

@@ -8,10 +8,7 @@ import (
 
 func readGoDocFiles(t *testing.T) (string, string) {
 	t.Helper()
-	doc, err := os.ReadFile("../docs/go.md")
-	if err != nil {
-		t.Fatal(err)
-	}
+	doc := repoFile(t, "docs/go.md")
 	source, err := os.ReadFile("example_test.go")
 	if err != nil {
 		t.Fatal(err)

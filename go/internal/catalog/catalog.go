@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ricemath/ricemath-quad-rust/go/internal/fixture"
+	"ricemath.com/quad/internal/fixture"
 )
 
 // Known reports whether family is one of the 25 fixture families.
