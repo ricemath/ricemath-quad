@@ -8,6 +8,11 @@ on:
     tags: ['npm-v*']
   workflow_dispatch:
 
+env:
+  # rust-toolchain.toml says channel = "stable", which overrides rustup default.
+  # Pin the toolchain so the wasm32 target installed for 1.100.1 is found.
+  RUSTUP_TOOLCHAIN: 1.100.1
+
 permissions:
   contents: read
 
