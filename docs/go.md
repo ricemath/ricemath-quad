@@ -39,14 +39,13 @@ The pure Go port in `go/` provides the release 0.1 integration routines of the R
 ## Use
 
 The module path is `ricemath.com/quad`, the package name is `quad`, and Go 1.24 or newer is required. There are no third-party module
-dependencies. The Go module is not published. Use a local clone: in your application's `go.mod`, add the following, replacing `/path/to/clone` with its absolute
-path:
+dependencies. Install it from the module proxy:
 
-```go
-require ricemath.com/quad v0.0.0
-
-replace ricemath.com/quad => /path/to/clone/go
+```sh
+go get ricemath.com/quad@latest
 ```
+
+See [go/README.md](../go/README.md) for more.
 
 Import it with:
 

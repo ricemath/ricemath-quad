@@ -1,4 +1,3 @@
-// Package quad provides numerical quadrature, porting the Rust crate in this repository.
 package quad
 
 import "math"

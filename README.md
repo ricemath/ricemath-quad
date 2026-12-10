@@ -156,6 +156,8 @@ Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
 The repository of this crate also contains a port for Go: a standard-library port for `float32` and `float64` in `go/`.
 Status: partial. It does not include `qagp`. See [docs/go.md](docs/go.md).
 
+Install: `go get ricemath.com/quad@latest`. Documentation: https://pkg.go.dev/ricemath.com/quad
+
 ### Perl
 
 The repository of this crate also contains a binding over the C library for Perl: `Math::RiceMath::Quad` in `perl/` with FFI::Platypus.
