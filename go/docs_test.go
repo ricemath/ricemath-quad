@@ -101,8 +101,10 @@ func readGoFile(t *testing.T, name string) string {
 func TestReadmeSectionsInOrder(t *testing.T) {
 	text := readGoFile(t, "README.md")
 	pos := -1
-	for _, h := range []string{"# quad\n", "## Install\n", "## Example\n", "## Functions\n", "## Errors\n",
-		"## Accuracy\n", "## Versions\n", "## Documentation\n", "## Licence\n"} {
+	for _, h := range []string{
+		"# quad\n", "## Install\n", "## Example\n", "## Functions\n", "## Errors\n",
+		"## Accuracy\n", "## Versions\n", "## Documentation\n", "## Licence\n",
+	} {
 		i := strings.Index(text, h)
 		if i < 0 || i <= pos {
 			t.Fatalf("README.md: section %q missing or out of order", h)
