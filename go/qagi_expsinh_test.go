@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/ricemath/ricemath-quad-rust/go/internal/catalog"
+	"ricemath.com/quad/internal/catalog"
 )
 
 func infiniteReplay[T Float](t *testing.T) {

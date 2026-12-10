@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-quad-rust/go/internal/catalog"
-	"github.com/ricemath/ricemath-quad-rust/go/internal/fixture"
+	"ricemath.com/quad/internal/catalog"
+	"ricemath.com/quad/internal/fixture"
 )
 
 type caseReport struct {
@@ -22,12 +22,12 @@ func replayRoutine[T Float](t *testing.T, routine string, run func(p catalog.Pro
 	if is32[T]() {
 		suffix = "_f32"
 	}
-	ps, problemErr := catalog.ReadProblems("../tests/fixtures/problems" + suffix + ".tsv")
+	ps, problemErr := catalog.ReadProblems("testdata/fixtures/problems" + suffix + ".tsv")
 	problems := make(map[string]catalog.Problem, len(ps))
 	for _, p := range ps {
 		problems[p.ID] = p
 	}
-	table, err := fixture.Read("../tests/fixtures/cases" + suffix + ".tsv")
+	table, err := fixture.Read("testdata/fixtures/cases" + suffix + ".tsv")
 	if err := errors.Join(problemErr, err); err != nil {
 		t.Fatal(err)
 	}

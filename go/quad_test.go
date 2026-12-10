@@ -9,16 +9,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-quad-rust/go/internal/fixture"
+	"ricemath.com/quad/internal/fixture"
 )
 
 func TestModuleAndVersion(t *testing.T) {
-	data, err := os.ReadFile("../Cargo.toml")
+	cargo := repoFile(t, "Cargo.toml")
+	check(t, strings.Contains(string(cargo), "version = \""+Version+"\""), "version differs from Rust")
+	data, err := os.ReadFile("go.mod")
 	check(t, err == nil, err)
-	check(t, strings.Contains(string(data), "version = \""+Version+"\""), "version differs from Rust")
-	data, err = os.ReadFile("go.mod")
-	check(t, err == nil, err)
-	check(t, string(data) == "module github.com/ricemath/ricemath-quad-rust/go\n\ngo 1.24\n", "module declaration")
+	check(t, string(data) == "module ricemath.com/quad\n\ngo 1.24\n", "module declaration")
 	_, err = os.Stat("go.sum")
 	check(t, errors.Is(err, os.ErrNotExist), "unexpected go.sum", err)
 }
@@ -79,7 +78,7 @@ func TestStatusAndErrors(t *testing.T) {
 func TestFixtures(t *testing.T) {
 	for name, count := range map[string]int{"problems": 82, "rules": 1914, "cases": 318, "samples": 168, "sequences": 7} {
 		for _, suffix := range []string{"", "_f32"} {
-			table, err := fixture.Read("../tests/fixtures/" + name + suffix + ".tsv")
+			table, err := fixture.Read("testdata/fixtures/" + name + suffix + ".tsv")
 			check(t, err == nil, err)
 			check(t, len(table.Rows) == count && table.Col("absent") == -1, name, suffix, len(table.Rows))
 			check(t, name != "problems" || table.Col("o") == 7, "oracle column")

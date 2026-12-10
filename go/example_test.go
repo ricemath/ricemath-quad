@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math"
 
-	quad "github.com/ricemath/ricemath-quad-rust/go"
+	quad "ricemath.com/quad"
 )
 
 func ExampleGaussLegendre() {

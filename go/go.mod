@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-quad-rust/go
+module ricemath.com/quad
 
 go 1.24

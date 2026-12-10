@@ -1,6 +1,6 @@
 package quad
 
-import "github.com/ricemath/ricemath-quad-rust/go/internal/generated"
+import "ricemath.com/quad/internal/generated"
 
 // Pair selects a QUADPACK Gauss-Kronrod pair; values match RM_QUAD_PAIR_*.
 type Pair int

@@ -1,6 +1,6 @@
 package quad
 
-import "github.com/ricemath/ricemath-quad-rust/go/internal/generated"
+import "ricemath.com/quad/internal/generated"
 
 // GaussLegendreOrders returns a copy of the 27 supported orders.
 func GaussLegendreOrders() []uint32 { return append([]uint32(nil), generated.GLOrders...) }

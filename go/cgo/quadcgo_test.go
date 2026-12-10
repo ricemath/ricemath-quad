@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package quadcgo
 
@@ -8,9 +8,9 @@ import (
 	"math"
 	"testing"
 
-	q "github.com/ricemath/ricemath-quad-rust/go"
-	"github.com/ricemath/ricemath-quad-rust/go/internal/catalog"
-	"github.com/ricemath/ricemath-quad-rust/go/internal/fixture"
+	q "ricemath.com/quad"
+	"ricemath.com/quad/internal/catalog"
+	"ricemath.com/quad/internal/fixture"
 )
 
 func TestCallbackErrors(t *testing.T) {
@@ -64,14 +64,14 @@ func TestAgreement(t *testing.T) { t.Run("f64", agreement[float64]); t.Run("f32"
 
 func agreement[T q.Float](t *testing.T) {
 	suffix := map[string]string{"float32": "_f32"}[fmt.Sprintf("%T", T(0))]
-	ps, err := catalog.ReadProblems("../../tests/fixtures/problems" + suffix + ".tsv")
+	ps, err := catalog.ReadProblems("../testdata/fixtures/problems" + suffix + ".tsv")
 	require(t, err == nil, err)
 	problems := map[string]catalog.Problem{}
 	for _, p := range ps {
 		problems[p.ID] = p
 	}
 	for _, kind := range []string{"cases", "rules", "samples", "sequences"} {
-		table, err := fixture.Read("../../tests/fixtures/" + kind + suffix + ".tsv")
+		table, err := fixture.Read("../testdata/fixtures/" + kind + suffix + ".tsv")
 		require(t, err == nil, err)
 		counts, totals := map[string]int{}, map[string]int{}
 		for _, row := range table.Rows {

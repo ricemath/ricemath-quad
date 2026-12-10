@@ -3,11 +3,10 @@ package quad
 import (
 	"errors"
 	"math"
-	"os"
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-quad-rust/go/internal/catalog"
+	"ricemath.com/quad/internal/catalog"
 )
 
 func TestTanhSinhAdaptiveSimpsonReplay(t *testing.T) {
@@ -145,8 +144,7 @@ func TestAdaptiveSimpsonDepthLimit(t *testing.T) {
 }
 
 func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
-	body, err := os.ReadFile("../src/lib.rs")
-	ruleCheck(t, err == nil, "read %v", err)
+	body := repoFile(t, "src/lib.rs")
 	got := map[string]bool{}
 	for _, line := range strings.Split(string(body), "\n") {
 		line = strings.TrimSpace(line)
