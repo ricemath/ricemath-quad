@@ -3,7 +3,6 @@ package quad
 import (
 	"errors"
 	"math"
-	"os"
 	"strings"
 	"testing"
 
