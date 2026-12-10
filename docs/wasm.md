@@ -54,6 +54,16 @@ rules, samples, errors, callback counts, nested calls and the version. It repeat
 callback failures and sample allocations 20000 times to check stack and memory recovery.
 Both scripts use only the Node standard library and exit with code 1 on failure.
 
+## Install from npm
+
+```sh
+npm install @ricemath/quad
+```
+
+Use Node 22 or later. The npm page is https://www.npmjs.com/package/@ricemath/quad.
+The package holds the module `quad.wasm`, the wrapper `quad.js` and the types `quad.d.ts`.
+The source is at https://github.com/ricemath/ricemath-quad.
+
 ## Build
 
 From the repository root, install the Rust target as an owner step, then build:

@@ -70,6 +70,10 @@ step "workflow action pins: known-bad pypi pin and short shas"
 python3 -I tools/check_action_pins.py --self-test
 python3 -I tools/check_action_pins.py
 
+step "npm publish workflow: publish only on tag npm-v*, environment npm"
+python3 -I tools/check_npm_workflow.py --self-test
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+
 step "workflow runners: no retired macOS runner"
 python3 -I - <<'PYTHON'
 from pathlib import Path
@@ -405,6 +409,9 @@ awk '
 ' docs/wasm.md > target/wasm/example.expected
 test -s target/wasm/example.expected
 diff -u target/wasm/example.expected target/wasm/example.actual
+
+step "WebAssembly: npm page README example runs on the built package"
+node --test wasm/tests/readme.mjs
 
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
 step "Go: build, vet, standard library only (go/)"

@@ -53,6 +53,24 @@ test('package.json is publishable and matches the root Cargo.toml version', () =
   assert.ok(cargo.includes(pkg.repository.url.replace(/^git\+/, '').replace(/\.git$/, '')));
 });
 
+test('package.json repository, homepage, bugs and keywords name the root Cargo.toml repository', () => {
+  const cargo = readFileSync(join(root, 'Cargo.toml'), 'utf8');
+  const repo = cargo.match(/^repository\s*=\s*"([^"]+)"/m);
+  assert.ok(repo, 'Cargo.toml has no repository field');
+  assert.equal(pkg.repository.url, `git+${repo[1]}.git`, 'field repository.url must be "git+" + Cargo.toml repository + ".git"');
+  assert.ok(pkg.homepage.startsWith(repo[1]), 'field homepage must start with the Cargo.toml repository');
+  assert.ok(pkg.bugs.url.startsWith(repo[1]), 'field bugs.url must start with the Cargo.toml repository');
+  assert.ok(Array.isArray(pkg.keywords) && pkg.keywords.length > 0, 'field keywords must be a non-empty list');
+  assert.ok(pkg.keywords.includes('webassembly') && pkg.keywords.includes('wasm'), 'field keywords must include webassembly and wasm');
+});
+
+test('the packed tarball contains no text "ricemath-quad-rust"', () => {
+  for (const entry of packed.files) {
+    const text = readFileSync(join(app, 'node_modules', '@ricemath', 'quad', entry.path));
+    assert.ok(!text.includes('ricemath-quad-rust'), `file ${entry.path} names ricemath-quad-rust`);
+  }
+});
+
 test('the tarball lists quad.wasm and no file outside "files"', () => {
   const paths = packed.files.map(f => f.path).sort();
   console.log(`npm pack ${packed.filename}: ${paths.join(' ')}`);
