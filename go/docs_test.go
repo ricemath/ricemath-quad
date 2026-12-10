@@ -90,7 +90,7 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 
 func readGoFile(t *testing.T, name string) string {
 	t.Helper()
-	b, err := os.ReadFile(name)
+	b, err := os.ReadFile(name) //nolint:gosec // The name is a fixed document name of this module.
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,9 +119,9 @@ func TestReadmeHoldsTheExample(t *testing.T) {
 	source := readGoFile(t, "example_test.go")
 	body := docSection(t, source, "func ExampleQAGS() {\n", "\n}")
 	code := docSection(t, body, "// docs:start\n", "// docs:end")
-	var want []string
-	for _, l := range strings.Split(strings.TrimSpace(code), "\n") {
-		want = append(want, strings.TrimPrefix(l, "\t"))
+	want := strings.Split(strings.TrimSpace(code), "\n")
+	for i := range want {
+		want[i] = strings.TrimPrefix(want[i], "\t")
 	}
 	block := docSection(t, readme, "```go\n", "\n```")
 	_, inMain, ok := strings.Cut(block, "func main() {\n")
@@ -129,18 +129,18 @@ func TestReadmeHoldsTheExample(t *testing.T) {
 		t.Fatal("README.md: no func main")
 	}
 	inMain = strings.TrimSuffix(inMain, "\n}")
-	var got []string
-	for _, l := range strings.Split(inMain, "\n") {
-		got = append(got, strings.TrimPrefix(l, "\t"))
+	got := strings.Split(inMain, "\n")
+	for i := range got {
+		got[i] = strings.TrimPrefix(got[i], "\t")
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("README.md: go block differs from example_test.go:\n%s\nwant:\n%s",
 			strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 	_, out, _ := strings.Cut(body, "// Output:\n")
-	var wantOut []string
-	for _, l := range strings.Split(strings.TrimSpace(out), "\n") {
-		wantOut = append(wantOut, strings.TrimPrefix(strings.TrimSpace(l), "// "))
+	wantOut := strings.Split(strings.TrimSpace(out), "\n")
+	for i := range wantOut {
+		wantOut[i] = strings.TrimPrefix(strings.TrimSpace(wantOut[i]), "// ")
 	}
 	gotOut := strings.Split(docSection(t, readme, "```text\n", "\n```"), "\n")
 	prefix, _, _ := strings.Cut(readme, "```text\n")
@@ -202,7 +202,7 @@ func TestNoReplaceLine(t *testing.T) {
 		if err != nil || d.IsDir() || path == "docs_test.go" {
 			return err
 		}
-		b, err := os.ReadFile(path)
+		b, err := os.ReadFile(path) //nolint:gosec // The path comes from walking this module folder.
 		if err != nil {
 			return err
 		}
