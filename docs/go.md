@@ -38,20 +38,20 @@ The pure Go port in `go/` provides the release 0.1 integration routines of the R
 
 ## Use
 
-The module path is `github.com/ricemath/ricemath-quad-rust/go`, the package name is `quad`, and Go 1.24 or newer is required. There are no third-party module
+The module path is `ricemath.com/quad`, the package name is `quad`, and Go 1.24 or newer is required. There are no third-party module
 dependencies. The Go module is not published. Use a local clone: in your application's `go.mod`, add the following, replacing `/path/to/clone` with its absolute
 path:
 
 ```go
-require github.com/ricemath/ricemath-quad-rust/go v0.0.0
+require ricemath.com/quad v0.0.0
 
-replace github.com/ricemath/ricemath-quad-rust/go => /path/to/clone/go
+replace ricemath.com/quad => /path/to/clone/go
 ```
 
 Import it with:
 
 ```go
-import quad "github.com/ricemath/ricemath-quad-rust/go"
+import quad "ricemath.com/quad"
 ```
 
 Callbacks have type `func(T) T`. Type inference normally selects `T` from the callback or sample slice; constructors need an explicit type argument. The `Float`
@@ -167,7 +167,7 @@ go test -race -run 'Example|Docs' -v ./...
 ## Example
 
 These snippets are the marked bodies of `ExampleQAGS` and `Example_errors` in [go/example_test.go](../go/example_test.go). Use them inside a function with the
-imports `fmt`, `math`, `errors`, and `github.com/ricemath/ricemath-quad-rust/go`.
+imports `fmt`, `math`, `errors`, and `ricemath.com/quad`.
 
 QAGS integrates the endpoint singularity `1/sqrt(x)` on `[0, 1]`:
 
@@ -207,7 +207,7 @@ error: the integrand returned NaN at x = 0.5
 
 ## cgo package
 
-Import `github.com/ricemath/ricemath-quad-rust/go/cgo` as `quadcgo`. Build the static library first with `cargo build --release -p ricemath-quad-capi` from the repository root; cgo and a C compiler are required.
+Import `ricemath.com/quad/cgo` as `quadcgo`. Build the static library first with `cargo build --release -p ricemath-quad-capi` from the repository root; cgo and a C compiler are required.
 
 Functions use `quad` types; float32 names end in `F32`. QAG, QAGS and QAGI take a final `limit uint32` of 50, 200 or 1000 instead of a workspace. `EpsilonLimit` returns the extrapolation after the last term. Callback panics reach the caller after C returns; errors retain the Rust detail.
 

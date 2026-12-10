@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/ricemath/ricemath-quad-rust/go/internal/fixture"
+	"ricemath.com/quad/internal/fixture"
 )
 
 func TestGaussPolynomials(t *testing.T) {
@@ -46,9 +46,9 @@ func sampleRun[T Float](rule string, x, y []T, dx T) (T, error) {
 }
 
 func replaySamples[T Float](t *testing.T, name string) {
-	table, err := fixture.Read("../tests/fixtures/" + name)
+	table, err := fixture.Read("testdata/fixtures/" + name)
 	require(t, err == nil, err)
-	problems, err := fixture.Read("../tests/fixtures/problems.tsv")
+	problems, err := fixture.Read("testdata/fixtures/problems.tsv")
 	require(t, err == nil, err)
 	parse := func(s string) float64 {
 		v, _, e := fixture.Float(s)

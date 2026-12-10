@@ -5,7 +5,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/ricemath/ricemath-quad-rust/go/internal/generated"
+	"ricemath.com/quad/internal/generated"
 )
 
 type rule[T Float] func(lo, hi T) (RuleEstimate[T], error)

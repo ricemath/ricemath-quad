@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package quadcgo
 
@@ -42,7 +42,7 @@ import (
 	"runtime/cgo"
 	"unsafe"
 
-	q "github.com/ricemath/ricemath-quad-rust/go"
+	q "ricemath.com/quad"
 )
 
 func call[T q.Float](op int, f func(T) T, a, b T, n, limit uint32, o q.Options[T], x, y []T) (C.bridge_result, error) {
