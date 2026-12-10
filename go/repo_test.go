@@ -1,6 +1,7 @@
 package quad
 
 import (
+	"bytes"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -35,4 +36,27 @@ func repoFile(t *testing.T, rel string) []byte {
 func repoDir(t *testing.T, rel string) fs.FS {
 	t.Helper()
 	return os.DirFS(repoPath(t, rel))
+}
+
+// TestFixtureCopiesMatchRepository checks that go/testdata/fixtures equals tests/fixtures.
+func TestFixtureCopiesMatchRepository(t *testing.T) {
+	repo := repoDir(t, "tests/fixtures")
+	entries, err := os.ReadDir("testdata/fixtures")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		want, err := fs.ReadFile(repo, e.Name())
+		if err != nil {
+			t.Errorf("%s: %v", e.Name(), err)
+			continue
+		}
+		got, err := os.ReadFile(filepath.Join("testdata/fixtures", e.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(got, want) {
+			t.Errorf("testdata/fixtures/%s differs from tests/fixtures/%s", e.Name(), e.Name())
+		}
+	}
 }
