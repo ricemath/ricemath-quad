@@ -1,6 +1,9 @@
 package quad
 
-import "math"
+import (
+	"errors"
+	"math"
+)
 
 type expSinhNodes[T Float] struct{ endpoint, direction T }
 
