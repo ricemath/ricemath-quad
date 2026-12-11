@@ -50,12 +50,9 @@ func SinhSinh[T Float](f func(T) T, opts Options[T]) (Integral[T], error) {
 		if first {
 			stride = 1
 		}
-		nodes, needed := sinhLevel[T]{h}, uint32(0)
-		if err := nodes.walk(stride, first, func(_, _ T, _ bool) (bool, error) { needed++; return needed <= left, nil }); err != nil {
+		nodes := sinhLevel[T]{h}
+		if needed, err := nodes.count(stride, first, left); err != nil || needed > left {
 			return r, err
-		}
-		if needed > left {
-			return r, nil
 		}
 		sum, calls, bad := r.Value*T(0.5), uint32(0), false
 		if first {
@@ -99,4 +96,11 @@ func SinhSinh[T Float](f func(T) T, opts Options[T]) (Integral[T], error) {
 		}
 		h *= T(0.5)
 	}
+}
+
+// count returns the number of nodes of a level, stopping once it passes left.
+func (n sinhLevel[T]) count(stride uint32, first bool, left uint32) (uint32, error) {
+	needed := uint32(0)
+	err := n.walk(stride, first, func(_, _ T, _ bool) (bool, error) { needed++; return needed <= left, nil })
+	return needed, err
 }

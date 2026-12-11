@@ -62,12 +62,8 @@ func ExpSinh[T Float](f func(T) T, a, b T, opts Options[T]) (Integral[T], error)
 		if first {
 			stride = 1
 		}
-		needed := uint32(0)
-		if err := nodes.walk(h, stride, first, func(_, _ T, _ bool) (bool, error) { needed++; return needed <= left, nil }); err != nil {
+		if needed, err := nodes.count(h, stride, first, left); err != nil || needed > left {
 			return r, err
-		}
-		if needed > left {
-			return r, nil
 		}
 		sum, calls, bad := sign*r.Value*T(0.5), uint32(0), false
 		if first {
@@ -111,4 +107,11 @@ func ExpSinh[T Float](f func(T) T, a, b T, opts Options[T]) (Integral[T], error)
 		}
 		h *= T(0.5)
 	}
+}
+
+// count returns the number of nodes of a level, stopping once it passes left.
+func (n expSinhNodes[T]) count(h T, stride uint32, first bool, left uint32) (uint32, error) {
+	needed := uint32(0)
+	err := n.walk(h, stride, first, func(_, _ T, _ bool) (bool, error) { needed++; return needed <= left, nil })
+	return needed, err
 }
