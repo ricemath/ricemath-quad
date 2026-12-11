@@ -13,8 +13,8 @@ func (n sinhLevel[T]) at(t T) (x, weight T, ok bool) {
 	return x, weight, finite(x) && finite(weight)
 }
 
-// walk visits the nodes of a level, centre first on the first level; visit returns false to end a side.
-func (n sinhLevel[T]) walk(stride uint32, first bool, visit func(x, w T, centre bool) (bool, error)) error {
+// walk visits the nodes of a level, center first on the first level; visit returns false to end a side.
+func (n sinhLevel[T]) walk(stride uint32, first bool, visit func(x, w T, center bool) (bool, error)) error {
 	if x, w, ok := n.at(0); first && ok {
 		if _, err := visit(x, w, true); err != nil {
 			return err
@@ -51,7 +51,9 @@ func SinhSinh[T Float](f func(T) T, opts Options[T]) (Integral[T], error) {
 			stride = 1
 		}
 		nodes, needed := sinhLevel[T]{h}, uint32(0)
-		_ = nodes.walk(stride, first, func(_, _ T, _ bool) (bool, error) { needed++; return needed <= left, nil })
+		if err := nodes.walk(stride, first, func(_, _ T, _ bool) (bool, error) { needed++; return needed <= left, nil }); err != nil {
+			return r, err
+		}
 		if needed > left {
 			return r, nil
 		}
@@ -59,7 +61,7 @@ func SinhSinh[T Float](f func(T) T, opts Options[T]) (Integral[T], error) {
 		if first {
 			sum = 0
 		}
-		err := nodes.walk(stride, first, func(x, w T, centre bool) (bool, error) {
+		err := nodes.walk(stride, first, func(x, w T, center bool) (bool, error) {
 			if bad {
 				return false, nil
 			}
@@ -69,7 +71,7 @@ func SinhSinh[T Float](f func(T) T, opts Options[T]) (Integral[T], error) {
 			}
 			term := w * v
 			calls++
-			if centre {
+			if center {
 				sum = term
 				return true, nil
 			}

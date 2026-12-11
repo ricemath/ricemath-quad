@@ -9,14 +9,14 @@ import (
 	"testing"
 )
 
-func readGoDocFiles(t *testing.T) (string, string) {
+func readGoDocFiles(t *testing.T) (doc, extra string) {
 	t.Helper()
-	doc := repoFile(t, "docs/go.md")
+	doc = string(repoFile(t, "docs/go.md"))
 	source, err := os.ReadFile("example_test.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	return string(doc), string(source)
+	return doc, string(source)
 }
 
 func docSection(t *testing.T, text, start, end string) string {
@@ -188,7 +188,7 @@ func TestDocLinksResolve(t *testing.T) {
 func TestChangelogTopVersion(t *testing.T) {
 	text := readGoFile(t, "CHANGELOG.md")
 	m := regexp.MustCompile(`(?m)^## \[([^\]]+)\]`).FindStringSubmatch(text)
-	if m == nil || m[1] != Version {
+	if len(m) < 2 || m[1] != Version {
 		t.Fatalf("CHANGELOG.md: top version %v, want %s", m, Version)
 	}
 	if !strings.Contains(text, "go/v"+Version) {

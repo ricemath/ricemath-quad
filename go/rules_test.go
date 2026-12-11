@@ -76,8 +76,9 @@ func checkKronrodRow[T Float](t *testing.T, row []string, r RuleEstimate[T], exa
 	lo, hi := ruleNumber(t, row[6]), ruleNumber(t, row[7])
 	ruleCheck(t, lo <= float64(r.Abserr) && float64(r.Abserr) <= hi, "%s abserr %g outside [%g,%g]", at, r.Abserr, lo, hi)
 	ruleCheck(t, !(row[9] == "1" && !(math.Abs(float64(r.Result)-exact) <= float64(r.Abserr)+tol)), "%s dishonest estimate", at)
-	n, _ := strconv.ParseUint(row[0][2:], 10, 32)
-	ruleCheck(t, r.Evaluations == uint32(n), "%s evaluations=%d", at, r.Evaluations)
+	n, perr := strconv.ParseUint(row[0][2:], 10, 32)
+	ruleCheck(t, perr == nil, "%s evaluation count: %v", at, perr)
+	ruleCheck(t, uint64(r.Evaluations) == n, "%s evaluations=%d", at, r.Evaluations)
 }
 
 func TestKronrod(t *testing.T) {

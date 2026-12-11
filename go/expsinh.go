@@ -12,8 +12,8 @@ func (n expSinhNodes[T]) at(t T) (x, weight T, ok bool) {
 	return x, weight, x != n.endpoint && finite(x) && finite(weight)
 }
 
-// walk visits the nodes of a level, centre first on the first level; visit returns false to end a side.
-func (n expSinhNodes[T]) walk(h T, stride uint32, first bool, visit func(x, w T, centre bool) (bool, error)) error {
+// walk visits the nodes of a level, center first on the first level; visit returns false to end a side.
+func (n expSinhNodes[T]) walk(h T, stride uint32, first bool, visit func(x, w T, center bool) (bool, error)) error {
 	if x, w, ok := n.at(0); first && ok {
 		if _, err := visit(x, w, true); err != nil {
 			return err
@@ -63,7 +63,9 @@ func ExpSinh[T Float](f func(T) T, a, b T, opts Options[T]) (Integral[T], error)
 			stride = 1
 		}
 		needed := uint32(0)
-		_ = nodes.walk(h, stride, first, func(_, _ T, _ bool) (bool, error) { needed++; return needed <= left, nil })
+		if err := nodes.walk(h, stride, first, func(_, _ T, _ bool) (bool, error) { needed++; return needed <= left, nil }); err != nil {
+			return r, err
+		}
 		if needed > left {
 			return r, nil
 		}
@@ -71,7 +73,7 @@ func ExpSinh[T Float](f func(T) T, a, b T, opts Options[T]) (Integral[T], error)
 		if first {
 			sum = 0
 		}
-		err := nodes.walk(h, stride, first, func(x, w T, centre bool) (bool, error) {
+		err := nodes.walk(h, stride, first, func(x, w T, center bool) (bool, error) {
 			if bad {
 				return false, nil
 			}
@@ -81,7 +83,7 @@ func ExpSinh[T Float](f func(T) T, a, b T, opts Options[T]) (Integral[T], error)
 			}
 			term := w * v
 			calls++
-			if centre {
+			if center {
 				sum = term
 				return true, nil
 			}
