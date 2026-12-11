@@ -62,8 +62,8 @@ func ExpSinh[T Float](f func(T) T, a, b T, opts Options[T]) (Integral[T], error)
 		if first {
 			stride = 1
 		}
-		if needed, err := nodes.count(h, stride, first, left); err != nil || needed > left {
-			return r, err
+		if err := nodes.count(h, stride, first, left); err != nil {
+			return r, budgetErr(err)
 		}
 		sum, calls, bad := sign*r.Value*T(0.5), uint32(0), false
 		if first {
@@ -109,9 +109,22 @@ func ExpSinh[T Float](f func(T) T, a, b T, opts Options[T]) (Integral[T], error)
 	}
 }
 
-// count returns the number of nodes of a level, stopping once it passes left.
-func (n expSinhNodes[T]) count(h T, stride uint32, first bool, left uint32) (uint32, error) {
+// count walks a level and returns errOverBudget once the nodes pass left.
+func (n expSinhNodes[T]) count(h T, stride uint32, first bool, left uint32) error {
 	needed := uint32(0)
 	err := n.walk(h, stride, first, func(_, _ T, _ bool) (bool, error) { needed++; return needed <= left, nil })
-	return needed, err
+	if err == nil && needed > left {
+		return errOverBudget
+	}
+	return err
+}
+
+var errOverBudget = errors.New("quad: evaluation budget reached")
+
+// budgetErr turns the over-budget marker into a nil error: the caller returns the result so far.
+func budgetErr(err error) error {
+	if errors.Is(err, errOverBudget) {
+		return nil
+	}
+	return err
 }
