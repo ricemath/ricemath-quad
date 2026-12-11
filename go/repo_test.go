@@ -51,7 +51,7 @@ func TestFixtureCopiesMatchRepository(t *testing.T) {
 			t.Errorf("%s: %v", e.Name(), err)
 			continue
 		}
-		got, err := os.ReadFile(filepath.Join("testdata/fixtures", e.Name()))
+		got, err := os.ReadFile(filepath.Join("testdata", "fixtures", e.Name()))
 		if err != nil {
 			t.Fatal(err)
 		}
