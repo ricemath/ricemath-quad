@@ -18,26 +18,13 @@ def _wait(name: str, key: str) -> str:
 
 
 LANGUAGES = "**Languages:** " + " | ".join(
-    [
-        _lang("Rust", "README.md"),
-        _lang("Go", "go/README.md"),
-        _lang("Python", "python/README.md"),
-        _lang("JavaScript and TypeScript", "wasm/js/README.md"),
-        _lang("C", "docs/c-api.md"),
-        _wait("R", "r"),
-        _lang("Perl", "docs/perl.md"),
-        _wait("Java", "java"),
-        _wait("Ada", "ada"),
-        _wait("Kotlin", "kotlin"),
-        _wait("Fortran", "fortran"),
-        _wait("MATLAB and Octave", "matlab"),
-        _wait("C# and .NET", "csharp"),
-        _lang("Excel", "docs/excel.md"),
-        _wait("PHP", "php"),
-        _wait("Swift", "swift"),
-        _wait("Visual Basic", "vb"),
-    ]
-)
+    [_lang("Rust", "README.md"), _lang("Go", "go/README.md"), _lang("Python", "python/README.md"),
+     _lang("JavaScript and TypeScript", "wasm/js/README.md"), _lang("C", "docs/c-api.md"),
+     _wait("R", "r"), _lang("Perl", "docs/perl.md"), _wait("Java", "java"), _wait("Ada", "ada"),
+     _wait("Kotlin", "kotlin"), _wait("Fortran", "fortran"), _wait("MATLAB and Octave", "matlab"),
+     _wait("C# and .NET", "csharp"), _lang("Excel", "docs/excel.md"), _wait("PHP", "php"),
+     _wait("Swift", "swift"), _wait("Visual Basic", "vb")]
+)  # fmt: skip
 
 FOOTER = (
     "---\n"
@@ -49,26 +36,10 @@ FOOTER = (
     f"{MARK}"
 )
 
-BANNED = [
-    "factory-progress",
-    "dev-0",
-    "PLAN.md",
-    "mutants",
-    "lint standard",
-    "fixture",
-    "route O",
-    "route X",
-    "not yet published",
-    "names no overlap",
-]
-PAGES = [
-    "README.md",
-    "python/README.md",
-    "wasm/js/README.md",
-    "go/README.md",
-    "docs/*.md",
-    "docs/pages/*.md",
-]
+BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture",
+          "route O", "route X", "not yet published", "names no overlap"]  # fmt: skip
+PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md",
+         "docs/*.md", "docs/pages/*.md"]  # fmt: skip
 NO_NOTES = ("functions.md", "under-construction.md")
 LABELS = ["**Inputs:**", "**Result:**", "**It fails when:**", "**Method:**"]
 PLAIN = re.compile(r"\*\*In plain words:\*\*[ \t]*(.*?)(?:\n\s*\n|\Z)", re.DOTALL)
@@ -197,79 +168,34 @@ def run() -> int:
 def self_test() -> int:
     """Run each fault case and one good case. Return the exit code."""
     funcs = ["alpha_beta", "gamma"]
-    fn = (
-        "{h} {n}\n\n**In plain words:** {p}\n\n**Inputs:** x\n\n**Result:** y\n\n"
-        "**It fails when:** z\n\n**Method:** m\n\n"
-    )
-    fpage = (
-        f"# t\n\n{LANGUAGES}\n\n"
-        + fn.format(h="###", n="alpha_beta", p="Tells a thing.")
-        + fn.format(h="###", n="gamma", p="Tells more.")
-        + FOOTER
-        + "\n"
-    )
+    fn = ("{h} {n}\n\n**In plain words:** {p}\n\n**Inputs:** x\n\n**Result:** y\n\n"
+          "**It fails when:** z\n\n**Method:** m\n\n")  # fmt: skip
+    top = f"# t\n\n{LANGUAGES}\n\n"
+    fpage = (top + fn.format(h="###", n="alpha_beta", p="Tells a thing.")
+             + fn.format(h="###", n="gamma", p="Tells more.") + FOOTER + "\n")  # fmt: skip
     ref = reference(fpage, funcs)
-    good = (
-        f"# p\n\n{LANGUAGES}\n\n## Release notes\n\nx\n\n"
-        + fn.format(h="###", n="AlphaBeta", p="Tells a thing.")
-        + fn.format(h="###", n="NewGamma", p="Tells more.")
-        + FOOTER
-        + "\n"
-    )
+    good = (top + "## Release notes\n\nx\n\n" + fn.format(h="###", n="AlphaBeta", p="Tells a thing.")
+            + fn.format(h="###", n="NewGamma", p="Tells more.") + FOOTER + "\n")  # fmt: skip
+    # (label, page name, page, text to replace, new text, expected fault)
     cases = [
-        ("good functions page", "functions.md", fpage, False),
-        ("good page", "x.md", good, False),
-        ("no marker is skipped", "x.md", good.replace(MARK, "") + "fixture", False),
-        (
-            "missing function section",
-            "functions.md",
-            fpage.replace("### gamma", "### other"),
-            True,
-        ),
-        (
-            "missing plain words",
-            "functions.md",
-            fpage.replace("**In plain words:** Tells more.", ""),
-            True,
-        ),
-        (
-            "changed plain words",
-            "x.md",
-            good.replace("Tells a thing.", "Tells it."),
-            True,
-        ),
-        ("missing footer", "x.md", good.replace("is the home page", "is home"), True),
-        (
-            "missing languages",
-            "x.md",
-            good.replace("**Languages:**", "**Tongues:**"),
-            True,
-        ),
-        (
-            "missing release notes",
-            "x.md",
-            good.replace("## Release notes", "## Notes"),
-            True,
-        ),
-        ("banned text", "x.md", good.replace("\nx\n", "\nsee PLAN.md\n"), True),
-        (
-            "banned text in technical notes",
-            "x.md",
-            good + "## Technical notes\n\nmutants\n",
-            False,
-        ),
-        ("omitted function", "x.md", good.replace("NewGamma", "Q"), True),
-        (
-            "omission declared",
-            "x.md",
-            good.replace("NewGamma", "Q") + "Not in this language: gamma\n",
-            False,
-        ),
-    ]
+        ("good functions page", "functions.md", fpage, "", "", False),
+        ("good page", "x.md", good, "", "", False),
+        ("no marker is skipped", "x.md", good, MARK, "fixture", False),
+        ("missing function section", "functions.md", fpage, "### gamma", "### other", True),
+        ("missing plain words", "functions.md", fpage, "**In plain words:** Tells more.", "", True),
+        ("changed plain words", "x.md", good, "Tells a thing.", "Tells it.", True),
+        ("missing footer", "x.md", good, "is the home page", "is home", True),
+        ("missing languages", "x.md", good, "**Languages:**", "**Tongues:**", True),
+        ("missing release notes", "x.md", good, "## Release notes", "## Notes", True),
+        ("banned text", "x.md", good, "\nx\n", "\nsee PLAN.md\n", True),
+        ("banned text in technical notes", "x.md", good + "## Technical notes\n\nmutants\n", "", "", False),
+        ("omitted function", "x.md", good, "NewGamma", "Q", True),
+        ("omission declared", "x.md", good + "Not in this language: gamma\n", "NewGamma", "Q", False),
+    ]  # fmt: skip
     fails = 0
-    for label, name, text, expect in cases:
-        got = bool(check_page(name, text, funcs, ref))
-        if got != expect:
+    for label, name, page, old, new, expect in cases:
+        text = page.replace(old, new) if old else page
+        if bool(check_page(name, text, funcs, ref)) != expect:
             fails += 1
             print(f"self-test FAIL: {label}", file=sys.stderr)
     print("check_pages self-test:", "FAIL" if fails else "ok")
