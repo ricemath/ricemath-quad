@@ -321,6 +321,27 @@ mod mutation_tests {
     use super::{Tail, anchor_usable, node};
 
     #[test]
+    fn rounded_nodes_do_not_spend_the_preflight_budget() {
+        // Given adjacent bounds, when nodes round to either endpoint, no calls are needed.
+        for lo in [1.0_f64, -1.0] {
+            let hi = if lo > 0.0 {
+                f64::from_bits(lo.to_bits() + 1)
+            } else {
+                f64::from_bits(lo.to_bits() - 1)
+            };
+            let grid = super::Grid {
+                lo,
+                hi,
+                half: (hi - lo) * 0.5,
+                pi: core::f64::consts::PI,
+                step: 1.0,
+                stride: 1,
+            };
+            assert_eq!(super::level_needed(&grid, [Tail::default(); 2], 0, 0), Some(0));
+        }
+    }
+
+    #[test]
     fn all_three_probes_must_be_strictly_inside() {
         assert!(anchor_usable((2.0_f64, 3.0, 4.0), 1.0, 1.0, 5.0));
         for anchor in [

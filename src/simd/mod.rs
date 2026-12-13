@@ -83,6 +83,37 @@ dispatch!(f32);
 #[cfg(all(test, feature = "std"))]
 mod tests {
     #[test]
+    fn runtime_dispatch_reports_the_selected_kernel() {
+        // Given the process override and CPU capabilities, the cached selection agrees.
+        let requested = std::env::var("RICEMATH_QUAD_BATCH_KERNEL");
+        let supported = super::available();
+        let expected = requested.as_deref() != Ok("scalar") && supported;
+        assert_eq!(super::enabled(), expected);
+        let name = if expected {
+            if cfg!(target_arch = "aarch64") {
+                "aarch64 neon"
+            } else {
+                "x86-64-v3 avx2"
+            }
+        } else {
+            "scalar"
+        };
+        assert_eq!(super::kernel_name(), name);
+        #[cfg(target_arch = "x86_64")]
+        {
+            if supported {
+                assert!(std::is_x86_feature_detected!("avx2"));
+                assert!(std::is_x86_feature_detected!("fma"));
+            } else {
+                assert!(
+                    !std::is_x86_feature_detected!("avx2")
+                        || !std::is_x86_feature_detected!("fma")
+                );
+            }
+        }
+    }
+
+    #[test]
     fn scalar_override_skips_simd_detection() {
         // Given a scalar override, selection must not depend on the CPU probe.
         let probed = core::cell::Cell::new(false);
