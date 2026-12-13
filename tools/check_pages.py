@@ -1,4 +1,4 @@
-"""Check the user pages of ricemath-quad. Standard library only. Use --self-test to test it."""
+"""Check the user pages of ricemath-quad. Standard library only. Use --self-test."""
 
 import re
 import sys
@@ -41,156 +41,95 @@ LABELS = ["**Inputs:**", "**Result:**", "**It fails when:**", "**Method:**"]
 PLAIN = re.compile(r"\*\*In plain words:\*\*[ \t]*(.*?)(?:\n\s*\n|\n\*\*|\Z)", re.DOTALL)
 
 
-def norm(name: str) -> str:
-    """Lower-case the name and drop every character that is not a letter or a digit."""
+def norm(name):
     return re.sub(r"[^a-z0-9]", "", name.lower())
 
 
-def root_functions(lib: str) -> list[str]:
-    """Return the lower-case names that `pub use` puts at the crate root."""
-    names: list[str] = []
+def root_functions(lib):
+    """Names that `pub use` puts at the crate root, lower case."""
+    names = set()
     for stmt in re.findall(r"pub use [^;]*;", lib):
-        found = re.findall(r"\b([a-z][a-z0-9_]*)\b", stmt.split("::", 1)[-1])
-        names += [n for n in found if n not in ("pub", "use", "crate", "self")]
-    return sorted(set(names))
+        names |= set(re.findall(r"\b([a-z][a-z0-9_]*)\b", stmt.split("::", 1)[-1]))
+    return sorted(names - {"pub", "use", "crate", "self"})
 
 
-def sections(text: str) -> dict[str, tuple[str, str]]:
-    """Map the normalised header name to (header text, body) for each header."""
-    found: dict[str, tuple[str, str]] = {}
-    parts = re.split(r"(?m)^(#{2,6}) +(.*)$", text)
-    for i in range(1, len(parts) - 2, 3):
-        found.setdefault(norm(parts[i + 1]), (parts[i + 1], parts[i + 2]))
-    return found
+def sections(text):
+    parts = re.split(r"(?m)^#{2,6} +(.*)$", text)
+    return {norm(parts[i]): parts[i + 1] for i in range(len(parts) - 2, 0, -2)}
 
 
-def plain(body: str) -> str | None:
-    """Return the In plain words paragraph of a section body, or None."""
-    m = PLAIN.search(body)
+def plain(body):
+    m = PLAIN.search(body or "")
     return " ".join(m.group(1).split()) if m else None
 
 
-def find(secs: dict[str, tuple[str, str]], fname: str) -> str | None:
-    """Return the body of the section of a function. Go may add a New prefix."""
-    key = norm(fname)
-    for k in (key, "new" + key):
-        if k in secs:
-            return secs[k][1]
-    for k, (head, body) in secs.items():
-        if "::" in head and k.endswith(key):
-            return body
-    return None
+def find(secs, f):
+    return secs.get(norm(f), secs.get("new" + norm(f)))
 
 
-def check_functions(text: str, funcs: list[str]) -> list[str]:
-    """Check that each function has a section with every part."""
-    secs, faults = sections(text), []
-    for f in funcs:
-        body = find(secs, f)
-        if body is None:
-            faults.append(f"no ### header for function {f}")
-            continue
-        if not plain(body):
-            faults.append(f"function {f} has no In plain words paragraph")
-        faults += [f"function {f} lacks {x}" for x in LABELS if x not in body]
-    return faults
-
-
-def check_docs(text: str, funcs: list[str], ref: dict[str, str | None]) -> list[str]:
-    """Check the functions that a language page documents and the ones it leaves out."""
-    secs, faults, seen = sections(text), [], 0
-    skipped = " ".join(re.findall(r"(?m)^Not in this language: (.*)$", text))
-    omitted = {norm(x) for x in re.split(r"[,\s]+", skipped) if x}
-    omitted |= {"new" + x for x in omitted}
-    for f in funcs:
-        body = find(secs, f)
-        if body is None:
-            continue
-        seen += 1
-        if plain(body) != ref.get(f):
-            faults.append(f"function {f}: In plain words differs from functions.md")
-    if seen:
-        faults += [
-            f"function {f} is neither documented nor in Not in this language"
-            for f in funcs
-            if find(secs, f) is None and norm(f) not in omitted
-        ]
-    return faults
-
-
-def check_page(
-    name: str, text: str, funcs: list[str], ref: dict[str, str | None]
-) -> list[str]:
-    """Return the faults of one page; ref maps a function to its exact plain paragraph."""
+def check_page(name, text, funcs, ref):
+    """Faults of one page; ref maps a function to its exact plain paragraph."""
     if MARK not in text:
         return []
-    faults = []
-    base = name.rsplit("/", 1)[-1]
-    if LANGUAGES not in text:
-        faults.append("the Languages line is missing")
-    if FOOTER not in text:
-        faults.append("the footer text is missing")
-    if base not in NO_NOTES and "## Release notes" not in text:
-        faults.append("## Release notes is missing")
-    head = text.split("\n## Technical notes", 1)[0]
-    faults += [f"banned text: {b}" for b in BANNED if b in head]
-    if base == "functions.md":
-        return faults + check_functions(text, funcs)
-    return faults + check_docs(text, funcs, ref)
+    base, secs = name.rsplit("/", 1)[-1], sections(text)
+    bad = [m for m, ok in [("the Languages line is missing", LANGUAGES in text),
+                           ("the footer text is missing", FOOTER in text),
+                           ("## Release notes is missing",
+                            base in NO_NOTES or "## Release notes" in text)] if not ok]
+    bad += [f"banned text: {b}" for b in BANNED if b in text.split("\n## Technical notes")[0]]
+    omit = {norm(x) for x in re.split(r"[,\s]+", " ".join(
+        re.findall(r"(?m)^Not in this language: (.*)$", text))) if x}
+    for f in funcs:
+        body = find(secs, f)
+        if body is None:
+            if base == "functions.md" or (any(find(secs, g) for g in funcs) and norm(f) not in omit):
+                bad.append(f"function {f} has no section")
+        elif plain(body) is None or (base != "functions.md" and plain(body) != ref[f]):
+            bad.append(f"function {f}: In plain words missing or differs from functions.md")
+        elif base == "functions.md":
+            bad += [f"function {f} lacks {x}" for x in LABELS if x not in body]
+    return bad
 
 
-def reference(text: str, funcs: list[str]) -> dict[str, str | None]:
-    """Return the exact In plain words paragraph of each function."""
-    secs = sections(text)
-    return {f: plain(find(secs, f) or "") for f in funcs}
-
-
-def run() -> int:
-    """Check every user page of the repository. Return the exit code."""
+def run():
     funcs = root_functions(Path("src/lib.rs").read_text(encoding="utf-8"))
-    ref = reference(Path("docs/pages/functions.md").read_text(encoding="utf-8"), funcs)
+    secs = sections(Path("docs/pages/functions.md").read_text(encoding="utf-8"))
+    ref = {f: plain(find(secs, f)) for f in funcs}
     paths = sorted({str(q) for pat in PAGES for q in Path().glob(pat)})
-    bad = []
-    for path in paths:
-        text = Path(path).read_text(encoding="utf-8")
-        bad += [f"{path}: {x}" for x in check_page(path, text, funcs, ref)]
+    bad = [f"{p}: {x}" for p in paths
+           for x in check_page(p, Path(p).read_text(encoding="utf-8"), funcs, ref)]
     sys.stderr.writelines(f"check_pages: FAIL: {line}\n" for line in bad)
     if not bad:
         print(f"check_pages: ok ({len(paths)} pages, {len(funcs)} functions)")
     return 1 if bad else 0
 
 
-def self_test() -> int:
-    """Run each fault case and one good case. Return the exit code."""
+def self_test():
     funcs = ["alpha_beta", "gamma"]
-    fn = ("{h} {n}\n\n**In plain words:** {p}\n\n**Inputs:** x\n\n**Result:** y\n\n"
-          "**It fails when:** z\n\n**Method:** m\n\n")  # fmt: skip
-    top = f"# t\n\n{LANGUAGES}\n\n"
-    fpage = (top + fn.format(h="###", n="alpha_beta", p="Tells a thing.")
-             + fn.format(h="###", n="gamma", p="Tells more.") + FOOTER + "\n")  # fmt: skip
-    ref = reference(fpage, funcs)
-    good = (top + "## Release notes\n\nx\n\n"
-            + fn.format(h="###", n="AlphaBeta", p="Tells a thing.")
-            + fn.format(h="###", n="NewGamma", p="Tells more.") + FOOTER + "\n")  # fmt: skip
-    cases = [
-        ("good functions page", "functions.md", fpage, "", "", False),
-        ("good page", "x.md", good, "", "", False),
-        ("no marker is skipped", "x.md", good, MARK, "fixture", False),
-        ("missing function section", "functions.md", fpage, "### gamma", "### other", True),
-        ("no plain words", "functions.md", fpage, "**In plain words:** Tells more.", "", True),
-        ("changed plain words", "x.md", good, "Tells a thing.", "Tells it.", True),
-        ("missing footer", "x.md", good, "is the home page", "is home", True),
-        ("missing languages", "x.md", good, "**Languages:**", "**Tongues:**", True),
-        ("missing release notes", "x.md", good, "## Release notes", "## Notes", True),
-        ("banned text", "x.md", good, "\nx\n", "\nsee PLAN.md\n", True),
-        ("banned text in notes", "x.md", good + "## Technical notes\nmutants\n", "", "", False),
-        ("omitted function", "x.md", good, "NewGamma", "Q", True),
-        ("omission declared", "x.md", good + "Not in this language: gamma", "NewGamma", "Q", False),
-    ]  # fmt: skip
-    bad = [c[0] for c in cases
-           if bool(check_page(c[1], c[2].replace(c[3], c[4]) if c[3] else c[2], funcs, ref))
-           != c[5]]
-    sys.stderr.writelines(f"self-test FAIL: {label}\n" for label in bad)
+    fn = ("### {n}\n**In plain words:** {p}\n**Inputs:** x\n\n**Result:** y\n"
+          "**It fails when:** z\n**Method:** m\n")  # fmt: skip
+    top = f"# t\n{LANGUAGES}\n"
+    mk = lambda a, b, mid="": top + mid + fn.format(n=a, p="Tells a.") + fn.format(n=b, p="Tells b.") + FOOTER  # noqa
+    fpage = mk("alpha_beta", "gamma")
+    ref = {"alpha_beta": "Tells a.", "gamma": "Tells b."}
+    good = mk("AlphaBeta", "NewGamma", "## Release notes\nx\n")
+    cases = [  # (name, page, text edit, expect fault)
+        ("functions.md", fpage, "", False), ("x.md", good, "", False),
+        ("x.md", good, ("<!-- user-page -->", "fixture"), False),
+        ("functions.md", fpage, ("### gamma", "### other"), True),
+        ("functions.md", fpage, ("**In plain words:** Tells b.", ""), True),
+        ("x.md", good, ("Tells a.", "Tells it."), True),
+        ("x.md", good, ("is the home page", "is home"), True),
+        ("x.md", good, ("**Languages:**", "**Tongues:**"), True),
+        ("x.md", good, ("## Release notes", "## Notes"), True),
+        ("x.md", good, ("\nx\n", "\nsee PLAN.md\n"), True),
+        ("x.md", good + "\n## Technical notes\nmutants\n", "", False),
+        ("x.md", good, ("NewGamma", "Q"), True),
+        ("x.md", good.replace("NewGamma", "Q") + "\nNot in this language: gamma", "", False),
+    ]
+    bad = [i for i, (n, t, e, want) in enumerate(cases)
+           if bool(check_page(n, t.replace(*e) if e else t, funcs, ref)) != want]
+    sys.stderr.writelines(f"self-test FAIL: case {i}\n" for i in bad)
     print("check_pages self-test:", "FAIL" if bad else "ok")
     return 1 if bad else 0
 
