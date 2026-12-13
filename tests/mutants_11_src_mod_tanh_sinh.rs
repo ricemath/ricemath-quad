@@ -6,7 +6,7 @@ fn sinh_preflight_requires_both_complete_representable_tails() {
     // Given a zero integrand, when the first grid cannot fit, no callback runs.
     // The first grid has the centre and six representable nodes on either side.
     let mut options = Options::<f64>::default();
-    for budget in [11, 12, 13] {
+    for budget in [11, 12, 13, 16, 17] {
         options.max_evaluations = budget;
         let mut calls = 0;
         let result = sinh_sinh(
@@ -18,10 +18,29 @@ fn sinh_preflight_requires_both_complete_representable_tails() {
         )
         .unwrap();
         assert_eq!(result.evaluations, calls);
-        assert_eq!(result.status, Status::EvaluationLimit);
+        assert_eq!(
+            result.status,
+            if budget == 17 {
+                Status::Converged
+            } else {
+                Status::EvaluationLimit
+            }
+        );
         assert_eq!(result.value.to_bits(), 0.0_f64.to_bits());
-        assert_eq!(result.steps, u32::from(budget == 13));
-        assert_eq!(calls, if budget == 13 { 3 } else { 0 });
+        assert_eq!(
+            result.steps,
+            u32::from(budget >= 13) + u32::from(budget == 17)
+        );
+        assert_eq!(
+            calls,
+            if budget == 17 {
+                5
+            } else if budget >= 13 {
+                3
+            } else {
+                0
+            }
+        );
     }
 }
 
