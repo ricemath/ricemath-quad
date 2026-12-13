@@ -59,7 +59,10 @@ fn equal_qagp_limits_accept_only_the_empty_partition() {
         );
         if points.is_empty() {
             let result = result.unwrap();
-            assert_eq!((result.value, result.evaluations, result.steps), (0.0, 0, 0));
+            assert_eq!(
+                (result.value, result.evaluations, result.steps),
+                (0.0, 0, 0)
+            );
         } else {
             assert!(result.is_err());
         }

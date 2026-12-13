@@ -106,9 +106,30 @@ mod tests {
                 assert!(std::is_x86_feature_detected!("fma"));
             } else {
                 assert!(
-                    !std::is_x86_feature_detected!("avx2")
-                        || !std::is_x86_feature_detected!("fma")
+                    !std::is_x86_feature_detected!("avx2") || !std::is_x86_feature_detected!("fma")
                 );
+            }
+        }
+    }
+
+    #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
+    #[test]
+    fn dispatch_checks_cpus_missing_one_required_feature() {
+        // Given an emulated CPU missing either capability, selection must remain scalar.
+        for cpu in ["max,-avx2", "max,-fma"] {
+            let status = std::process::Command::new("qemu-x86_64")
+                .args(["-cpu", cpu])
+                .arg(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "simd::tests::runtime_dispatch_reports_the_selected_kernel",
+                ])
+                .env("RICEMATH_QUAD_BATCH_KERNEL", "auto")
+                .status();
+            match status {
+                Ok(status) => assert!(status.success(), "CPU {cpu}: {status}"),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => return,
+                Err(error) => panic!("cannot start CPU probe: {error}"),
             }
         }
     }

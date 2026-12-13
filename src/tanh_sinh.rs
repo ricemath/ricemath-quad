@@ -337,7 +337,10 @@ mod mutation_tests {
                 step: 1.0,
                 stride: 1,
             };
-            assert_eq!(super::level_needed(&grid, [Tail::default(); 2], 0, 0), Some(0));
+            assert_eq!(
+                super::level_needed(&grid, [Tail::default(); 2], 0, 0),
+                Some(0)
+            );
         }
     }
 
