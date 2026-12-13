@@ -1,319 +1,504 @@
-# ricemath-quad
+# ricemath-ht-conv
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#matlab) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
+@@LANGS@@
 
 ## In plain words
 
-Many problems ask for the area under a curve. For example, you know how fast water flows each second and you want the total water after one hour. That total is called an integral. Often you cannot find it with a pencil. This library finds it with a computer. You give it a function, or a list of measured values, and the two ends of the range. It gives you the number and tells you how sure it is. Engineers, scientists and programmers use it. It is written in Rust and it has pages for other languages.
+This library helps you find out how well heat moves between a surface and a fluid. A fluid is a gas or a liquid, such as air or water. Heat moves by "convection" when the fluid flows past the surface. Engineers need this number to size a heater, a cooler or a pipe. This library gives one number for each case: flow in a tube, flow over a plate, a cylinder or a sphere, and warm air in a closed box. For example, you can ask how well water at 50 000 Reynolds number and Prandtl number 3 takes heat from a smooth tube wall. The library answers 226.25 (the Nusselt number). You then turn that number into a heat transfer coefficient with one short multiplication.
 
 ## Words to know
 
-- **Integral**: the area under a curve between two points.
-- **Integrand**: the function whose area you want.
-- **Interval**: the range between two ends, `a` and `b`.
-- **Tolerance**: the error that you accept. A smaller tolerance gives a better answer and needs more work.
-- **Absolute tolerance** (`epsabs`): the error that you accept, in the units of the integral.
-- **Relative tolerance** (`epsrel`): the error that you accept as a part of the answer. It has no unit.
-- **Error estimate**: the number that the library gives to say how far the answer may be from the true value.
-- **Status**: a word that says why the routine stopped. `Converged` means the answer meets your tolerance. Other words are `SubdivisionLimit`, `Roundoff`, `BadIntegrand`, `NoConvergence`, `Divergent` and `EvaluationLimit`.
-- **Adaptive**: a method that spends more work where the curve is hard.
-- **Workspace**: a block of memory that you own. The adaptive routines keep their steps in it.
-- **QUADPACK**: a well-known set of integration routines. This library follows its methods.
-- **Extrapolation**: a way to guess the limit of a series of numbers from its first terms.
-- **Gauss-Kronrod pair**: two rules on the same points. The gap between them gives the error estimate.
-- **Double exponential method**: a method that changes the variable so that the ends of the range matter very little.
-- **Singularity**: a point where the curve blows up or has a sharp corner.
-- **Sampled data**: a list of measured values instead of a function.
+- **Heat transfer coefficient:** how much heat passes through each square metre of surface for each degree of temperature difference.
+- **Nusselt number (Nu):** the heat transfer coefficient, made dimensionless. It is the coefficient times a length, divided by the conductivity of the fluid.
+- **Dimensionless:** a number with no unit. All inputs and results of this library are dimensionless, unless a function says otherwise.
+- **Reynolds number (Re):** a number that tells how fast and how rough the flow is. It is velocity times length divided by the kinematic viscosity.
+- **Prandtl number (Pr):** a property of the fluid. It compares how fast the fluid spreads momentum with how fast it spreads heat.
+- **Rayleigh number (Ra):** a number that tells how strong the natural flow is, when warm fluid rises by itself.
+- **Péclet number (Pe):** the Reynolds number times the Prandtl number.
+- **Laminar flow:** smooth flow in neat layers.
+- **Turbulent flow:** rough flow with swirls and mixing.
+- **Natural convection:** flow that starts only because warm fluid is lighter than cold fluid.
+- **Forced convection:** flow that a fan or a pump drives.
+- **Viscosity:** how thick the fluid is. Honey has a high viscosity.
+- **Viscosity ratio:** the viscosity of the bulk fluid divided by the viscosity at the wall (or the other way round, as each function says).
+- **Darcy friction factor:** a number for the pressure loss in a pipe. Do not mix it with the Fanning factor, which is four times smaller.
+- **Boundary layer:** the thin layer of fluid next to a surface, where the speed and the temperature change.
+- **Film temperature:** the mean of the wall temperature and the fluid temperature.
+- **Aspect ratio:** the height of a shape divided by its width or gap.
+- **Validity range:** the range of inputs where the formula is known to be good.
+- **Range flag:** the name of the first input outside the validity range. The function still gives a value, but you should not trust it.
+- **Estimate:** the result type. It holds the value and the range flag. Call `in_range()` to see if all inputs were in range. Call `checked()` to get the value or an error.
+- **Error:** the reason why a function gave no value. It is `InvalidInput` (a bad input), `NoValue` (the formula has no usable answer) or `OutOfRange` (only from `checked()`).
 
-## Integrate a function
+All functions work with `f32` and `f64` numbers. A function gives the same result on every platform.
 
-Functions that find the area under a curve on a closed interval.
+## Forced convection in a tube, turbulent flow
 
-### qag
+### dittus_boelter_nusselt
 
-**In plain words:** Adds up the area under a curve between two points, and tells you how sure it is of the answer. Use it when the curve is smooth and you want to pick the size of the rule yourself.
-
-**Inputs:**
-
-- `f`: the function to add up. It takes one number and returns one number.
-- `a`, `b`: the two ends of the interval, in the units of the input of `f`. Each must be a finite number. You can give them in reverse order.
-- `pair`: the rule size (`Gk15` to `Gk61`). A bigger rule uses more points in each step.
-- `options`: the accuracy you want. See `Options`.
-- `work`: a workspace that you own. It holds the steps. Its size `N` is fixed when you build it.
-
-**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.
-
-**It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.
-
-**Method:** It splits the interval in two where the error is largest, and repeats until the error is small enough (QUADPACK `dqag`).
-
-### qags
-
-**In plain words:** Adds up the area under a curve between two points, even when the curve jumps or blows up at one end. Use it when the curve is rough near an end or has a sharp point.
+**In plain words:** Tells you how well heat moves between a smooth round tube and the fluid inside it, when the flow is rough and fully developed. Use it for a quick estimate. It needs only the flow and the fluid, not the friction in the tube.
 
 **Inputs:**
+- `re`: Reynolds number of the flow, based on the inner diameter. Must be finite and greater than 0. Good range: 10 000 or more.
+- `pr`: Prandtl number of the fluid. Must be finite and greater than 0. Good range: 0.6 to 160.
+- `heat_flow`: `HeatFlow::ToFluid` if the wall heats the fluid, or `HeatFlow::FromFluid` if the fluid is cooled.
 
-- `f`: the function to add up.
-- `a`, `b`: the two ends of the interval. Each must be finite. You can give them in reverse order.
-- `options`: the accuracy you want.
-- `work`: a workspace that you own.
+**Result:** An Estimate with the Nusselt number, based on the inner diameter.
 
-**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.
+**It fails when:** `re` or `pr` is not finite or is not greater than 0, or when the result is not a finite positive number.
 
-**It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.
+**Method:** Multiplies 0.023, the Reynolds number to the power 0.8 and the Prandtl number to the power 0.4 (heating) or 0.3 (cooling).
 
-**Method:** It splits the interval and uses Wynn epsilon extrapolation to guess the limit of the sums (QUADPACK `dqags`).
+### gnielinski_nusselt
 
-### qagp
-
-**In plain words:** Adds up the area under a curve when you know the points inside the interval where the curve is rough. It is in the module `qags`, not at the crate root.
+**In plain words:** Tells you how well heat moves between a smooth tube and the fluid in it, when you know the friction factor of the tube. It is more exact than a quick formula and it also works at lower flow speeds.
 
 **Inputs:**
+- `re`: Reynolds number, based on the inner diameter. Must be finite and greater than 0. Good range: 3 000 to 5 000 000.
+- `pr`: Prandtl number. Must be finite and greater than 0. Good range: 0.5 to 2 000.
+- `fd`: Darcy friction factor of the tube (not the Fanning factor). Must be finite and greater than 0.
 
-- `f`: the function to add up.
-- `a`, `b`: the two ends of the interval. Each must be finite.
-- `points`: the rough points. Each must lie strictly inside the interval, in order from `a` toward `b`. There must be fewer than `N` of them.
-- `options`: the accuracy you want.
-- `work`: a workspace that you own.
+**Result:** An Estimate with the Nusselt number.
 
-**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.
+**It fails when:** `re`, `pr` or `fd` is not finite or is not greater than 0, or when `re` is 1 000 or less (then the formula gives no positive value).
 
-**It fails when:** An option is not valid, a limit or a point is not finite, a point is outside the interval or out of order, or `f` returns NaN or infinity.
+**Method:** Uses the Gnielinski formula, which is built from the friction factor, the Reynolds number minus 1 000, and the Prandtl number.
 
-**Method:** It starts with one piece for each gap between the points, then splits and extrapolates as `qags` does (QUADPACK `dqagp`).
+### petukhov_friction_factor
 
-### tanh_sinh
-
-**In plain words:** Adds up the area under a curve when the curve is smooth inside but may blow up at an end. It never asks `f` for a value at the ends.
+**In plain words:** Tells you the Darcy friction factor of a smooth tube. Use it when you must give a friction factor to another function, for example `gnielinski_nusselt`.
 
 **Inputs:**
+- `re`: Reynolds number, based on the inner diameter. Must be finite and greater than 0. Good range: 3 000 to 5 000 000.
 
-- `f`: the function to add up.
-- `a`, `b`: the two ends of the interval. Each must be finite.
-- `options`: the accuracy you want.
+**Result:** An Estimate with the Darcy friction factor (dimensionless).
 
-**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.
+**It fails when:** `re` is not finite or is not greater than 0, or when `re` is so small (about 8 or less) that the formula gives no positive value.
 
-**It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.
+**Method:** Uses the Petukhov formula, one over the square of (0.790 times the natural logarithm of `re`, minus 1.64).
 
-**Method:** It changes the variable with a double exponential map so that the ends have very little weight, then uses a trapezoid sum.
+### sieder_tate_turbulent_nusselt
 
-### romberg
-
-**In plain words:** Adds up the area under a smooth curve with a few calls of `f`. Use it when `f` has a finite value at both ends and no sharp points.
+**In plain words:** Tells you how well heat moves in a tube with rough flow when the fluid is much thicker at the wall than in the middle. Use it for oils and other fluids whose thickness changes a lot with temperature.
 
 **Inputs:**
+- `re`: Reynolds number, based on the inner diameter. Must be finite and greater than 0. Good range: 10 000 or more.
+- `pr`: Prandtl number of the bulk fluid. Must be finite and greater than 0. Good range: 0.7 to 16 700.
+- `viscosity_ratio`: viscosity of the bulk fluid divided by the viscosity at the wall. Must be finite and greater than 0.
 
-- `f`: the function to add up. It must return a finite value at both ends.
-- `a`, `b`: the two ends of the interval. Each must be finite.
-- `options`: the accuracy you want.
+**Result:** An Estimate with the Nusselt number.
 
-**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`. It uses at most 20 levels.
+**It fails when:** `re`, `pr` or `viscosity_ratio` is not finite or is not greater than 0.
 
-**It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.
+**Method:** Multiplies 0.027, the Reynolds number to the power 0.8, the Prandtl number to the power one third and the viscosity ratio to the power 0.14.
 
-**Method:** It builds trapezoid sums with more and more points and improves them by Richardson extrapolation.
+### colburn_nusselt
 
-### adaptive_simpson
-
-**In plain words:** Adds up the area under a curve and spends more calls of `f` only where the curve bends. Use it when the curve is flat in some places and bumpy in others.
-
-**Inputs:**
-
-- `f`: the function to add up. It must return a finite value at both ends.
-- `a`, `b`: the two ends of the interval. Each must be finite.
-- `options`: the accuracy you want.
-
-**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.
-
-**It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.
-
-**Method:** It applies Simpson's rule to each part and splits the parts that are not accurate enough.
-
-## Fixed rules
-
-Functions that use a fixed list of points. They give no error estimate that you can trust, so check the answer yourself.
-
-### gauss_legendre
-
-**In plain words:** Adds up the area under a smooth curve with a fixed number of points. Use it when `f` is smooth and you know how many points you want.
+**In plain words:** Tells you how well heat moves in a smooth tube with rough flow, when the fluid properties stay almost the same from the wall to the middle. It is a simple choice for gases and thin liquids.
 
 **Inputs:**
+- `re`: Reynolds number, based on the inner diameter. Must be finite and greater than 0. Good range: 10 000 or more.
+- `pr`: Prandtl number. Must be finite and greater than 0. Good range: 0.7 to 160.
 
-- `f`: the function to add up.
-- `a`, `b`: the two ends of the interval. Each must be finite.
-- `n`: the number of points. It must be 1 to 20, or 24, 32, 40, 48, 64, 96 or 128. The list is `GAUSS_LEGENDRE_ORDERS`.
+**Result:** An Estimate with the Nusselt number.
 
-**Result:** The value of the integral as one number.
+**It fails when:** `re` or `pr` is not finite or is not greater than 0.
 
-**It fails when:** `n` is not in the list, a limit is not finite, or `f` returns NaN or infinity.
+**Method:** Multiplies 0.023, the Reynolds number to the power 0.8 and the Prandtl number to the power one third.
 
-**Method:** It sums `f` at the Gauss-Legendre points, each times its weight.
+### petukhov_nusselt
 
-### gauss_kronrod
-
-**In plain words:** Adds up the area under a curve with one rule, and also tells you how far off the answer may be. Use it when you want one step and not a loop.
+**In plain words:** Tells you how well heat moves in a smooth tube over a very wide range of flows, when you know the friction factor. Use it when the Reynolds number is large or the Prandtl number is far from 1.
 
 **Inputs:**
+- `re`: Reynolds number, based on the inner diameter. Must be finite and greater than 0. Good range: 10 000 to 5 000 000.
+- `pr`: Prandtl number. Must be finite and greater than 0. Good range: 0.5 to 2 000.
+- `fd`: Darcy friction factor (not the Fanning factor). Must be finite and greater than 0.
 
-- `f`: the function to add up.
-- `a`, `b`: the two ends of the interval. Each must be finite.
-- `pair`: the rule size, `Gk15`, `Gk21`, `Gk31`, `Gk41`, `Gk51` or `Gk61`.
+**Result:** An Estimate with the Nusselt number.
 
-**Result:** A `RuleEstimate` with the value, an error estimate, and two more sums that QUADPACK names `resabs` and `resasc`.
+**It fails when:** `re`, `pr` or `fd` is not finite or is not greater than 0.
 
-**It fails when:** A limit is not finite, or `f` returns NaN or infinity.
+**Method:** Uses the Petukhov formula, which is built from the friction factor, the Reynolds number and the Prandtl number.
 
-**Method:** It runs a Gauss rule and a Kronrod rule on the same points and compares them (QUADPACK `dqk15` to `dqk61`).
+## Forced convection in a tube, smooth laminar flow
 
-## Infinite intervals
+### hausen_nusselt
 
-Functions for curves that go on for ever on one side or on both sides.
-
-### qagi
-
-**In plain words:** Adds up the area under a curve that goes on for ever. Use it when one end or both ends are infinite and the curve falls to zero.
+**In plain words:** Tells you how well heat moves in a tube with smooth flow, when the fluid is still warming up along the first part of the tube. Use it for short tubes with slow flow.
 
 **Inputs:**
+- `re`: Reynolds number, based on the inner diameter. Must be finite and greater than 0. Good range: 2 300 or less.
+- `pr`: Prandtl number. Must be finite and greater than 0.
+- `d_over_l`: inner diameter divided by tube length (both in the same unit). Must be finite and 0 or more. With 0 you get the long-tube value 3.66.
 
-- `f`: the function to add up.
-- `a`, `b`: the two ends. At least one must be infinite. They must differ and must not be NaN.
-- `options`: the accuracy you want.
-- `work`: a workspace that you own.
+**Result:** An Estimate with the mean Nusselt number over the tube length.
 
-**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.
+**It fails when:** `re` or `pr` is not finite or is not greater than 0, or when `d_over_l` is not finite or is less than 0.
 
-**It fails when:** An option is not valid, a limit is NaN, the limits are equal, both limits are finite, or `f` returns NaN or infinity.
+**Method:** Adds a correction for the entry length to the long-tube value 3.66, as in the Hausen formula.
 
-**Method:** It maps the infinite range to a finite one, then works as `qags` does (QUADPACK `dqagi`).
+### sieder_tate_laminar_nusselt
 
-### exp_sinh
-
-**In plain words:** Adds up the area under a curve that goes on for ever on one side only. Use it for a tail such as the area from 0 to infinity.
+**In plain words:** Tells you how well heat moves in a tube with smooth flow when the fluid is much thicker at the wall than in the middle. Use it for oils in short tubes.
 
 **Inputs:**
+- `re`: Reynolds number, based on the inner diameter. Must be finite and greater than 0. Good range: 2 300 or less.
+- `pr`: Prandtl number. Must be finite and greater than 0. Good range: 0.48 to 16 700.
+- `d_over_l`: inner diameter divided by tube length. Must be finite and 0 or more.
+- `viscosity_ratio`: bulk viscosity divided by wall viscosity. Must be finite and greater than 0. Good range: 0.0044 to 9.75.
 
-- `f`: the function to add up. It must stay finite far out.
-- `a`, `b`: the two ends. Exactly one must be infinite.
-- `options`: the accuracy you want.
+**Result:** An Estimate with the mean Nusselt number over the tube length. The range flag `gz` shows when the flow is too close to fully developed for this formula.
 
-**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.
+**It fails when:** `re`, `pr` or `viscosity_ratio` is not finite or is not greater than 0, or when `d_over_l` is not finite or is less than 0.
 
-**It fails when:** An option is not valid, a limit is NaN, not exactly one limit is infinite, or `f` returns NaN or infinity.
+**Method:** Multiplies 1.86, the cube root of the product of Reynolds number, Prandtl number and `d_over_l`, and the viscosity ratio to the power 0.14.
 
-**Method:** It changes the variable with a double exponential map and uses a trapezoid sum.
+## Forced convection over a flat plate
 
-### sinh_sinh
+### flat_plate_laminar_local_nusselt
 
-**In plain words:** Adds up the area under a curve that goes on for ever on both sides. Use it for a bell curve over all numbers.
-
-**Inputs:**
-
-- `f`: the function to add up. It must be finite at every number that is tried, also at zero.
-- `options`: the accuracy you want.
-
-**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.
-
-**It fails when:** An option is not valid, or `f` returns NaN or infinity.
-
-**Method:** It changes the variable with a double exponential map and uses a trapezoid sum.
-
-## Measured data
-
-Functions for a list of measured values, when you have no function.
-
-### trapezoid
-
-**In plain words:** Adds up the area under a line of measured values that are the same distance apart. Use it for readings taken every second, for example.
+**In plain words:** Tells you how well heat moves at one spot of a flat plate, when the air or liquid flows over it in smooth layers. Use it for a spot, not for the whole plate.
 
 **Inputs:**
+- `re`: Reynolds number at the spot, based on the distance from the front edge of the plate. Must be finite and greater than 0. Good range: 500 000 or less.
+- `pr`: Prandtl number at the film temperature. Must be finite and greater than 0. Good range: 0.6 or more.
 
-- `y`: the measured values. There must be at least one. Each must be finite.
-- `dx`: the distance between two values, in the units of the horizontal axis. It must be finite.
+**Result:** An Estimate with the local Nusselt number.
 
-**Result:** The area as one number.
+**It fails when:** `re` or `pr` is not finite or is not greater than 0.
 
-**It fails when:** `y` is empty, a value is not finite, or `dx` is not finite.
+**Method:** Multiplies 0.332, the square root of the Reynolds number and the cube root of the Prandtl number.
 
-**Method:** It joins the values with straight lines and adds the areas of the strips.
+### flat_plate_laminar_average_nusselt
 
-### trapezoid_x
-
-**In plain words:** Adds up the area under a line of measured values when the distance between values changes. Use it when each reading has its own time.
-
-**Inputs:**
-
-- `x`: the position of each value. It must be finite. The order is used as given.
-- `y`: the measured values. There must be as many as in `x`, and at least one. Each must be finite.
-
-**Result:** The area as one number.
-
-**It fails when:** A list is empty, the two lists have different lengths, or a value is not finite.
-
-**Method:** It joins the values with straight lines and adds the areas of the strips.
-
-### simpson
-
-**In plain words:** Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than `trapezoid`. Use it when the data is smooth.
+**In plain words:** Tells you the mean heat transfer of a whole flat plate, when the flow stays smooth over the full length. Use it when the plate is short or the flow is slow.
 
 **Inputs:**
+- `re`: Reynolds number based on the plate length. Must be finite and greater than 0. Good range: 500 000 or less.
+- `pr`: Prandtl number at the film temperature. Must be finite and greater than 0. Good range: 0.6 or more.
 
-- `y`: the measured values. There must be at least one. Each must be finite.
-- `dx`: the distance between two values. It must be finite.
+**Result:** An Estimate with the mean Nusselt number of the plate.
 
-**Result:** The area as one number. When the number of intervals is even and at least 4, it uses Simpson's rule. For other counts it uses the rule that the code documents.
+**It fails when:** `re` or `pr` is not finite or is not greater than 0.
 
-**It fails when:** `y` is empty, a value is not finite, or `dx` is not finite.
+**Method:** Multiplies 0.664, the square root of the Reynolds number and the cube root of the Prandtl number.
 
-**Method:** It fits a parabola through each group of three values and adds the areas.
+### flat_plate_turbulent_local_nusselt
 
-## Sequences and settings
-
-Helpers for series of numbers and for the accuracy settings.
-
-### EpsilonTable::push
-
-**In plain words:** Guesses the limit of a series of numbers that get closer and closer to it. Use it when each new term of a slow series is one more step toward the final value.
+**In plain words:** Tells you how well heat moves at one spot of a flat plate, when the flow there is rough. Use it for spots far from the front edge, or for fast flows.
 
 **Inputs:**
+- `re`: Reynolds number at the spot, based on the distance from the front edge. Must be finite and greater than 0. Good range: 500 000 to 100 000 000.
+- `pr`: Prandtl number at the film temperature. Must be finite and greater than 0. Good range: 0.6 to 60.
 
-- `value`: the next term of the series. It is a number of type `f32` or `f64`.
+**Result:** An Estimate with the local Nusselt number.
 
-**Result:** An `Extrapolation` with the best guess of the limit and an error estimate. An error of the largest number means unknown.
+**It fails when:** `re` or `pr` is not finite or is not greater than 0.
 
-**It fails when:** It does not fail. It returns a result for each term.
+**Method:** Multiplies 0.0296, the Reynolds number to the power 0.8 and the cube root of the Prandtl number.
 
-**Method:** It applies the Wynn epsilon algorithm (QUADPACK `dqelg`) to the terms so far.
+### flat_plate_mixed_average_nusselt
 
-### Options::validate
-
-**In plain words:** Checks the accuracy settings before you use them. Use it when you build settings from user input.
-
-**Inputs:**
-
-- `epsabs`: the absolute tolerance, in the units of the integral. Finite and at least 0.
-- `epsrel`: the relative tolerance, with no unit. Finite and at least 0.
-- `max_evaluations`: the most calls of `f`. At least 1.
-
-**Result:** Nothing when the settings are valid.
-
-**It fails when:** A tolerance is negative or not finite, `max_evaluations` is 0, or `epsabs` is 0 and `epsrel` is below the lowest value that the number type allows.
-
-**Method:** It compares each field with its range.
-
-### Options::tolerance
-
-**In plain words:** Tells you the largest error that the settings accept for a given value. Use it to compare an error estimate with the goal.
+**In plain words:** Tells you the mean heat transfer of a whole flat plate, when the flow starts smooth and turns rough part of the way along. Use it for long plates.
 
 **Inputs:**
+- `re`: Reynolds number based on the plate length. Must be finite and greater than 0. Good range: from `re_c` up to 100 000 000.
+- `pr`: Prandtl number at the film temperature. Must be finite and greater than 0. Good range: 0.6 to 60.
+- `re_c`: Reynolds number where the flow turns rough. Must be finite and greater than 0. Often 500 000. Good range: 100 000 to 3 000 000.
 
-- `v`: the value of the integral. It must be finite. It has the units of the integral.
+**Result:** An Estimate with the mean Nusselt number of the plate.
 
-**Result:** The tolerance `max(epsabs, epsrel * |v|)`.
+**It fails when:** `re`, `pr` or `re_c` is not finite or is not greater than 0, or when `re` is far below `re_c` so that the formula gives no value.
 
-**It fails when:** It does not fail. It does not check the settings.
+**Method:** Joins the smooth part and the rough part of the plate with one formula for the mean.
 
-**Method:** It takes the larger of the absolute and the scaled relative tolerance.
+### churchill_ozoe_flat_plate_local_nusselt
+
+**In plain words:** Tells you how well heat moves at one spot of a flat plate in smooth flow, for any fluid. Use it for liquid metals and other fluids with a very low Prandtl number.
+
+**Inputs:**
+- `re`: Reynolds number at the spot, based on the distance from the front edge. Must be finite and greater than 0. Good range: 500 000 or less.
+- `pr`: Prandtl number at the film temperature. Must be finite and greater than 0. Good range: `re` times `pr` must be 100 or more.
+
+**Result:** An Estimate with the local Nusselt number. The range flag `pe` shows when `re` times `pr` is below 100.
+
+**It fails when:** `re` or `pr` is not finite or is not greater than 0.
+
+**Method:** Uses the Churchill and Ozoe formula, which fits all Prandtl numbers with one curve.
+
+## Forced convection over a cylinder or a sphere
+
+### churchill_bernstein_cylinder_nusselt
+
+**In plain words:** Tells you how well heat moves between a round rod and a fluid that flows across it. Use it for a wire, a pipe in the wind or a pin in a stream.
+
+**Inputs:**
+- `re`: Reynolds number, based on the cylinder diameter. Must be finite and greater than 0.
+- `pr`: Prandtl number. Must be finite and greater than 0. Good range: `re` times `pr` must be 0.2 or more.
+
+**Result:** An Estimate with the mean Nusselt number. The range flag `pe` shows when `re` times `pr` is below 0.2.
+
+**It fails when:** `re` or `pr` is not finite or is not greater than 0.
+
+**Method:** Uses the Churchill and Bernstein formula, which fits all flow speeds with one curve.
+
+### zukauskas_cylinder_nusselt
+
+**In plain words:** Tells you how well heat moves between a round rod and a fluid that flows across it, when the fluid changes a lot between the wall and the stream. Use it for oils and for large temperature differences.
+
+**Inputs:**
+- `re`: Reynolds number, based on the cylinder diameter. Must be finite and greater than 0. Good range: 1 to 1 000 000.
+- `pr`: Prandtl number of the stream. Must be finite and greater than 0. Good range: 0.7 to 500.
+- `pr_wall`: Prandtl number at the wall temperature. Must be finite and greater than 0.
+
+**Result:** An Estimate with the mean Nusselt number.
+
+**It fails when:** `re`, `pr` or `pr_wall` is not finite or is not greater than 0.
+
+**Method:** Multiplies a constant, a power of the Reynolds number and a power of the Prandtl number, taken from a table for the flow range, and a factor for `pr` over `pr_wall`.
+
+### whitaker_sphere_nusselt
+
+**In plain words:** Tells you how well heat moves between a ball and a fluid that flows past it. Use it for a drop, a sensor bead or a ball in a stream.
+
+**Inputs:**
+- `re`: Reynolds number, based on the sphere diameter. Must be finite and greater than 0. Good range: 3.5 to 76 000.
+- `pr`: Prandtl number. Must be finite and greater than 0. Good range: 0.71 to 380.
+- `viscosity_ratio`: viscosity of the stream divided by viscosity at the wall. Must be finite and greater than 0. Good range: 1 to 3.2.
+
+**Result:** An Estimate with the mean Nusselt number.
+
+**It fails when:** `re`, `pr` or `viscosity_ratio` is not finite or is not greater than 0.
+
+**Method:** Uses the Whitaker formula: 2 plus a sum of two powers of the Reynolds number, times a power of the Prandtl number and a power of the viscosity ratio.
+
+## Forced convection over a bank of tubes
+
+### zukauskas_tube_bank_nusselt
+
+**In plain words:** Tells you how well heat moves in a bank of tubes with a fluid that flows across them. Use it for a heat exchanger with 20 rows or more.
+
+**Inputs:**
+- `layout`: `TubeLayout::Aligned` (tubes in straight lines) or `TubeLayout::Staggered` (tubes in a zigzag).
+- `re`: Reynolds number, based on the tube diameter and the largest velocity in the bank. Must be finite and greater than 0. Good range: 10 to 2 000 000.
+- `pr`: Prandtl number of the bulk fluid. Must be finite and greater than 0. Good range: 0.7 to 500.
+- `pr_wall`: Prandtl number at the wall. Must be finite and greater than 0.
+- `st_over_sl`: the pitch across the flow divided by the pitch along the flow. Must be finite and greater than 0. For aligned tubes, 0.7 or more.
+
+**Result:** An Estimate with the mean Nusselt number for a bank of 20 rows or more.
+
+**It fails when:** `re`, `pr`, `pr_wall` or `st_over_sl` is not finite or is not greater than 0, or when the result is not a finite positive number.
+
+**Method:** Multiplies a constant and a power of the Reynolds number, taken from a table for the layout, by a power of the Prandtl number and a factor for `pr` over `pr_wall`.
+
+### zukauskas_row_correction
+
+**In plain words:** Tells you by how much to lower the heat transfer for a bank with fewer than 20 rows. Multiply the result of `zukauskas_tube_bank_nusselt` by this factor.
+
+**Inputs:**
+- `layout`: `TubeLayout::Aligned` or `TubeLayout::Staggered`.
+- `rows`: the number of tube rows along the flow. A whole number, 1 or more. With 20 or more, the factor is 1.
+
+**Result:** An Estimate with the factor (dimensionless, 1 or less). It has no range flag.
+
+**It fails when:** `rows` is 0.
+
+**Method:** Reads the factor from a table of row counts and interpolates in a straight line between the table points.
+
+### tube_bank_max_velocity_ratio
+
+**In plain words:** Tells you how much faster the fluid moves in the narrow gaps of a tube bank than in front of the bank. Use it to find the speed for the Reynolds number of `zukauskas_tube_bank_nusselt`.
+
+**Inputs:**
+- `layout`: `TubeLayout::Aligned` or `TubeLayout::Staggered`.
+- `st_over_d`: the pitch across the flow divided by the tube diameter. Must be finite and greater than 1.
+- `longitudinal_pitch`: the pitch along the flow divided by the tube diameter. Must be finite and greater than 0. For a staggered bank, the diagonal pitch must also be greater than 1 tube diameter.
+
+**Result:** An Estimate with the ratio of the largest speed to the approach speed (dimensionless). It has no range flag.
+
+**It fails when:** `st_over_d` is not finite or is 1 or less, when `longitudinal_pitch` is not finite or is not greater than 0, or when the tubes of a staggered bank touch or overlap along the diagonal.
+
+**Method:** Divides the pitch across the flow by the free gap, and for a staggered bank uses the smaller diagonal gap if it is the narrowest one.
+
+## Natural convection on plates, cylinders and spheres
+
+### churchill_chu_vertical_plate_nusselt
+
+**In plain words:** Tells you how well heat moves between a tall wall and the still air or liquid next to it. Use it for a hot or cold wall, from a smooth to a rough flow.
+
+**Inputs:**
+- `ra`: Rayleigh number, based on the plate height and the film temperature. Must be finite and 0 or more. Good range: 1 000 000 000 000 (10^12) or less.
+- `pr`: Prandtl number. Must be finite and greater than 0.
+
+**Result:** An Estimate with the mean Nusselt number.
+
+**It fails when:** `ra` is not finite or is less than 0, or when `pr` is not finite or is not greater than 0.
+
+**Method:** Uses the Churchill and Chu formula, one curve for the whole range of Rayleigh numbers.
+
+### churchill_chu_vertical_plate_laminar_nusselt
+
+**In plain words:** Tells you how well heat moves between a tall wall and the still fluid next to it, when the flow along the wall is smooth. Use it when the Rayleigh number is below one billion.
+
+**Inputs:**
+- `ra`: Rayleigh number, based on the plate height and the film temperature. Must be finite and 0 or more. Good range: 1 000 000 000 (10^9) or less.
+- `pr`: Prandtl number. Must be finite and greater than 0.
+
+**Result:** An Estimate with the mean Nusselt number.
+
+**It fails when:** `ra` is not finite or is less than 0, or when `pr` is not finite or is not greater than 0.
+
+**Method:** Uses the laminar form of the Churchill and Chu formula.
+
+### churchill_chu_horizontal_cylinder_nusselt
+
+**In plain words:** Tells you how well heat moves between a horizontal rod or pipe and the still fluid around it. Use it for a hot pipe in a room.
+
+**Inputs:**
+- `ra`: Rayleigh number, based on the cylinder diameter and the film temperature. Must be finite and 0 or more. Good range: 10^12 or less.
+- `pr`: Prandtl number. Must be finite and greater than 0.
+
+**Result:** An Estimate with the mean Nusselt number.
+
+**It fails when:** `ra` is not finite or is less than 0, or when `pr` is not finite or is not greater than 0.
+
+**Method:** Uses the Churchill and Chu formula for a horizontal cylinder.
+
+### churchill_sphere_natural_nusselt
+
+**In plain words:** Tells you how well heat moves between a ball and the still fluid around it. Use it for a hot ball, a tank or a sensor head in still air.
+
+**Inputs:**
+- `ra`: Rayleigh number, based on the sphere diameter and the film temperature. Must be finite and 0 or more. Good range: 10^11 or less.
+- `pr`: Prandtl number. Must be finite and greater than 0. Good range: 0.7 or more.
+
+**Result:** An Estimate with the mean Nusselt number.
+
+**It fails when:** `ra` is not finite or is less than 0, or when `pr` is not finite or is not greater than 0.
+
+**Method:** Uses the Churchill formula for a sphere: 2 plus a term in the Rayleigh number and the Prandtl number.
+
+## Natural convection on a horizontal plate
+
+### horizontal_plate_upper_hot_nusselt
+
+**In plain words:** Tells you how well heat moves for a flat plate that lies flat, when the hot side faces up or the cold side faces down. Use it for a hot table top or a cold ceiling plate.
+
+**Inputs:**
+- `ra`: Rayleigh number, based on the plate area divided by the plate perimeter. Must be finite and 0 or more. Good range: 10 000 to 10^11.
+
+**Result:** An Estimate with the mean Nusselt number.
+
+**It fails when:** `ra` is not finite or is less than 0.
+
+**Method:** Uses one power law of the Rayleigh number for the smooth range and one for the rough range.
+
+### horizontal_plate_lower_hot_nusselt
+
+**In plain words:** Tells you how well heat moves for a flat plate that lies flat, when the hot side faces down or the cold side faces up. Heat moves less well in this case.
+
+**Inputs:**
+- `ra`: Rayleigh number, based on the plate area divided by the plate perimeter. Must be finite and 0 or more. Good range: 100 000 to 10^10.
+
+**Result:** An Estimate with the mean Nusselt number.
+
+**It fails when:** `ra` is not finite or is less than 0.
+
+**Method:** Multiplies a constant and the Rayleigh number to the power one fifth.
+
+## Natural convection in a closed box
+
+### hollands_horizontal_enclosure_nusselt
+
+**In plain words:** Tells you how well heat crosses a flat air layer between two horizontal plates, when the lower plate is hot. Use it for a double window that lies flat or for a solar collector.
+
+**Inputs:**
+- `ra`: Rayleigh number, based on the gap between the plates. Must be finite and 0 or more. Good range: 100 000 or less. Below about 1 708 the result is 1 (heat moves only by conduction).
+
+**Result:** An Estimate with the Nusselt number.
+
+**It fails when:** `ra` is not finite or is less than 0.
+
+**Method:** Uses the Hollands formula, a sum of terms in the Rayleigh number.
+
+### globe_dropkin_horizontal_enclosure_nusselt
+
+**In plain words:** Tells you how well heat crosses a fluid layer between two horizontal plates with a hot lower plate, when the flow is strong. Use it for gases and liquids at high Rayleigh numbers.
+
+**Inputs:**
+- `ra`: Rayleigh number, based on the gap between the plates. Must be finite and 0 or more. Good range: 300 000 to 7 000 000 000.
+- `pr`: Prandtl number. Must be finite and greater than 0.
+
+**Result:** An Estimate with the Nusselt number.
+
+**It fails when:** `ra` is not finite or is less than 0, or `pr` is not finite or is not greater than 0, or when `ra` is 0.
+
+**Method:** Multiplies a constant, the Rayleigh number to the power 0.333 and the Prandtl number to the power 0.074.
+
+### catton_vertical_enclosure_nusselt
+
+**In plain words:** Tells you how well heat crosses a fluid layer between two upright plates, when the layer is not very tall. Use it for a double window or a wall cavity.
+
+**Inputs:**
+- `ra`: Rayleigh number, based on the gap between the plates. Must be finite and 0 or more. Good range: 10 000 000 000 (10^10) or less.
+- `pr`: Prandtl number. Must be finite and greater than 0. Good range: 0.001 to 100 000.
+- `h_over_l`: height of the layer divided by the gap. Must be finite and greater than 0. Good range: 1 to 10.
+
+**Result:** An Estimate with the Nusselt number.
+
+**It fails when:** `ra` is not finite or is less than 0, or when `pr` or `h_over_l` is not finite or is not greater than 0.
+
+**Method:** Uses the Catton formula, which joins a low-flow and a high-flow form.
+
+### macgregor_emery_vertical_enclosure_nusselt
+
+**In plain words:** Tells you how well heat crosses a tall, narrow fluid layer between two upright plates. Use it when the layer is 10 to 40 times higher than its gap.
+
+**Inputs:**
+- `ra`: Rayleigh number, based on the gap between the plates. Must be finite and 0 or more. Good range: 10 000 to 10 000 000.
+- `pr`: Prandtl number. Must be finite and greater than 0. Good range: 1 to 20 000.
+- `h_over_l`: height of the layer divided by the gap. Must be finite and greater than 0. Good range: 10 to 40.
+
+**Result:** An Estimate with the Nusselt number.
+
+**It fails when:** `ra` is not finite or is less than 0, or when `pr` or `h_over_l` is not finite or is not greater than 0.
+
+**Method:** Multiplies a constant, a power of the Rayleigh number, a power of the Prandtl number and a power of the height over gap.
+
+## Natural convection between round shells
+
+### concentric_cylinders_conductivity_ratio
+
+**In plain words:** Tells you how much better a fluid moves heat in the gap between two pipes, one inside the other, than a still solid would. Use it for an insulated pipe with a gap. The answer is the ratio of the effective conductivity to the real conductivity.
+
+**Inputs:**
+- `ra`: Rayleigh number, based on the gap width. Must be finite and 0 or more. Good range: 100 to 10 000 000.
+- `pr`: Prandtl number. Must be finite and greater than 0.
+- `diameter_ratio`: outer diameter divided by inner diameter. Must be finite and greater than 1.
+
+**Result:** An Estimate with the ratio of the effective conductivity to the fluid conductivity (dimensionless, 1 or more).
+
+**It fails when:** `ra` is not finite or is less than 0, or when `pr` or `diameter_ratio` is not finite or is out of its allowed range.
+
+**Method:** Uses the Raithby and Hollands formula for the gap between cylinders.
+
+### concentric_spheres_conductivity_ratio
+
+**In plain words:** Tells you how much better a fluid moves heat in the gap between two balls, one inside the other, than a still solid would. Use it for a tank within a tank. The answer is the ratio of the effective conductivity to the real conductivity.
+
+**Inputs:**
+- `ra`: Rayleigh number, based on the gap width. Must be finite and 0 or more. Good range: 100 to 10 000.
+- `pr`: Prandtl number. Must be finite and greater than 0.
+- `diameter_ratio`: outer diameter divided by inner diameter. Must be finite and greater than 1.
+
+**Result:** An Estimate with the ratio of the effective conductivity to the fluid conductivity (dimensionless, 1 or more).
+
+**It fails when:** `ra` is not finite or is less than 0, or when `pr` or `diameter_ratio` is not finite or is out of its allowed range.
+
+**Method:** Uses the Raithby and Hollands formula for the gap between spheres.
+
+@@FOOTER@@
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

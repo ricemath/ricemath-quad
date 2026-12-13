@@ -6,7 +6,6 @@ from pathlib import Path
 
 MARK = "<!-- user-page -->"
 B = "https://github.com/ricemath/ricemath-quad/blob/main/"
-U = B + "docs/pages/under-construction.md#"
 
 
 def _lang(name: str, url: str) -> str:
@@ -14,8 +13,7 @@ def _lang(name: str, url: str) -> str:
 
 
 def _wait(name: str, key: str) -> str:
-    return f"[{name} (under construction)]({U}{key})"
-
+    return f"[{name} (under construction)]({B}docs/pages/under-construction.md#{key})"
 
 LANGUAGES = "**Languages:** " + " | ".join(
     [_lang("Rust", "README.md"), _lang("Go", "go/README.md"), _lang("Python", "python/README.md"),
@@ -25,7 +23,6 @@ LANGUAGES = "**Languages:** " + " | ".join(
      _wait("C# and .NET", "csharp"), _lang("Excel", "docs/excel.md"), _wait("PHP", "php"),
      _wait("Swift", "swift"), _wait("Visual Basic", "vb")]
 )  # fmt: skip
-
 FOOTER = (
     "---\n"
     "**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
@@ -35,7 +32,6 @@ FOOTER = (
     f"[Apache Licence 2.0]({B}LICENSE-APACHE), at your option.\n\n"
     f"{MARK}"
 )
-
 BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture",
           "route O", "route X", "not yet published", "names no overlap"]  # fmt: skip
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md",
@@ -158,8 +154,7 @@ def run() -> int:
     for path in paths:
         text = Path(path).read_text(encoding="utf-8")
         bad += [f"{path}: {x}" for x in check_page(path, text, funcs, ref)]
-    for line in bad:
-        print("check_pages: FAIL:", line, file=sys.stderr)
+    sys.stderr.writelines(f"check_pages: FAIL: {line}\n" for line in bad)
     if not bad:
         print(f"check_pages: ok ({len(paths)} pages, {len(funcs)} functions)")
     return 1 if bad else 0
@@ -174,32 +169,29 @@ def self_test() -> int:
     fpage = (top + fn.format(h="###", n="alpha_beta", p="Tells a thing.")
              + fn.format(h="###", n="gamma", p="Tells more.") + FOOTER + "\n")  # fmt: skip
     ref = reference(fpage, funcs)
-    good = (top + "## Release notes\n\nx\n\n" + fn.format(h="###", n="AlphaBeta", p="Tells a thing.")
+    good = (top + "## Release notes\n\nx\n\n"
+            + fn.format(h="###", n="AlphaBeta", p="Tells a thing.")
             + fn.format(h="###", n="NewGamma", p="Tells more.") + FOOTER + "\n")  # fmt: skip
-    # (label, page name, page, text to replace, new text, expected fault)
     cases = [
         ("good functions page", "functions.md", fpage, "", "", False),
         ("good page", "x.md", good, "", "", False),
         ("no marker is skipped", "x.md", good, MARK, "fixture", False),
         ("missing function section", "functions.md", fpage, "### gamma", "### other", True),
-        ("missing plain words", "functions.md", fpage, "**In plain words:** Tells more.", "", True),
+        ("no plain words", "functions.md", fpage, "**In plain words:** Tells more.", "", True),
         ("changed plain words", "x.md", good, "Tells a thing.", "Tells it.", True),
         ("missing footer", "x.md", good, "is the home page", "is home", True),
         ("missing languages", "x.md", good, "**Languages:**", "**Tongues:**", True),
         ("missing release notes", "x.md", good, "## Release notes", "## Notes", True),
         ("banned text", "x.md", good, "\nx\n", "\nsee PLAN.md\n", True),
-        ("banned text in technical notes", "x.md", good + "## Technical notes\n\nmutants\n", "", "", False),
+        ("banned text in notes", "x.md", good + "## Technical notes\nmutants\n", "", "", False),
         ("omitted function", "x.md", good, "NewGamma", "Q", True),
-        ("omission declared", "x.md", good + "Not in this language: gamma\n", "NewGamma", "Q", False),
+        ("omission declared", "x.md", good + "Not in this language: gamma", "NewGamma", "Q", False),
     ]  # fmt: skip
-    fails = 0
-    for label, name, page, old, new, expect in cases:
-        text = page.replace(old, new) if old else page
-        if bool(check_page(name, text, funcs, ref)) != expect:
-            fails += 1
-            print(f"self-test FAIL: {label}", file=sys.stderr)
-    print("check_pages self-test:", "FAIL" if fails else "ok")
-    return 1 if fails else 0
+    bad = [c[0] for c in cases
+           if bool(check_page(c[1], c[2].replace(c[3], c[4]) if c[3] else c[2], funcs, ref)) != c[5]]
+    sys.stderr.writelines(f"self-test FAIL: {label}\n" for label in bad)
+    print("check_pages self-test:", "FAIL" if bad else "ok")
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":
