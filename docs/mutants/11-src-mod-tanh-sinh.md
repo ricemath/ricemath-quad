@@ -94,3 +94,7 @@ finishing. Its full results are still required; the targeted results do not clai
 to cover mutations outside this inventory. The initial targeted baseline invocation
 also failed because its Cargo/test-harness separator was incorrect; the completed
 runs above used the corrected command and selected build targets.
+
+The project gate passed native, no_std, SIMD, ARM QEMU and C checks, then was
+stopped during WebAssembly checks at the session deadline; it did not reach
+`GATE GREEN`. Full gate completion remains required.
