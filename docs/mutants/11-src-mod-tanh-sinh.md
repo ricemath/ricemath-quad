@@ -21,8 +21,8 @@ Only test modules and the named regression test are changed.
 | tanh_sinh:125:26 | `*` to `/` | The orientation sign is exactly positive or negative one, for which multiplication and division give identical floating-point results. |
 | tanh_sinh:130:20 | `*` to `/` | The orientation sign is exactly positive or negative one, for which multiplication and division give identical floating-point results. |
 | tanh_sinh:132:30 | `*` to `/` | The orientation sign is exactly positive or negative one, for which multiplication and division give identical floating-point results. |
-| level_needed:215:76 | `<` to `<=` | Positive grid arguments place the left node on the lower half of the interval, so a usable node cannot equal the opposite upper endpoint. |
-| level_needed:216:59 | `>` to `>=` | Positive grid arguments place the right node on the upper half of the interval, so a usable node cannot equal the opposite lower endpoint. |
+| level_needed:215:76 | `<` to `<=` | A left node can round to the opposite upper endpoint only without an interior float, and such an interval converges before reaching that fine grid. |
+| level_needed:216:59 | `>` to `>=` | A right node can round to the opposite lower endpoint only without an interior float, and such an interval converges before reaching that fine grid. |
 | Tail::fit:303:18 | `>` to `>=` | A zero ratio produces a nonfinite logarithmic power that fails the subsequent integrable-power checks. |
 
 ## Caught mutants
