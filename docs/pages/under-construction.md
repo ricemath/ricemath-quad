@@ -5,61 +5,51 @@
 These languages have no package yet. Each section says what you can use now.
 
 <a id="r"></a>
-
 ## R
 
 Under construction. The package for R will let you find integrals (areas under curves) from R code with the same functions as the Rust library. Until then, use the Python page. See the [function list](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/functions.md) for what each function does.
 
 <a id="java"></a>
-
 ## Java
 
 Under construction. The package for Java will let you find integrals (areas under curves) from Java code with the same functions as the Rust library. Until then, use the C page. See the [function list](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/functions.md) for what each function does.
 
 <a id="ada"></a>
-
 ## Ada
 
 Under construction. The package for Ada will let you find integrals (areas under curves) from Ada code with the same functions as the Rust library. Until then, use the C page. See the [function list](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/functions.md) for what each function does.
 
 <a id="kotlin"></a>
-
 ## Kotlin
 
 Under construction. The package for Kotlin will let you find integrals (areas under curves) from Kotlin code with the same functions as the Rust library. Until then, use the C page. See the [function list](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/functions.md) for what each function does.
 
 <a id="fortran"></a>
-
 ## Fortran
 
 Under construction. The package for Fortran will let you find integrals (areas under curves) from Fortran code with the same functions as the Rust library. Until then, use the C page. See the [function list](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/functions.md) for what each function does.
 
 <a id="matlab"></a>
-
 ## MATLAB and Octave
 
 Under construction. The package for MATLAB and Octave will let you find integrals (areas under curves) from MATLAB and Octave code with the same functions as the Rust library. Until then, use the Python page. See the [function list](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/functions.md) for what each function does.
 
 <a id="csharp"></a>
-
 ## C# and .NET
 
 Under construction. The package for C# and .NET will let you find integrals (areas under curves) from C# and .NET code with the same functions as the Rust library. Until then, use the C page. See the [function list](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/functions.md) for what each function does.
 
 <a id="php"></a>
-
 ## PHP
 
 Under construction. The package for PHP will let you find integrals (areas under curves) from PHP code with the same functions as the Rust library. Until then, use the Python page. See the [function list](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/functions.md) for what each function does.
 
 <a id="swift"></a>
-
 ## Swift
 
 Under construction. The package for Swift will let you find integrals (areas under curves) from Swift code with the same functions as the Rust library. Until then, use the C page. See the [function list](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/functions.md) for what each function does.
 
 <a id="vb"></a>
-
 ## Visual Basic
 
 Under construction. The package for Visual Basic will let you find integrals (areas under curves) from Visual Basic code with the same functions as the Rust library. Until then, use the Excel page. See the [function list](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/functions.md) for what each function does.

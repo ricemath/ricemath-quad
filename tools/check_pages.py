@@ -38,7 +38,7 @@ PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md",
          "docs/*.md", "docs/pages/*.md"]  # fmt: skip
 NO_NOTES = ("functions.md", "under-construction.md")
 LABELS = ["**Inputs:**", "**Result:**", "**It fails when:**", "**Method:**"]
-PLAIN = re.compile(r"\*\*In plain words:\*\*[ \t]*(.*?)(?:\n\s*\n|\Z)", re.DOTALL)
+PLAIN = re.compile(r"\*\*In plain words:\*\*[ \t]*(.*?)(?:\n\s*\n|\n\*\*|\Z)", re.DOTALL)
 
 
 def norm(name: str) -> str:
