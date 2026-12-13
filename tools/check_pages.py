@@ -1,30 +1,31 @@
-#!/usr/bin/env python3
 """Check the user pages of ricemath-quad. Standard library only. Use --self-test to test it."""
-import glob
 import re
 import sys
+from pathlib import Path
 
 MARK = "<!-- user-page -->"
 B = "https://github.com/ricemath/ricemath-quad/blob/main/"
 U = B + "docs/pages/under-construction.md#"
 
 
-def _lang(name, url, building=False):
-    if building:
-        return f"[{name} (under construction)]({U}{url})"
+def _lang(name: str, url: str) -> str:
     return f"[{name}]({B}{url})"
+
+
+def _wait(name: str, key: str) -> str:
+    return f"[{name} (under construction)]({U}{key})"
 
 
 LANGUAGES = "**Languages:** " + " | ".join([
     _lang("Rust", "README.md"), _lang("Go", "go/README.md"),
     _lang("Python", "python/README.md"),
     _lang("JavaScript and TypeScript", "wasm/js/README.md"),
-    _lang("C", "docs/c-api.md"), _lang("R", "r", True), _lang("Perl", "docs/perl.md"),
-    _lang("Java", "java", True), _lang("Ada", "ada", True), _lang("Kotlin", "kotlin", True),
-    _lang("Fortran", "fortran", True), _lang("MATLAB and Octave", "matlab", True),
-    _lang("C# and .NET", "csharp", True), _lang("Excel", "docs/excel.md"),
-    _lang("PHP", "php", True), _lang("Swift", "swift", True),
-    _lang("Visual Basic", "vb", True)])
+    _lang("C", "docs/c-api.md"), _wait("R", "r"), _lang("Perl", "docs/perl.md"),
+    _wait("Java", "java"), _wait("Ada", "ada"), _wait("Kotlin", "kotlin"),
+    _wait("Fortran", "fortran"), _wait("MATLAB and Octave", "matlab"),
+    _wait("C# and .NET", "csharp"), _lang("Excel", "docs/excel.md"),
+    _wait("PHP", "php"), _wait("Swift", "swift"),
+    _wait("Visual Basic", "vb")])
 
 FOOTER = f"""---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
