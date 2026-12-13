@@ -64,8 +64,8 @@ These statements describe the changed loop, rather than assuming a timeout is a 
 | tanh_sinh:130:20 | `*` to `+` | No explicit level limit: with no representable interior nodes, levels can spend no budget while the changed error stays above tolerance. |
 | tanh_sinh:130:27 | `-` to `/` | No explicit level limit: zero values can produce NaN error on a zero-call grid and never satisfy convergence. |
 | tanh_sinh:136:12 | delete `!` | No explicit level limit: after the first level, convergence is disabled and a zero-call grid can refine forever. |
-| level_sum:246:21 | `*` to `/` | The inner traversal still advances `j` to the node cutoff; subsequent outer levels retain the evaluation-budget check, with no explicit zero-call level bound. |
-| level_sum:246:72 | `+` to `-` | The inner traversal still advances `j` to the node cutoff; subsequent outer levels retain the evaluation-budget check, with no explicit zero-call level bound. |
+| level_sum:246:21 | `*` to `/` | Yes, through the unchanged preflight and evaluation budget: only term arithmetic changes, while the counted node traversal and its cutoff remain unchanged. |
+| level_sum:246:72 | `+` to `-` | Yes, through the unchanged preflight and evaluation budget: only term arithmetic changes, while the counted node traversal and its cutoff remain unchanged. |
 | level_sum:252:11 | `+=` to `*=` | No explicit limit: stride one leaves `j` at one, repeating the same nonterminal node forever. |
 
 No production repair is included. The unbounded-loop locations above are follow-up
