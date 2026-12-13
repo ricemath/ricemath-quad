@@ -188,7 +188,8 @@ def self_test() -> int:
         ("omission declared", "x.md", good + "Not in this language: gamma", "NewGamma", "Q", False),
     ]  # fmt: skip
     bad = [c[0] for c in cases
-           if bool(check_page(c[1], c[2].replace(c[3], c[4]) if c[3] else c[2], funcs, ref)) != c[5]]
+           if bool(check_page(c[1], c[2].replace(c[3], c[4]) if c[3] else c[2], funcs, ref))
+           != c[5]]
     sys.stderr.writelines(f"self-test FAIL: {label}\n" for label in bad)
     print("check_pages self-test:", "FAIL" if bad else "ok")
     return 1 if bad else 0
