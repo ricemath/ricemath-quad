@@ -70,3 +70,10 @@ These statements describe the changed loop, rather than assuming a timeout is a 
 
 No production repair is included. The unbounded-loop locations above are follow-up
 findings, not changes to the quadrature algorithms.
+
+## Additional generated mutants
+
+| Location | Mutation | Regression evidence |
+|---|---|---|
+| exp_sinh:66:9 | delete `abserr` initializer | `insufficient_exp_budget_reports_unknown_error_without_callbacks` requires unknown error (`MAX`) before any complete grid. |
+| exp_sinh:67:9 | delete `status` initializer | The same budget test requires `EvaluationLimit` before any complete grid. |

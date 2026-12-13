@@ -1,5 +1,5 @@
 //! Boundary contracts for the double exponential and adaptive rules.
-use ricemath_quad::{Options, Status, Workspace, qags::qagp, sinh_sinh, tanh_sinh};
+use ricemath_quad::{Options, Status, Workspace, exp_sinh, qags::qagp, sinh_sinh, tanh_sinh};
 
 #[test]
 fn sinh_preflight_requires_both_complete_representable_tails() {
@@ -86,4 +86,24 @@ fn equal_qagp_limits_accept_only_the_empty_partition() {
             assert!(result.is_err());
         }
     }
+}
+
+#[test]
+fn insufficient_exp_budget_reports_unknown_error_without_callbacks() {
+    // Given no completed grid, when preflight exhausts the budget, error stays unknown.
+    let mut options = Options::<f64>::default();
+    options.max_evaluations = 1;
+    let result = exp_sinh(
+        |_| panic!("incomplete grid must not call f"),
+        0.0,
+        f64::INFINITY,
+        &options,
+    )
+    .unwrap();
+    assert_eq!(result.status, Status::EvaluationLimit);
+    assert_eq!(result.abserr, f64::MAX);
+    assert_eq!(
+        (result.value, result.evaluations, result.steps),
+        (0.0, 0, 0)
+    );
 }
