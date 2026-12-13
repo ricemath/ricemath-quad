@@ -2,6 +2,8 @@ Previously uncaught: 28; killed by this row: 7; equivalent: 17 (four more were a
 
 Locations below use the supplied mutation inventory's line and column numbers.
 Only test modules and the named regression test are changed.
+The dispatcher is feature-gated: its mutation checks require `--features simd`;
+the unfiltered default-feature command does not compile that module.
 
 ## Equivalent mutants
 
