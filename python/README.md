@@ -105,6 +105,15 @@ An error estimate describes the possible error. It is not a strict bound.
 Extrapolation uses several estimates to guess their limit.
 A double exponential method changes the variable to reduce the weight near the ends.
 
+The batch functions calculate several integrals in one call.
+Each independent integral is a series, also called a lane.
+A buffer is an object that gives access to a block of numbers, such as `array.array`.
+Use type code `"d"` for 64-bit buffers and `"f"` for `_f32` buffers.
+Use type code `"i"` for the 32-bit integer output codes.
+Buffers must store their numbers together with no gaps (C-contiguous).
+Output buffers must be writable. Keep output buffers separate from each other.
+These functions are available in the installed wheel.
+
 ### qag
 
 **In plain words:** Adds up the area under a curve between two points, and tells you how sure it is of the answer. Use it when the curve is smooth and you want to pick the size of the rule yourself.
@@ -860,15 +869,6 @@ print(quad.default_options_f32().max_evaluations)
 
 **Method:** It returns the default tolerances and call budget for the selected number type.
 
-The batch functions calculate several integrals in one call.
-Each independent integral is a series, also called a lane.
-A buffer is an object that gives access to a block of numbers, such as `array.array`.
-Use type code `"d"` for 64-bit buffers and `"f"` for `_f32` buffers.
-Use type code `"i"` for the 32-bit integer output codes.
-Buffers must store their numbers together with no gaps (C-contiguous).
-Output buffers must be writable. Keep output buffers separate from each other.
-These functions are available in the installed wheel.
-
 ### gauss_legendre_batch
 
 **In plain words:** Adds up the area under a smooth curve with a fixed number of points. Use it when `f` is smooth and you know how many points you want.
@@ -930,6 +930,8 @@ print(list(codes))
 ```
 
 ```text
+[4.0, 9.0]
+[0, 0]
 ```
 
 **Method:** It applies the fixed Gauss-Legendre rule to each lane.
@@ -992,6 +994,8 @@ print(list(codes))
 ```
 
 ```text
+[4.0, 8.0]
+[0, 0]
 ```
 
 **Method:** It joins each series with straight lines and adds the areas of the strips.
@@ -1054,6 +1058,8 @@ print(list(codes))
 ```
 
 ```text
+[2.666667, 5.333333]
+[0, 0]
 ```
 
 **Method:** It applies Simpson's rule to each series, with the same end correction as the scalar function.
@@ -1091,6 +1097,7 @@ print(kernel in ("scalar", "x86-64-v3 avx2", "aarch64 neon"))
 ```
 
 ```text
+True
 ```
 
 **Method:** It reports the calculation kernel selected for the current build and processor.
