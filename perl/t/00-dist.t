@@ -22,7 +22,8 @@ sub read_lines {
 
 my %on_disk;
 find(
-    {   wanted => sub {
+    {
+        wanted => sub {
             return if !-f $_;
             my $rel = File::Spec->abs2rel( $File::Find::name, $root );
             $rel =~ s{\\}{/}gmsx;
@@ -33,20 +34,27 @@ find(
     $root
 );
 delete $on_disk{$_}
-    for grep {m{^(?:blib|pm_to_blib|Makefile$|MYMETA|META\.(?:yml|json)$)}msx} keys %on_disk;
+  for grep { m{^(?:blib|pm_to_blib|Makefile$|MYMETA|META\.(?:yml|json)$)}msx }
+  keys %on_disk;
 
 my @manifest = map { ( split /\s+/msx )[0] }
-    grep {m{\S}msx} read_lines( File::Spec->catfile( $root, 'MANIFEST' ) );
-my %listed = map { ( $_ => 1 ) } grep { !m{\AMETA[.](?:yml|json)\z}msx } @manifest;
+  grep { m{\S}msx } read_lines( File::Spec->catfile( $root, 'MANIFEST' ) );
+my %listed =
+  map { ( $_ => 1 ) } grep { !m{\AMETA[.](?:yml|json)\z}msx } @manifest;
 
-is( [ sort keys %on_disk ], [ sort keys %listed ], 'MANIFEST lists exactly the files of perl/' );
-ok( -f File::Spec->catfile( $root, $_ ), "MANIFEST line exists: $_" ) for sort keys %listed;
+is(
+    [ sort keys %on_disk ],
+    [ sort keys %listed ],
+    'MANIFEST lists exactly the files of perl/'
+);
+ok( -f File::Spec->catfile( $root, $_ ), "MANIFEST line exists: $_" )
+  for sort keys %listed;
 
 my $cargo = File::Spec->catfile( $root, File::Spec->updir, 'Cargo.toml' );
 require Math::RiceMath::Quad;
 if ( -f $cargo ) {
-    my ($cargo_version)
-        = grep {defined} map { m{^version\s*=\s*"([^"]+)"}msx ? $1 : undef } read_lines($cargo);
+    my ($cargo_version) = grep { defined }
+      map { m{^version\s*=\s*"([^"]+)"}msx ? $1 : undef } read_lines($cargo);
     ( my $perl_version = $Math::RiceMath::Quad::VERSION ) =~ s{\Av}{}msx;
     is( $perl_version, $cargo_version, 'VERSION equals Cargo.toml version' );
 }
@@ -54,31 +62,59 @@ ok( version::is_strict($Math::RiceMath::Quad::VERSION), 'VERSION is strict' );
 ok( Math::RiceMath::Quad->can('import'),                'module loads' );
 
 # The CPAN workflow lives in the repository, outside perl/. Skip it in the standalone tarball.
-my $workflow = File::Spec->catfile( $root, File::Spec->updir, File::Spec->catdir(qw(.github workflows)),
-    'cpan.yml' );
+my $workflow = File::Spec->catfile( $root, File::Spec->updir,
+    File::Spec->catdir(qw(.github workflows)), 'cpan.yml' );
 if ( -f $workflow ) {
     my $yaml = join "\n", read_lines($workflow);
-    ok( $yaml =~ m{^\s*tags:\s*\["v\*",\s*"perl-v\*"\]}msx, 'cpan.yml pushes on v* and perl-v* tags' );
-    ok( $yaml =~ m{^\s*workflow_dispatch:}msx,              'cpan.yml has a workflow_dispatch trigger' );
-    ok( $yaml =~ m{cargo\s+build\s+--locked\s+--release\s+-p\s+ricemath-quad-capi}msx,
-        'cpan.yml builds ricemath-quad-capi' );
-    ok( $yaml =~ m{tar\s+-xzf}msx && $yaml =~ m{make\s+test}msx, 'cpan.yml tests the unpacked tarball' );
+    ok(
+        $yaml =~ m{^\s*tags:\s*\["v\*",\s*"perl-v\*"\]}msx,
+        'cpan.yml pushes on v* and perl-v* tags'
+    );
+    ok(
+        $yaml =~ m{^\s*workflow_dispatch:}msx,
+        'cpan.yml has a workflow_dispatch trigger'
+    );
+    ok(
+        $yaml =~
+          m{cargo\s+build\s+--locked\s+--release\s+-p\s+ricemath-quad-capi}msx,
+        'cpan.yml builds ricemath-quad-capi'
+    );
+    ok( $yaml =~ m{tar\s+-xzf}msx && $yaml =~ m{make\s+test}msx,
+        'cpan.yml tests the unpacked tarball' );
     ok( $yaml =~ m{fastapi\.metacpan\.org/v1/release/Math-RiceMath-Quad-}msx,
         'cpan.yml checks MetaCPAN for a duplicate release' );
-    ok( $yaml =~ m{\Qif: ${{ github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v')) }}\E}msx,
-        'cpan.yml publish condition accepts only v* and perl-v* tag pushes' );
-    ok( $yaml =~ m{if \[ "\$code" = "200" \]; then.*?exit 0.*?fi.*?if \[ "\$code" != "404" \]; then.*?exit 1}msx,
-        'cpan.yml skips existing releases and fails on unexpected MetaCPAN responses' );
-    ok( $yaml =~ m{environment:\s*cpan}msx, 'cpan.yml runs the upload in environment cpan' );
-    ok( $yaml =~ m{cpan-upload\s+-u\s+"\$PAUSE_USER"\s+-p\s+"\$PAUSE_PASSWORD"}msx,
-        'cpan.yml uploads with cpan-upload and the PAUSE secrets' );
+    ok(
+        index( $yaml,
+            q{if: ${{ github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v')) }}}
+        ) >= 0,
+        'cpan.yml publish condition accepts only v* and perl-v* tag pushes'
+    );
+    ok(
+        $yaml =~
+m{if \[ "\$code" = "200" \]; then.*?exit 0.*?fi.*?if \[ "\$code" != "404" \]; then.*?exit 1}msx,
+'cpan.yml skips existing releases and fails on unexpected MetaCPAN responses'
+    );
+    ok( $yaml =~ m{environment:\s*cpan}msx,
+        'cpan.yml runs the upload in environment cpan' );
+    ok(
+        $yaml =~
+          m{cpan-upload\s+-u\s+"\$PAUSE_USER"\s+-p\s+"\$PAUSE_PASSWORD"}msx,
+        'cpan.yml uploads with cpan-upload and the PAUSE secrets'
+    );
     ok( $yaml =~ m{if:\s*\$\{\{\s*github\.event_name\s*==\s*'push'\s*&&}msx,
         'cpan.yml gates the publish job on a tag push' );
     my ($publish) = $yaml =~ m{^  publish:\n(.*)\z}msx;
-    ok( defined $publish && $publish =~ m{cpan-upload}msx, 'cpan-upload sits in the publish job' );
-    ok( defined $publish && $publish =~ m{^    if:.*github\.event_name\s*==\s*'push'}msx,
-        'cpan-upload is restricted to tag push events' );
-    ok( $yaml =~ m{^  test:.*?^  publish:}msx, 'workflow has separate test and publish jobs' );
+    ok( defined $publish && $publish =~ m{cpan-upload}msx,
+        'cpan-upload sits in the publish job' );
+    ok(
+        defined $publish
+          && $publish =~ m{^    if:.*github\.event_name\s*==\s*'push'}msx,
+        'cpan-upload is restricted to tag push events'
+    );
+    ok(
+        $yaml =~ m{^  test:.*?^  publish:}msx,
+        'workflow has separate test and publish jobs'
+    );
 }
 
 done_testing;
