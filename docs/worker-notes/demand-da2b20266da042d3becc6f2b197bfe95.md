@@ -8,3 +8,4 @@ Added all four MATLAB gate steps with required-tool failures. Build succeeds; re
 Focused Octave tests pass (3/3); resolved signed Octave size conversions and split gateway helpers to satisfy cognitive-complexity lint.
 Strict gcc, clang-tidy, and cppcheck checks now pass; the full repository gate is running. A temporary Rust reference program supplies exact expected helper/default bits.
 Added exact Rust-bit assertions for Gauss, Kronrod metadata and options; edited/stale generation checks reject tampering with diffs in isolated temporary output.
+Full gate passed prerequisites, fixture/spec checks, Rust lint and C lint; still running the existing language suites. Generator also diagnoses empty stale files.

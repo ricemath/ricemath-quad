@@ -6,6 +6,7 @@ function failures = run_tests()
     failures = double(isempty(files));
     for k = 1:numel(files)
         [passed, total] = test(fullfile(files(k).folder, files(k).name), 'quiet');
+        fprintf('%s: %d/%d passed\n', files(k).name, passed, total);
         failures = failures + max(1, total) - passed;
     end
 end

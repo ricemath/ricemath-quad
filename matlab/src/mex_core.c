@@ -84,7 +84,7 @@ static double input_value(const mxArray *input, mwIndex k, bool signed_input)
     return value;
 }
 
-static void store_number(mxArray *out, mwIndex k, const mxArray *item, bool narrow)
+static void store_number(const mxArray *out, mwIndex k, const mxArray *item, bool narrow)
 {
     if (narrow) {
         float *data = mxGetData(out);

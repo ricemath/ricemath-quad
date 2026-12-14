@@ -90,16 +90,15 @@ def main() -> None:
         new = files.get(name, "")
         if old != new or name in stale:
             if args.check:
-                print(
-                    "".join(
-                        difflib.unified_diff(
-                            old.splitlines(keepends=True),
-                            new.splitlines(keepends=True),
-                            fromfile=str(path),
-                            tofile="generated/" + name,
-                        )
+                diff = "".join(
+                    difflib.unified_diff(
+                        old.splitlines(keepends=True),
+                        new.splitlines(keepends=True),
+                        fromfile=str(path),
+                        tofile="generated/" + name,
                     )
                 )
+                print(diff or f"--- {path}\n+++ generated/{name}\n@@ stale file @@")
                 failed = True
             elif name in stale:
                 path.unlink()
