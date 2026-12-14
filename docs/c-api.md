@@ -8,7 +8,7 @@ The C library is a thin layer over the Rust library. It has no algorithm of its 
 
 ## Install
 
-The C library is in this repository only. It is in no package registry. Build it from a checkout:
+The C library is in no package registry. Build it from a checkout:
 
 ```sh
 cargo build --release -p ricemath-quad-capi
@@ -36,6 +36,43 @@ The include line is:
 ```c
 #include "ricemath_quad.h"
 ```
+
+## Prebuilt archives
+
+Get the archives from [GitHub Releases](https://github.com/ricemath/ricemath-quad/releases).
+A release tag of `v<version>` or `c-v<version>` builds the archives.
+A manual workflow run makes build artifacts only.
+
+The archive name is `ricemath-quad-capi-<version>-<target>.tar.gz`.
+Windows uses `ricemath-quad-capi-<version>-<target>.zip`.
+These targets are supported:
+
+| Target | System |
+|---|---|
+| `x86_64-unknown-linux-gnu` | Linux, x86-64, GNU libc |
+| `aarch64-unknown-linux-gnu` | Linux, ARM64, GNU libc |
+| `x86_64-apple-darwin` | macOS, Intel |
+| `aarch64-apple-darwin` | macOS, Apple silicon |
+| `x86_64-pc-windows-msvc` | Windows, x86-64, MSVC |
+
+Each archive has an `include/` folder with the C99 header `ricemath_quad.h`.
+The `lib/` folder has the shared library and the static library.
+On Windows, it also has the DLL import library `ricemath_quad_capi.dll.lib`.
+The archive includes `LICENSE-MIT`, `LICENSE-APACHE`, and `NOTICE`.
+
+Download all five archives and `SHA256SUMS.txt` from the same release.
+Put these files in one folder.
+Use a SHA256 tool to check the files before you extract an archive.
+With GNU Coreutils, run:
+
+```sh
+sha256sum -c SHA256SUMS.txt
+```
+
+Each line must end with `OK`.
+If you download one archive only, keep only its line in a copy of `SHA256SUMS.txt`.
+Run the same check on that copy.
+Use the extracted `include/` and `lib/` folders in your compiler and linker paths.
 
 ## Quick start
 
