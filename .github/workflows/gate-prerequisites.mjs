@@ -420,3 +420,33 @@ test("Given ci.yml, when read, then both events run one pinned gate job", () => 
   for (const line of uses)
     assert.match(line, /uses: [\w/-]+@[0-9a-f]{40} # \S+/);
 });
+
+const setup = readFileSync(new URL("gate-setup.sh", import.meta.url), "utf8");
+const fromImage = new Set(
+  "bash cargo cc c++ g++ gcc go node perl prove python3 rustup".split(" "),
+);
+const providers = {
+  "aarch64-linux-gnu-gcc": /gcc-aarch64-linux-gnu/,
+  "clang-tidy": /clang-tidy/,
+  cppcheck: /cppcheck/,
+  gofumpt: /mvdan\.cc\/gofumpt@v\d/,
+  goimports: /x\/tools\/cmd\/goimports@v\d/,
+  "golangci-lint": /golangci-lint\/v2\/cmd\/golangci-lint@v\d/,
+  maturin: /maturin==\d/,
+  perlcritic: /libperl-critic-perl/,
+  perltidy: /Perl::Tidy@\d{8}/,
+  "qemu-aarch64": /qemu-user/,
+  ruff: /ruff==\d/,
+  staticcheck: /honnef\.co\/go\/tools\/cmd\/staticcheck@v\d/,
+  tsc: /typescript@\d/,
+  eslint: /eslint@\d/,
+  prettier: /prettier@\d/,
+};
+test("the setup installs every tool that the gate uses", () => {
+  for (const name of tools) {
+    if (fromImage.has(name)) continue;
+    assert.ok(providers[name], `no setup rule for tool ${name}`);
+    assert.match(setup, providers[name], `setup does not install ${name}`);
+  }
+  assert.doesNotMatch(setup, /\bperltidy\b/, "perltidy needs a fixed version");
+});

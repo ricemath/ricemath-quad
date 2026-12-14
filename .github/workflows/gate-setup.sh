@@ -3,7 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 sudo apt-get update
-sudo apt-get install -y build-essential clang-tidy cppcheck gcc-aarch64-linux-gnu libc6-dev-arm64-cross libffi-platypus-perl libperl-critic-perl libtest2-suite-perl perltidy python3-dev qemu-user
+sudo apt-get install -y build-essential clang-tidy cppcheck gcc-aarch64-linux-gnu libc6-dev-arm64-cross libffi-platypus-perl libperl-critic-perl libtest2-suite-perl cpanminus python3-dev qemu-user
+sudo cpanm --notest Perl::Tidy@20260826
 rustup target add aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown
 sudo npm install --global typescript@5.9.3
 npm install --prefix "${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}" --no-audit --no-fund \
