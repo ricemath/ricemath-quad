@@ -28,3 +28,4 @@ Final gate rerun continues with the system git archive and writable cache enviro
 Final gate rerun continues with the system git archive and writable cache environment; no additional implementation changes.
 Final gate rerun continues with the system git archive and writable cache environment; no additional implementation changes.
 Final gate rerun continues with the system git archive and writable cache environment; no additional implementation changes.
+Finished: full tools/gate.sh exited 0 and ended GATE GREEN; all MATLAB checks passed. No C-header/API changes, no commits or publication performed; launcher saves the work.
