@@ -8,7 +8,7 @@ The C library is a thin layer over the Rust library. It has no algorithm of its 
 
 ## Install
 
-The C library is in this repository only. It is in no package registry. Build it from a checkout:
+The C library is in no package registry. Build it from a checkout:
 
 ```sh
 cargo build --release -p ricemath-quad-capi
