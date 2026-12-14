@@ -27,11 +27,11 @@ int WINAPI MdCallBack12(int function, XLOPER12 *result, int count, XLOPER12 **ar
         check(count == 12, "registration argument count");
         if (count == 12) {
 #define UDF(name, id, shape, help) \
-            check(text_is(args[1], L"xll_" L#name), "export name"); \
+            check(text_is(args[1], L"xll_" WIDE(#name)), "export name"); \
             check(text_is(args[2], L"QQB$"), "thread safe type text"); \
-            check(text_is(args[3], L"QUAD." L#id), "Excel name"); \
+            check(text_is(args[3], L"QUAD." WIDE(#id)), "Excel name"); \
             check(text_is(args[6], L"ricemath quad"), "category"); \
-            check(text_is(args[9], L##help), "function help");
+            check(text_is(args[9], WIDE(help)), "function help");
 #include "udf_list.h"
 #undef UDF
         }
@@ -50,10 +50,12 @@ int main(int argc, char **argv) {
     HMODULE library = LoadLibraryA(argv[1]);
     check(library != NULL, "load XLL");
     if (library == NULL) { return 1; }
-    int (WINAPI *open_addin)(void) = (int (WINAPI *)(void))(void *)GetProcAddress(library, "xlAutoOpen");
-    int (WINAPI *close_addin)(void) = (int (WINAPI *)(void))(void *)GetProcAddress(library, "xlAutoClose");
-    XLOPER12 *(WINAPI *trapezoid)(XLOPER12 *, double) =
-        (XLOPER12 *(WINAPI *)(XLOPER12 *, double))(void *)GetProcAddress(library, "xll_trapezoid");
+    int (WINAPI *open_addin)(void) = NULL;
+    int (WINAPI *close_addin)(void) = NULL;
+    XLOPER12 *(WINAPI *trapezoid)(XLOPER12 *, double) = NULL;
+#define LOAD(target, name) do { FARPROC address = GetProcAddress(library, name); memcpy(&target, &address, sizeof target); } while (0)
+    LOAD(open_addin, "xlAutoOpen"); LOAD(close_addin, "xlAutoClose"); LOAD(trapezoid, "xll_trapezoid");
+#undef LOAD
     check(open_addin != NULL && close_addin != NULL && trapezoid != NULL, "exports");
     if (open_addin == NULL || close_addin == NULL || trapezoid == NULL) { return 1; }
     check(open_addin() == 1 && registrations == 1, "register exactly once");
