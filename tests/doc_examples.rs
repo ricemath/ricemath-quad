@@ -28,7 +28,8 @@ fn readme_libraries() -> Vec<std::path::PathBuf> {
 #[test]
 fn readme_examples_run_with_printed_output() {
     // Given README examples, when compiled and run, then every displayed output matches stdout.
-    use std::{fmt::Write, fs, process::Command};
+    use core::fmt::Write;
+    use std::{fs, process::Command};
     let readme = include_str!("../README.md");
     let mut source = String::new();
     let mut expected = String::new();
