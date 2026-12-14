@@ -5,7 +5,8 @@ build-backend = "maturin"
 [project]
 name = "pyrmathquad"
 version = "0.1.1"
-description = "Numerical integration for Python: QUADPACK, Gauss-Kronrod and double exponential rules in f64 and f32."
+description = "Calculate the area under a curve from a Python function or measured values."
+keywords = ["integration", "quadrature", "numerical", "scientific", "sampled-data", "quadpack"]
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
@@ -14,10 +15,16 @@ dependencies = []
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
     "Operating System :: MacOS",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Programming Language :: Rust",
     "Topic :: Scientific/Engineering :: Mathematics",
     "Typing :: Typed",
