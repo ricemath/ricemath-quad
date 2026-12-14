@@ -90,18 +90,21 @@ fn check_workflow(text: &str) -> Result<(), String> {
 }
 
 fn workflow() -> Result<String, std::io::Error> {
-    std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.github/workflows/c-release.yml"))
+    std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../.github/workflows/c-release.yml"),
+    )
 }
 
 #[test]
-fn archive_workflow_has_pinned_builds_and_tag_only_release() -> Result<(), Box<dyn std::error::Error>> {
+fn archive_workflow_has_pinned_builds_and_tag_only_release()
+-> Result<(), Box<dyn core::error::Error>> {
     // Given the workflow, when checked offline, then all release requirements hold.
     check_workflow(&workflow()?)?;
     Ok(())
 }
 
 #[test]
-fn manual_release_and_removed_pins_are_rejected() -> Result<(), Box<dyn std::error::Error>> {
+fn manual_release_and_removed_pins_are_rejected() -> Result<(), Box<dyn core::error::Error>> {
     let text = workflow()?;
     for unsafe_condition in [
         "    if: github.event_name == 'workflow_dispatch'",
@@ -121,9 +124,8 @@ fn manual_release_and_removed_pins_are_rejected() -> Result<(), Box<dyn std::err
 
 #[test]
 fn archive_documentation_names_downloads_and_verification() -> Result<(), std::io::Error> {
-    let docs = std::fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/c-api.md"),
-    )?;
+    let docs =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/c-api.md"))?;
     // Given the C page, when read, then users can select and verify an archive.
     for required in [
         "## Prebuilt archives",
@@ -133,7 +135,10 @@ fn archive_documentation_names_downloads_and_verification() -> Result<(), std::i
         ".tar.gz",
         ".zip",
     ] {
-        assert!(docs.contains(required), "missing archive documentation: {required}");
+        assert!(
+            docs.contains(required),
+            "missing archive documentation: {required}"
+        );
     }
     for target in TARGETS {
         assert!(docs.contains(target), "missing documented target: {target}");
