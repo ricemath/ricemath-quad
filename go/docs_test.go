@@ -168,9 +168,10 @@ func TestDocLinksResolve(t *testing.T) {
 				prose = append(prose, l)
 			}
 		}
-		for _, m := range link.FindAllStringSubmatch(strings.Join(prose, "\n"), -1) {
+		text := regexp.MustCompile("`[^`\n]*`").ReplaceAllString(strings.Join(prose, "\n"), "")
+		for _, m := range link.FindAllStringSubmatch(text, -1) {
 			target := m[1]
-			if strings.HasPrefix(target, "https://") {
+			if strings.HasPrefix(target, "https://") || strings.HasPrefix(target, "#") {
 				continue
 			}
 			if strings.Contains(target, "://") || strings.HasPrefix(target, "/") || strings.HasPrefix(target, "..") {

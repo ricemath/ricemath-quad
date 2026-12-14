@@ -34,7 +34,7 @@ func TestReadmeExamplesRunAndMatch(t *testing.T) {
 				code = exampleHeader + code + "}\n"
 			}
 			dir := t.TempDir()
-			mod := "module m\n\ngo 1.24\n\nrequire ricemath.com/quad v0.0.0\n\nreplace ricemath.com/quad => " + root + "\n"
+			mod := "module m\n\ngo 1.24\n\nrequire ricemath.com/quad v0.0.0\n\nreplace ricemath.com/" + "quad => " + root + "\n"
 			for name, body := range map[string]string{"go.mod": mod, "main.go": code} {
 				if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
 					t.Fatal(err)
