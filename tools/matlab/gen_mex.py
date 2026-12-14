@@ -13,51 +13,34 @@ COPYRIGHT = "Copyright (c) 2026 Kevin J. Rice"
 def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
     """Adapt pointer/length pairs, callbacks and result structs from the C ABI."""
     narrow = symbol.endswith("_f32")
-    flag = str(narrow).lower()
     setup, call, cleanup, index, vectors = [], [], [], 0, []
+    out_type = None
     for argument in arguments.split(","):
-        ctype, name = re.match(r"(.*?)\s*(\w+)$", argument.strip()).groups()
+        match = re.fullmatch(r"(.*?)\s*(\w+)", argument.strip())
+        if match is None:
+            message = f"Invalid C argument: {argument!r}"
+            raise ValueError(message)
+        ctype, name = match.groups()
         ctype = ctype.strip()
-        value = f"args[{index}]"
         if name == "detail":
             call.append("detail")
         elif name == "ctx":
             call.append("&callback")
-        elif name == "f":
-            setup.append(
-                f'if (!mxIsClass({value}, "function_handle")) invalid("expected callback");'
-            )
-            setup.append(f"Callback callback = {{mxDuplicateArray({value}), false}};")
-            cleanup.append("mxDestroyArray(callback.handle);")
-            call.append("callback_f32" if narrow else "callback_f64")
-            index += 1
         elif name == "out":
             out_type = ctype.removesuffix("*").strip()
             setup.append(f"{out_type} out = {{0}};")
             call.append("&out")
         elif ctype == "size_t":
             call.append(f"mxGetNumberOfElements(args[{vectors[-1]}])")
-        elif name == "options":
-            kind = ctype.removeprefix("const ").removesuffix("*").strip()
-            setup.append(f"{kind} options = {{0}};")
-            setup.extend(option_assignments(value, narrow=narrow))
-            call.append("&options")
-            index += 1
-        elif "const " in ctype:
-            setup.append(f"vector({value}, {flag});")
-            if vectors:
-                setup.append(
-                    f"if (mxGetNumberOfElements({value}) != "
-                    f'mxGetNumberOfElements(args[{vectors[0]}])) invalid("vector lengths differ");'
-                )
-            vectors.append(index)
-            call.append(f"mxGetData({value})")
-            index += 1
         else:
-            integer = "true" if ctype == "uint32_t" else "false"
-            prefix = "" if ctype == "double" else f"({ctype})"
-            call.append(f"{prefix}scalar({value}, {integer})")
+            before, expression, after = input_argument(ctype, name, index, vectors, narrow=narrow)
+            setup.extend(before)
+            call.append(expression)
+            cleanup.extend(after)
             index += 1
+    if out_type is None:
+        message = f"Missing output argument: {symbol}"
+        raise ValueError(message)
     setup.append(f"*code = {symbol}({', '.join(call)});")
     setup.extend(cleanup)
     setup.extend(result_code(out_type, structs, narrow=narrow))
@@ -67,6 +50,41 @@ def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
         signature + "rm_quad_error_detail *detail) {\n    " + "\n    ".join(setup) + "\n}\n",
         index,
     )
+
+
+def input_argument(
+    ctype: str, name: str, index: int, vectors: list[int], *, narrow: bool
+) -> tuple[list[str], str, list[str]]:
+    """Adapt one MATLAB input and return its setup, C expression and cleanup."""
+    value = f"args[{index}]"
+    if name == "f":
+        return (
+            [
+                f'if (!mxIsClass({value}, "function_handle")) invalid("expected callback");',
+                f"Callback callback = {{mxDuplicateArray({value}), false}};",
+            ],
+            "callback_f32" if narrow else "callback_f64",
+            ["mxDestroyArray(callback.handle);"],
+        )
+    if name == "options":
+        kind = ctype.removeprefix("const ").removesuffix("*").strip()
+        return (
+            [f"{kind} options = {{0}};", *option_assignments(value, narrow=narrow)],
+            "&options",
+            [],
+        )
+    if "const " in ctype:
+        setup = [f"vector({value}, {str(narrow).lower()});"]
+        if vectors:
+            setup.append(
+                f"if (mxGetNumberOfElements({value}) != "
+                f'mxGetNumberOfElements(args[{vectors[0]}])) invalid("vector lengths differ");'
+            )
+        vectors.append(index)
+        return setup, f"mxGetData({value})", []
+    integer = "true" if ctype == "uint32_t" else "false"
+    prefix = "" if ctype == "double" else f"({ctype})"
+    return [], f"{prefix}scalar({value}, {integer})", []
 
 
 def option_assignments(value: str, *, narrow: bool) -> list[str]:
@@ -88,8 +106,12 @@ def result_code(out_type: str, structs: str, *, narrow: bool) -> list[str]:
     fields = re.search(r"typedef struct " + out_type + r" \{([^}]+)", structs)
     if fields:
         members = {field: kind for kind, field in re.findall(r"(\w+)\s+(\w+);", fields[1])}
-        setup.append("const char *fields[] = {" + ", ".join(f'"{f}"' for f in members) + "};")
-        setup.append(f"mxArray *result = mxCreateStructMatrix(1, 1, {len(members)}, fields);")
+        setup.extend(
+            (
+                "const char *fields[] = {" + ", ".join(f'"{f}"' for f in members) + "};",
+                f"mxArray *result = mxCreateStructMatrix(1, 1, {len(members)}, fields);",
+            )
+        )
         for field, kind in members.items():
             prefix = "" if kind == "double" else "(double)"
             precision = flag if kind in ("float", "double") else "false"
