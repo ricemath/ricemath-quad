@@ -1,4 +1,4 @@
-Previously missed: 28; killed: pending focused verification; equivalent: pending complete classification.
+Previously missed: 28; killed: 9; equivalent: 13; unresolved: 6 (partial audit).
 
 The full default-feature command was attempted twice. Its first baseline exposed an inherited failing test; the corrected baseline passed. The second run was interrupted after measuring roughly 11 seconds per candidate for 932 candidates. Default features do not compile `src/simd/mod.rs`; SIMD requires `--features simd`. Full results are requested through the input handoff, so these counts are not final.
 
@@ -17,6 +17,31 @@ The full default-feature command was attempted twice. Its first baseline exposed
 | `tanh_sinh:130` | `*` to `/` | `sign` is exactly positive or negative one, for which multiplication and division agree. |
 | `tanh_sinh:132` | `*` to `/` | `sign` is exactly positive or negative one, for which multiplication and division agree. |
 | `Tail::fit:303` | `>` to `>=` | A zero ratio produces a nonfinite power that fails the subsequent strict integrable-power bounds. |
+
+| `sinh_sinh:74:29` | `*` to `+` | For dyadic steps, `side + i*h` enumerates the same absolute odd-grid nodes twice across the two scans as `side*i*h`, and this pass only counts finite nodes. |
+| `tanh_sinh:125:26` | `*` to `/` | This operator applies to `sign`, which is exactly positive or negative one. |
+
+## Remaining boundary classifications
+
+| Location | Mutation | Current evidence and remaining work |
+|---|---|---|
+| `tanh_sinh:100:39` | `>` to `>=` | This only counts the center; adjacent-limit tests pass, but a complete reachability proof or distinguishing budget case remains to be written. |
+| `tanh_sinh:100:54` | `<` to `<=` | This only counts the center; adjacent-limit tests pass, but a complete reachability proof or distinguishing budget case remains to be written. |
+| `level_needed:215:76` | `<` to `<=` | This changes the count when the left node equals the opposite endpoint; valid-grid reachability still needs a proof or distinguishing case. |
+| `level_needed:216:59` | `>` to `>=` | This changes the count when the right node equals the opposite endpoint; valid-grid reachability still needs a proof or distinguishing case. |
+
+## Caught supplied mutations
+
+| Location | Mutation | Test evidence |
+|---|---|---|
+| `select_simd:10` | replace with `true` or `false`; `!=` to `==`; `&&` to `||` | The scalar short-circuit and non-scalar CPU-selection tests distinguish all four changes. |
+| `available:14` | replace with `false` | The detected CPU has both required extensions and the diagnostic test requires availability. |
+| `enabled:28` | replace with `true` or `false` | Fresh scalar and automatic child processes require opposite dispatch states on this CPU. |
+| `kernel_name:42` | replace with empty string or `xyzzy` | The diagnostic test checks the complete kernel name. |
+
+Two additional field-deletion mutations (`exp_sinh:66` error and `exp_sinh:67` status) survived the first restricted scan and are caught by `half_line_budget_stop_reports_no_completed_work` in a separate two-mutant run; they are excluded from the supplied count of 28.
+
+The initial 34-candidate focused scan used both `--lib` and `--test`, and did not exercise the public boundary assertions. Its 21 misses are covered by the tables here; its three additional timeouts changed `*` to `+` at `tanh_sinh:125`, `130`, and `132`. The public candidates were rerun using only `--test mutants_11_src_mod_tanh_sinh`. The nine SIMD kills were verified with `--features simd`; default-feature scans cannot exercise that module.
 
 ## Timeout loop audit
 
