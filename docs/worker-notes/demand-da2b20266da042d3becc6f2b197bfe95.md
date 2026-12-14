@@ -16,3 +16,4 @@ All four focused MATLAB gate steps pass (0.10 s generator, 3.43 s miss_hit, 2.27
 Full gcc -fanalyzer compile now passes with explicit abort fallback after the nonreturning MEX error; clang-tidy and cppcheck pass again. Full gate reached SIMD checks.
 Full gate continues through the existing build/test matrix; focused MATLAB checks pass and no further scope changes are planned.
 Full gate continues through the existing build/test matrix; focused MATLAB checks pass and no further scope changes are planned.
+Full gate stopped at staticcheck because its default cache directory is read-only; rerunning with tool caches redirected to writable /tmp, without changing gate steps.
