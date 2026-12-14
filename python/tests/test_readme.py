@@ -17,6 +17,18 @@ expect = TestCase().assertTrue
 PYTHON_DIR = Path(__file__).resolve().parents[1]
 MAX_DESCRIPTION = 120
 README = (PYTHON_DIR / "README.md").read_text(encoding="utf-8")
+
+def public_functions() -> list[ast.FunctionDef]:
+    """Read both public API inventories, keeping the common Python signatures."""
+    functions = {}
+    for filename in ("__init__.pyi", "_native_pyo3.pyi"):
+        stub = ast.parse((PYTHON_DIR / "pyrmathquad" / filename).read_text())
+        for node in stub.body:
+            if isinstance(node, ast.FunctionDef):
+                functions.setdefault(node.name, node)
+    return list(functions.values())
+
+
 FENCE = re.compile(r"```(\w+)\n(.*?)```", re.DOTALL)
 
 
@@ -107,11 +119,10 @@ def test_no_repository_work_text() -> None:
 
 def test_every_function_has_a_complete_section() -> None:
     """Given the stubs, when read, then every function has a complete documented family."""
-    stub = ast.parse((PYTHON_DIR / "pyrmathquad" / "__init__.pyi").read_text())
     sections = dict(
         re.findall(r"^### (\w+)\n(.*?)(?=^### |^## |\Z)", README, re.MULTILINE | re.DOTALL)
     )
-    for node in stub.body:
+    for node in public_functions():
         if not isinstance(node, ast.FunctionDef):
             continue
         name = node.name.removesuffix("_f32")
@@ -167,9 +178,10 @@ def test_call_signatures_match_the_type_stubs() -> None:
         "_O": "Options | None",
         "_I": "Integral",
         "_P": "Pair",
+        "_B": "object",
+        "_C": "Callable[[int, list[float]], Sequence[float]]",
     }
-    stub = ast.parse((PYTHON_DIR / "pyrmathquad" / "__init__.pyi").read_text())
-    for node in stub.body:
+    for node in public_functions():
         if not isinstance(node, ast.FunctionDef):
             continue
         call = documented[node.name]
