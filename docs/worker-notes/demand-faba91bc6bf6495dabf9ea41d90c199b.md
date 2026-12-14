@@ -15,3 +15,4 @@
 - gate restarted in background (first run killed at time limit); log /tmp/gate-quad-cpan.log
 - 2026-12-14T21:08:08Z launcher: no commit for 62 s; 859 s elapsed. Files changed so far: .github/workflows/cpan.yml, README.md, docs/perl.md, docs/worker-notes/demand-faba91bc6bf6495dabf9ea41d90c199b.md, perl/t/00-dist.t.
 - 2026-12-14T21:09:11Z launcher: no commit for 60 s; 922 s elapsed. Files changed so far: .github/workflows/cpan.yml, README.md, docs/perl.md, docs/worker-notes/demand-faba91bc6bf6495dabf9ea41d90c199b.md, perl/t/00-dist.t.
+- 2026-12-14T21:10:13Z launcher: no commit for 60 s; 984 s elapsed. Files changed so far: .github/workflows/cpan.yml, README.md, docs/perl.md, docs/worker-notes/demand-faba91bc6bf6495dabf9ea41d90c199b.md, perl/t/00-dist.t.
