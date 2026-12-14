@@ -71,16 +71,28 @@ await test("Given metadata, when documented, then every ID and section appears",
   ) as { functions: { id: string }[] };
   for (const { id } of metadata.functions) assert.ok(document.includes(`QUAD.${id}`), id);
   for (const section of [
-    "Status",
+    "Install",
+    "Quick start",
     "Functions",
     "Errors",
-    "How it works",
-    "Build and sideload",
-    "Lint and tests",
-    "Example",
+    "Number types",
+    "Accuracy",
+    "Release notes",
+    "Help",
+    "Technical notes",
   ]) {
     assert.ok(document.includes(`## ${section}\n`), section);
   }
   assert.match(document, /owner steps/i);
   assert.ok(!document.includes("TO" + "DO"));
+});
+
+await test("Given function examples, when read, then each is a real output line", (): void => {
+  const document = readFileSync(documentUrl, "utf8");
+  const real = new Set(exampleOutput().split("\n"));
+  const lines = [...document.matchAll(/- \*\*Example:\*\*\n\n```text\n([\s\S]*?)```/g)].flatMap(
+    (m): string[] => (m[1] ?? "").trim().split("\n"),
+  );
+  assert.ok(lines.length >= 5);
+  for (const line of lines) assert.ok(real.has(line), `example not in real output: ${line}`);
 });
