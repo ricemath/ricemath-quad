@@ -134,8 +134,9 @@ static void replay_file(HMODULE library, const char *path) {
         free(line);
     }
     (void)fclose(file);
-    printf("replay: %zu lines, %zu replayed, %zu of unregistered functions, %zu differences\n",
-           counts.lines, counts.replayed, counts.skipped, counts.differences);
+    printf("replay: %llu lines, %llu replayed, %llu of unregistered functions, %llu differences\n",
+           (unsigned long long)counts.lines, (unsigned long long)counts.replayed,
+           (unsigned long long)counts.skipped, (unsigned long long)counts.differences);
     check(counts.replayed > 0, "replay: some line replayed");
     check(counts.differences == 0, "replay: same bits or mapped error");
 }
