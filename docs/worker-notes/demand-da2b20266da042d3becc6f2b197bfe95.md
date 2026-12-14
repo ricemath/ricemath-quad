@@ -20,3 +20,4 @@ Full gate stopped at staticcheck because its default cache directory is read-onl
 Rerun uses writable tool caches; continuing the unchanged full gate while MATLAB focused tests and lint remain green.
 Rerun uses writable tool caches; continuing the unchanged full gate while MATLAB focused tests and lint remain green.
 Rerun uses writable tool caches; continuing the unchanged full gate while MATLAB focused tests and lint remain green.
+Gate passed Go race tests but stopped at the standalone Go archive step: tar rejected the stream. Investigating that existing gate command before choosing the smallest authorized fix.
