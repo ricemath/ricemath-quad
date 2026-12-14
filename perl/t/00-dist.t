@@ -34,7 +34,7 @@ find(
     $root
 );
 delete $on_disk{$_}
-  for grep { m{^(?:blib|pm_to_blib|Makefile$|MYMETA|META\.(?:yml|json)$)}msx }
+  for grep { m{^(?:blib|pm_to_blib|Makefile$|MYMETA|META\.(?:yml|json)$)|\.tdy$}msx }
   keys %on_disk;
 
 my @manifest = map { ( split /\s+/msx )[0] }
@@ -91,7 +91,7 @@ if ( -f $workflow ) {
     );
     ok(
         $yaml =~
-m{if \[ "\$code" = "200" \]; then.*?exit 0.*?fi.*?if \[ "\$code" != "404" \]; then.*?exit 1}msx,
+m{if \[\s*"\$code"\s*=\s*"200"\s*\]; then.*?exit 0.*?fi.*?if \[\s*"\$code"\s*!=\s*"404"\s*\]; then.*?exit 1}ms,
 'cpan.yml skips existing releases and fails on unexpected MetaCPAN responses'
     );
     ok( $yaml =~ m{environment:\s*cpan}msx,
@@ -103,16 +103,16 @@ m{if \[ "\$code" = "200" \]; then.*?exit 0.*?fi.*?if \[ "\$code" != "404" \]; th
     );
     ok( $yaml =~ m{if:\s*\$\{\{\s*github\.event_name\s*==\s*'push'\s*&&}msx,
         'cpan.yml gates the publish job on a tag push' );
-    my ($publish) = $yaml =~ m{^  publish:\n(.*)\z}msx;
+    my ($publish) = $yaml =~ m{^[ ]{2}publish:\n(.*)\z}msx;
     ok( defined $publish && $publish =~ m{cpan-upload}msx,
         'cpan-upload sits in the publish job' );
     ok(
         defined $publish
-          && $publish =~ m{^    if:.*github\.event_name\s*==\s*'push'}msx,
+          && $publish =~ m{^[ ]{4}if:.*github\.event_name\s*==\s*'push'}msx,
         'cpan-upload is restricted to tag push events'
     );
     ok(
-        $yaml =~ m{^  test:.*?^  publish:}msx,
+        $yaml =~ m{^[ ]{2}test:.*?^[ ]{2}publish:}msx,
         'workflow has separate test and publish jobs'
     );
 }
