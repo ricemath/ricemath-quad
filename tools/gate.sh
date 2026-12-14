@@ -388,6 +388,9 @@ LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-
 diff -u target/capi/example.expected target/capi/example.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
 
+step "C library: every example block of docs/c-api.md runs and prints what the page shows"
+node capi/tests/readme.mjs
+
 step "WebAssembly: module builds; wrapper smoke test and types check under Node"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-quad-wasm
 mkdir -p target/wasm
