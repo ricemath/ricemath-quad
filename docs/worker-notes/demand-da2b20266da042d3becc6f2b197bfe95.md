@@ -7,3 +7,4 @@ Generator and scalar gateway implemented; checking Octave runner discovery, stri
 Added all four MATLAB gate steps with required-tool failures. Build succeeds; resolving strict lint diagnostics and expanding bit-level helper checks.
 Focused Octave tests pass (3/3); resolved signed Octave size conversions and split gateway helpers to satisfy cognitive-complexity lint.
 Strict gcc, clang-tidy, and cppcheck checks now pass; the full repository gate is running. A temporary Rust reference program supplies exact expected helper/default bits.
+Added exact Rust-bit assertions for Gauss, Kronrod metadata and options; edited/stale generation checks reject tampering with diffs in isolated temporary output.
