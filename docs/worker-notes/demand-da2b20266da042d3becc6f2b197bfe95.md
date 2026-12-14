@@ -6,3 +6,4 @@ Tests written first; Octave fails on the absent wrappers as expected. Implementi
 Generator and scalar gateway implemented; checking Octave runner discovery, strict C diagnostics, and miss_hit before adding gate steps.
 Added all four MATLAB gate steps with required-tool failures. Build succeeds; resolving strict lint diagnostics and expanding bit-level helper checks.
 Focused Octave tests pass (3/3); resolved signed Octave size conversions and split gateway helpers to satisfy cognitive-complexity lint.
+Strict gcc, clang-tidy, and cppcheck checks now pass; the full repository gate is running. A temporary Rust reference program supplies exact expected helper/default bits.

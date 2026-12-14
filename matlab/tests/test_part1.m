@@ -9,8 +9,13 @@ end
 %! assert(ricemath.quad.pair_points(2), 21);
 %! o = ricemath.quad.options_default();
 %! assert(o.max_evaluations, uint32(100000));
+%! % Expected bits from one Rust run of GAUSS_LEGENDRE_ORDERS, Pair, and Options.
+%! assert(dec2hex(typecast(ricemath.quad.gauss_legendre_order(0), 'uint64')), '3FF0000000000000');
+%! assert(dec2hex(typecast(ricemath.quad.pair_points(2), 'uint64')), '4035000000000000');
+%! assert(dec2hex(typecast(o.epsabs, 'uint64')), '3E4FFF5C939522DB');
 %! o = ricemath.quad.options_default_f32();
 %! assert(isa(o.epsabs, 'single'));
+%! assert(typecast(o.epsabs, 'uint32'), uint32(968155422));
 
 %!test
 %! a = reshape(0:5, 2, 3);
@@ -39,4 +44,8 @@ end
 %! end
 %! [status, names] = system('python3 -I tools/matlab/gen_mex.py --list-skipped');
 %! assert(status, 0);
-%! assert(numel(strsplit(strtrim(names), '\n')), 15);
+%! skipped = strsplit(strtrim(names));
+%! expected = {'gauss_legendre', 'gauss_kronrod', 'qag', 'qags', 'qagi', ...
+%!             'tanh_sinh', 'exp_sinh', 'sinh_sinh', 'romberg', 'adaptive_simpson', ...
+%!             'trapezoid', 'trapezoid_x', 'simpson', 'epsilon_limit'};
+%! assert(all(ismember(expected, skipped))); % Later exports are outside the baseline.
