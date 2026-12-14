@@ -638,4 +638,30 @@ WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtm
 
 printf "XLL Wine harness: %s seconds\n" "$((SECONDS - XLL_SECONDS))"
 
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+for tool in mh_style mh_lint mh_metric octave mkoctfile gcc clang-tidy cppcheck; do
+  command -v "$tool" >/dev/null 2>&1 || fail "MATLAB: missing required tool $tool"
+done
+if grep -rnE 'mh:ignore_style|pragma Justify' matlab --include='*.m' | grep -vE 'mh:ignore_style -- [^[:space:]]|pragma Justify\(mh_metric, "[^"]+", "[^"[:space:]][^"]*"\);'; then
+  fail "MATLAB: lint exception needs a reason"
+fi
+for tool in mh_style mh_lint mh_metric; do
+  if "$tool" --help | grep -q -- --ci; then "$tool" --ci matlab
+  else "$tool" --brief matlab; fi
+done
+step "MATLAB: MEX gateway C lint"
+MATLAB_INC="-Icapi/include -Imatlab/src -Imatlab/generated"
+MATLAB_SYSTEM=$(mkoctfile -p OCTINCLUDEDIR)
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $MATLAB_INC -isystem "$MATLAB_SYSTEM" -c matlab/src/mex_core.c -o /dev/null
+clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $MATLAB_INC -isystem "$MATLAB_SYSTEM"
+cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $MATLAB_INC -I"$MATLAB_SYSTEM" -i"$MATLAB_SYSTEM" matlab/src/mex_core.c
+step "MATLAB: mkoctfile --mex build and Octave tests"
+cargo build --offline --locked $J --release -p ricemath-quad-capi
+mkdir -p target/matlab
+CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex $MATLAB_INC matlab/src/mex_core.c target/release/libricemath_quad_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_quad_mex.mex
+cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --example catalog_results --features catalog > target/matlab/fixture_results.tsv
+RICEMATH_QUAD_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+
 printf '\nGATE GREEN\n'
