@@ -10,3 +10,4 @@ Full gate reached lint baseline and rejected one macro exception; removed it by 
 Cppcheck now passes with no suppressions; addressing the last MinGW include-cleaner diagnostic while the full gate reruns.
 Wine revealed the documented read-only /run/user issue despite XDG_RUNTIME_DIR; fixing runtime placement before accepting the harness result.
 Strict clang-tidy and cppcheck pass. Wine 10 ignores XDG_RUNTIME_DIR for its hardcoded /run/user server location; investigating a contained runtime workaround.
+Wine runtime remains blocked by the sandbox: Wine 10 hardcodes /run/user and unprivileged namespaces are disabled. All XLL source checks pass; full gate is running Rust tests.
