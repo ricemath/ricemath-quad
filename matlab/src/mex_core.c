@@ -1,4 +1,5 @@
 /* Copyright (c) 2026 Kevin J. Rice */
+#include <stdlib.h>
 #include <stdio.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -13,12 +14,11 @@ typedef struct {
     bool signed_input;
     mxArray *(*call)(double value, bool narrow);
 } Entry;
-
 static void invalid(const char *reason)
 {
     mexErrMsgIdAndTxt("ricemath:quad:invalid_input", "%s", reason);
+    abort();
 }
-
 static void check_code(int32_t code)
 {
     if (code != 0) {
@@ -29,7 +29,6 @@ static void check_code(int32_t code)
                           rm_quad_error_kind_name(code));
     }
 }
-
 static mxArray *number_array(double value, bool narrow)
 {
     mxArray *out = mxCreateNumericMatrix(1, 1, narrow ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
@@ -41,7 +40,6 @@ static mxArray *number_array(double value, bool narrow)
     }
     return out;
 }
-
 static mxArray *options_array(double epsabs, double epsrel, uint32_t budget, bool narrow)
 {
     const char *fields[] = {"epsabs", "epsrel", "max_evaluations"};
@@ -56,7 +54,6 @@ static mxArray *options_array(double epsabs, double epsrel, uint32_t budget, boo
 }
 
 #include "ricemath_quad_mex_table.h"
-
 static const Entry *lookup(const mxArray *input)
 {
     char name[96];
@@ -71,7 +68,6 @@ static const Entry *lookup(const mxArray *input)
     invalid("unknown function");
     return NULL;
 }
-
 static double input_value(const mxArray *input, mwIndex k, bool signed_input)
 {
     const float *singles = mxGetData(input);
@@ -83,7 +79,6 @@ static double input_value(const mxArray *input, mwIndex k, bool signed_input)
     }
     return value;
 }
-
 static void store_number(const mxArray *out, mwIndex k, const mxArray *item, bool narrow)
 {
     if (narrow) {
@@ -94,7 +89,6 @@ static void store_number(const mxArray *out, mwIndex k, const mxArray *item, boo
         mxGetPr(out)[k] = mxGetScalar(item);
     }
 }
-
 static mxArray *evaluate(const Entry *entry, const mxArray *input)
 {
     const bool narrow = mxIsSingle(input);
