@@ -4,3 +4,4 @@ Write the harness first, then add all gate steps and validate with available too
 Missing required XLL tools will fail with a named diagnostic, per the packet's later owner rule.
 
 Harness failed as expected before ABI existed; implementation and provenance now written. Next: cross-build, lint and Wine.
+Cross-build underway; strict clang-tidy found direct-include requirements and complexity issues, now addressed without broad suppressions.

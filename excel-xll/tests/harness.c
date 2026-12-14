@@ -1,5 +1,9 @@
 #include "xll_abi.h"
 #include "ricemath_quad.h"
+#include <stddef.h>
+#include <stdint.h>
+#include <wchar.h>
+#include <windows.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -47,13 +51,15 @@ int WINAPI MdCallBack12(int function, XLOPER12 *result, int count, XLOPER12 **ar
 int main(int argc, char **argv) {
     check(argc >= 2, "XLL path required");
     if (argc < 2) { return 1; }
-    HMODULE library = LoadLibraryA(argv[1]);
+    wchar_t path[32768];
+    if (MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 32768) == 0) { return 1; }
+    HMODULE library = LoadLibraryW(path);
     check(library != NULL, "load XLL");
     if (library == NULL) { return 1; }
     int (WINAPI *open_addin)(void) = NULL;
     int (WINAPI *close_addin)(void) = NULL;
     XLOPER12 *(WINAPI *trapezoid)(XLOPER12 *, double) = NULL;
-#define LOAD(target, name) do { FARPROC address = GetProcAddress(library, name); memcpy(&target, &address, sizeof target); } while (0)
+#define LOAD(target, name) do { FARPROC address = GetProcAddress(library, name); memcpy((void *)&(target), (const void *)&address, sizeof(target)); } while (0)
     LOAD(open_addin, "xlAutoOpen"); LOAD(close_addin, "xlAutoClose"); LOAD(trapezoid, "xll_trapezoid");
 #undef LOAD
     check(open_addin != NULL && close_addin != NULL && trapezoid != NULL, "exports");
@@ -66,7 +72,10 @@ int main(int argc, char **argv) {
     double expected = 0;
     check(rm_quad_trapezoid(samples, 4, 0.25, &expected, NULL) == RM_QUAD_OK, "C reference");
     XLOPER12 *answer = trapezoid(&input, 0.25);
-    check(answer->xltype == xltypeNum && memcmp(&answer->val.num, &expected, sizeof expected) == 0, "row-major equal bits");
+    uint64_t actual_bits = 0; uint64_t expected_bits = 0;
+    memcpy(&actual_bits, &answer->val.num, sizeof actual_bits);
+    memcpy(&expected_bits, &expected, sizeof expected_bits);
+    check(answer->xltype == xltypeNum && actual_bits == expected_bits, "row-major equal bits");
     input.val.array.rows = 0;
     answer = trapezoid(&input, 1);
     check(answer->xltype == xltypeErr && answer->val.err == xlerrNum, "empty samples");

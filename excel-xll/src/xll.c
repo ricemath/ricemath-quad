@@ -1,5 +1,8 @@
 #include "xll_abi.h"
 #include "ricemath_quad.h"
+#include <stddef.h>
+#include <stdint.h>
+#include <windows.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -33,7 +36,7 @@ int WINAPI xlAutoOpen(void) {
     FARPROC address = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12");
     if (address == NULL) { return 0; }
     _Static_assert(sizeof address == sizeof excel, "callback pointer size");
-    memcpy(&excel, &address, sizeof excel);
+    memcpy((void *)&excel, (const void *)&address, sizeof excel);
     XLOPER12 module = {0};
     if (excel(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
     int success = 1;
@@ -57,32 +60,38 @@ XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
     result.xltype = xltypeStr; result.val.str = name; return &result;
 }
 typedef int32_t (*Sampled)(const double *, size_t, double, double *, rm_quad_error_detail *);
+static int compute_samples(XLOPER12 *multi, double dx, Sampled function, double *value) {
+    if ((multi->xltype & 0x0fffU) != xltypeMulti || multi->val.array.rows <= 0 ||
+        multi->val.array.rows > 1048576 || multi->val.array.columns <= 0 || multi->val.array.columns > 16384) { return xlerrNum; }
+    if (multi->val.array.lparray == NULL) { return xlerrValue; }
+    size_t count = (size_t)multi->val.array.rows * (size_t)multi->val.array.columns;
+    double *samples = malloc(count * sizeof *samples);
+    if (samples == NULL) { return xlerrValue; }
+    size_t i = 0;
+    while (i < count) {
+        if (multi->val.array.lparray[i].xltype != xltypeNum) { break; }
+        samples[i] = multi->val.array.lparray[i].val.num; ++i;
+    }
+    int error = xlerrValue;
+    if (i == count) {
+        int32_t code = function(samples, count, dx, value, NULL);
+        if (code == RM_QUAD_OK) { error = 0; }
+        else if (rm_quad_error_kind(code) == RM_QUAD_INVALID_INPUT) { error = xlerrNum; }
+    }
+    free(samples); return error;
+}
 static XLOPER12 *sampled(XLOPER12 *input, double dx, Sampled function) {
     XLOPER12 multi = {0}; XLOPER12 type = {.val.w = xltypeMulti, .xltype = xltypeInt};
     XLOPER12 *args[] = {input, &type};
     if (excel == NULL || input == NULL || excel(xlCoerce, &multi, 2, args) != xlretSuccess) { return error_result(xlerrValue); }
-    int error = xlerrNum; double value = 0; double *samples = NULL;
-    if ((multi.xltype & 0x0fffU) == xltypeMulti && multi.val.array.rows > 0 &&
-        multi.val.array.rows <= 1048576 && multi.val.array.columns > 0 && multi.val.array.columns <= 16384 &&
-        multi.val.array.lparray != NULL) {
-        size_t count = (size_t)multi.val.array.rows * (size_t)multi.val.array.columns;
-        samples = malloc(count * sizeof *samples); error = xlerrValue;
-        if (samples != NULL) {
-            size_t i = 0;
-            while (i < count && multi.val.array.lparray[i].xltype == xltypeNum) {
-                samples[i] = multi.val.array.lparray[i].val.num; ++i;
-            }
-            if (i == count) {
-                int32_t code = function(samples, count, dx, &value, NULL);
-                error = code == RM_QUAD_OK ? 0 : rm_quad_error_kind(code) == RM_QUAD_INVALID_INPUT ? xlerrNum : xlerrValue;
-            }
-        }
-    }
-    free(samples); XLOPER12 *owned[] = {&multi}; (void)excel(xlFree, NULL, 1, owned);
+    double value = 0;
+    int error = compute_samples(&multi, dx, function, &value);
+    XLOPER12 *owned[] = {&multi}; (void)excel(xlFree, NULL, 1, owned);
     if (error != 0) { return error_result(error); }
     result.xltype = xltypeNum; result.val.num = value; return &result;
 }
+
 #define UDF(name, id, shape, help) \
-    XLOPER12 *WINAPI xll_##name(XLOPER12 *y, double dx) { return shape(y, dx, rm_quad_##name); }
+    XLOPER12 *WINAPI xll_##name(XLOPER12 *y, double dx) { return shape(y, dx, rm_quad_##name); } // NOLINT(bugprone-macro-parentheses): X-macro expands a function definition.
 #include "udf_list.h"
 #undef UDF
