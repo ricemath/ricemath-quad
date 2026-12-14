@@ -11,13 +11,25 @@ package body Ricemath_Quad is
 
    function Image (Value : Real) return String;
    function Image (Value : Real) return String is
-      package IO is new Ada.Text_IO.Float_IO (Real);
+      package IO is new Ada.Text_IO.Float_IO (Long_Long_Float);
       Buffer      : String (1 .. 64);
       Last        : Natural;
       Exponent    : Integer;
       Digits_Text : String (1 .. 32);
       Length      : Natural := 0;
       Negative    : constant Boolean := Real'Copy_Sign (1.0, Value) < 0.0;
+      function One_Digit return String;
+      function One_Digit return String is
+         Position : constant Natural := Ada.Strings.Fixed.Index (Buffer, "E");
+         Power    : constant Integer :=
+           Integer'Value (Buffer (Position + 1 .. Buffer'Last));
+         Digit    : constant Integer :=
+           Integer
+             (Long_Long_Float'Rounding
+                (abs Long_Long_Float (Value) / 10.0**Power));
+      begin
+         return Integer'Image (Digit) & "E" & Integer'Image (Power);
+      end One_Digit;
       function Expand return String;
       function Expand return String is
          Point : constant Integer := Exponent + 1;
@@ -47,10 +59,23 @@ package body Ricemath_Quad is
       elsif Value = 0.0 then
          return (if Negative then "-0" else "0");
       end if;
-      for Precision in 1 .. Real'Digits + 2 loop
-         IO.Put (Buffer, abs Value, Aft => Precision, Exp => 4);
-         exit when Real'Value (Buffer) = abs Value;
-      end loop;
+      IO.Put (Buffer, abs Long_Long_Float (Value), Aft => 1, Exp => 4);
+      declare
+         Short : constant String := One_Digit;
+      begin
+         if Real'Value (Short) = abs Value then
+            IO.Put (Buffer, Long_Long_Float'Value (Short), Aft => 1, Exp => 4);
+         else
+            for Precision in 1 .. Real'Digits + 2 loop
+               IO.Put
+                 (Buffer,
+                  abs Long_Long_Float (Value),
+                  Aft => Precision,
+                  Exp => 4);
+               exit when Real'Value (Buffer) = abs Value;
+            end loop;
+         end if;
+      end;
       Last := Ada.Strings.Fixed.Index (Buffer, "E");
       Exponent := Integer'Value (Buffer (Last + 1 .. Buffer'Last));
       for C of Buffer (Buffer'First .. Last - 1) loop

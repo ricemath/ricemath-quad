@@ -6,25 +6,28 @@ generic
    type Real is digits <>;
 package Ricemath_Quad with SPARK_Mode => Off is
    --  Floating arithmetic and IEEE special values are outside SPARK proof.
-   Version           : constant String := "0.1.1";
+   Version               : constant String := "0.1.1";
    subtype Count is Interfaces.Unsigned_32;
    subtype Status is Ricemath_Quad_Kinds.Status;
    use type Ricemath_Quad_Kinds.Status;
    subtype Pair is Ricemath_Quad_Kinds.Pair;
-   Converged         : constant Status := Ricemath_Quad_Kinds.Converged;
-   Subdivision_Limit : constant Status :=
+   Converged             : constant Status := Ricemath_Quad_Kinds.Converged;
+   Subdivision_Limit     : constant Status :=
      Ricemath_Quad_Kinds.Subdivision_Limit;
-   Roundoff          : constant Status := Ricemath_Quad_Kinds.Roundoff;
-   Bad_Integrand     : constant Status := Ricemath_Quad_Kinds.Bad_Integrand;
-   No_Convergence    : constant Status := Ricemath_Quad_Kinds.No_Convergence;
-   Divergent         : constant Status := Ricemath_Quad_Kinds.Divergent;
-   Evaluation_Limit  : constant Status := Ricemath_Quad_Kinds.Evaluation_Limit;
-   Gk15              : constant Pair := Ricemath_Quad_Kinds.Gk15;
-   Gk21              : constant Pair := Ricemath_Quad_Kinds.Gk21;
-   Gk31              : constant Pair := Ricemath_Quad_Kinds.Gk31;
-   Gk41              : constant Pair := Ricemath_Quad_Kinds.Gk41;
-   Gk51              : constant Pair := Ricemath_Quad_Kinds.Gk51;
-   Gk61              : constant Pair := Ricemath_Quad_Kinds.Gk61;
+   Roundoff              : constant Status := Ricemath_Quad_Kinds.Roundoff;
+   Bad_Integrand         : constant Status :=
+     Ricemath_Quad_Kinds.Bad_Integrand;
+   No_Convergence        : constant Status :=
+     Ricemath_Quad_Kinds.No_Convergence;
+   Divergent             : constant Status := Ricemath_Quad_Kinds.Divergent;
+   Evaluation_Limit      : constant Status :=
+     Ricemath_Quad_Kinds.Evaluation_Limit;
+   Gk15                  : constant Pair := Ricemath_Quad_Kinds.Gk15;
+   Gk21                  : constant Pair := Ricemath_Quad_Kinds.Gk21;
+   Gk31                  : constant Pair := Ricemath_Quad_Kinds.Gk31;
+   Gk41                  : constant Pair := Ricemath_Quad_Kinds.Gk41;
+   Gk51                  : constant Pair := Ricemath_Quad_Kinds.Gk51;
+   Gk61                  : constant Pair := Ricemath_Quad_Kinds.Gk61;
    function Ier (Value : Status) return Natural
    renames Ricemath_Quad_Kinds.Ier;
    function Key (Value : Pair) return Positive renames Ricemath_Quad_Kinds.Key;
@@ -32,14 +35,24 @@ package Ricemath_Quad with SPARK_Mode => Off is
    renames Ricemath_Quad_Kinds.Gauss_Points;
    function Kronrod_Points (Value : Pair) return Positive
    renames Ricemath_Quad_Kinds.Kronrod_Points;
-   Zero              : constant Real := 0.0;
-   One               : constant Real := 1.0;
-   Half              : constant Real := 0.5;
-   Epsilon           : constant Real := 2.0**(1 - Real'Machine_Mantissa);
-   Min_Positive      : constant Real := 2.0**(Real'Machine_Emin - 1);
-   Max               : constant Real := Real'Last;
-   Mantissa_Digits   : constant Positive := Real'Machine_Mantissa;
-   Infinity          : constant Real;
+   type Pair_Array is array (Positive range <>) of Pair;
+   All_Pairs             : constant Pair_Array := [for P in Pair => P];
+   type Order_Array is array (Positive range <>) of Positive;
+   Gauss_Legendre_Orders : constant Order_Array :=
+     [for I in 1 .. 27 =>
+        (if I <= 20
+         then I
+         elsif I <= 24
+         then 8 * (I - 18)
+         else 32 * (I - 23))];
+   Zero                  : constant Real := 0.0;
+   One                   : constant Real := 1.0;
+   Half                  : constant Real := 0.5;
+   Epsilon               : constant Real := 2.0**(1 - Real'Machine_Mantissa);
+   Min_Positive          : constant Real := 2.0**(Real'Machine_Emin - 1);
+   Max                   : constant Real := Real'Last;
+   Mantissa_Digits       : constant Positive := Real'Machine_Mantissa;
+   Infinity              : constant Real;
    type Error_Kind is (Invalid_Input, Non_Finite_Value);
    type Error
      (Kind          : Error_Kind;
