@@ -24,7 +24,7 @@ procedure Run_Tests with SPARK_Mode => Off is
          with package Quad is new Ricemath_Quad (Real);
       procedure Check_Type;
       procedure Check_Type is
-         use Quad;
+         use Quad.Values;
          use type Status;
          use AUnit.Assertions;
          use type Interfaces.Unsigned_32;
@@ -112,7 +112,7 @@ procedure Run_Tests with SPARK_Mode => Off is
          begin
             if Line (1) = 's' then
                declare
-                  use Single;
+                  use Single.Values;
                begin
                   Ada.Text_IO.Put_Line
                     (Display
@@ -120,7 +120,7 @@ procedure Run_Tests with SPARK_Mode => Off is
                end;
             else
                declare
-                  use Double;
+                  use Double.Values;
                begin
                   Ada.Text_IO.Put_Line
                     (Display
