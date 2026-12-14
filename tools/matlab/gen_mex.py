@@ -24,7 +24,8 @@ def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
         elif name == "ctx":
             call.append("&callback")
         elif name == "f":
-            setup.append(f"Callback callback = {{mxDuplicateArray({value})}};")
+            setup.append(f'if (!mxIsClass({value}, "function_handle")) invalid("expected a function handle");')
+            setup.append(f"Callback callback = {{mxDuplicateArray({value}), false}};")
             call.append("callback_f32" if narrow else "callback_f64")
             index += 1
         elif name == "out":
@@ -39,7 +40,8 @@ def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
             for field in ("epsabs", "epsrel", "max_evaluations"):
                 cast = "uint32_t" if field == "max_evaluations" else ("float" if narrow else "double")
                 integer = "true" if field == "max_evaluations" else "false"
-                setup.append(f'options.{field} = ({cast})scalar(option_field({value}, "{field}"), {integer});')
+                prefix = "" if cast == "double" else f"({cast})"
+                setup.append(f'options.{field} = {prefix}scalar(option_field({value}, "{field}"), {integer});')
             call.append("&options")
             index += 1
         elif "const " in ctype:
@@ -51,20 +53,25 @@ def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
             index += 1
         else:
             integer = "true" if ctype == "uint32_t" else "false"
-            call.append(f"({ctype})scalar({value}, {integer})")
+            prefix = "" if ctype == "double" else f"({ctype})"
+            call.append(f"{prefix}scalar({value}, {integer})")
             index += 1
     setup.append(f"*code = {symbol}({', '.join(call)});")
     if "rm_quad_fn" in arguments:
         setup.append("mxDestroyArray(callback.handle);")
     fields = re.search(r"typedef struct " + out_type + r" \{([^}]+)", structs)
     if fields:
-        members = re.findall(r"\w+\s+(\w+);", fields[1])
+        members = {field: kind for kind, field in re.findall(r"(\w+)\s+(\w+);", fields[1])}
         setup.append("const char *fields[] = {" + ", ".join(f'"{f}"' for f in members) + "};")
         setup.append(f"mxArray *result = mxCreateStructMatrix(1, 1, {len(members)}, fields);")
-        setup.extend(f'mxSetField(result, 0, "{f}", number_array((double)out.{f}, {flag}));' for f in members)
+        for field, kind in members.items():
+            prefix = "" if kind == "double" else "(double)"
+            precision = flag if kind in ("float", "double") else "false"
+            setup.append(f'mxSetField(result, 0, "{field}", number_array({prefix}out.{field}, {precision}));')
         setup.append("return result;")
     else:
-        setup.append(f"return number_array((double)out, {flag});")
+        prefix = "(double)" if narrow else ""
+        setup.append(f"return number_array({prefix}out, {flag});")
     return (f"static mxArray *call_{symbol.removeprefix('rm_quad_')}(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {{\n    " + "\n    ".join(setup) + "\n}\n", index)
 
 

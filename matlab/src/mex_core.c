@@ -82,14 +82,15 @@ static void vector(const mxArray *input, bool narrow)
         invalid("expected a real full vector of the named precision");
     }
 }
-typedef struct { mxArray *handle; } Callback;
+typedef struct { mxArray *handle; bool failed; } Callback;
 static double callback_f64(double x, void *ctx)
 {
-    const Callback *callback = ctx;
+    Callback *callback = ctx;
     mxArray *args[] = {callback->handle, mxCreateDoubleScalar(x)};
     mxArray *out = NULL;
     const int failed = mexCallMATLAB(1, &out, 2, args, "feval");
-    const double value = failed == 0 && out != NULL ? mxGetScalar(out) : NAN;
+    const double value = failed == 0 && out != NULL ? mxGetScalar(out) : (double)NAN;
+    callback->failed = failed != 0;
     mxDestroyArray(args[1]);
     if (out != NULL) {
         mxDestroyArray(out);
@@ -98,11 +99,12 @@ static double callback_f64(double x, void *ctx)
 }
 static float callback_f32(float x, void *ctx)
 {
-    const Callback *callback = ctx;
+    Callback *callback = ctx;
     mxArray *args[] = {callback->handle, number_array((double)x, true)};
     mxArray *out = NULL;
     const int failed = mexCallMATLAB(1, &out, 2, args, "feval");
     const float value = failed == 0 && out != NULL ? (float)mxGetScalar(out) : (float)NAN;
+    callback->failed = failed != 0;
     mxDestroyArray(args[1]);
     if (out != NULL) {
         mxDestroyArray(out);
@@ -216,8 +218,11 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         if (nrhs != entry->arity + 1) {
             invalid("incorrect number of arguments");
         }
-        out = entry->compute != NULL ? entry->compute(prhs + 1, &code, &detail) :
-            (entry->arity == 0 ? entry->call(0, false) : evaluate(entry, prhs[1]));
+        if (entry->compute != NULL) {
+            out = entry->compute(prhs + 1, &code, &detail);
+        } else {
+            out = entry->arity == 0 ? entry->call(0, false) : evaluate(entry, prhs[1]);
+        }
     }
     if (nlhs == 2) {
         plhs[1] = error_array(code, &detail);

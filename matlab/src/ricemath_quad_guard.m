@@ -4,10 +4,10 @@ function [guarded, check] = ricemath_quad_guard(callback)
     % Input: function handle; outputs: safe callback and deferred rethrow handle.
     % Copyright (c) 2026 Kevin J. Rice
     caught = [];
-    guarded = @invoke;
-    check = @rethrow_caught;
+    guarded = @n_invoke;
+    check = @n_rethrow_caught;
 
-    function value = invoke(x)
+    function value = n_invoke(x)
         value = NaN;
         if ~isempty(caught)
             return
@@ -23,9 +23,10 @@ function [guarded, check] = ricemath_quad_guard(callback)
         end
     end
 
-    function rethrow_caught()
+    function n_rethrow_caught()
         if ~isempty(caught)
             rethrow(caught);
         end
     end
 end
+
