@@ -1,40 +1,9 @@
 //! Runnable README and guide examples and checks for the documentation and metadata contracts.
 
-#[test]
-fn readme_examples_run_with_printed_output() {
-    // Given README examples, when compiled and run, then every displayed output matches stdout.
-    use std::{fs, process::Command};
-    let readme = include_str!("../README.md");
-    let mut source = String::new();
-    let mut expected = String::new();
-    let mut count = 0;
-    for (i, block) in readme.split("```rust\n").skip(1).enumerate() {
-        let (code, tail) = block.split_once("```").unwrap();
-        let output = tail
-            .strip_prefix("\n\n```text\n")
-            .unwrap_or_else(|| panic!("example {i} needs a printed output block"))
-            .split_once("```")
-            .unwrap()
-            .0;
-        assert!(code.contains("fn main()"), "example {i} must be complete");
-        source.push_str(&format!(
-            "mod example_{i} {{\n{}\n}}\n",
-            code.replacen("fn main()", "pub fn main()", 1)
-        ));
-        expected.push_str(&format!("example {i}\n{output}"));
-        count += 1;
-    }
-    assert!(count >= 23, "missing function examples");
-    source.push_str("fn main() {\n");
-    for i in 0..count {
-        source.push_str(&format!(
-            "println!(\"example {i}\"); example_{i}::main();\n"
-        ));
-    }
-    source.push_str("}\n");
-    // Cargo layouts can put test executables in deps/ or in a build-specific out/ directory.
+// Cargo layouts can put executables in deps/ or a build-specific out/ directory.
+fn readme_libraries() -> Vec<std::path::PathBuf> {
     fn libraries(dir: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
-        for entry in fs::read_dir(dir).unwrap() {
+        for entry in std::fs::read_dir(dir).unwrap() {
             let path = entry.unwrap().path();
             if path.is_dir() {
                 libraries(&path, found);
@@ -53,6 +22,42 @@ fn readme_examples_run_with_printed_output() {
         .unwrap();
     let mut artifacts = Vec::new();
     libraries(profile, &mut artifacts);
+    artifacts
+}
+
+#[test]
+fn readme_examples_run_with_printed_output() {
+    // Given README examples, when compiled and run, then every displayed output matches stdout.
+    use std::{fmt::Write, fs, process::Command};
+    let readme = include_str!("../README.md");
+    let mut source = String::new();
+    let mut expected = String::new();
+    let mut count = 0;
+    for (i, block) in readme.split("```rust\n").skip(1).enumerate() {
+        let (code, tail) = block.split_once("```").unwrap();
+        let output = tail
+            .strip_prefix("\n\n```text\n")
+            .unwrap_or_else(|| panic!("example {i} needs a printed output block"))
+            .split_once("```")
+            .unwrap()
+            .0;
+        assert!(code.contains("fn main()"), "example {i} must be complete");
+        writeln!(
+            source,
+            "mod example_{i} {{\n{}\n}}",
+            code.replacen("fn main()", "pub fn main()", 1)
+        )
+        .unwrap();
+        write!(expected, "example {i}\n{output}").unwrap();
+        count += 1;
+    }
+    assert!(count >= 23, "missing function examples");
+    source.push_str("fn main() {\n");
+    for i in 0..count {
+        writeln!(source, "println!(\"example {i}\"); example_{i}::main();").unwrap();
+    }
+    source.push_str("}\n");
+    let artifacts = readme_libraries();
     let library = artifacts
         .iter()
         .filter(|p| {
@@ -81,11 +86,11 @@ fn readme_examples_run_with_printed_output() {
             .arg("-L")
             .arg(format!("dependency={}", directory.display()));
     }
-    let compiled = compiler.arg("-o").arg(&binary).output().unwrap();
+    let compilation = compiler.arg("-o").arg(&binary).output().unwrap();
     assert!(
-        compiled.status.success(),
+        compilation.status.success(),
         "{}",
-        String::from_utf8_lossy(&compiled.stderr)
+        String::from_utf8_lossy(&compilation.stderr)
     );
     let result = Command::new(&binary).output().unwrap();
     fs::remove_dir_all(dir).unwrap();
