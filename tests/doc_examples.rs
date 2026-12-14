@@ -1,84 +1,130 @@
 //! Runnable README and guide examples and checks for the documentation and metadata contracts.
 
-#[test]
-fn readme_block_1() {
-    use ricemath_quad::{Options, Workspace, qags};
-    let options = Options::<f64>::default();
-    let mut workspace = Workspace::<f64, 50>::new();
-    let integral = qags(|x| x * x, 0.0, 1.0, &options, &mut workspace).unwrap();
-    assert!(integral.is_converged());
-    assert!((integral.value - 1.0 / 3.0).abs() <= integral.abserr);
-    assert!(integral.abserr <= options.tolerance(integral.value));
-    assert!(integral.evaluations <= options.max_evaluations);
-    assert!(integral.steps > 0);
-    assert_eq!(integral.status.ier(), 0);
+// Cargo layouts can put executables in deps/ or a build-specific out/ directory.
+fn readme_libraries() -> Vec<std::path::PathBuf> {
+    fn libraries(dir: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                libraries(&path, found);
+            } else if path.extension().is_some_and(|e| e == "rlib") {
+                found.push(path);
+            }
+        }
+    }
+    let executable = std::env::current_exe().unwrap();
+    let profile = executable
+        .ancestors()
+        .find(|p| {
+            p.file_name()
+                .is_some_and(|n| n == "debug" || n == "release")
+        })
+        .unwrap();
+    let mut artifacts = Vec::new();
+    libraries(profile, &mut artifacts);
+    artifacts
 }
 
 #[test]
-fn readme_sections_and_root_function_index() {
-    // Given the public root exports, when reading the README, then every function has a row.
+fn readme_examples_run_with_printed_output() {
+    // Given README examples, when compiled and run, then every displayed output matches stdout.
+    use core::fmt::Write;
+    use std::{fs, process::Command};
     let readme = include_str!("../README.md");
-    let headings: Vec<_> = readme
-        .lines()
-        .filter(|line| line.starts_with("## "))
-        .collect();
-    assert_eq!(
-        headings,
-        [
-            "## Install",
-            "## Example",
-            "## What you can calculate",
-            "## Functions",
-            "## Errors and inputs",
-            "## Number types",
-            "## Accuracy and validation",
-            "## Batch API and SIMD",
-            "## Other languages",
-            "## Citations and licence",
-        ]
+    let mut source = String::new();
+    let mut expected = String::new();
+    let mut count = 0;
+    for (i, block) in readme.split("```rust\n").skip(1).enumerate() {
+        let (code, tail) = block.split_once("```").unwrap();
+        let output = tail
+            .strip_prefix("\n\n```text\n")
+            .unwrap_or_else(|| panic!("example {i} needs a printed output block"))
+            .split_once("```")
+            .unwrap()
+            .0;
+        assert!(code.contains("fn main()"), "example {i} must be complete");
+        writeln!(
+            source,
+            "mod example_{i} {{\n{}\n}}",
+            code.replacen("fn main()", "pub fn main()", 1)
+        )
+        .unwrap();
+        write!(expected, "example {i}\n{output}").unwrap();
+        count += 1;
+    }
+    assert!(count >= 23, "missing function examples");
+    source.push_str("fn main() {\n");
+    for i in 0..count {
+        writeln!(source, "println!(\"example {i}\"); example_{i}::main();").unwrap();
+    }
+    source.push_str("}\n");
+    let artifacts = readme_libraries();
+    let library = artifacts
+        .iter()
+        .filter(|p| {
+            p.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("libricemath_quad-")
+        })
+        .max_by_key(|p| fs::metadata(p).unwrap().modified().unwrap())
+        .unwrap();
+    let dir = std::env::temp_dir().join(format!("ricemath-readme-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("examples.rs");
+    let binary = dir.join("examples");
+    fs::write(&input, source).unwrap();
+    let mut compiler = Command::new("rustc");
+    compiler
+        .arg("--edition=2024")
+        .arg(&input)
+        .arg("--extern")
+        .arg(format!("ricemath_quad={}", library.display()));
+    let directories: std::collections::BTreeSet<_> =
+        artifacts.iter().map(|p| p.parent().unwrap()).collect();
+    for directory in directories {
+        compiler
+            .arg("-L")
+            .arg(format!("dependency={}", directory.display()));
+    }
+    let compilation = compiler.arg("-o").arg(&binary).output().unwrap();
+    assert!(
+        compilation.status.success(),
+        "{}",
+        String::from_utf8_lossy(&compilation.stderr)
     );
+    let result = Command::new(&binary).output().unwrap();
+    fs::remove_dir_all(dir).unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert_eq!(String::from_utf8(result.stdout).unwrap(), expected);
+}
+
+#[test]
+fn readme_root_function_index() {
+    // Given root exports, when the index is read, then every function links to its section.
+    let readme = include_str!("../README.md");
     for line in include_str!("../src/lib.rs").lines() {
         if let Some(export) = line.strip_prefix("pub use ") {
-            let names = export.rsplit_once("::").unwrap().1;
-            for name in names
+            for name in export
+                .rsplit_once("::")
+                .unwrap()
+                .1
                 .trim_matches(['{', '}', ';'])
                 .split(',')
                 .map(str::trim)
             {
                 if name.chars().next().is_some_and(char::is_lowercase) {
-                    let prefix = format!("| `{name}` |");
-                    let row = readme.lines().find(|row| row.starts_with(&prefix)).unwrap();
-                    assert_eq!(row.split('|').count(), 6, "{name}: four columns required");
+                    assert!(readme.contains(&format!("[`{name}`](#{name})")), "{name}");
                 }
             }
         }
     }
-    assert!(readme.contains("| `EpsilonTable::push` |"));
-    assert!(readme.contains("integrand units"));
     assert!(readme.contains("coordinate units"));
-}
-
-#[test]
-fn readme_rust_blocks_match_runnable_tests() {
-    // Given each Rust block, when compared with its test, then their bodies are identical.
-    let readme = include_str!("../README.md");
-    let tests = include_str!("doc_examples.rs");
-    let mut count = 0;
-    for (index, block) in readme.split("```rust\n").skip(1).enumerate() {
-        count += 1;
-        let code = block.split_once("```").unwrap().0;
-        let signature = format!("fn readme_block_{}() {{\n", index + 1);
-        let body = tests
-            .split_once(&signature)
-            .unwrap()
-            .1
-            .split_once("\n}")
-            .unwrap()
-            .0;
-        let normalize = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
-        assert_eq!(normalize(code), normalize(body));
-    }
-    assert_eq!(count, 1);
+    assert!(readme.contains("integrand units"));
 }
 
 #[test]
@@ -256,15 +302,18 @@ fn guide_index_covers_readme_tasks() {
     let index = std::fs::read_to_string(root.join("docs/guide/index.md")).unwrap();
     assert!(index.contains("## Which function do I need?"));
     let readme = include_str!("../README.md");
-    assert!(readme.contains("(docs/guide/index.md)"));
+    assert!(readme.contains("/docs/guide/index.md)"));
     let tasks = readme
-        .split("## What you can calculate")
+        .split("#### What you can calculate")
         .nth(1)
         .unwrap()
         .split("\n## ")
         .next()
         .unwrap();
-    for link in tasks.split("](docs/guide/").skip(1) {
+    for link in tasks
+        .split("](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/")
+        .skip(1)
+    {
         let page = link.split(')').next().unwrap();
         if page != "index.md" {
             assert!(root.join("docs/guide").join(page).is_file(), "{page}");

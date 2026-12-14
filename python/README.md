@@ -1,9 +1,14 @@
 # pyrmathquad
 
-This package calculates one-dimensional integrals (quadrature) in f64 and f32.
+**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#matlab) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
+
+Many problems ask for the area under a curve. For example, you know how fast water flows each second and you want the total water after one hour. That total is called an integral. Often you cannot find it with a pencil. This library finds it with a computer. You give it a function, or a list of measured values, and the two ends of the range. It gives you the number and tells you how sure it is. Engineers, scientists and programmers use it. It is written in Rust and it has pages for other languages.
+
 It is for Python users who do science and engineering calculations.
-It has the QUADPACK routines QAG, QAGS and QAGI, Gauss-Legendre and Gauss-Kronrod rules, and double exponential rules.
+It has the QUADPACK routines QAG, QAGS and QAGI, Gauss-Legendre and Gauss-Kronrod rules,
+and double exponential rules.
 It also has Romberg, adaptive Simpson, and the sampled trapezoid and Simpson rules.
+QUADPACK is a set of numerical integration methods.
 
 ## Install
 
@@ -11,15 +16,20 @@ It also has Romberg, adaptive Simpson, and the sampled trapezoid and Simpson rul
 pip install pyrmathquad
 ```
 
-- Python 3.11 or later is required (`requires-python = ">=3.11"`).
-- The wheel is one abi3 file for each platform: Linux (x86_64 and aarch64), macOS (x86_64 and arm64) and Windows (x64).
+- Python 3.11 or later is required.
+- Wheels support Linux (x86_64 and aarch64), macOS (x86_64 and arm64) and Windows (x64).
 - The wheel has no runtime dependency.
+- Import the package with `import pyrmathquad as quad`.
 
-Read the [install guide](https://github.com/ricemath/ricemath-quad/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-quad/blob/main/docs/python-wheels.md) and the [notes for Python users](https://github.com/ricemath/ricemath-quad/blob/main/docs/python-notes.md).
+Read the [install guide](https://github.com/ricemath/ricemath-quad/blob/main/docs/python-install.md),
+the [wheel notes](https://github.com/ricemath/ricemath-quad/blob/main/docs/python-wheels.md)
+and the [notes for Python users](https://github.com/ricemath/ricemath-quad/blob/main/docs/python-notes.md).
+The [Python guide](https://github.com/ricemath/ricemath-quad/blob/main/docs/python.md)
+has build instructions and implementation details.
 
-## Example
+## Quick start
 
-This example integrates x squared from 0 to 1 with QAGS.
+This program integrates x squared from 0 to 1 with QAGS.
 It then applies Simpson's rule to five samples with spacing 1.
 
 ```python
@@ -30,59 +40,1173 @@ print(f"value: {result.value:.12f}")
 print(f"converged: {result.status == quad.Status.CONVERGED}")
 print(f"evaluations: {result.evaluations}")
 print(f"simpson: {quad.simpson([1, 4, 9, 16, 25], 1):.6f}")
+print(f"32-bit value: {quad.qags_f32(lambda x: x * x, 0.0, 1.0).value:.6f}")
 ```
-
-The program prints these lines:
 
 ```text
 value: 0.333333333333
 converged: True
 evaluations: 21
 simpson: 41.333333
+32-bit value: 0.333333
 ```
 
-## What you can calculate
+This program shows how to read an input error. An empty list has no area to calculate.
 
-Each function has an `_f32` form that rounds to f32, except `gauss_legendre_orders` and `pair_points`.
+```python
+import pyrmathquad as quad
 
-- Adaptive QUADPACK: `qag`, `qags`, `qagi`.
-- Fixed rules: `gauss_legendre`, `gauss_kronrod`, `gauss_legendre_orders`, `pair_points`.
-- Double exponential rules: `tanh_sinh`, `exp_sinh`, `sinh_sinh`.
-- Other adaptive rules: `romberg`, `adaptive_simpson`.
-- Sampled data: `trapezoid`, `trapezoid_x`, `simpson`.
-- Sequences: `epsilon_limit`.
-- Options: `default_options` and the `Options` class.
+try:
+    quad.trapezoid([], 1.0)
+except quad.InvalidInputError as error:
+    print(error.code_name)
+    print(error.reason)
+```
 
-A result is a frozen record: `Integral`, `RuleEstimate` or `Extrapolation`.
-A non-converged `Integral.status` (a `Status` value) is not an exception.
-Always read `status` and `abserr`.
+```text
+invalid_input
+at least one sample is required
+```
 
-## Errors and number types
+## Functions
 
-A failed call raises a subclass of `QuadError`.
+- [qag](#qag)
+- [qags](#qags)
+- [qagi](#qagi)
+- [gauss_legendre](#gauss_legendre)
+- [gauss_kronrod](#gauss_kronrod)
+- [gauss_legendre_orders](#gauss_legendre_orders)
+- [pair_points](#pair_points)
+- [tanh_sinh](#tanh_sinh)
+- [exp_sinh](#exp_sinh)
+- [sinh_sinh](#sinh_sinh)
+- [romberg](#romberg)
+- [adaptive_simpson](#adaptive_simpson)
+- [trapezoid](#trapezoid)
+- [trapezoid_x](#trapezoid_x)
+- [simpson](#simpson)
+- [epsilon_limit](#epsilon_limit)
+- [gauss_legendre_batch](#gauss_legendre_batch)
+- [trapezoid_batch](#trapezoid_batch)
+- [simpson_batch](#simpson_batch)
+- [batch_kernel](#batch_kernel)
+- [default_options](#default_options)
 
-- `InvalidInputError`: an argument is not valid. It has the field `reason`.
-- `NonFiniteValueError`: the integrand returned NaN or infinity. It has the fields `x` and `value`.
-- `LibraryNotFoundError` (an `OSError`): the native library did not load.
+Each numerical function has an `_f32` form in the same section.
+`gauss_legendre_orders`, `pair_points` and `batch_kernel` have one form only.
+The call signatures use `Callable` and `Sequence` from `collections.abc`.
+A callable is a function that you can call. A sequence is a list, tuple or similar ordered group.
 
-`QuadError` has the fields `code` and `code_name`.
-If your integrand raises an exception, the call raises that same exception.
-Limits, samples and results are Python `float`.
-The `_f32` form rounds its arguments, samples and callback returns to f32.
+Units in the tables use X for the horizontal axis and Y for the curve height.
+For example, X can be seconds and Y can be litres per second.
+The area then has units X × Y, or litres. Counts and relative errors have no unit.
+A finite number is a number other than NaN (not a number) or infinity.
+An integrand is the curve function `f`. An interval is a range between two ends.
+A callback is a function that the library calls, such as `f`.
+A sample is one measured value. A Gauss-Kronrod pair uses two rules on shared points.
+The gap between their answers gives an error estimate.
+A tolerance is the error that you accept. An adaptive method does more work where needed.
+An error estimate describes the possible error. It is not a strict bound.
+Extrapolation uses several estimates to guess their limit.
+A double exponential method changes the variable to reduce the weight near the ends.
+
+The batch functions calculate several integrals in one call.
+Each independent integral is a series, also called a lane.
+A buffer is an object that gives access to a block of numbers, such as `array.array`.
+Use type code `"d"` for 64-bit buffers and `"f"` for `_f32` buffers.
+Use type code `"i"` for the 32-bit integer output codes.
+Buffers must store their numbers together with no gaps (C-contiguous).
+Output buffers must be writable. Keep output buffers separate from each other.
+These functions are available in the installed wheel.
+
+### qag
+
+**In plain words:** Adds up the area under a curve between two points, and tells you how sure it is of the answer. Use it when the curve is smooth and you want to pick the size of the rule yourself.
+
+**Call:**
+
+```text
+qag(f: Callable[[float], float], a: float, b: float, pair: Pair = Pair.GK21, limit: int = 200, options: Options | None = None) -> Integral
+qag_f32(f: Callable[[float], float], a: float, b: float, pair: Pair = Pair.GK21, limit: int = 200, options: Options | None = None) -> Integral
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callable[[float], float]` | X → Y | Curve to integrate; one number in, one real number out. | Return a finite value at each point used. |
+| `a`, `b` | `float` | X | Start and end of the range. | Finite; reverse order is allowed. Equal ends give zero without calls of `f`. |
+| `pair` | `Pair` | None | Rule size; see below. | `Pair.GK15`, `GK21`, `GK31`, `GK41`, `GK51` or `GK61`. |
+| `limit` | `int` | None | Maximum number of parts of the range. | 50, 200 or 1000; default 200. |
+| `options` | `Options` or `None` | Mixed; see below | Accuracy and work budget. | `None` uses defaults. See [default_options](#default_options) for field limits. |
+
+The default pair is `Pair.GK21`. The digits give the larger rule's point count.
+
+**Result:** `Integral`, a frozen result object whose fields cannot be changed. Its fields are:
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `value` | `float` | X × Y | Estimated area. |
+| `abserr` | `float` | X × Y | Estimated absolute error. |
+| `evaluations` | `int` | None | Number of calls of `f`. |
+| `steps` | `int` | None | Number of parts or refinement levels used. |
+| `status` | `Status` | None | Reason the method stopped. |
+
+`Status.CONVERGED` means the error estimate meets the tolerance.
+The other values are `SUBDIVISION_LIMIT`, `ROUNDOFF`, `BAD_INTEGRAND`,
+`NO_CONVERGENCE`, `DIVERGENT`, `EVALUATION_LIMIT` and `UNKNOWN`.
+They mean the part limit, rounding, a difficult curve, failed convergence,
+a possibly divergent integral, the call budget, or an unknown stop, respectively.
+They return the best estimate found. Always read `status` and `abserr`.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input
+breaks a limit in the table. Correct that input.
+`NonFiniteValueError` (`QuadError`, built-in base `Exception`) means `f` returned
+NaN or infinity. Check `x` and `value`, then correct the curve or choose another range.
+An exception raised by `f` is raised again unchanged. Correct its cause in `f`.
+A callback that does not return a real number raises `TypeError` (built-in base `Exception`).
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.qag(lambda time: 2.0 * time, 0.0, 3.0, quad.Pair.GK21)
+print(f"volume: {result.value:.6f}")
+```
+
+```text
+volume: 9.000000
+```
+
+**Method:** It splits the interval in two where the error is largest, and repeats until the error is small enough (QUADPACK `dqag`).
+
+### qags
+
+**In plain words:** Adds up the area under a curve between two points, even when the curve jumps or blows up at one end. Use it when the curve is rough near an end or has a sharp point.
+
+**Call:**
+
+```text
+qags(f: Callable[[float], float], a: float, b: float, limit: int = 200, options: Options | None = None) -> Integral
+qags_f32(f: Callable[[float], float], a: float, b: float, limit: int = 200, options: Options | None = None) -> Integral
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callable[[float], float]` | X → Y | Curve to integrate; one number in, one real number out. | Return a finite value at each point used. |
+| `a`, `b` | `float` | X | Start and end of the range. | Finite; reverse order is allowed. Equal ends give zero without calls of `f`. |
+| `limit` | `int` | None | Maximum number of parts of the range. | 50, 200 or 1000; default 200. |
+| `options` | `Options` or `None` | Mixed; see below | Accuracy and work budget. | `None` uses defaults. See [default_options](#default_options) for field limits. |
+
+**Result:** `Integral`, in X × Y units. See the fields under [qag](#qag).
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input
+breaks a limit in the table. Correct that input.
+`NonFiniteValueError` (`QuadError`, built-in base `Exception`) means `f` returned
+NaN or infinity. Check `x` and `value`, then correct the curve or choose another range.
+An exception raised by `f` is raised again unchanged. Correct its cause in `f`.
+A callback that does not return a real number raises `TypeError` (built-in base `Exception`).
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.qags(lambda time: time * time, 0.0, 2.0)
+print(f"area: {result.value:.6f}")
+```
+
+```text
+area: 2.666667
+```
+
+**Method:** It splits the interval and uses Wynn epsilon extrapolation to guess the limit of the sums (QUADPACK `dqags`).
+
+### qagi
+
+**In plain words:** Adds up the area under a curve that goes on for ever. Use it when one end or both ends are infinite and the curve falls to zero.
+
+**Call:**
+
+```text
+qagi(f: Callable[[float], float], a: float, b: float, limit: int = 200, options: Options | None = None) -> Integral
+qagi_f32(f: Callable[[float], float], a: float, b: float, limit: int = 200, options: Options | None = None) -> Integral
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callable[[float], float]` | X → Y | Curve to integrate; one number in, one real number out. | Return a finite value at each point used. |
+| `a`, `b` | `float` | X | Start and end, including infinite ends. | Not NaN; unequal; at least one infinite. Reverse order is allowed. |
+| `limit` | `int` | None | Maximum number of parts of the range. | 50, 200 or 1000; default 200. |
+| `options` | `Options` or `None` | Mixed; see below | Accuracy and work budget. | `None` uses defaults. See [default_options](#default_options) for field limits. |
+
+**Result:** `Integral`, in X × Y units. See the fields under [qag](#qag).
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input
+breaks a limit in the table. Correct that input.
+`NonFiniteValueError` (`QuadError`, built-in base `Exception`) means `f` returned
+NaN or infinity. Check `x` and `value`, then correct the curve or choose another range.
+An exception raised by `f` is raised again unchanged. Correct its cause in `f`.
+A callback that does not return a real number raises `TypeError` (built-in base `Exception`).
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+import math
+
+result = quad.qagi(lambda time: math.exp(-time), 0.0, math.inf)
+print(f"total: {result.value:.6f}")
+```
+
+```text
+total: 1.000000
+```
+
+**Method:** It maps the infinite range to a finite one, then works as `qags` does (QUADPACK `dqagi`).
+
+### gauss_legendre
+
+**In plain words:** Adds up the area under a smooth curve with a fixed number of points. Use it when `f` is smooth and you know how many points you want.
+
+**Call:**
+
+```text
+gauss_legendre(f: Callable[[float], float], a: float, b: float, n: int) -> float
+gauss_legendre_f32(f: Callable[[float], float], a: float, b: float, n: int) -> float
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callable[[float], float]` | X → Y | Curve to integrate; one number in, one real number out. | Return a finite value at each point used. |
+| `a`, `b` | `float` | X | Start and end of the range. | Finite; reverse order is allowed. Equal ends give zero without calls of `f`. |
+| `n` | `int` | None | Number of points. | 1 to 20, 24, 32, 40, 48, 64, 96 or 128. |
+
+**Result:** `float`, in X × Y units: the estimated area.
+
+There is no error estimate. Check the result with more points.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input
+breaks a limit in the table. Correct that input.
+`NonFiniteValueError` (`QuadError`, built-in base `Exception`) means `f` returned
+NaN or infinity. Check `x` and `value`, then correct the curve or choose another range.
+An exception raised by `f` is raised again unchanged. Correct its cause in `f`.
+A callback that does not return a real number raises `TypeError` (built-in base `Exception`).
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+print(f"area: {quad.gauss_legendre(lambda time: time * time, 0.0, 2.0, 8):.6f}")
+```
+
+```text
+area: 2.666667
+```
+
+**Method:** It sums `f` at the Gauss-Legendre points, each times its weight.
+
+### gauss_kronrod
+
+**In plain words:** Adds up the area under a curve with one rule, and also tells you how far off the answer may be. Use it when you want one step and not a loop.
+
+**Call:**
+
+```text
+gauss_kronrod(f: Callable[[float], float], a: float, b: float, pair: Pair) -> RuleEstimate
+gauss_kronrod_f32(f: Callable[[float], float], a: float, b: float, pair: Pair) -> RuleEstimate
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callable[[float], float]` | X → Y | Curve to integrate; one number in, one real number out. | Return a finite value at each point used. |
+| `a`, `b` | `float` | X | Start and end of the range. | Finite; reverse order is allowed. Equal ends give zero without calls of `f`. |
+| `pair` | `Pair` | None | Rule size; see below. | `Pair.GK15`, `GK21`, `GK31`, `GK41`, `GK51` or `GK61`. |
+
+**Result:** `RuleEstimate`, a frozen result object whose fields cannot be changed. Its fields are:
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `result` | `float` | X × Y | Estimated area. |
+| `abserr` | `float` | X × Y | Estimated absolute error. |
+| `resabs` | `float` | X × Y | Estimate of the area under `abs(f)`. |
+| `resasc` | `float` | X × Y | Estimate of the absolute deviation of `f` from its mean. |
+| `evaluations` | `int` | None | Number of calls of `f`. |
+
+A Gauss-Kronrod pair compares two rules that share points.
+Choose `Pair.GK15`, `Pair.GK21`, `Pair.GK31`, `Pair.GK41`, `Pair.GK51` or `Pair.GK61`.
+The digits give the number of points in the larger rule.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input
+breaks a limit in the table. Correct that input.
+`NonFiniteValueError` (`QuadError`, built-in base `Exception`) means `f` returned
+NaN or infinity. Check `x` and `value`, then correct the curve or choose another range.
+An exception raised by `f` is raised again unchanged. Correct its cause in `f`.
+A callback that does not return a real number raises `TypeError` (built-in base `Exception`).
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.gauss_kronrod(lambda time: time * time, 0.0, 2.0, quad.Pair.GK21)
+print(f"area: {result.result:.6f}")
+```
+
+```text
+area: 2.666667
+```
+
+**Method:** It runs a Gauss rule and a Kronrod rule on the same points and compares them (QUADPACK `dqk15` to `dqk61`).
+
+### gauss_legendre_orders
+
+**In plain words:** Lists the point counts that you can use with `gauss_legendre`.
+
+**Call:**
+
+```text
+gauss_legendre_orders() -> tuple[int, ...]
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| None | — | — | This function takes no inputs. | — |
+
+**Result:** `tuple[int, ...]`, with no unit: all supported point counts in increasing order.
+
+**Errors:** No numerical input error. See [Errors](#errors) for package and Python type errors.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+print(quad.gauss_legendre_orders())
+```
+
+```text
+(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24, 32, 40, 48, 64, 96, 128)
+```
+
+**Method:** It lists the supported Gauss-Legendre point counts.
+
+### pair_points
+
+**In plain words:** Tells you how many points a Gauss-Kronrod rule uses.
+
+**Call:**
+
+```text
+pair_points(pair: int) -> int
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `pair` | `int` | None | A `Pair` value, or its integer code 1 to 6. | An unknown code gives zero. |
+
+**Result:** `int`, with no unit: 15, 21, 31, 41, 51 or 61; zero for an unknown code.
+
+**Errors:** No numerical input error. See [Errors](#errors) for package and Python type errors.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+print(quad.pair_points(quad.Pair.GK21))
+print(quad.pair_points(0))
+```
+
+```text
+21
+0
+```
+
+**Method:** It looks up the Kronrod point count for the pair.
+
+### tanh_sinh
+
+**In plain words:** Adds up the area under a curve when the curve is smooth inside but may blow up at an end. It never asks `f` for a value at the ends.
+
+**Call:**
+
+```text
+tanh_sinh(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Integral
+tanh_sinh_f32(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Integral
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callable[[float], float]` | X → Y | Curve to integrate; one number in, one real number out. | Return a finite value at each point used. |
+| `a`, `b` | `float` | X | Start and end of the range. | Finite; reverse order is allowed. Equal ends give zero without calls of `f`. |
+| `options` | `Options` or `None` | Mixed; see below | Accuracy and work budget. | `None` uses defaults. See [default_options](#default_options) for field limits. |
+
+**Result:** `Integral`, in X × Y units. See the fields under [qag](#qag).
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input
+breaks a limit in the table. Correct that input.
+`NonFiniteValueError` (`QuadError`, built-in base `Exception`) means `f` returned
+NaN or infinity. Check `x` and `value`, then correct the curve or choose another range.
+An exception raised by `f` is raised again unchanged. Correct its cause in `f`.
+A callback that does not return a real number raises `TypeError` (built-in base `Exception`).
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+import math
+
+result = quad.tanh_sinh(lambda time: math.sqrt(time), 0.0, 1.0)
+print(f"area: {result.value:.6f}")
+```
+
+```text
+area: 0.666667
+```
+
+**Method:** It changes the variable with a double exponential map so that the ends have very little weight, then uses a trapezoid sum.
+
+### exp_sinh
+
+**In plain words:** Adds up the area under a curve that goes on for ever on one side only. Use it for a tail such as the area from 0 to infinity.
+
+**Call:**
+
+```text
+exp_sinh(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Integral
+exp_sinh_f32(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Integral
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callable[[float], float]` | X → Y | Curve to integrate; one number in, one real number out. | Return a finite value at each point used. |
+| `a`, `b` | `float` | X | Start and end of a one-sided range. | Not NaN; exactly one infinite. Reverse order is allowed. |
+| `options` | `Options` or `None` | Mixed; see below | Accuracy and work budget. | `None` uses defaults. See [default_options](#default_options) for field limits. |
+
+**Result:** `Integral`, in X × Y units. See the fields under [qag](#qag).
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input
+breaks a limit in the table. Correct that input.
+`NonFiniteValueError` (`QuadError`, built-in base `Exception`) means `f` returned
+NaN or infinity. Check `x` and `value`, then correct the curve or choose another range.
+An exception raised by `f` is raised again unchanged. Correct its cause in `f`.
+A callback that does not return a real number raises `TypeError` (built-in base `Exception`).
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+import math
+
+result = quad.exp_sinh(lambda time: math.exp(-time), 0.0, math.inf)
+print(f"total: {result.value:.6f}")
+```
+
+```text
+total: 1.000000
+```
+
+**Method:** It changes the variable with a double exponential map and uses a trapezoid sum.
+
+### sinh_sinh
+
+**In plain words:** Adds up the area under a curve that goes on for ever on both sides. Use it for a bell curve over all numbers.
+
+**Call:**
+
+```text
+sinh_sinh(f: Callable[[float], float], options: Options | None = None) -> Integral
+sinh_sinh_f32(f: Callable[[float], float], options: Options | None = None) -> Integral
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callable[[float], float]` | X → Y | Curve to integrate; one number in, one real number out. | Return a finite value at each point used. |
+| `options` | `Options` or `None` | Mixed; see below | Accuracy and work budget. | `None` uses defaults. See [default_options](#default_options) for field limits. |
+
+The range is the whole line, from minus infinity to plus infinity.
+
+**Result:** `Integral`, in X × Y units. See the fields under [qag](#qag).
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input
+breaks a limit in the table. Correct that input.
+`NonFiniteValueError` (`QuadError`, built-in base `Exception`) means `f` returned
+NaN or infinity. Check `x` and `value`, then correct the curve or choose another range.
+An exception raised by `f` is raised again unchanged. Correct its cause in `f`.
+A callback that does not return a real number raises `TypeError` (built-in base `Exception`).
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+import math
+
+result = quad.sinh_sinh(lambda distance: math.exp(-distance * distance))
+print(f"area: {result.value:.6f}")
+```
+
+```text
+area: 1.772454
+```
+
+**Method:** It changes the variable with a double exponential map and uses a trapezoid sum.
+
+### romberg
+
+**In plain words:** Adds up the area under a smooth curve with a few calls of `f`. Use it when `f` has a finite value at both ends and no sharp points.
+
+**Call:**
+
+```text
+romberg(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Integral
+romberg_f32(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Integral
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callable[[float], float]` | X → Y | Curve to integrate; one number in, one real number out. | Return a finite value at each point used. |
+| `a`, `b` | `float` | X | Start and end of the range. | Finite; reverse order is allowed. Equal ends give zero without calls of `f`. |
+| `options` | `Options` or `None` | Mixed; see below | Accuracy and work budget. | `None` uses defaults. See [default_options](#default_options) for field limits. |
+
+`f` must also be finite at both ends.
+
+**Result:** `Integral`, in X × Y units. See the fields under [qag](#qag).
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input
+breaks a limit in the table. Correct that input.
+`NonFiniteValueError` (`QuadError`, built-in base `Exception`) means `f` returned
+NaN or infinity. Check `x` and `value`, then correct the curve or choose another range.
+An exception raised by `f` is raised again unchanged. Correct its cause in `f`.
+A callback that does not return a real number raises `TypeError` (built-in base `Exception`).
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.romberg(lambda time: time * time, 0.0, 2.0)
+print(f"area: {result.value:.6f}")
+```
+
+```text
+area: 2.666667
+```
+
+**Method:** It builds trapezoid sums with more and more points and improves them by Richardson extrapolation.
+
+### adaptive_simpson
+
+**In plain words:** Adds up the area under a curve and spends more calls of `f` only where the curve bends. Use it when the curve is flat in some places and bumpy in others.
+
+**Call:**
+
+```text
+adaptive_simpson(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Integral
+adaptive_simpson_f32(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Integral
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callable[[float], float]` | X → Y | Curve to integrate; one number in, one real number out. | Return a finite value at each point used. |
+| `a`, `b` | `float` | X | Start and end of the range. | Finite; reverse order is allowed. Equal ends give zero without calls of `f`. |
+| `options` | `Options` or `None` | Mixed; see below | Accuracy and work budget. | `None` uses defaults. See [default_options](#default_options) for field limits. |
+
+`f` must also be finite at both ends.
+
+**Result:** `Integral`, in X × Y units. See the fields under [qag](#qag).
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input
+breaks a limit in the table. Correct that input.
+`NonFiniteValueError` (`QuadError`, built-in base `Exception`) means `f` returned
+NaN or infinity. Check `x` and `value`, then correct the curve or choose another range.
+An exception raised by `f` is raised again unchanged. Correct its cause in `f`.
+A callback that does not return a real number raises `TypeError` (built-in base `Exception`).
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.adaptive_simpson(lambda time: time * time, 0.0, 2.0)
+print(f"area: {result.value:.6f}")
+```
+
+```text
+area: 2.666667
+```
+
+**Method:** It applies Simpson's rule to each part and splits the parts that are not accurate enough.
+
+### trapezoid
+
+**In plain words:** Adds up the area under a line of measured values that are the same distance apart. Use it for readings taken every second, for example.
+
+**Call:**
+
+```text
+trapezoid(y: Sequence[float], dx: float) -> float
+trapezoid_f32(y: Sequence[float], dx: float) -> float
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `y` | `Sequence[float]` | Y | Measured values in order. | At least one value; all finite. |
+| `dx` | `float` | X | Distance between values. | Finite; zero and negative values are allowed. |
+
+**Result:** `float`, in X × Y units: the estimated area.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input
+breaks a limit in the table. Check `reason` and correct the values or lengths.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+print(f"volume: {quad.trapezoid([2.0, 3.0, 4.0], 0.5):.6f}")
+```
+
+```text
+volume: 3.000000
+```
+
+**Method:** It joins the values with straight lines and adds the areas of the strips.
+
+### trapezoid_x
+
+**In plain words:** Adds up the area under a line of measured values when the distance between values changes. Use it when each reading has its own time.
+
+**Call:**
+
+```text
+trapezoid_x(x: Sequence[float], y: Sequence[float]) -> float
+trapezoid_x_f32(x: Sequence[float], y: Sequence[float]) -> float
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `Sequence[float]` | X | Position of each value; order is used as given. | Finite; same length as `y`; need not increase. |
+| `y` | `Sequence[float]` | Y | Measured values in order. | At least one value; all finite. |
+
+**Result:** `float`, in X × Y units: the estimated area.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input
+breaks a limit in the table. Check `reason` and correct the values or lengths.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+print(f"volume: {quad.trapezoid_x([0.0, 0.5, 2.0], [2.0, 3.0, 4.0]):.6f}")
+```
+
+```text
+volume: 6.500000
+```
+
+**Method:** It joins the values with straight lines and adds the areas of the strips.
+
+### simpson
+
+**In plain words:** Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than `trapezoid`. Use it when the data is smooth.
+
+**Call:**
+
+```text
+simpson(y: Sequence[float], dx: float) -> float
+simpson_f32(y: Sequence[float], dx: float) -> float
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `y` | `Sequence[float]` | Y | Measured values in order. | At least one value; all finite. |
+| `dx` | `float` | X | Distance between values. | Finite; zero and negative values are allowed. |
+
+**Result:** `float`, in X × Y units: the estimated area.
+
+One sample gives zero. Two samples use a trapezoid.
+For an even number of samples, the last interval uses a three-point correction.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input
+breaks a limit in the table. Check `reason` and correct the values or lengths.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+print(f"area: {quad.simpson([1.0, 4.0, 9.0, 16.0, 25.0], 1.0):.6f}")
+```
+
+```text
+area: 41.333333
+```
+
+**Method:** It fits a parabola through each group of three values and adds the areas.
+
+### epsilon_limit
+
+**In plain words:** Guesses the limit of a series of numbers that get closer and closer to it. Use it when each new term of a slow series is one more step toward the final value.
+
+**Call:**
+
+```text
+epsilon_limit(terms: Sequence[float]) -> Extrapolation
+epsilon_limit_f32(terms: Sequence[float]) -> Extrapolation
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `terms` | `Sequence[float]` | Term units | Successive estimates of a limit. | At least one term; all finite. |
+
+**Result:** `Extrapolation`, a frozen object whose fields cannot be changed:
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `value` | `float` | Term units | Last estimate of the limit. |
+| `abserr` | `float` | Term units | Estimated absolute error. |
+
+The largest finite value of the number type means that the error is unknown.
+Each call starts a new sequence.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input
+breaks a limit in the table. Check `reason` and correct the values or lengths.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.epsilon_limit([1.0 - 0.5**n for n in range(1, 8)])
+print(f"limit: {result.value:.6f}")
+```
+
+```text
+limit: 1.000000
+```
+
+**Method:** It applies the Wynn epsilon algorithm (QUADPACK `dqelg`) to the terms so far.
+
+### default_options
+
+**In plain words:** Gives you the default accuracy settings and the limit on calls of your function.
+
+**Call:**
+
+```text
+default_options() -> Options
+default_options_f32() -> Options
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| None | — | — | This function takes no inputs. | — |
+
+**Result:** `Options`, a frozen settings object whose fields cannot be changed:
+
+| Field | Type | Unit | Meaning and limits |
+|---|---|---|---|
+| `epsabs` | `float` | X × Y | Absolute error to accept; finite and at least zero. |
+| `epsrel` | `float` | None | Fractional error to accept; finite and at least zero. |
+| `max_evaluations` | `int` | None | Maximum calls of `f`; at least 1. |
+
+Both default tolerances are `1.49e-8` for the normal form.
+Both are `3.45e-4` for `_f32`, rounded to that number type.
+The default call budget is 100000.
+Use `quad.Options(epsabs=1e-10, epsrel=1e-8, max_evaluations=100000)` to set your own values.
+The integration functions check the fields when you pass the options.
+If `epsabs` is zero, `epsrel` must be at least `max(50 * EPSILON, 0.5e-28)`.
+Here `EPSILON` is the gap from 1 to the next number of the selected number type.
+The stopping rule is `abserr <= max(epsabs, epsrel * abs(value))`.
+
+**Errors:** No numerical input error. See [Errors](#errors) for package and Python type errors.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+options = quad.default_options()
+print(options.epsabs, options.epsrel, options.max_evaluations)
+print(quad.default_options_f32().max_evaluations)
+```
+
+```text
+1.49e-08 1.49e-08 100000
+100000
+```
+
+**Method:** It returns the default tolerances and call budget for the selected number type.
+
+### gauss_legendre_batch
+
+**In plain words:** Adds up the area under a smooth curve with a fixed number of points. Use it when `f` is smooth and you know how many points you want.
+
+It applies the rule to several ranges in one call.
+
+**Call:**
+
+```text
+gauss_legendre_batch(f: Callable[[int, list[float]], Sequence[float]], a: object, b: object, n: int, out_value: object, out_code: object) -> None
+gauss_legendre_batch_f32(f: Callable[[int, list[float]], Sequence[float]], a: object, b: object, n: int, out_value: object, out_code: object) -> None
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callable[[int, list[float]], Sequence[float]]` | X → Y | Called as `f(first, xs)`; `first` is the first lane index and `xs` holds points for up to 64 lanes. | Return one real value per point, in the same order. |
+| `a`, `b` | `object` (number buffer) | X | Start and end for each lane. | Equal lengths; finite values; reversed and equal ends allowed. |
+| `n` | `int` | None | Points per rule. | 1 to 20, 24, 32, 40, 48, 64, 96 or 128. |
+| `out_value` | `object` (writable number buffer) | X × Y | Area for each lane. | Same length as `a`; same number format. |
+| `out_code` | `object` (writable integer buffer) | None | Result code for each lane. | Same length as `a`; format `"i"`. |
+
+Callbacks can receive zero as a point for lanes that are finished or inactive.
+Return a value for every point, including these lanes.
+An empty batch is allowed. This fixed rule gives no error estimate.
+
+**Result:** `None`, with no unit. The call writes one value and code per lane.
+`out_value` has units X × Y. `out_code` has no unit.
+A code of 0 means success. Code 3 means invalid numerical input.
+Code 2 means a non-finite callback value. Code 7 means an unknown numerical failure.
+A failed lane has NaN in `out_value`. Check every code before using the values.
+
+**Errors:** `LengthMismatchError` (built-in base `ValueError`) means a buffer has the wrong length.
+Read `argument`, `expected` and `found`, then correct that buffer.
+`BufferError` (built-in base `Exception`) means a buffer has the wrong format,
+has gaps, or is not writable when used as output. Use the buffer types above.
+Wrong argument types can raise `TypeError` (built-in base `Exception`).
+Out-of-range integer inputs can raise `OverflowError` (built-in base `ArithmeticError`).
+`ValueError` (built-in base `Exception`) means the callback returned the wrong number
+of values. Return one value for every point in `xs`.
+A non-real callback value raises `TypeError`. Correct the callback return values.
+An exception from the callback is raised again unchanged.
+A buffer or callback exception leaves the output buffers unchanged.
+Invalid `n` or non-finite ends give code 3 in the affected lanes.
+NaN or infinity from the callback gives code 2 in the affected lanes.
+
+**Example:**
+
+```python
+from array import array
+import pyrmathquad as quad
+
+a, b = array("d", [0.0, 0.0]), array("d", [2.0, 3.0])
+areas, codes = array("d", [0.0, 0.0]), array("i", [0, 0])
+quad.gauss_legendre_batch(lambda first, xs: [2.0 * x for x in xs], a, b, 4, areas, codes)
+print([round(value, 6) for value in areas])
+print(list(codes))
+```
+
+```text
+[4.0, 9.0]
+[0, 0]
+```
+
+**Method:** It applies the fixed Gauss-Legendre rule to each lane.
+
+### trapezoid_batch
+
+**In plain words:** Adds up the area under a line of measured values that are the same distance apart. Use it for readings taken every second, for example.
+
+It applies the rule to several series in one call.
+
+**Call:**
+
+```text
+trapezoid_batch(y: object, series: int, dx: object, out_value: object, out_code: object) -> None
+trapezoid_batch_f32(y: object, series: int, dx: object, out_value: object, out_code: object) -> None
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `y` | `object` (number buffer) | Y | Samples; all series at sample 0, then all at sample 1, and so on. | Length is a multiple of `series`; finite values for a successful lane. |
+| `series` | `int` | None | Number of independent series. | Nonnegative; zero requires empty buffers. |
+| `dx` | `object` (number buffer) | X | Sample spacing for each series. | Length `series`; finite; zero and negative spacing allowed. |
+| `out_value` | `object` (writable number buffer) | X × Y | Area for each series. | Length `series`; same number format as `y` and `dx`. |
+| `out_code` | `object` (writable integer buffer) | None | Result code for each series. | Length `series`; format `"i"`. |
+
+The position of sample `i` for series `lane` is `y[i * series + lane]`.
+One sample gives zero. Two samples use the trapezoid rule.
+
+**Result:** `None`, with no unit. The call writes one value and code per lane.
+`out_value` has units X × Y. `out_code` has no unit.
+A code of 0 means success. Code 3 means invalid numerical input.
+Code 2 means a non-finite callback value. Code 7 means an unknown numerical failure.
+A failed lane has NaN in `out_value`. Check every code before using the values.
+
+**Errors:** `LengthMismatchError` (built-in base `ValueError`) means a buffer has the wrong length.
+Read `argument`, `expected` and `found`, then correct that buffer.
+`BufferError` (built-in base `Exception`) means a buffer has the wrong format,
+has gaps, or is not writable when used as output. Use the buffer types above.
+Wrong argument types can raise `TypeError` (built-in base `Exception`).
+Out-of-range integer inputs can raise `OverflowError` (built-in base `ArithmeticError`).
+`SampleLayoutError` (built-in base `ValueError`) means the samples cannot be divided
+into `series` groups. Read `len` and `series`, then correct the layout or series count.
+A buffer or layout exception leaves the outputs unchanged.
+A series with no samples, a non-finite sample or non-finite spacing gets code 3.
+
+**Example:**
+
+```python
+from array import array
+import pyrmathquad as quad
+
+# Two flow records, each with three readings one second apart.
+y = array("d", [0.0, 0.0, 2.0, 4.0, 4.0, 8.0])
+areas, codes = array("d", [0.0, 0.0]), array("i", [0, 0])
+quad.trapezoid_batch(y, 2, array("d", [1.0, 1.0]), areas, codes)
+print([round(value, 6) for value in areas])
+print(list(codes))
+```
+
+```text
+[4.0, 8.0]
+[0, 0]
+```
+
+**Method:** It joins each series with straight lines and adds the areas of the strips.
+
+### simpson_batch
+
+**In plain words:** Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than `trapezoid`. Use it when the data is smooth.
+
+It applies the rule to several series in one call.
+
+**Call:**
+
+```text
+simpson_batch(y: object, series: int, dx: object, out_value: object, out_code: object) -> None
+simpson_batch_f32(y: object, series: int, dx: object, out_value: object, out_code: object) -> None
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `y` | `object` (number buffer) | Y | Samples; all series at sample 0, then all at sample 1, and so on. | Length is a multiple of `series`; finite values for a successful lane. |
+| `series` | `int` | None | Number of independent series. | Nonnegative; zero requires empty buffers. |
+| `dx` | `object` (number buffer) | X | Sample spacing for each series. | Length `series`; finite; zero and negative spacing allowed. |
+| `out_value` | `object` (writable number buffer) | X × Y | Area for each series. | Length `series`; same number format as `y` and `dx`. |
+| `out_code` | `object` (writable integer buffer) | None | Result code for each series. | Length `series`; format `"i"`. |
+
+The position of sample `i` for series `lane` is `y[i * series + lane]`.
+One sample gives zero. Two samples use the trapezoid rule.
+
+**Result:** `None`, with no unit. The call writes one value and code per lane.
+`out_value` has units X × Y. `out_code` has no unit.
+A code of 0 means success. Code 3 means invalid numerical input.
+Code 2 means a non-finite callback value. Code 7 means an unknown numerical failure.
+A failed lane has NaN in `out_value`. Check every code before using the values.
+
+**Errors:** `LengthMismatchError` (built-in base `ValueError`) means a buffer has the wrong length.
+Read `argument`, `expected` and `found`, then correct that buffer.
+`BufferError` (built-in base `Exception`) means a buffer has the wrong format,
+has gaps, or is not writable when used as output. Use the buffer types above.
+Wrong argument types can raise `TypeError` (built-in base `Exception`).
+Out-of-range integer inputs can raise `OverflowError` (built-in base `ArithmeticError`).
+`SampleLayoutError` (built-in base `ValueError`) means the samples cannot be divided
+into `series` groups. Read `len` and `series`, then correct the layout or series count.
+A buffer or layout exception leaves the outputs unchanged.
+A series with no samples, a non-finite sample or non-finite spacing gets code 3.
+
+**Example:**
+
+```python
+from array import array
+import pyrmathquad as quad
+
+# Two flow records, each with three readings one second apart.
+y = array("d", [0.0, 0.0, 1.0, 2.0, 4.0, 8.0])
+areas, codes = array("d", [0.0, 0.0]), array("i", [0, 0])
+quad.simpson_batch(y, 2, array("d", [1.0, 1.0]), areas, codes)
+print([round(value, 6) for value in areas])
+print(list(codes))
+```
+
+```text
+[2.666667, 5.333333]
+[0, 0]
+```
+
+**Method:** It applies Simpson's rule to each series, with the same end correction as the scalar function.
+
+### batch_kernel
+
+**In plain words:** Tells you which calculation kernel the batch functions use.
+
+A kernel is the part of the program that calculates several results.
+
+**Call:**
+
+```text
+batch_kernel() -> str
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| None | — | — | This function takes no inputs. | — |
+
+**Result:** `str`, with no unit: `"scalar"`, `"x86-64-v3 avx2"` or `"aarch64 neon"`.
+The name identifies the calculation path. It does not promise a speed gain.
+
+**Errors:** No numerical input error. See [Errors](#errors) for package and Python type errors.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+kernel = quad.batch_kernel()
+print(kernel in ("scalar", "x86-64-v3 avx2", "aarch64 neon"))
+```
+
+```text
+True
+```
+
+**Method:** It reports the calculation kernel selected for the current build and processor.
+
+## Errors
+
+A failed scalar numerical call raises a subclass of `QuadError` (built-in base `Exception`).
+`InvalidInputError` and `NonFiniteValueError` inherit from `QuadError`.
+
+| Exception | Attributes to read | Cause and action |
+|---|---|---|
+| `InvalidInputError` | `code`, `code_name`, `reason` | An input is outside its limits. Correct the input named by `reason`. |
+| `NonFiniteValueError` | `code`, `code_name`, `x`, `value` | A callback returned NaN or infinity. Correct the curve at `x`. |
+| `QuadError` | `code`, `code_name` | Another numerical call failure. Report the code and call through the Help link. |
+| `LengthMismatchError` (built-in base `ValueError`) | `argument`, `expected`, `found` | Batch buffer lengths differ. Correct the named buffer. |
+| `SampleLayoutError` (built-in base `ValueError`) | `len`, `series` | Batch samples do not fit the series count. Correct their layout. |
+| `LibraryNotFoundError` (built-in base `OSError`) | `args`, `__cause__` | The package cannot load. Reinstall the correct wheel or use the install guide. |
+
+Wrong Python argument types can raise built-in `TypeError`, `ValueError` or `OverflowError`.
+Use the types in each signature and values within the selected number type.
+If your callback raises an exception, the call raises that same exception.
+A status other than `Status.CONVERGED` is a result, not an exception.
+Batch functions write numerical failures to `out_code`. Their buffer and layout errors raise exceptions.
+
+This program reads the location and value from a failed callback.
+
+```python
+import pyrmathquad as quad
+
+try:
+    quad.gauss_legendre(lambda x: float("nan"), 0.0, 1.0, 1)
+except quad.NonFiniteValueError as error:
+    print(error.code, error.code_name)
+    print(error.x, error.value)
+```
+
+```text
+2 non_finite_value
+0.5 nan
+```
+
+This batch call has a buffer with the wrong length.
+The exception gives the argument name and both lengths.
+
+```python
+from array import array
+import pyrmathquad as quad
+
+try:
+    quad.trapezoid_batch(array("d", [1.0, 2.0]), 1, array("d"), array("d", [0.0]), array("i", [0]))
+except quad.LengthMismatchError as error:
+    print(isinstance(error, ValueError))
+    print(error.argument, error.expected, error.found)
+```
+
+```text
+True
+dx 1 0
+```
+
+## Number types
+
+Limits, samples and results are Python `float` values.
+Normal functions calculate with 64-bit floating-point numbers (f64).
+The `_f32` forms use 32-bit numbers (f32), including intermediate sums and error estimates.
+They round arguments, samples and callback returns to f32.
+Python arithmetic inside your callback still uses Python floats.
+The `_f32` forms have less precision and a smaller range.
 
 ## Accuracy
 
-The validation report checks each routine at f64 and at f32.
-Route O uses mpmath at 60 digits, and route X uses independent references such as SciPy.
-The value `max_o_ratio` is the error divided by the route tolerance.
-It is not a relative error and not a promised accuracy.
-Read the [validation report](https://github.com/ricemath/ricemath-quad/blob/main/docs/validation-report.json) for the numbers.
+The validation report checks each routine with f64 and f32 numbers.
+It compares answers with mpmath calculations at 60 decimal digits and with independent
+references such as SciPy. It also checks properties such as reversed limits.
+The report's `max_o_ratio` divides the absolute error by the test tolerance.
+It is not a relative error or a promise about every curve.
+The largest reported error ratio for f64 is 0.4628 (`gl1`).
+The largest reported error ratio for f32 is 0.495 (`gl1`).
+Read the [validation report](https://github.com/ricemath/ricemath-quad/blob/main/docs/validation-report.json)
+for the individual results and counts. These measurements do not give one largest absolute
+error in physical units: the test curves use different scales.
+Check `abserr` and `status` for your own problem.
 
-## Rust core
+## Release notes
 
-The package calls the Rust crate `ricemath-quad` (https://crates.io/crates/ricemath-quad).
-The [Python guide](https://github.com/ricemath/ricemath-quad/blob/main/docs/python.md) describes the package in full.
+**Unreleased**
 
-## Licence
+- Plain-language pages explain the library and each integration function.
 
-MIT OR Apache-2.0
+**0.1.1 — 2026-12-10**
+
+- First release of `pyrmathquad` on PyPI.
+- Python functions calculate integrals of curves and measured data.
+
+Read the full [Changelog](https://github.com/ricemath/ricemath-quad/blob/main/CHANGELOG.md).
+
+## Help
+
+Ask a question or report a problem on the
+[issues page](https://github.com/ricemath/ricemath-quad/issues).
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-quad/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-quad/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
