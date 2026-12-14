@@ -72,10 +72,33 @@ static const Entry *lookup(const mxArray *input)
     return NULL;
 }
 
+static double input_value(const mxArray *input, mwIndex k, bool signed_input)
+{
+    const float *singles = mxGetData(input);
+    const double value = mxIsSingle(input) ? (double)singles[k] : mxGetPr(input)[k];
+    const double low = signed_input ? -2147483648.0 : 0.0;
+    const double high = signed_input ? 2147483647.0 : 4294967295.0;
+    if (!isfinite(value) || floor(value) != value || value < low || value > high) {
+        invalid("expected an integer in the C argument range");
+    }
+    return value;
+}
+
+static void store_number(mxArray *out, mwIndex k, const mxArray *item, bool narrow)
+{
+    if (narrow) {
+        float *data = mxGetData(out);
+        const float *source = mxGetData(item);
+        data[k] = *source;
+    } else {
+        mxGetPr(out)[k] = mxGetScalar(item);
+    }
+}
+
 static mxArray *evaluate(const Entry *entry, const mxArray *input)
 {
     const bool narrow = mxIsSingle(input);
-    const mwSize count = mxGetNumberOfElements(input);
+    const mwSize count = (mwSize)mxGetNumberOfElements(input);
     const mwSize dimensions = mxGetNumberOfDimensions(input);
     const mwSize *shape = mxGetDimensions(input);
     const bool text = strstr(entry->name, "name") != NULL;
@@ -86,16 +109,7 @@ static mxArray *evaluate(const Entry *entry, const mxArray *input)
     out = text ? mxCreateCellArray(dimensions, shape) :
         mxCreateNumericArray(dimensions, shape, narrow ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
     for (mwIndex k = 0; k < count; ++k) {
-        const float *singles = mxGetData(input);
-        const double value = narrow ? (double)singles[k] : mxGetPr(input)[k];
-        mxArray *item;
-        if (!isfinite(value) || floor(value) != value ||
-            value < (entry->signed_input ? -2147483648.0 : 0.0) ||
-            value > (entry->signed_input ? 2147483647.0 : 4294967295.0)) {
-            mxDestroyArray(out);
-            invalid("expected an integer in the C argument range");
-        }
-        item = entry->call(value, narrow);
+        mxArray *item = entry->call(input_value(input, k, entry->signed_input), narrow);
         if (text) {
             if (count == 1) {
                 mxDestroyArray(out);
@@ -103,13 +117,7 @@ static mxArray *evaluate(const Entry *entry, const mxArray *input)
             }
             mxSetCell(out, k, item);
         } else {
-            if (narrow) {
-                float *data = mxGetData(out);
-                const float *source = mxGetData(item);
-                data[k] = *source;
-            } else {
-                mxGetPr(out)[k] = mxGetScalar(item);
-            }
+            store_number(out, k, item, narrow);
             mxDestroyArray(item);
         }
     }
@@ -126,9 +134,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     if (strcmp(command, "functions") == 0 && nrhs == 1) {
         const size_t count = sizeof(entries) / sizeof(entries[0]);
-        out = mxCreateCellMatrix(1, count);
+        out = mxCreateCellMatrix(1, (mwSize)count);
         for (size_t k = 0; k < count; ++k) {
-            mxSetCell(out, k, mxCreateString(entries[k].name));
+            mxSetCell(out, (mwIndex)k, mxCreateString(entries[k].name));
         }
     } else {
         const Entry *entry = lookup(prhs[0]);
