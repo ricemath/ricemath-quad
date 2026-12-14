@@ -1815,6 +1815,7 @@ A full workspace returns `SubdivisionLimit`. Set its capacity with `Workspace::<
 ## Number types
 
 All scalar routines support `f32` and `f64` through the sealed `Float` trait.
+A sealed trait prevents other crates from adding number types.
 Set the type on the closure, the samples or the options.
 For `no_std` use, disable the default `std` feature with `default-features = false`.
 The crate allocates nothing and forbids unsafe code in the default build. Transcendental math uses `libm`.
@@ -1838,7 +1839,7 @@ Fixed-rule comparisons measure rounding at the rule nodes. They do not bound the
 
 ## Sources
 
-The finite and infinite adaptive methods follow the public-domain QUADPACK Fortran routines.
+QAG, QAGS, QAGP, and QAGI follow the public-domain QUADPACK Fortran routines.
 The fixed rules use Gauss-Legendre points and the six QUADPACK Gauss-Kronrod pairs.
 The double exponential methods change the variable before a trapezoid sum.
 Romberg uses Richardson extrapolation; the sequence table uses Wynn epsilon extrapolation.
