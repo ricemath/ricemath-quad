@@ -54,7 +54,7 @@ while ( my ( $code, $want ) = splice @examples, 0, 2 ) {
     my $path   = File::Spec->catfile( $dir->dirname, 'example.pl' );
     open my $out, '>', $path or croak "$path: $!";
     print {$out} "use strict;\nuse warnings;\n$code" or croak "write $path: $!";
-    close $out or croak "close $path: $!";
+    close $out                                       or croak "close $path: $!";
     open my $run, '-|', $^X, '-I', $lib, $path or croak "run $name: $!";
     my $got = do { local $/ = undef; <$run> };
     ok( close($run), "Example $name exits successfully" );
