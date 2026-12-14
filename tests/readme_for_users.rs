@@ -15,30 +15,22 @@ fn heading_position(heading: &str) -> Option<usize> {
 
 #[test]
 fn readme_starts_with_crate_name_and_description() {
-    // Given the README, when read, then the first line is the crate name and a description follows.
-    let mut lines = README.lines();
-    assert_eq!(lines.next(), Some("# ricemath-quad"));
-    let intro: Vec<_> = lines
-        .skip_while(|line| line.trim().is_empty())
-        .take_while(|line| !line.trim().is_empty())
-        .collect();
-    assert!(intro.first().is_some_and(|line| !line.starts_with('#')));
-    assert!(intro.join(" ").contains("integra"));
+    // Given the page, when opened, then language links and plain words precede installation.
+    assert!(README.starts_with("# ricemath-quad\n\n**Languages:**"));
+    let reference = include_str!("../docs/pages/functions.md");
+    let description = reference.split("## In plain words\n\n").nth(1).unwrap()
+        .split("\n\n").next().unwrap();
+    assert!(README[..heading_position("## Install").unwrap()].contains(description));
 }
 
 #[test]
 fn readme_sections_in_user_order() {
-    // Given the README, when its headings are found, then Install, Example and Citations are in order.
-    let install = heading_position("## Install").expect("## Install");
-    let example = heading_position("## Example").expect("## Example");
-    let citations = heading_position("## Citations and licence").expect("## Citations and licence");
-    assert!(install < example && example < citations);
+    // Given the page, when scanned, then sections follow the user workflow.
+    let headings: Vec<_> = README.lines().filter(|line| line.starts_with("## ")).collect();
+    assert_eq!(headings, ["## Install", "## Quick start", "## Functions", "## Errors",
+        "## Number types", "## Accuracy", "## Sources", "## Release notes", "## Help"]);
     assert!(README.contains("cargo add ricemath-quad"));
-    let add = README.find("cargo add ricemath-quad").unwrap();
-    assert!(install < add && add < example);
-    if let Some(other) = heading_position("## Other languages") {
-        assert!(example < other);
-    }
+    assert!(!README.contains("## Other languages"));
 }
 
 #[test]
@@ -60,41 +52,33 @@ fn readme_has_no_repository_work_text() {
 }
 
 #[test]
-fn readme_other_languages_have_status_and_link() {
-    // Given the Other languages section, when read, then each language has a header, a status and a link.
-    let start = heading_position("## Other languages").expect("## Other languages");
-    let section = &README[start..];
-    let section = section[3..]
-        .find("\n## ")
-        .map_or(section, |end| &section[..end + 3]);
-    let mut last = 0;
-    for (header, document) in [
-        ("### Python", "docs/python.md"),
-        ("### C", "docs/c-api.md"),
-        ("### WebAssembly and JavaScript", "docs/wasm.md"),
-        ("### Go", "docs/go.md"),
-        ("### Perl", "docs/perl.md"),
-        ("### Excel (Office add-in)", "docs/excel.md"),
-    ] {
-        let at = section
-            .lines()
-            .scan(0, |offset, line| {
-                let here = *offset;
-                *offset += line.len() + 1;
-                Some((here, line))
-            })
-            .find(|(_, line)| *line == header)
-            .map_or_else(|| panic!("{header}"), |(here, _)| here);
-        assert!(at >= last, "{header} out of order");
-        last = at;
-        let body = &section[at + header.len()..];
-        let body = body.find("\n### ").map_or(body, |end| &body[..end]);
-        assert!(
-            body.contains("Status: complete, not yet published.")
-                || body.contains("Status: partial."),
-            "{header}: status"
-        );
-        assert!(body.contains(&format!("]({document})")), "{header}: link");
-        assert!(body.contains("The repository of this crate also contains"));
+fn readme_releases_footer_and_links() {
+    // Given the page, when checked, then releases have dates and the exact page footer ends it.
+    let checker = include_str!("../tools/check_pages.py");
+    assert!(checker.contains("<!-- user-page -->"));
+    assert!(README.trim_end().ends_with("<!-- user-page -->"));
+    for text in ["justanyone.com", "Copyright (c) 2026 Kevin J. Rice", "MIT licence",
+        "Apache Licence 2.0", "0.1.1 (2026-12-08)", "0.1.0 (2026-12-08)"] {
+        assert!(README.contains(text), "missing {text}");
+    }
+    for target in README.split("](").skip(1).map(|s| s.split(')').next().unwrap()) {
+        assert!(target.starts_with("https://") || target.starts_with('#'), "{target}");
+    }
+}
+
+#[test]
+fn every_function_has_a_complete_section() {
+    // Given the API, when each section is read, then calls, units, limits and examples are present.
+    for name in ["gauss_legendre", "gauss_kronrod", "qag", "qags", "qagp", "qagi",
+        "tanh_sinh", "exp_sinh", "sinh_sinh", "romberg", "adaptive_simpson", "trapezoid",
+        "trapezoid_x", "simpson", "EpsilonTable::push", "Options::validate", "Options::tolerance",
+        "batch::gauss_legendre_batch", "batch::trapezoid_batch", "batch::simpson_batch", "batch::batch_kernel"] {
+        let heading = format!("### {name}\n");
+        let body = README.split_once(&heading).unwrap_or_else(|| panic!("{name}")).1;
+        let body = body.split("\n### ").next().unwrap().split("\n## ").next().unwrap();
+        for label in ["**In plain words:**", "**Call:**", "**Inputs:**", "**Result:**",
+            "**Errors:**", "**Example:**", "**Method:**", "| Name | Type | Unit | Meaning | Limits |"] {
+            assert!(body.contains(label), "{name}: {label}");
+        }
     }
 }
