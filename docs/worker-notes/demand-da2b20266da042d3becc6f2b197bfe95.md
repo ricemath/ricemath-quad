@@ -21,3 +21,4 @@ Rerun uses writable tool caches; continuing the unchanged full gate while MATLAB
 Rerun uses writable tool caches; continuing the unchanged full gate while MATLAB focused tests and lint remain green.
 Rerun uses writable tool caches; continuing the unchanged full gate while MATLAB focused tests and lint remain green.
 Gate passed Go race tests but stopped at the standalone Go archive step: tar rejected the stream. Investigating that existing gate command before choosing the smallest authorized fix.
+The git command resolves to the worker shim; testing the system git read-only archive operation to distinguish an environment fault from a repository fault.
