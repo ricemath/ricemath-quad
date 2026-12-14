@@ -14,14 +14,23 @@ fn whole_line_zero_obeys_the_complete_first_level_budget() {
     options.max_evaluations = 1;
     let empty = sinh_sinh(|_| panic!("unexpected callback"), &options).unwrap();
     assert_eq!((empty.evaluations, empty.steps), (0, 0));
-    options.max_evaluations = complete.evaluations - 1;
+    // Preflight counts representable nodes before tail stopping; the required
+    // budget can exceed the calls made for an identically zero function.
+    let first_budget = (1..128).find(|&budget| {
+        options.max_evaluations = budget;
+        sinh_sinh(|_| 0.0, &options).unwrap().steps == 1
+    }).unwrap();
+    let complete_budget = (first_budget..128).find(|&budget| {
+        options.max_evaluations = budget;
+        sinh_sinh(|_| 0.0, &options).unwrap().steps == 2
+    }).unwrap();
+    assert_eq!((first_budget, complete_budget), (13, 17));
+    options.max_evaluations = first_budget;
     let partial = sinh_sinh(|_| 0.0, &options).unwrap();
     assert_eq!(partial.status, Status::EvaluationLimit);
     assert_eq!(partial.steps, 1);
-    assert_eq!(partial.evaluations % 2, 1);
-    options.max_evaluations = partial.evaluations;
-    assert_eq!(sinh_sinh(|_| 0.0, &options).unwrap(), partial);
-    options.max_evaluations = complete.evaluations;
+    assert_eq!(partial.evaluations, 3);
+    options.max_evaluations = complete_budget;
     assert_eq!(sinh_sinh(|_| 0.0, &options).unwrap(), complete);
 }
 
