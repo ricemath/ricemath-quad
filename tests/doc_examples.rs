@@ -10,38 +10,90 @@ fn readme_examples_run_with_printed_output() {
     let mut count = 0;
     for (i, block) in readme.split("```rust\n").skip(1).enumerate() {
         let (code, tail) = block.split_once("```").unwrap();
-        let output = tail.strip_prefix("\n\n```text\n")
+        let output = tail
+            .strip_prefix("\n\n```text\n")
             .unwrap_or_else(|| panic!("example {i} needs a printed output block"))
-            .split_once("```").unwrap().0;
+            .split_once("```")
+            .unwrap()
+            .0;
         assert!(code.contains("fn main()"), "example {i} must be complete");
-        source.push_str(&code.replacen("fn main()", &format!("fn example_{i}()"), 1));
+        source.push_str(&format!(
+            "mod example_{i} {{\n{}\n}}\n",
+            code.replacen("fn main()", "pub fn main()", 1)
+        ));
         expected.push_str(&format!("example {i}\n{output}"));
         count += 1;
     }
     assert!(count >= 23, "missing function examples");
     source.push_str("fn main() {\n");
     for i in 0..count {
-        source.push_str(&format!("println!(\"example {i}\"); example_{i}();\n"));
+        source.push_str(&format!(
+            "println!(\"example {i}\"); example_{i}::main();\n"
+        ));
     }
     source.push_str("}\n");
-    let deps = std::env::current_exe().unwrap().parent().unwrap().to_path_buf();
-    let library = fs::read_dir(&deps).unwrap().map(|p| p.unwrap().path())
-        .filter(|p| p.file_name().unwrap().to_string_lossy().starts_with("libricemath_quad-")
-            && p.extension().is_some_and(|e| e == "rlib"))
-        .max_by_key(|p| fs::metadata(p).unwrap().modified().unwrap()).unwrap();
+    // Cargo layouts can put test executables in deps/ or in a build-specific out/ directory.
+    fn libraries(dir: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                libraries(&path, found);
+            } else if path.extension().is_some_and(|e| e == "rlib") {
+                found.push(path);
+            }
+        }
+    }
+    let executable = std::env::current_exe().unwrap();
+    let profile = executable
+        .ancestors()
+        .find(|p| {
+            p.file_name()
+                .is_some_and(|n| n == "debug" || n == "release")
+        })
+        .unwrap();
+    let mut artifacts = Vec::new();
+    libraries(profile, &mut artifacts);
+    let library = artifacts
+        .iter()
+        .filter(|p| {
+            p.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("libricemath_quad-")
+        })
+        .max_by_key(|p| fs::metadata(p).unwrap().modified().unwrap())
+        .unwrap();
     let dir = std::env::temp_dir().join(format!("ricemath-readme-{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     let input = dir.join("examples.rs");
     let binary = dir.join("examples");
     fs::write(&input, source).unwrap();
-    let compiled = Command::new("rustc").arg("--edition=2024").arg(&input)
-        .arg("--extern").arg(format!("ricemath_quad={}", library.display()))
-        .arg("-L").arg(format!("dependency={}", deps.display()))
-        .arg("-o").arg(&binary).output().unwrap();
-    assert!(compiled.status.success(), "{}", String::from_utf8_lossy(&compiled.stderr));
+    let mut compiler = Command::new("rustc");
+    compiler
+        .arg("--edition=2024")
+        .arg(&input)
+        .arg("--extern")
+        .arg(format!("ricemath_quad={}", library.display()));
+    let directories: std::collections::BTreeSet<_> =
+        artifacts.iter().map(|p| p.parent().unwrap()).collect();
+    for directory in directories {
+        compiler
+            .arg("-L")
+            .arg(format!("dependency={}", directory.display()));
+    }
+    let compiled = compiler.arg("-o").arg(&binary).output().unwrap();
+    assert!(
+        compiled.status.success(),
+        "{}",
+        String::from_utf8_lossy(&compiled.stderr)
+    );
     let result = Command::new(&binary).output().unwrap();
     fs::remove_dir_all(dir).unwrap();
-    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
     assert_eq!(String::from_utf8(result.stdout).unwrap(), expected);
 }
 
@@ -51,8 +103,14 @@ fn readme_root_function_index() {
     let readme = include_str!("../README.md");
     for line in include_str!("../src/lib.rs").lines() {
         if let Some(export) = line.strip_prefix("pub use ") {
-            for name in export.rsplit_once("::").unwrap().1
-                .trim_matches(['{', '}', ';']).split(',').map(str::trim) {
+            for name in export
+                .rsplit_once("::")
+                .unwrap()
+                .1
+                .trim_matches(['{', '}', ';'])
+                .split(',')
+                .map(str::trim)
+            {
                 if name.chars().next().is_some_and(char::is_lowercase) {
                     assert!(readme.contains(&format!("[`{name}`](#{name})")), "{name}");
                 }
@@ -246,7 +304,10 @@ fn guide_index_covers_readme_tasks() {
         .split("\n## ")
         .next()
         .unwrap();
-    for link in tasks.split("](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/").skip(1) {
+    for link in tasks
+        .split("](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/")
+        .skip(1)
+    {
         let page = link.split(')').next().unwrap();
         if page != "index.md" {
             assert!(root.join("docs/guide").join(page).is_file(), "{page}");

@@ -168,7 +168,7 @@ The enum is non-exhaustive. Include a fallback arm when you match it.
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{gauss_legendre};
 fn main() {
     let energy = gauss_legendre(|t: f64| t * t, 0.0, 1.0, 8).unwrap();
     println!("energy = {energy:.6} J");
@@ -223,7 +223,7 @@ Their Gauss/Kronrod point counts are 7/15, 10/21, 15/31, 20/41, 25/51, and 30/61
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Pair, gauss_kronrod};
 fn main() {
     let energy = gauss_kronrod(|t: f64| t * t, 0.0, 1.0, Pair::Gk21).unwrap();
     println!("energy = {:.6} J; calls = {}", energy.result, energy.evaluations);
@@ -295,7 +295,7 @@ A routine clears the workspace at the start. It leaves the final parts there for
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Options, Workspace, Pair, qag};
 fn main() {
     let options = Options::<f64>::default();
     let mut work = Workspace::<f64, 50>::new();
@@ -343,7 +343,7 @@ pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Options, Workspace, qags};
 fn main() {
     let options = Options::<f64>::default();
     let mut work = Workspace::<f64, 50>::new();
@@ -393,7 +393,7 @@ pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Options, Workspace};
 fn main() {
     let options = Options::<f64>::default();
     let mut work = Workspace::<f64, 50>::new();
@@ -441,7 +441,7 @@ pub fn qagi<T: Float, F: FnMut(T) -> T, const N: usize>(
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Options, Workspace, qagi};
 fn main() {
     let options = Options::<f64>::default();
     let mut work = Workspace::<f64, 50>::new();
@@ -487,7 +487,7 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Options, tanh_sinh};
 fn main() {
     let options = Options::<f64>::default();
     let area = tanh_sinh(|t: f64| t * t, 0.0, 1.0, &options).unwrap();
@@ -532,7 +532,7 @@ pub fn exp_sinh<T: Float, F: FnMut(T) -> T>(
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Options, exp_sinh};
 fn main() {
     let options = Options::<f64>::default();
     let area = exp_sinh(|x: f64| 1.0 / (1.0 + x) / (1.0 + x), 0.0, f64::INFINITY, &options).unwrap();
@@ -574,7 +574,7 @@ pub fn sinh_sinh<T: Float, F: FnMut(T) -> T>(
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Options, sinh_sinh};
 fn main() {
     let options = Options::<f64>::default();
     let area = sinh_sinh(|x: f64| 1.0 / (1.0 + x * x), &options).unwrap();
@@ -621,7 +621,7 @@ Romberg uses at most 20 refinement levels.
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Options, romberg};
 fn main() {
     let options = Options::<f64>::default();
     let area = romberg(|t: f64| t * t, 0.0, 1.0, &options).unwrap();
@@ -666,7 +666,7 @@ pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Options, adaptive_simpson};
 fn main() {
     let options = Options::<f64>::default();
     let area = adaptive_simpson(|t: f64| t * t, 0.0, 1.0, &options).unwrap();
@@ -705,7 +705,7 @@ pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>>;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{trapezoid};
 fn main() {
     let power = [0.0_f64, 1.0, 2.0]; // watts, sampled in seconds
     let energy = trapezoid(&power, 1.0).unwrap();
@@ -743,7 +743,7 @@ pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>>;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{trapezoid_x};
 fn main() {
     let power = [0.0_f64, 1.0, 2.0]; // watts, sampled in seconds
     let energy = trapezoid_x(&[0.0, 1.0, 2.0], &power).unwrap();
@@ -783,7 +783,7 @@ Two samples use the trapezoid rule. Odd sample counts use Simpson panels. Even c
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{simpson};
 fn main() {
     let power = [0.0_f64, 1.0, 2.0]; // watts, sampled in seconds
     let energy = simpson(&power, 1.0).unwrap();
@@ -823,7 +823,7 @@ pub fn push(&mut self, value: T) -> Extrapolation<T>;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{EpsilonTable};
 fn main() {
     let mut table = EpsilonTable::<f64>::new();
     table.push(1.5);
@@ -862,7 +862,7 @@ pub fn validate(&self) -> Result<(), Error<T>>;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Options};
 fn main() {
     let options = Options::<f32>::default();
     println!("valid = {}", options.validate().is_ok());
@@ -899,7 +899,7 @@ pub fn tolerance(&self, v: T) -> T;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Options};
 fn main() {
     let options = Options::<f64>::default();
     println!("tolerance = {:.10}", options.tolerance(2.0));
@@ -935,7 +935,7 @@ pub fn new() -> Self;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{EpsilonTable};
 fn main() {
     let table = EpsilonTable::<f64>::new();
     println!("empty = {}", table.is_empty());
@@ -971,7 +971,7 @@ pub fn len(&self) -> usize;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{EpsilonTable};
 fn main() {
     let mut table = EpsilonTable::<f64>::new();
     table.append(1.5);
@@ -1008,7 +1008,7 @@ pub fn is_empty(&self) -> bool;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{EpsilonTable};
 fn main() {
     let table = EpsilonTable::<f32>::new();
     println!("empty = {}", table.is_empty());
@@ -1045,7 +1045,7 @@ pub fn append(&mut self, value: T);
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{EpsilonTable};
 fn main() {
     let mut table = EpsilonTable::<f64>::new();
     table.append(1.5);
@@ -1082,7 +1082,7 @@ pub fn new() -> Self;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Workspace};
 fn main() {
     let work = Workspace::<f64, 50>::new();
     println!("capacity = {}; used = {}", work.capacity(), work.len());
@@ -1118,7 +1118,7 @@ pub fn capacity(&self) -> usize;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Workspace};
 fn main() {
     let work = Workspace::<f32, 50>::new();
     println!("capacity = {}", work.capacity());
@@ -1154,7 +1154,7 @@ pub fn len(&self) -> usize;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Workspace};
 fn main() {
     let work = Workspace::<f64, 50>::new();
     println!("used = {}", work.len());
@@ -1190,7 +1190,7 @@ pub fn is_empty(&self) -> bool;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Workspace};
 fn main() {
     let work = Workspace::<f64, 50>::new();
     println!("empty = {}", work.is_empty());
@@ -1226,7 +1226,7 @@ pub fn clear(&mut self);
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Options, Workspace, qags};
 fn main() {
     let mut work = Workspace::<f64, 50>::new();
     qags(|x| x * x, 0.0, 1.0, &Options::default(), &mut work).unwrap();
@@ -1273,7 +1273,7 @@ For QAGI the parts use transformed coordinates, rather than the original infinit
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Options, Workspace, qags};
 fn main() {
     let mut work = Workspace::<f64, 50>::new();
     qags(|x| x * x, 0.0, 1.0, &Options::default(), &mut work).unwrap();
@@ -1310,7 +1310,7 @@ pub fn largest_error(&self) -> Option<usize>;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Options, Workspace, qags};
 fn main() {
     let mut work = Workspace::<f64, 50>::new();
     qags(|x| x * x, 0.0, 1.0, &Options::default(), &mut work).unwrap();
@@ -1349,7 +1349,7 @@ QAGI applies reversed-limit signs only to the returned integral. Its stored sums
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Options, Workspace, qags};
 fn main() {
     let mut work = Workspace::<f64, 50>::new();
     qags(|x| x * x, 0.0, 1.0, &Options::default(), &mut work).unwrap();
@@ -1386,7 +1386,7 @@ pub fn key(self) -> u32;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Pair};
 fn main() {
     println!("key = {}", Pair::Gk21.key());
 }
@@ -1421,7 +1421,7 @@ pub fn gauss_points(self) -> u32;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Pair};
 fn main() {
     println!("Gauss points = {}", Pair::Gk21.gauss_points());
 }
@@ -1456,7 +1456,7 @@ pub fn kronrod_points(self) -> u32;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Pair};
 fn main() {
     println!("Kronrod points = {}", Pair::Gk21.kronrod_points());
 }
@@ -1491,7 +1491,7 @@ pub fn name(self) -> &'static str;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Pair};
 fn main() {
     println!("pair = {}", Pair::Gk21.name());
 }
@@ -1526,7 +1526,7 @@ pub fn is_converged(&self) -> bool;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Options, Workspace, qags};
 fn main() {
     let area = qags(|x: f64| x * x, 0.0, 1.0, &Options::default(), &mut Workspace::<_, 50>::new()).unwrap();
     println!("converged = {}", area.is_converged());
@@ -1562,7 +1562,7 @@ pub fn ier(self) -> u32;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
+use ricemath_quad::{Status};
 fn main() {
     println!("converged code = {}; budget code = {}", Status::Converged.ier(), Status::EvaluationLimit.ier());
 }
@@ -1612,7 +1612,6 @@ All these fields have no physical unit. Shape errors are detected before any lan
 **Example:**
 
 ```rust
-use ricemath_quad::*;
 fn main() {
     let mut out = [Ok(0.0_f64); 2];
     ricemath_quad::batch::gauss_legendre_batch(
@@ -1656,7 +1655,6 @@ pub fn trapezoid_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Re
 **Example:**
 
 ```rust
-use ricemath_quad::*;
 fn main() {
     let mut out = [Ok(0.0_f64); 2];
     // Two power series: [0, 1, 2] W and [0, 2, 4] W.
@@ -1698,7 +1696,6 @@ pub fn simpson_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Resu
 **Example:**
 
 ```rust
-use ricemath_quad::*;
 fn main() {
     let mut out = [Ok(0.0_f64); 2];
     // Two power series: [0, 1, 2] W and [0, 2, 4] W.
@@ -1736,7 +1733,6 @@ pub fn batch_kernel() -> &'static str;
 **Example:**
 
 ```rust
-use ricemath_quad::*;
 fn main() {
     println!("known kernel = {}", matches!(ricemath_quad::batch::batch_kernel(), "scalar" | "x86-64-v3 avx2" | "aarch64 neon"));
 }

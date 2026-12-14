@@ -18,17 +18,37 @@ fn readme_starts_with_crate_name_and_description() {
     // Given the page, when opened, then language links and plain words precede installation.
     assert!(README.starts_with("# ricemath-quad\n\n**Languages:**"));
     let reference = include_str!("../docs/pages/functions.md");
-    let description = reference.split("## In plain words\n\n").nth(1).unwrap()
-        .split("\n\n").next().unwrap();
+    let description = reference
+        .split("## In plain words\n\n")
+        .nth(1)
+        .unwrap()
+        .split("\n\n")
+        .next()
+        .unwrap();
     assert!(README[..heading_position("## Install").unwrap()].contains(description));
 }
 
 #[test]
 fn readme_sections_in_user_order() {
     // Given the page, when scanned, then sections follow the user workflow.
-    let headings: Vec<_> = README.lines().filter(|line| line.starts_with("## ")).collect();
-    assert_eq!(headings, ["## Install", "## Quick start", "## Functions", "## Errors",
-        "## Number types", "## Accuracy", "## Sources", "## Release notes", "## Help"]);
+    let headings: Vec<_> = README
+        .lines()
+        .filter(|line| line.starts_with("## "))
+        .collect();
+    assert_eq!(
+        headings,
+        [
+            "## Install",
+            "## Quick start",
+            "## Functions",
+            "## Errors",
+            "## Number types",
+            "## Accuracy",
+            "## Sources",
+            "## Release notes",
+            "## Help"
+        ]
+    );
     assert!(README.contains("cargo add ricemath-quad"));
     assert!(!README.contains("## Other languages"));
 }
@@ -57,27 +77,76 @@ fn readme_releases_footer_and_links() {
     let checker = include_str!("../tools/check_pages.py");
     assert!(checker.contains("<!-- user-page -->"));
     assert!(README.trim_end().ends_with("<!-- user-page -->"));
-    for text in ["justanyone.com", "Copyright (c) 2026 Kevin J. Rice", "MIT licence",
-        "Apache Licence 2.0", "0.1.1 (2026-12-08)", "0.1.0 (2026-12-08)"] {
+    for text in [
+        "justanyone.com",
+        "Copyright (c) 2026 Kevin J. Rice",
+        "MIT licence",
+        "Apache Licence 2.0",
+        "0.1.1 (2026-12-08)",
+        "0.1.0 (2026-12-08)",
+    ] {
         assert!(README.contains(text), "missing {text}");
     }
-    for target in README.split("](").skip(1).map(|s| s.split(')').next().unwrap()) {
-        assert!(target.starts_with("https://") || target.starts_with('#'), "{target}");
+    for target in README
+        .split("](")
+        .skip(1)
+        .map(|s| s.split(')').next().unwrap())
+    {
+        assert!(
+            target.starts_with("https://") || target.starts_with('#'),
+            "{target}"
+        );
     }
 }
 
 #[test]
 fn every_function_has_a_complete_section() {
     // Given the API, when each section is read, then calls, units, limits and examples are present.
-    for name in ["gauss_legendre", "gauss_kronrod", "qag", "qags", "qagp", "qagi",
-        "tanh_sinh", "exp_sinh", "sinh_sinh", "romberg", "adaptive_simpson", "trapezoid",
-        "trapezoid_x", "simpson", "EpsilonTable::push", "Options::validate", "Options::tolerance",
-        "batch::gauss_legendre_batch", "batch::trapezoid_batch", "batch::simpson_batch", "batch::batch_kernel"] {
+    for name in [
+        "gauss_legendre",
+        "gauss_kronrod",
+        "qag",
+        "qags",
+        "qagp",
+        "qagi",
+        "tanh_sinh",
+        "exp_sinh",
+        "sinh_sinh",
+        "romberg",
+        "adaptive_simpson",
+        "trapezoid",
+        "trapezoid_x",
+        "simpson",
+        "EpsilonTable::push",
+        "Options::validate",
+        "Options::tolerance",
+        "batch::gauss_legendre_batch",
+        "batch::trapezoid_batch",
+        "batch::simpson_batch",
+        "batch::batch_kernel",
+    ] {
         let heading = format!("### {name}\n");
-        let body = README.split_once(&heading).unwrap_or_else(|| panic!("{name}")).1;
-        let body = body.split("\n### ").next().unwrap().split("\n## ").next().unwrap();
-        for label in ["**In plain words:**", "**Call:**", "**Inputs:**", "**Result:**",
-            "**Errors:**", "**Example:**", "**Method:**", "| Name | Type | Unit | Meaning | Limits |"] {
+        let body = README
+            .split_once(&heading)
+            .unwrap_or_else(|| panic!("{name}"))
+            .1;
+        let body = body
+            .split("\n### ")
+            .next()
+            .unwrap()
+            .split("\n## ")
+            .next()
+            .unwrap();
+        for label in [
+            "**In plain words:**",
+            "**Call:**",
+            "**Inputs:**",
+            "**Result:**",
+            "**Errors:**",
+            "**Example:**",
+            "**Method:**",
+            "| Name | Type | Unit | Meaning | Limits |",
+        ] {
             assert!(body.contains(label), "{name}: {label}");
         }
     }
