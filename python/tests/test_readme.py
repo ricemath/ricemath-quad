@@ -2,11 +2,14 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Given python/README.md, when checked, then its example, links and text are right for PyPI."""
 
+import ast
 import contextlib
 import io
 import re
 import runpy
 import tomllib
+
+import pytest
 from pathlib import Path
 from unittest import TestCase
 
@@ -17,19 +20,25 @@ README = (PYTHON_DIR / "README.md").read_text(encoding="utf-8")
 FENCE = re.compile(r"```(\w+)\n(.*?)```", re.DOTALL)
 
 
-def test_example_runs_and_prints_the_documented_output(tmp_path: Path) -> None:
-    """Given the first python block, when run, then it prints the block that follows it."""
-    blocks = FENCE.findall(README)
-    kinds = [kind for kind, _ in blocks]
-    first = kinds.index("python")
-    expect(kinds[first + 1] == "text")
-    code, expected = blocks[first][1], blocks[first + 1][1]
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        (code, blocks[index + 1][1] if index + 1 < len(blocks) else "")
+        for blocks in [FENCE.findall(README)]
+        for index, (kind, code) in enumerate(blocks)
+        if kind == "python"
+    ],
+)
+def test_example_runs_and_prints_the_documented_output(
+    code: str, expected: str, tmp_path: Path,
+) -> None:
+    """Given each Python block, when run alone, then its output matches the next block."""
     script = tmp_path / "readme_example.py"
     script.write_text(code, encoding="utf-8")
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         runpy.run_path(str(script))
-    expect(out.getvalue() == expected)
+    assert out.getvalue() == expected
 
 
 def test_pyproject_uses_the_readme_file_and_has_the_urls() -> None:
@@ -39,7 +48,7 @@ def test_pyproject_uses_the_readme_file_and_has_the_urls() -> None:
     project = tomllib.loads(text)["project"]
     expect(isinstance(project["readme"], str))
     expect(len(project["description"]) <= MAX_DESCRIPTION)
-    for key in ("Homepage", "Documentation", "Repository", "Issues"):
+    for key in ("Homepage", "Documentation", "Repository", "Issues", "Changelog"):
         expect(project["urls"][key].startswith("https://"))
 
 
@@ -47,7 +56,7 @@ def test_every_link_is_absolute() -> None:
     """Given the readme, when its links are read, then every target starts with https."""
     targets = re.findall(r"\]\(([^)]*)\)", README)
     expect(bool(targets))
-    expect(all(target.startswith("https://") for target in targets))
+    expect(all(target.startswith(("https://", "#")) for target in targets))
 
 
 def test_first_line_and_sections() -> None:
@@ -58,12 +67,13 @@ def test_first_line_and_sections() -> None:
         headings
         == [
             "Install",
-            "Example",
-            "What you can calculate",
-            "Errors and number types",
+            "Quick start",
+            "Functions",
+            "Errors",
+            "Number types",
             "Accuracy",
-            "Rust core",
-            "Licence",
+            "Release notes",
+            "Help",
         ],
     )
     expect("pip install pyrmathquad" in README)
@@ -73,3 +83,29 @@ def test_no_repository_work_text() -> None:
     """Given the readme, when searched, then no text about work on the repository is present."""
     for banned in ("factory-progress", "dev-0", "owner", "path/to/"):
         expect(banned not in README)
+
+
+def test_every_function_has_a_complete_section() -> None:
+    """Given the stubs, when read, then every function has a complete documented family."""
+    stub = ast.parse((PYTHON_DIR / "pyrmathquad" / "__init__.pyi").read_text())
+    sections = dict(re.findall(r"^### (\w+)\n(.*?)(?=^### |^## |\Z)", README, re.M | re.S))
+    for node in stub.body:
+        if not isinstance(node, ast.FunctionDef):
+            continue
+        name = node.name.removesuffix("_f32")
+        assert name in sections, node.name
+        body = sections[name]
+        assert node.name in body
+        assert f"](#{name.replace('_', '-')})" in README or f"](#{name})" in README
+        for label in ("In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"):
+            assert f"**{label}:**" in body, (name, label)
+        assert "| Name | Type | Unit | Meaning | Limits |" in body
+
+
+def test_each_python_example_has_an_output_block() -> None:
+    """Given the examples, when parsed, then each Python block has a text output block."""
+    blocks = FENCE.findall(README)
+    for index, (kind, _) in enumerate(blocks):
+        if kind == "python":
+            assert index + 1 < len(blocks)
+            assert blocks[index + 1][0] == "text"
