@@ -48,19 +48,86 @@ record_layout_1(
 
 package Math::RiceMath::Quad::FFI;
 my $ffi;
+my $RELEASES = 'https://github.com/ricemath/ricemath-quad/releases';
+
+sub library_names {
+    my ($os) = @_;
+    $os //= $^O;
+    return qw(ricemath_quad_capi.dll libricemath_quad_capi.dll) if $os eq 'MSWin32';
+    return ('libricemath_quad_capi.dylib')                      if $os eq 'darwin';
+    return ('libricemath_quad_capi.so');
+}
+
+sub first_in_dirs {
+    my ( $names, @dirs ) = @_;
+    for my $dir ( grep { defined && length } @dirs ) {
+        for my $name ( @{$names} ) {
+            my $path = File::Spec->catfile( $dir, $name );
+            return $path if -f $path;
+        }
+    }
+    return;
+}
+
+sub from_alien {
+    my $found = eval {
+        require Alien::RiceMath;
+        my @dirs = Alien::RiceMath->dynamic_libs;
+        $dirs[0];
+    };
+    return $found && -f $found ? $found : undef;
+}
+
+sub from_checklib {
+    my $found = eval {
+        require FFI::CheckLib;
+        FFI::CheckLib::find_lib( lib => 'ricemath_quad_capi' );
+    };
+    return $found && -f $found ? $found : undef;
+}
+
+sub search_path {
+    my ($os) = @_;
+    my $sep  = $os eq 'MSWin32' ? q{;} : q{:};
+    my @dirs = map { split /\Q$sep\E/msx, $ENV{$_} // q{} } qw(LD_LIBRARY_PATH DYLD_LIBRARY_PATH);
+    push @dirs, split /\Q$sep\E/msx, $ENV{PATH} // q{} if $os eq 'MSWin32';
+    return ( @dirs, qw(/usr/local/lib /usr/lib /opt/homebrew/lib) );
+}
+
+sub find_library {
+    my ($os) = @_;
+    $os //= $^O;
+    my @names = library_names($os);
+    my $root  = dirname( dirname(__FILE__) );
+    $root = dirname($root) for 1 .. 4;
+    my $repo = first_in_dirs( \@names, File::Spec->catdir( $root, qw(target release) ) );
+    my $env  = $ENV{RICEMATH_QUAD_LIB};
+    if ( defined $env && length $env ) {
+        return $env if -f $env;
+        Math::RiceMath::Quad::Error::LibraryNotFound->throw(
+            {   reason => "Cannot load RICEMATH_QUAD_LIB ($env): no such file; repository library "
+                    . "(target/release/$names[0]); prebuilt archives: $RELEASES"
+            }
+        );
+    }
+    my $found = from_alien()
+        // first_in_dirs( \@names,
+        map { File::Spec->catdir( $_, qw(auto share dist Math-RiceMath-Quad) ) } @INC )
+        // from_checklib() // first_in_dirs( \@names, search_path($os) ) // $repo;
+    return $found if defined $found;
+    Math::RiceMath::Quad::Error::LibraryNotFound->throw(
+        {         reason => "Cannot find $names[0]; set RICEMATH_QUAD_LIB to the file; "
+                . "repository library (target/release/$names[0]) is missing; "
+                . "prebuilt archives: $RELEASES"
+        }
+    );
+    return;
+}
 
 sub library {
     return $ffi if $ffi;
-    my $root = dirname(__FILE__);
-    $root = dirname($root) for 1 .. 5;
-    my $file     = $^O eq 'darwin' ? 'libricemath_quad_capi.dylib' : 'libricemath_quad_capi.so';
-    my $fallback = File::Spec->rel2abs( File::Spec->catfile( $root, qw(target release), $file ) );
-    my $path     = $ENV{RICEMATH_QUAD_LIB} // $fallback;
-    Math::RiceMath::Quad::Error::LibraryNotFound->throw(
-        { reason => "Cannot load RICEMATH_QUAD_LIB ($path); repository library ($fallback)" } )
-        if !-f $path;
     my $loaded = FFI::Platypus->new( api => 2 );
-    $loaded->lib($path);
+    $loaded->lib( find_library() );
     $ffi = $loaded;
     return $ffi;
 }
