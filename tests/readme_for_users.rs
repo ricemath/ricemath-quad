@@ -120,6 +120,24 @@ fn every_function_has_a_complete_section() {
         "EpsilonTable::push",
         "Options::validate",
         "Options::tolerance",
+        "EpsilonTable::new",
+        "EpsilonTable::len",
+        "EpsilonTable::is_empty",
+        "EpsilonTable::append",
+        "Workspace::new",
+        "Workspace::capacity",
+        "Workspace::len",
+        "Workspace::is_empty",
+        "Workspace::clear",
+        "Workspace::segments",
+        "Workspace::largest_error",
+        "Workspace::sums",
+        "Pair::key",
+        "Pair::gauss_points",
+        "Pair::kronrod_points",
+        "Pair::name",
+        "Integral::is_converged",
+        "Status::ier",
         "batch::gauss_legendre_batch",
         "batch::trapezoid_batch",
         "batch::simpson_batch",
@@ -149,5 +167,33 @@ fn every_function_has_a_complete_section() {
         ] {
             assert!(body.contains(label), "{name}: {label}");
         }
+    }
+}
+
+#[test]
+fn shared_function_words_are_exact() {
+    // Given the shared descriptions, when compared, then every Rust function uses that wording.
+    let reference = include_str!("../docs/pages/functions.md");
+    for section in reference.split("\n### ").skip(1) {
+        let (name, body) = section.split_once('\n').unwrap();
+        let plain = body
+            .split_once("**In plain words:** ")
+            .unwrap()
+            .1
+            .lines()
+            .next()
+            .unwrap()
+            .trim_end();
+        let heading = format!("### {name}\n");
+        let page_body = README.split_once(&heading).unwrap().1;
+        let actual = page_body
+            .split_once("**In plain words:** ")
+            .unwrap()
+            .1
+            .lines()
+            .next()
+            .unwrap()
+            .trim_end();
+        assert_eq!(actual, plain, "{name}");
     }
 }

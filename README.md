@@ -10,7 +10,6 @@ Many problems ask for the area under a curve. For example, you know how fast wat
 - `f32` and `f64` for all scalar routines.
 - The batch kernels give the same bits as the scalar rules.
 
-
 ## Install
 
 ```sh
@@ -28,7 +27,7 @@ For `no_std` use, set `default-features = false` in the dependency entry.
 Rust 1.85 or later is required. The crate uses Rust edition 2024.
 Use `use ricemath_quad::{Options, Workspace, qags};` to import the first example.
 The scalar code supports targets with `libm`, including `no_std` targets.
-The gate checks Linux x86-64 and aarch64, WebAssembly, and a `thumbv7em-none-eabihf` build.
+Builds are checked for Linux x86-64 and aarch64, WebAssembly, and `thumbv7em-none-eabihf`.
 
 ## Quick start
 
@@ -130,8 +129,34 @@ Signatures below are declarations. Each Example is a complete program.
 | [`simpson`](#simpson) | `Result<T, Error<T>>`: value (I) | `y` (Y); `dx` (X) | [Composite Simpson](https://github.com/ricemath/ricemath-quad/blob/main/spec/simpson.yaml); scipy's Cartwright correction for even sample counts. |
 | [`EpsilonTable::push`](#epsilontablepush) | `Extrapolation<T>`: `value`, `abserr` (sequence units) | next sequence value (sequence units) | [Wynn epsilon](https://github.com/ricemath/ricemath-quad/blob/main/spec/epsilon_table.yaml), QUADPACK `dqelg`; a method on the exported table type. |
 
-Also see [qagp](#qagp), [options](#optionsvalidate), [workspace helpers](#workspacenew),
-[pair helpers](#pairkey), [sequence helpers](#epsilontablenew), and [batch functions](#batchgauss_legendre_batch).
+| More functions |
+| --- |
+| [`qagp`](#qagp) |
+| [`Options::validate`](#optionsvalidate) |
+| [`Options::tolerance`](#optionstolerance) |
+| [`EpsilonTable::new`](#epsilontablenew) |
+| [`EpsilonTable::len`](#epsilontablelen) |
+| [`EpsilonTable::is_empty`](#epsilontableis_empty) |
+| [`EpsilonTable::append`](#epsilontableappend) |
+| [`Workspace::new`](#workspacenew) |
+| [`Workspace::capacity`](#workspacecapacity) |
+| [`Workspace::len`](#workspacelen) |
+| [`Workspace::is_empty`](#workspaceis_empty) |
+| [`Workspace::clear`](#workspaceclear) |
+| [`Workspace::segments`](#workspacesegments) |
+| [`Workspace::largest_error`](#workspacelargest_error) |
+| [`Workspace::sums`](#workspacesums) |
+| [`Pair::key`](#pairkey) |
+| [`Pair::gauss_points`](#pairgauss_points) |
+| [`Pair::kronrod_points`](#pairkronrod_points) |
+| [`Pair::name`](#pairname) |
+| [`Integral::is_converged`](#integralis_converged) |
+| [`Status::ier`](#statusier) |
+| [`batch::gauss_legendre_batch`](#batchgauss_legendre_batch) |
+| [`batch::trapezoid_batch`](#batchtrapezoid_batch) |
+| [`batch::simpson_batch`](#batchsimpson_batch) |
+| [`batch::batch_kernel`](#batchbatch_kernel) |
+
 `VERSION` is the crate version. `GAUSS_LEGENDRE_ORDERS` lists the supported orders.
 
 ### gauss_legendre
@@ -168,7 +193,7 @@ The enum is non-exhaustive. Include a fallback arm when you match it.
 **Example:**
 
 ```rust
-use ricemath_quad::{gauss_legendre};
+use ricemath_quad::gauss_legendre;
 fn main() {
     let energy = gauss_legendre(|t: f64| t * t, 0.0, 1.0, 8).unwrap();
     println!("energy = {energy:.6} J");
@@ -705,7 +730,7 @@ pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>>;
 **Example:**
 
 ```rust
-use ricemath_quad::{trapezoid};
+use ricemath_quad::trapezoid;
 fn main() {
     let power = [0.0_f64, 1.0, 2.0]; // watts, sampled in seconds
     let energy = trapezoid(&power, 1.0).unwrap();
@@ -743,7 +768,7 @@ pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>>;
 **Example:**
 
 ```rust
-use ricemath_quad::{trapezoid_x};
+use ricemath_quad::trapezoid_x;
 fn main() {
     let power = [0.0_f64, 1.0, 2.0]; // watts, sampled in seconds
     let energy = trapezoid_x(&[0.0, 1.0, 2.0], &power).unwrap();
@@ -783,7 +808,7 @@ Two samples use the trapezoid rule. Odd sample counts use Simpson panels. Even c
 **Example:**
 
 ```rust
-use ricemath_quad::{simpson};
+use ricemath_quad::simpson;
 fn main() {
     let power = [0.0_f64, 1.0, 2.0]; // watts, sampled in seconds
     let energy = simpson(&power, 1.0).unwrap();
@@ -823,7 +848,7 @@ pub fn push(&mut self, value: T) -> Extrapolation<T>;
 **Example:**
 
 ```rust
-use ricemath_quad::{EpsilonTable};
+use ricemath_quad::EpsilonTable;
 fn main() {
     let mut table = EpsilonTable::<f64>::new();
     table.push(1.5);
@@ -862,7 +887,7 @@ pub fn validate(&self) -> Result<(), Error<T>>;
 **Example:**
 
 ```rust
-use ricemath_quad::{Options};
+use ricemath_quad::Options;
 fn main() {
     let options = Options::<f32>::default();
     println!("valid = {}", options.validate().is_ok());
@@ -899,7 +924,7 @@ pub fn tolerance(&self, v: T) -> T;
 **Example:**
 
 ```rust
-use ricemath_quad::{Options};
+use ricemath_quad::Options;
 fn main() {
     let options = Options::<f64>::default();
     println!("tolerance = {:.10}", options.tolerance(2.0));
@@ -935,7 +960,7 @@ pub fn new() -> Self;
 **Example:**
 
 ```rust
-use ricemath_quad::{EpsilonTable};
+use ricemath_quad::EpsilonTable;
 fn main() {
     let table = EpsilonTable::<f64>::new();
     println!("empty = {}", table.is_empty());
@@ -971,7 +996,7 @@ pub fn len(&self) -> usize;
 **Example:**
 
 ```rust
-use ricemath_quad::{EpsilonTable};
+use ricemath_quad::EpsilonTable;
 fn main() {
     let mut table = EpsilonTable::<f64>::new();
     table.append(1.5);
@@ -1008,7 +1033,7 @@ pub fn is_empty(&self) -> bool;
 **Example:**
 
 ```rust
-use ricemath_quad::{EpsilonTable};
+use ricemath_quad::EpsilonTable;
 fn main() {
     let table = EpsilonTable::<f32>::new();
     println!("empty = {}", table.is_empty());
@@ -1045,7 +1070,7 @@ pub fn append(&mut self, value: T);
 **Example:**
 
 ```rust
-use ricemath_quad::{EpsilonTable};
+use ricemath_quad::EpsilonTable;
 fn main() {
     let mut table = EpsilonTable::<f64>::new();
     table.append(1.5);
@@ -1082,7 +1107,7 @@ pub fn new() -> Self;
 **Example:**
 
 ```rust
-use ricemath_quad::{Workspace};
+use ricemath_quad::Workspace;
 fn main() {
     let work = Workspace::<f64, 50>::new();
     println!("capacity = {}; used = {}", work.capacity(), work.len());
@@ -1118,7 +1143,7 @@ pub fn capacity(&self) -> usize;
 **Example:**
 
 ```rust
-use ricemath_quad::{Workspace};
+use ricemath_quad::Workspace;
 fn main() {
     let work = Workspace::<f32, 50>::new();
     println!("capacity = {}", work.capacity());
@@ -1154,7 +1179,7 @@ pub fn len(&self) -> usize;
 **Example:**
 
 ```rust
-use ricemath_quad::{Workspace};
+use ricemath_quad::Workspace;
 fn main() {
     let work = Workspace::<f64, 50>::new();
     println!("used = {}", work.len());
@@ -1190,7 +1215,7 @@ pub fn is_empty(&self) -> bool;
 **Example:**
 
 ```rust
-use ricemath_quad::{Workspace};
+use ricemath_quad::Workspace;
 fn main() {
     let work = Workspace::<f64, 50>::new();
     println!("empty = {}", work.is_empty());
@@ -1386,7 +1411,7 @@ pub fn key(self) -> u32;
 **Example:**
 
 ```rust
-use ricemath_quad::{Pair};
+use ricemath_quad::Pair;
 fn main() {
     println!("key = {}", Pair::Gk21.key());
 }
@@ -1421,7 +1446,7 @@ pub fn gauss_points(self) -> u32;
 **Example:**
 
 ```rust
-use ricemath_quad::{Pair};
+use ricemath_quad::Pair;
 fn main() {
     println!("Gauss points = {}", Pair::Gk21.gauss_points());
 }
@@ -1456,7 +1481,7 @@ pub fn kronrod_points(self) -> u32;
 **Example:**
 
 ```rust
-use ricemath_quad::{Pair};
+use ricemath_quad::Pair;
 fn main() {
     println!("Kronrod points = {}", Pair::Gk21.kronrod_points());
 }
@@ -1491,7 +1516,7 @@ pub fn name(self) -> &'static str;
 **Example:**
 
 ```rust
-use ricemath_quad::{Pair};
+use ricemath_quad::Pair;
 fn main() {
     println!("pair = {}", Pair::Gk21.name());
 }
@@ -1562,7 +1587,7 @@ pub fn ier(self) -> u32;
 **Example:**
 
 ```rust
-use ricemath_quad::{Status};
+use ricemath_quad::Status;
 fn main() {
     println!("converged code = {}; budget code = {}", Status::Converged.ier(), Status::EvaluationLimit.ier());
 }
@@ -1802,15 +1827,14 @@ Your closure has its own rounding error. Attainable accuracy depends on the numb
 ## Accuracy
 
 - The high-precision comparison uses mpmath at 60 digits. For adaptive routines it gives a high-precision reference for the integral. For fixed and sampled rules it gives a high-precision value of the rule at the float nodes or samples. Thus it does not guarantee the error of a fixed rule against the integral.
-- The independent comparison uses independent references: scipy for adaptive and sampled routines, Gauss checks for fixed rules, and mpmath Shanks for sequences. The [specs](https://github.com/ricemath/ricemath-quad/blob/main/spec/) define each route.
-- The property checks checks counts, limits, reversed intervals, additivity and error estimates where the spec says so. These are tested properties, not universal guarantees.
+- A second comparison uses separate references: scipy for adaptive and sampled routines, Gauss rule comparisons for fixed rules, and mpmath Shanks for sequences. The [specs](https://github.com/ricemath/ricemath-quad/blob/main/spec/) define each route.
+- The property checks cover counts, limits, reversed intervals, additivity and error estimates where the spec says so. These are tested properties, not universal guarantees.
 - The [validation report](https://github.com/ricemath/ricemath-quad/blob/main/docs/validation-report.json) records each type separately: 58 rows per fixed rule and per QAG/QAGS/tanh-sinh, 24 QAGI, 19 exp-sinh, 5 sinh-sinh, 48 Romberg/adaptive Simpson, 64 trapezoid/Simpson, 40 uneven trapezoid and 7 sequences.
 - For example, QAGS converges on 57/58 rows for each type: f64 has 57 required and 0 extra; f32 has 28 required and 29 extra. `max_o_ratio` is the error divided by the comparison tolerance on the rows that the comparison checks. It is not a relative error and not a promised accuracy.
 
 The largest recorded error divided by its comparison tolerance is 0.4628 for `f64` (`gl1`), and 0.495 for `f32` (`gl1`).
 These are scaled errors, not absolute errors or relative errors against every true integral.
 Fixed-rule comparisons measure rounding at the rule nodes. They do not bound the error of the rule against the integral.
-
 
 ## Sources
 
