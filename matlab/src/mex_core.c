@@ -1,4 +1,5 @@
 /* Copyright (c) 2026 Kevin J. Rice */
+#include <stdio.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
