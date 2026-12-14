@@ -1,6 +1,5 @@
 % Shape and callback contracts for the generated C bindings.
 % Copyright (c) 2026 Kevin J. Rice
-
 %!test
 %! % Given a throwing callback, then its identifier survives the C call.
 %! try
@@ -10,11 +9,8 @@
 %!     assert(err.identifier, 'test:callback');
 %!     assert(err.message, 'original');
 %! end
-
 %!test
 %! % Given valid inputs, every wrapper returns bits from one direct Rust run.
-%! % Rust used x*x on [0,1], 1/(1+x*x) on infinite ranges, default Options,
-%! % Pair::Gk21, Workspace<50>, and [0.25,0.5] for qagp; samples were [1,1,1].
 %! names = {'gauss_legendre', 'gauss_kronrod', 'qag', 'qags', 'qagp', 'qagi', 'tanh_sinh',  ...
 %!          'exp_sinh', 'sinh_sinh', 'romberg', 'adaptive_simpson', 'trapezoid',  ...
 %!          'trapezoid_x', 'simpson'};
@@ -68,7 +64,6 @@
 %!         assert(upper(num2hex(result)), expected{k});
 %!     end
 %! end
-
 %!test
 %! % Given invalid shapes/types and empty samples, then errors are identified.
 %! calls = {@() ricemath.quad.trapezoid_x([0, 1], [1, 2, 3]), ...
@@ -83,7 +78,6 @@
 %!         assert(err.identifier, 'ricemath:quad:invalid_input');
 %!     end
 %! end
-
 %!test
 %! % Given malformed callback results, then the guard reports a callback error.
 %! for callback = {@(x) [x, x], @(x) 1i, @(x) 'bad'}
@@ -97,7 +91,6 @@
 %! % Nested integrations own independent callback state.
 %! value = ricemath.quad.gauss_legendre(@(x) ricemath.quad.trapezoid([x, x], 1), 0, 1, 4);
 %! assert(abs(value - 0.5) < eps);
-
 %!test
 %! % Given a C error, two outputs retain the full encoded code and detail.
 %! opts = ricemath.quad.options_default();
