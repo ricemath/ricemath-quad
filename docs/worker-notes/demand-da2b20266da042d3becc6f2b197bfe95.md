@@ -1,0 +1,4 @@
+Implement the authorized MATLAB/Octave gateway, header-driven wrappers, and gate steps.
+Read the repository plan and rules before changing code; preserve existing gate steps.
+Write Octave tests first, then implement and check generated-file integrity and C lint.
+Run the project gate and record tool limitations and MATLAB step durations.
