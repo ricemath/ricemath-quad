@@ -1,0 +1,60 @@
+//! Observable boundaries for double exponential and breakpoint integration.
+use ricemath_quad::{Error, Options, Status, Workspace, qags::qagp, sinh_sinh, tanh_sinh};
+
+#[test]
+fn whole_line_zero_obeys_the_complete_first_level_budget() {
+    // Given zero on the whole line, when a complete level fits, then both sides
+    // are counted and convergence requires two completed levels.
+    let mut options = Options::<f64>::default();
+    options.epsabs = 1e-12;
+    options.epsrel = 0.0;
+    let complete = sinh_sinh(|_| 0.0, &options).unwrap();
+    assert_eq!(complete.status, Status::Converged);
+    assert_eq!(complete.steps, 2);
+    options.max_evaluations = 1;
+    let empty = sinh_sinh(|_| unreachable!(), &options).unwrap();
+    assert_eq!((empty.evaluations, empty.steps), (0, 0));
+    options.max_evaluations = complete.evaluations - 1;
+    let partial = sinh_sinh(|_| 0.0, &options).unwrap();
+    assert_eq!(partial.status, Status::EvaluationLimit);
+    assert_eq!(partial.steps, 1);
+    assert_eq!(partial.evaluations % 2, 1);
+    options.max_evaluations = partial.evaluations;
+    assert_eq!(sinh_sinh(|_| 0.0, &options).unwrap(), partial);
+    options.max_evaluations = complete.evaluations;
+    assert_eq!(sinh_sinh(|_| 0.0, &options).unwrap(), complete);
+}
+
+#[test]
+fn adjacent_limits_never_spend_calls_on_an_endpoint() {
+    // Given adjacent floats, when the midpoint rounds to an endpoint, then
+    // even a one-call budget suffices for two empty levels.
+    for lo in [1.0_f64, -1.0] {
+        let hi = f64::from_bits(if lo.is_sign_positive() {
+            lo.to_bits() + 1
+        } else {
+            lo.to_bits() - 1
+        });
+        let mut options = Options::default();
+        options.max_evaluations = 1;
+        for (a, b) in [(lo, hi), (hi, lo)] {
+            let result = tanh_sinh(|_| unreachable!(), a, b, &options).unwrap();
+            assert_eq!(result.status, Status::Converged);
+            assert_eq!((result.evaluations, result.steps), (0, 2));
+            assert_eq!(result.value.abs().to_bits(), 0.0_f64.to_bits());
+        }
+    }
+}
+
+#[test]
+fn equal_limits_reject_breakpoints_without_calling_the_integrand() {
+    // Given equal limits, when any breakpoint is supplied, then input fails
+    // before evaluating the callback, in either floating precision.
+    for point in [-1.0, 0.0, 1.0] {
+        assert!(matches!(
+            qagp(|_: f64| unreachable!(), 0.0, 0.0, &[point],
+                &Options::default(), &mut Workspace::<_, 4>::new()),
+            Err(Error::InvalidInput { reason: "points" })
+        ));
+    }
+}
