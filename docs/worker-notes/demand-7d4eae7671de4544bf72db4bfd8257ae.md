@@ -1,0 +1,4 @@
+Implement the authorized XLL ABI, registration, trapezoid wrapper and Windows harness.
+Read the repository plan and provenance before writing declarations; use no SDK sources.
+Write the harness first, then add all gate steps and validate with available tools.
+Missing required XLL tools will fail with a named diagnostic, per the packet's later owner rule.
