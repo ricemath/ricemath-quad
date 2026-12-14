@@ -18,6 +18,7 @@ PYTHON_DIR = Path(__file__).resolve().parents[1]
 MAX_DESCRIPTION = 120
 README = (PYTHON_DIR / "README.md").read_text(encoding="utf-8")
 
+
 def public_functions() -> list[ast.FunctionDef]:
     """Read both public API inventories, keeping the common Python signatures."""
     functions = {}

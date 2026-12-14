@@ -84,10 +84,14 @@ at least one sample is required
 - [trapezoid_x](#trapezoid_x)
 - [simpson](#simpson)
 - [epsilon_limit](#epsilon_limit)
+- [gauss_legendre_batch](#gauss_legendre_batch)
+- [trapezoid_batch](#trapezoid_batch)
+- [simpson_batch](#simpson_batch)
+- [batch_kernel](#batch_kernel)
 - [default_options](#default_options)
 
 Each numerical function has an `_f32` form in the same section.
-`gauss_legendre_orders` and `pair_points` have one form only.
+`gauss_legendre_orders`, `pair_points` and `batch_kernel` have one form only.
 The call signatures use `Callable` and `Sequence` from `collections.abc`.
 A callable is a function that you can call. A sequence is a list, tuple or similar ordered group.
 
@@ -856,9 +860,244 @@ print(quad.default_options_f32().max_evaluations)
 
 **Method:** It returns the default tolerances and call budget for the selected number type.
 
+The batch functions calculate several integrals in one call.
+Each independent integral is a series, also called a lane.
+A buffer is an object that gives access to a block of numbers, such as `array.array`.
+Use type code `"d"` for 64-bit buffers and `"f"` for `_f32` buffers.
+Use type code `"i"` for the 32-bit integer output codes.
+Buffers must store their numbers together with no gaps (C-contiguous).
+Output buffers must be writable. Keep output buffers separate from each other.
+These functions are available in the installed wheel.
+
+### gauss_legendre_batch
+
+**In plain words:** Adds up the area under a smooth curve with a fixed number of points. Use it when `f` is smooth and you know how many points you want.
+
+It applies the rule to several ranges in one call.
+
+**Call:**
+
+```text
+gauss_legendre_batch(f: Callable[[int, list[float]], Sequence[float]], a: object, b: object, n: int, out_value: object, out_code: object) -> None
+gauss_legendre_batch_f32(f: Callable[[int, list[float]], Sequence[float]], a: object, b: object, n: int, out_value: object, out_code: object) -> None
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callable[[int, list[float]], Sequence[float]]` | X → Y | Called as `f(first, xs)`; `first` is the first lane index and `xs` holds points for up to 64 lanes. | Return one real value per point, in the same order. |
+| `a`, `b` | `object` (number buffer) | X | Start and end for each lane. | Equal lengths; finite values; reversed and equal ends allowed. |
+| `n` | `int` | None | Points per rule. | 1 to 20, 24, 32, 40, 48, 64, 96 or 128. |
+| `out_value` | `object` (writable number buffer) | X × Y | Area for each lane. | Same length as `a`; same number format. |
+| `out_code` | `object` (writable integer buffer) | None | Result code for each lane. | Same length as `a`; format `"i"`. |
+
+Callbacks can receive zero as a point for lanes that are finished or inactive.
+Return a value for every point, including these lanes.
+An empty batch is allowed. This fixed rule gives no error estimate.
+
+**Result:** `None`, with no unit. The call writes one value and code per lane.
+`out_value` has units X × Y. `out_code` has no unit.
+A code of 0 means success. Code 3 means invalid numerical input.
+Code 2 means a non-finite callback value. Code 7 means an unknown numerical failure.
+A failed lane has NaN in `out_value`. Check every code before using the values.
+
+**Errors:** `LengthMismatchError` (built-in base `ValueError`) means a buffer has the wrong length.
+Read `argument`, `expected` and `found`, then correct that buffer.
+`BufferError` (built-in base `Exception`) means a buffer has the wrong format,
+has gaps, or is not writable when used as output. Use the buffer types above.
+Wrong argument types can raise `TypeError` (built-in base `Exception`).
+Out-of-range integer inputs can raise `OverflowError` (built-in base `ArithmeticError`).
+`ValueError` (built-in base `Exception`) means the callback returned the wrong number
+of values. Return one value for every point in `xs`.
+A non-real callback value raises `TypeError`. Correct the callback return values.
+An exception from the callback is raised again unchanged.
+A buffer or callback exception leaves the output buffers unchanged.
+Invalid `n` or non-finite ends give code 3 in the affected lanes.
+NaN or infinity from the callback gives code 2 in the affected lanes.
+
+**Example:**
+
+```python
+from array import array
+import pyrmathquad as quad
+
+a, b = array("d", [0.0, 0.0]), array("d", [2.0, 3.0])
+areas, codes = array("d", [0.0, 0.0]), array("i", [0, 0])
+quad.gauss_legendre_batch(lambda first, xs: [2.0 * x for x in xs], a, b, 4, areas, codes)
+print([round(value, 6) for value in areas])
+print(list(codes))
+```
+
+```text
+```
+
+**Method:** It applies the fixed Gauss-Legendre rule to each lane.
+
+### trapezoid_batch
+
+**In plain words:** Adds up the area under a line of measured values that are the same distance apart. Use it for readings taken every second, for example.
+
+It applies the rule to several series in one call.
+
+**Call:**
+
+```text
+trapezoid_batch(y: object, series: int, dx: object, out_value: object, out_code: object) -> None
+trapezoid_batch_f32(y: object, series: int, dx: object, out_value: object, out_code: object) -> None
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `y` | `object` (number buffer) | Y | Samples; all series at sample 0, then all at sample 1, and so on. | Length is a multiple of `series`; finite values for a successful lane. |
+| `series` | `int` | None | Number of independent series. | Nonnegative; zero requires empty buffers. |
+| `dx` | `object` (number buffer) | X | Sample spacing for each series. | Length `series`; finite; zero and negative spacing allowed. |
+| `out_value` | `object` (writable number buffer) | X × Y | Area for each series. | Length `series`; same number format as `y` and `dx`. |
+| `out_code` | `object` (writable integer buffer) | None | Result code for each series. | Length `series`; format `"i"`. |
+
+The position of sample `i` for series `lane` is `y[i * series + lane]`.
+One sample gives zero. Two samples use the trapezoid rule.
+
+**Result:** `None`, with no unit. The call writes one value and code per lane.
+`out_value` has units X × Y. `out_code` has no unit.
+A code of 0 means success. Code 3 means invalid numerical input.
+Code 2 means a non-finite callback value. Code 7 means an unknown numerical failure.
+A failed lane has NaN in `out_value`. Check every code before using the values.
+
+**Errors:** `LengthMismatchError` (built-in base `ValueError`) means a buffer has the wrong length.
+Read `argument`, `expected` and `found`, then correct that buffer.
+`BufferError` (built-in base `Exception`) means a buffer has the wrong format,
+has gaps, or is not writable when used as output. Use the buffer types above.
+Wrong argument types can raise `TypeError` (built-in base `Exception`).
+Out-of-range integer inputs can raise `OverflowError` (built-in base `ArithmeticError`).
+`SampleLayoutError` (built-in base `ValueError`) means the samples cannot be divided
+into `series` groups. Read `len` and `series`, then correct the layout or series count.
+A buffer or layout exception leaves the outputs unchanged.
+A series with no samples, a non-finite sample or non-finite spacing gets code 3.
+
+**Example:**
+
+```python
+from array import array
+import pyrmathquad as quad
+
+# Two flow records, each with three readings one second apart.
+y = array("d", [0.0, 0.0, 2.0, 4.0, 4.0, 8.0])
+areas, codes = array("d", [0.0, 0.0]), array("i", [0, 0])
+quad.trapezoid_batch(y, 2, array("d", [1.0, 1.0]), areas, codes)
+print([round(value, 6) for value in areas])
+print(list(codes))
+```
+
+```text
+```
+
+**Method:** It joins each series with straight lines and adds the areas of the strips.
+
+### simpson_batch
+
+**In plain words:** Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than `trapezoid`. Use it when the data is smooth.
+
+It applies the rule to several series in one call.
+
+**Call:**
+
+```text
+simpson_batch(y: object, series: int, dx: object, out_value: object, out_code: object) -> None
+simpson_batch_f32(y: object, series: int, dx: object, out_value: object, out_code: object) -> None
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `y` | `object` (number buffer) | Y | Samples; all series at sample 0, then all at sample 1, and so on. | Length is a multiple of `series`; finite values for a successful lane. |
+| `series` | `int` | None | Number of independent series. | Nonnegative; zero requires empty buffers. |
+| `dx` | `object` (number buffer) | X | Sample spacing for each series. | Length `series`; finite; zero and negative spacing allowed. |
+| `out_value` | `object` (writable number buffer) | X × Y | Area for each series. | Length `series`; same number format as `y` and `dx`. |
+| `out_code` | `object` (writable integer buffer) | None | Result code for each series. | Length `series`; format `"i"`. |
+
+The position of sample `i` for series `lane` is `y[i * series + lane]`.
+One sample gives zero. Two samples use the trapezoid rule.
+
+**Result:** `None`, with no unit. The call writes one value and code per lane.
+`out_value` has units X × Y. `out_code` has no unit.
+A code of 0 means success. Code 3 means invalid numerical input.
+Code 2 means a non-finite callback value. Code 7 means an unknown numerical failure.
+A failed lane has NaN in `out_value`. Check every code before using the values.
+
+**Errors:** `LengthMismatchError` (built-in base `ValueError`) means a buffer has the wrong length.
+Read `argument`, `expected` and `found`, then correct that buffer.
+`BufferError` (built-in base `Exception`) means a buffer has the wrong format,
+has gaps, or is not writable when used as output. Use the buffer types above.
+Wrong argument types can raise `TypeError` (built-in base `Exception`).
+Out-of-range integer inputs can raise `OverflowError` (built-in base `ArithmeticError`).
+`SampleLayoutError` (built-in base `ValueError`) means the samples cannot be divided
+into `series` groups. Read `len` and `series`, then correct the layout or series count.
+A buffer or layout exception leaves the outputs unchanged.
+A series with no samples, a non-finite sample or non-finite spacing gets code 3.
+
+**Example:**
+
+```python
+from array import array
+import pyrmathquad as quad
+
+# Two flow records, each with three readings one second apart.
+y = array("d", [0.0, 0.0, 1.0, 2.0, 4.0, 8.0])
+areas, codes = array("d", [0.0, 0.0]), array("i", [0, 0])
+quad.simpson_batch(y, 2, array("d", [1.0, 1.0]), areas, codes)
+print([round(value, 6) for value in areas])
+print(list(codes))
+```
+
+```text
+```
+
+**Method:** It applies Simpson's rule to each series, with the same end correction as the scalar function.
+
+### batch_kernel
+
+**In plain words:** Tells you which calculation kernel the batch functions use.
+
+A kernel is the part of the program that calculates several results.
+
+**Call:**
+
+```text
+batch_kernel() -> str
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| None | — | — | This function takes no inputs. | — |
+
+**Result:** `str`, with no unit: `"scalar"`, `"x86-64-v3 avx2"` or `"aarch64 neon"`.
+The name identifies the calculation path. It does not promise a speed gain.
+
+**Errors:** No numerical input error. See [Errors](#errors) for package and Python type errors.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+kernel = quad.batch_kernel()
+print(kernel in ("scalar", "x86-64-v3 avx2", "aarch64 neon"))
+```
+
+```text
+```
+
+**Method:** It reports the calculation kernel selected for the current build and processor.
+
 ## Errors
 
-A failed numerical call raises a subclass of `QuadError` (built-in base `Exception`).
+A failed scalar numerical call raises a subclass of `QuadError` (built-in base `Exception`).
 `InvalidInputError` and `NonFiniteValueError` inherit from `QuadError`.
 
 | Exception | Attributes to read | Cause and action |
@@ -866,12 +1105,15 @@ A failed numerical call raises a subclass of `QuadError` (built-in base `Excepti
 | `InvalidInputError` | `code`, `code_name`, `reason` | An input is outside its limits. Correct the input named by `reason`. |
 | `NonFiniteValueError` | `code`, `code_name`, `x`, `value` | A callback returned NaN or infinity. Correct the curve at `x`. |
 | `QuadError` | `code`, `code_name` | Another numerical call failure. Report the code and call through the Help link. |
+| `LengthMismatchError` (built-in base `ValueError`) | `argument`, `expected`, `found` | Batch buffer lengths differ. Correct the named buffer. |
+| `SampleLayoutError` (built-in base `ValueError`) | `len`, `series` | Batch samples do not fit the series count. Correct their layout. |
 | `LibraryNotFoundError` (built-in base `OSError`) | `args`, `__cause__` | The package cannot load. Reinstall the correct wheel or use the install guide. |
 
 Wrong Python argument types can raise built-in `TypeError`, `ValueError` or `OverflowError`.
 Use the types in each signature and values within the selected number type.
 If your callback raises an exception, the call raises that same exception.
 A status other than `Status.CONVERGED` is a result, not an exception.
+Batch functions write numerical failures to `out_code`. Their buffer and layout errors raise exceptions.
 
 This program reads the location and value from a failed callback.
 
