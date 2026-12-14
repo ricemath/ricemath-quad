@@ -83,10 +83,10 @@ static void replay_note(ReplayCounts *counts, const char *name, const char *what
 /* args: for paired x list and y list; else y list and dx. */
 static void replay_row(ReplayCounts *counts, const ReplayUdf *udf, char *first, char *second, int32_t code, const char *value) {
     XLOPER12 *cells_a = NULL; XLOPER12 *cells_b = NULL;
-    XLOPER12 a = replay_list(first, &cells_a); XLOPER12 b = {0};
-    XLOPER12 *answer = NULL;
+    XLOPER12 a = replay_list(first, &cells_a);
+    const XLOPER12 *answer = NULL;
     if (udf->paired) {
-        b = replay_list(second, &cells_b);
+        XLOPER12 b = replay_list(second, &cells_b);
         answer = udf->call(&a, &b);
     } else {
         XLOPER12 *(WINAPI *with_dx)(XLOPER12 *, double) = NULL;
