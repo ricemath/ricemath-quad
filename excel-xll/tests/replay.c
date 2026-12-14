@@ -5,7 +5,7 @@
  */
 #define REPLAY_MAX_DIFFERENCES 10
 typedef struct ReplayUdf {
-    const char *name; int paired;
+    const char *label; int paired;
     XLOPER12 *(WINAPI *call)(XLOPER12 *, XLOPER12 *);
 } ReplayUdf;
 typedef struct ReplayCounts { size_t lines; size_t replayed; size_t skipped; size_t differences; } ReplayCounts;
@@ -17,7 +17,7 @@ static void replay_load(HMODULE library) {
 #define UDF(name, id, shape, help) \
     { FARPROC address = GetProcAddress(library, "xll_" #name); \
       ReplayUdf *row = &replay_udfs[replay_udf_count++]; \
-      row->name = #name; row->paired = (strcmp(#shape, "paired") == 0); \
+      row->label = #name; row->paired = (strcmp(#shape, "paired") == 0); \
       memcpy((void *)&row->call, (const void *)&address, sizeof row->call); \
       check(row->call != NULL, "UDF export " #name); }
 #include "udf_list.h"
@@ -25,7 +25,7 @@ static void replay_load(HMODULE library) {
 }
 static const ReplayUdf *replay_find(const char *name) {
     for (size_t i = 0; i < replay_udf_count; ++i) {
-        if (strcmp(replay_udfs[i].name, name) == 0) { return &replay_udfs[i]; }
+        if (strcmp(replay_udfs[i].label, name) == 0) { return &replay_udfs[i]; }
     }
     return NULL;
 }
@@ -96,10 +96,10 @@ static void replay_row(ReplayCounts *counts, const ReplayUdf *udf, char *first, 
     if (code == 0) {
         uint64_t got = 0; uint64_t want = strtoull(value, NULL, 16);
         if (answer->xltype == xltypeNum) { memcpy(&got, &answer->val.num, sizeof got); }
-        if (answer->xltype != xltypeNum || got != want) { replay_note(counts, udf->name, "bits differ"); }
+        if (answer->xltype != xltypeNum || got != want) { replay_note(counts, udf->label, "bits differ"); }
     } else {
         int expected = (rm_quad_error_kind(code) == RM_QUAD_INVALID_INPUT) ? xlerrNum : xlerrValue;
-        if (answer->xltype != xltypeErr || answer->val.err != expected) { replay_note(counts, udf->name, "error differs"); }
+        if (answer->xltype != xltypeErr || answer->val.err != expected) { replay_note(counts, udf->label, "error differs"); }
     }
     ++counts->replayed;
     free(cells_a); free(cells_b);
