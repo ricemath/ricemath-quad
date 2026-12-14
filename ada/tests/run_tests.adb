@@ -12,7 +12,8 @@ with Ricemath_Quad;
 
 procedure Run_Tests with SPARK_Mode => Off is
    --  AUnit allocates its suite and reports test failures.
-   use Ricemath_Quad;
+   package Single is new Ricemath_Quad (Float);
+   package Double is new Ricemath_Quad (Long_Float);
    package API_Tests is
       type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
       procedure Check_API (Test : in out Fixture);
@@ -20,7 +21,7 @@ procedure Run_Tests with SPARK_Mode => Off is
    package body API_Tests is
       generic
          type Real is digits <>;
-         with package Quad is new Ricemath_Quad.Numerics (Real);
+         with package Quad is new Ricemath_Quad (Real);
       procedure Check_Type;
       procedure Check_Type is
          use Quad;
@@ -93,9 +94,8 @@ procedure Run_Tests with SPARK_Mode => Off is
 
       procedure Check_API (Test : in out Fixture) is
          pragma Unreferenced (Test);
-         procedure Check_Float is new Check_Type (Float, Ricemath_Quad.Single);
-         procedure Check_Long is new
-           Check_Type (Long_Float, Ricemath_Quad.Double);
+         procedure Check_Float is new Check_Type (Float, Single);
+         procedure Check_Long is new Check_Type (Long_Float, Double);
       begin
          Check_Float;
          Check_Long;
@@ -112,7 +112,7 @@ procedure Run_Tests with SPARK_Mode => Off is
          begin
             if Line (1) = 's' then
                declare
-                  use Ricemath_Quad.Single;
+                  use Single;
                begin
                   Ada.Text_IO.Put_Line
                     (Display
@@ -120,7 +120,7 @@ procedure Run_Tests with SPARK_Mode => Off is
                end;
             else
                declare
-                  use Ricemath_Quad.Double;
+                  use Double;
                begin
                   Ada.Text_IO.Put_Line
                     (Display
