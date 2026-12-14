@@ -4,6 +4,7 @@ use warnings;
 use Test2::V0;
 use Carp qw(croak);
 use File::Spec;
+use File::Temp;
 use Cwd     qw(abs_path);
 use FindBin qw($Bin);
 use Math::RiceMath::Quad;
@@ -41,5 +42,23 @@ for my $i ( 0 .. $#expected ) {
 }
 like( $text, qr{`\Q$_\E`}msx, "Export $_ appears in the guide" )
     for @Math::RiceMath::Quad::EXPORT_OK;
+
+# Each function section: a perl block, then a text block with its output.
+my ($functions) = $text =~ m{^\#\#\ Functions\n(.*?)^\#\#\ Errors\n}msx;
+my @examples = ( $functions // q{} ) =~ m{^```perl\n(.*?)^```\n\n```text\n(.*?)^```$}gmsx;
+cmp_ok( scalar(@examples) / 2, q{>=}, 14, 'Each function section has an example' );
+my $lib = abs_path( File::Spec->catdir( $Bin, qw(.. lib) ) );
+while ( my ( $code, $want ) = splice @examples, 0, 2 ) {
+    my ($name) = $want =~ m{\A(\w+):}msx;
+    my $dir    = File::Temp->newdir;
+    my $path   = File::Spec->catfile( $dir->dirname, 'example.pl' );
+    open my $out, '>', $path or croak "$path: $!";
+    print {$out} "use strict;\nuse warnings;\n$code" or croak "write $path: $!";
+    close $out or croak "close $path: $!";
+    open my $run, '-|', $^X, '-I', $lib, $path or croak "run $name: $!";
+    my $got = do { local $/ = undef; <$run> };
+    ok( close($run), "Example $name exits successfully" );
+    is( $got, $want, "Example $name prints the text on the page" );
+}
 done_testing;
 1;
