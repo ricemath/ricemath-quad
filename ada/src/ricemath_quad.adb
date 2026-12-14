@@ -1,7 +1,10 @@
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
-package body Ricemath_Quad is
+package body Ricemath_Quad
+  with SPARK_Mode => Off
+is
+   --  Float formatting uses arithmetic and IEEE special values.
    subtype Decimal_Digits is String (1 .. 32);
    function Default_Options return Options is
       C64 : constant Long_Float :=
