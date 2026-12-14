@@ -28,6 +28,11 @@ package body API_Tests is
            (if Real'Machine_Mantissa = 53 then 1.49E-8 else 3.45E-4);
          File      : Ada.Text_IO.File_Type;
          Found     : Boolean := False;
+         procedure Equal (Actual, Expected : Real; Message : String);
+         procedure Equal (Actual, Expected : Real; Message : String) is
+         begin
+            Assert (Actual = Expected, Message);
+         end Equal;
       begin
          Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "Cargo.toml");
          while not Ada.Text_IO.End_Of_File (File) loop
@@ -42,7 +47,9 @@ package body API_Tests is
          Assert
            (Display (Nonfinite) = "the integrand returned inf at x = 1",
             "infinity text");
-         Assert (Zero = 0.0 and One = 1.0 and Half = 0.5, "exact constants");
+         Equal (Zero, 0.0, "zero");
+         Equal (One, 1.0, "one");
+         Equal (Half, 0.5, "half");
          Assert (Epsilon = 2.0**(1 - Real'Machine_Mantissa), "epsilon");
          Assert (Min_Positive = 2.0**(Real'Machine_Emin - 1), "normal min");
          Assert (Max = Real'Last and Infinity > Max, "max and infinity");

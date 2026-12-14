@@ -87,6 +87,14 @@
 
 10. The MATLAB/Octave functions (`ricemath.quad`) call the C library through one MEX gateway; `tools/matlab/gen_mex.py` writes `matlab/generated/` (never edit it by hand; a row that changes the C header reruns it); MATLAB rows edit only `matlab/` and that generator (the document row also `docs/matlab.md` and `README.md`), add at most 6 new files, keep the MATLAB steps of `tools/gate.sh` green, and write a lint exception only as `%| pragma Justify(mh_metric, "<metric>", "<reason>");` or `% mh:ignore_style -- <reason>`.
 
+11. Ada rows edit only `ada/` (the crate row also `tools/gate.sh` and `AGENTS.md`;
+    the document row also `docs/ada.md` and `README.md`). Keep Ada 2022, no library
+    dependency, and AUnit only for tests. Use `SPARK_Mode => Off` with a one-line
+    reason for float units and `On` for other library units. A lint exception uses
+    `pragma Annotate (GNATcheck, Exempt_On, "rule", "reason");` and a matching
+    `Exempt_Off`. Explain recursion before you exempt it. Keep each subprogram
+    at most 80 lines. Keep the Ada steps of `tools/gate.sh` green.
+
 ## 6. Where things are
 
 | Path | Content |
