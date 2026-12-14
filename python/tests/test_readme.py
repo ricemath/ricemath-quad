@@ -66,7 +66,7 @@ def test_pyproject_uses_the_readme_file_and_has_the_urls() -> None:
 
 
 def test_every_link_is_absolute() -> None:
-    """Given the readme, when its links are read, then each target is absolute or names a page section."""
+    """Given page links, when read, then targets are absolute or name a section."""
     targets = re.findall(r"\]\(([^)]*)\)", README)
     expect(bool(targets))
     expect(all(target.startswith(("https://", "#")) for target in targets))
@@ -150,3 +150,41 @@ def test_shared_plain_words_and_footer() -> None:
         assert banned not in README
     assert "2026-12-10" in sections["releasenotes"]
     assert "0.1.1" in sections["releasenotes"]
+
+
+def test_call_signatures_match_the_type_stubs() -> None:
+    """Given the type stubs, when calls are compared, then names and type hints agree."""
+    calls = re.findall(r"\*\*Call:\*\*\n\n```text\n(.*?)```", README, re.DOTALL)
+    documented = {
+        node.name: node
+        for call in calls
+        for node in ast.parse("\n".join("def " + line + ": ..." for line in call.splitlines())).body
+        if isinstance(node, ast.FunctionDef)
+    }
+    aliases = {
+        "_F": "Callable[[float], float]",
+        "_T": "float",
+        "_O": "Options | None",
+        "_I": "Integral",
+        "_P": "Pair",
+    }
+    stub = ast.parse((PYTHON_DIR / "pyrmathquad" / "__init__.pyi").read_text())
+    for node in stub.body:
+        if not isinstance(node, ast.FunctionDef):
+            continue
+        call = documented[node.name]
+        assert [arg.arg for arg in call.args.args] == [arg.arg for arg in node.args.args]
+        for actual, expected in zip(
+            [arg.annotation for arg in call.args.args] + [call.returns],
+            [arg.annotation for arg in node.args.args] + [node.returns],
+            strict=True,
+        ):
+            assert actual is not None
+            assert expected is not None
+            annotation = ast.unparse(expected)
+            assert ast.unparse(actual) == aliases.get(annotation, annotation)
+        assert len(call.args.defaults) == len(node.args.defaults)
+        for actual, expected in zip(call.args.defaults, node.args.defaults, strict=True):
+            if isinstance(expected, ast.Constant) and expected.value is Ellipsis:
+                continue
+            assert ast.dump(actual) == ast.dump(expected)

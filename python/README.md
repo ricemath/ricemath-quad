@@ -916,6 +916,10 @@ Check `abserr` and `status` for your own problem.
 
 ## Release notes
 
+**Unreleased**
+
+- Plain-language pages explain the library and each integration function.
+
 **0.1.1 — 2026-12-10**
 
 - First release of `pyrmathquad` on PyPI.
