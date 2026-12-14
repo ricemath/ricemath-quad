@@ -12,3 +12,4 @@ Wine revealed the documented read-only /run/user issue despite XDG_RUNTIME_DIR; 
 Strict clang-tidy and cppcheck pass. Wine 10 ignores XDG_RUNTIME_DIR for its hardcoded /run/user server location; investigating a contained runtime workaround.
 Wine runtime remains blocked by the sandbox: Wine 10 hardcodes /run/user and unprivileged namespaces are disabled. All XLL source checks pass; full gate is running Rust tests.
 XLL static build, -Werror, clang-tidy and cppcheck all pass; DLL imports no libgcc. Fixed fixture producer invocation to enable its required catalog feature. Wine run remains sandbox-blocked.
+Final scope audit: 305 added task lines plus required worker notes; no SDK file, no unrelated source edits, and no C signature change from b35c175c8657. Waiting for the full gate and fixture-producer build.
