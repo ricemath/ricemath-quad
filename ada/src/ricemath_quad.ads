@@ -1,9 +1,9 @@
 with Ada.Unchecked_Conversion;
 with Interfaces;
 
-generic
-   type Real is digits <>;
-package Ricemath_Quad with SPARK_Mode => On is
+package Ricemath_Quad
+  with SPARK_Mode => On
+is
    --  Floating arithmetic and IEEE special values are outside SPARK proof.
    package Ricemath_Quad_Kinds
      with SPARK_Mode => On
@@ -26,9 +26,9 @@ package Ricemath_Quad with SPARK_Mode => On is
       function Kronrod_Points (Value : Pair) return Positive
       is (2 * Gauss_Points (Value) + 1);
    end Ricemath_Quad_Kinds;
-   package Values
-     with SPARK_Mode => Off
-   is
+   generic
+      type Real is digits <>;
+   package Numerics with SPARK_Mode => Off is
       --  Float types and IEEE special values are outside SPARK proof.
       Version               : constant String := "0.1.1";
       subtype Count is Interfaces.Unsigned_32;
@@ -144,5 +144,5 @@ package Ricemath_Quad with SPARK_Mode => On is
       function To_Float is new
         Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float);
       Infinity : constant Real := Real (To_Float (16#7F80_0000#));
-   end Values;
+   end Numerics;
 end Ricemath_Quad;

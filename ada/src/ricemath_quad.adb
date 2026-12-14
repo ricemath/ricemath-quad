@@ -4,7 +4,7 @@ with Ada.Text_IO;
 package body Ricemath_Quad
   with SPARK_Mode => On
 is
-   package body Values
+   package body Numerics
      with SPARK_Mode => Off
    is
       --  Float formatting uses arithmetic and IEEE special values.
@@ -134,5 +134,5 @@ is
                  & Image (Value.X);
          end case;
       end Display;
-   end Values;
+   end Numerics;
 end Ricemath_Quad;
