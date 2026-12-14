@@ -1,0 +1,10 @@
+with "aunit";
+with "../ricemath_quad";
+project Tests is
+   Build := external ("RICEMATH_ADA_BUILD", "../../target/ada");
+   for Source_Dirs use (".");
+   for Object_Dir use Build & "/tests";
+   for Exec_Dir use Build;
+   for Main use ("run_tests.adb");
+   package Compiler renames Ricemath_Quad.Compiler;
+end Tests;

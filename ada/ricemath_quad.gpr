@@ -1,0 +1,13 @@
+library project Ricemath_Quad is
+   Build := external ("RICEMATH_ADA_BUILD", "../target/ada");
+   for Source_Dirs use ("src");
+   for Object_Dir use Build & "/obj";
+   for Library_Dir use Build & "/lib";
+   for Library_Name use "ricemath_quad";
+   for Library_Kind use "static";
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa",
+         "-gnatVF", "-ffp-contract=off", "-O1", "-gnaty");
+   end Compiler;
+end Ricemath_Quad;

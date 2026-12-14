@@ -1,0 +1,7 @@
+name = "ricemath_quad"
+version = "0.1.1"
+description = "Native Ada 2022 numerical integration types"
+licenses = "MIT OR Apache-2.0"
+authors = ["Kevin J. Rice"]
+maintainers = ["Kevin J. Rice"]
+project-files = ["ricemath_quad.gpr"]
