@@ -1,4 +1,3 @@
-% Shape and callback contracts for the generated C bindings.
 % Copyright (c) 2026 Kevin J. Rice
 %!test
 %! % Given a throwing callback, then its identifier survives the C call.
@@ -65,7 +64,6 @@
 %!     end
 %! end
 %!test
-%! % Given invalid shapes/types and empty samples, then errors are identified.
 %! calls = {@() ricemath.quad.trapezoid_x([0, 1], [1, 2, 3]), ...
 %!          @() ricemath.quad.trapezoid(ones(2), 1), ...
 %!          @() ricemath.quad.trapezoid([], 1), ...
@@ -88,7 +86,6 @@
 %!         assert(err.identifier, 'ricemath:quad:callback');
 %!     end
 %! end
-%! % Nested integrations own independent callback state.
 %! value = ricemath.quad.gauss_legendre(@(x) ricemath.quad.trapezoid([x, x], 1), 0, 1, 4);
 %! assert(abs(value - 0.5) < eps);
 %!test
