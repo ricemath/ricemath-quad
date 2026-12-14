@@ -5,12 +5,6 @@ library project Ricemath_Quad is
    for Library_Dir use Build & "/lib";
    for Library_Name use "ricemath_quad";
    for Library_Kind use "static";
-   package Naming is
-      for Spec ("Ricemath_Quad_Kinds") use "ricemath_quad.ads" at 1;
-      for Spec ("Ricemath_Quad") use "ricemath_quad.ads" at 2;
-      for Spec ("Ricemath_Quad_Float") use "ricemath_quad.ads" at 3;
-      for Spec ("Ricemath_Quad_Long_Float") use "ricemath_quad.ads" at 4;
-   end Naming;
    package Compiler is
       for Default_Switches ("Ada") use
         ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa",
