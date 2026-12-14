@@ -79,6 +79,10 @@ jobs:
             echo "Math-RiceMath-Quad-${TARBALL_RELEASE} is already on CPAN; nothing to upload."
             exit 0
           fi
+          if [ "$code" != "404" ]; then
+            echo "MetaCPAN answered unexpected HTTP status $code" >&2
+            exit 1
+          fi
           echo "MetaCPAN answered $code; the release is not on CPAN yet."
       - name: install CPAN::Uploader
         run: cpanm --notest CPAN::Uploader
@@ -87,8 +91,4 @@ jobs:
           PAUSE_USER: ${{ secrets.PAUSE_USER }}
           PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
         run: |
-          code="$(curl -s -o /dev/null -w '%{http_code}' "https://fastapi.metacpan.org/v1/release/Math-RiceMath-Quad-${TARBALL_RELEASE}")"
-          if [ "$code" = "200" ]; then
-            exit 0
-          fi
           cpan-upload -u "$PAUSE_USER" -p "$PAUSE_PASSWORD" tarball/Math-RiceMath-Quad-*.tar.gz

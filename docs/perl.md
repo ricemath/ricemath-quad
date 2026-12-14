@@ -8,16 +8,13 @@ The Perl module `Math::RiceMath::Quad` calls the C library of `ricemath-quad`. I
 
 ## Install
 
-The easiest way is to install the module from CPAN with `cpanm`. The module page is [Math::RiceMath::Quad on MetaCPAN](https://metacpan.org/pod/Math::RiceMath::Quad).
+Install the module from CPAN with `cpanm Math::RiceMath::Quad`. See [Math::RiceMath::Quad on MetaCPAN](https://metacpan.org/pod/Math::RiceMath::Quad).
 
 ```sh
 cpanm Math::RiceMath::Quad
 ```
 
-The module needs the shared C library `libricemath_quad_capi`. Get a prebuilt copy from the [ricemath-quad releases page](https://github.com/ricemath/ricemath-quad/releases). Then do one of these steps:
-
-- Set the environment variable `RICEMATH_QUAD_LIB` to the absolute path of the library file.
-- Install the library in a system folder, such as `/usr/local/lib`, and update the linker cache.
+The module needs the shared C library `libricemath_quad_capi`. Get a prebuilt copy from the [ricemath-quad releases page](https://github.com/ricemath/ricemath-quad/releases). Then set `RICEMATH_QUAD_LIB` to its absolute path. You can also install the library in a system folder, such as `/usr/local/lib`, and update the linker cache.
 
 To install the module from a checkout of this repository instead, follow the steps below.
 

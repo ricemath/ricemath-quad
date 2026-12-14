@@ -65,6 +65,10 @@ if ( -f $workflow ) {
     ok( $yaml =~ m{tar\s+-xzf}msx && $yaml =~ m{make\s+test}msx, 'cpan.yml tests the unpacked tarball' );
     ok( $yaml =~ m{fastapi\.metacpan\.org/v1/release/Math-RiceMath-Quad-}msx,
         'cpan.yml checks MetaCPAN for a duplicate release' );
+    ok( $yaml =~ m{\Qif: ${{ github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v')) }}\E}msx,
+        'cpan.yml publish condition accepts only v* and perl-v* tag pushes' );
+    ok( $yaml =~ m{if \[ "\$code" = "200" \]; then.*?exit 0.*?fi.*?if \[ "\$code" != "404" \]; then.*?exit 1}msx,
+        'cpan.yml skips existing releases and fails on unexpected MetaCPAN responses' );
     ok( $yaml =~ m{environment:\s*cpan}msx, 'cpan.yml runs the upload in environment cpan' );
     ok( $yaml =~ m{cpan-upload\s+-u\s+"\$PAUSE_USER"\s+-p\s+"\$PAUSE_PASSWORD"}msx,
         'cpan.yml uploads with cpan-upload and the PAUSE secrets' );
@@ -72,6 +76,9 @@ if ( -f $workflow ) {
         'cpan.yml gates the publish job on a tag push' );
     my ($publish) = $yaml =~ m{^  publish:\n(.*)\z}msx;
     ok( defined $publish && $publish =~ m{cpan-upload}msx, 'cpan-upload sits in the publish job' );
+    ok( defined $publish && $publish =~ m{^    if:.*github\.event_name\s*==\s*'push'}msx,
+        'cpan-upload is restricted to tag push events' );
+    ok( $yaml =~ m{^  test:.*?^  publish:}msx, 'workflow has separate test and publish jobs' );
 }
 
 done_testing;
