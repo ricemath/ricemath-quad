@@ -92,3 +92,24 @@ fn finite_linear_area_and_reversal_preserve_work() {
     assert_eq!(reverse.evaluations, forward.evaluations);
     assert_eq!(reverse.steps, forward.steps);
 }
+
+#[test]
+fn half_line_budget_stop_reports_no_completed_work() {
+    // Given a budget too small for one level, when either infinite direction
+    // is requested, then no callback runs and the error remains unknown.
+    let mut options = Options::<f64>::default();
+    options.max_evaluations = 1;
+    for (a, b) in [
+        (0.0, f64::INFINITY),
+        (f64::INFINITY, 0.0),
+        (f64::NEG_INFINITY, 0.0),
+        (0.0, f64::NEG_INFINITY),
+    ] {
+        let result =
+            ricemath_quad::exp_sinh(|_| panic!("unexpected callback"), a, b, &options).unwrap();
+        assert_eq!(result.value.to_bits(), 0.0_f64.to_bits());
+        assert_eq!(result.abserr, f64::MAX);
+        assert_eq!(result.status, Status::EvaluationLimit);
+        assert_eq!((result.evaluations, result.steps), (0, 0));
+    }
+}
