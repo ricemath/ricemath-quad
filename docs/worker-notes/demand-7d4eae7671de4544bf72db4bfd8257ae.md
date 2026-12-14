@@ -11,3 +11,4 @@ Cppcheck now passes with no suppressions; addressing the last MinGW include-clea
 Wine revealed the documented read-only /run/user issue despite XDG_RUNTIME_DIR; fixing runtime placement before accepting the harness result.
 Strict clang-tidy and cppcheck pass. Wine 10 ignores XDG_RUNTIME_DIR for its hardcoded /run/user server location; investigating a contained runtime workaround.
 Wine runtime remains blocked by the sandbox: Wine 10 hardcodes /run/user and unprivileged namespaces are disabled. All XLL source checks pass; full gate is running Rust tests.
+XLL static build, -Werror, clang-tidy and cppcheck all pass; DLL imports no libgcc. Fixed fixture producer invocation to enable its required catalog feature. Wine run remains sandbox-blocked.
