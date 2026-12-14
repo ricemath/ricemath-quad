@@ -9,3 +9,4 @@ Cross-build passes -Werror; full gate started. Added explicit bit comparison and
 Full gate reached lint baseline and rejected one macro exception; removed it by using a return-pointer typedef. C ABI matches the named base commit.
 Cppcheck now passes with no suppressions; addressing the last MinGW include-cleaner diagnostic while the full gate reruns.
 Wine revealed the documented read-only /run/user issue despite XDG_RUNTIME_DIR; fixing runtime placement before accepting the harness result.
+Strict clang-tidy and cppcheck pass. Wine 10 ignores XDG_RUNTIME_DIR for its hardcoded /run/user server location; investigating a contained runtime workaround.
