@@ -89,8 +89,8 @@ static double callback_f64(double x, void *ctx)
     mxArray *args[] = {callback->handle, mxCreateDoubleScalar(x)};
     mxArray *out = NULL;
     const int failed = mexCallMATLAB(1, &out, 2, args, "feval");
-    const double value = failed == 0 && out != NULL ? mxGetScalar(out) : (double)NAN;
-    callback->failed = failed != 0;
+    callback->failed = callback->failed || failed != 0 || out == NULL;
+    const double value = callback->failed ? (double)NAN : mxGetScalar(out);
     mxDestroyArray(args[1]);
     if (out != NULL) {
         mxDestroyArray(out);
@@ -103,8 +103,8 @@ static float callback_f32(float x, void *ctx)
     mxArray *args[] = {callback->handle, number_array((double)x, true)};
     mxArray *out = NULL;
     const int failed = mexCallMATLAB(1, &out, 2, args, "feval");
-    const float value = failed == 0 && out != NULL ? (float)mxGetScalar(out) : (float)NAN;
-    callback->failed = failed != 0;
+    callback->failed = callback->failed || failed != 0 || out == NULL;
+    const float value = callback->failed ? (float)NAN : (float)mxGetScalar(out);
     mxDestroyArray(args[1]);
     if (out != NULL) {
         mxDestroyArray(out);
