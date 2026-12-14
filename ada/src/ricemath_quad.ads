@@ -1,3 +1,4 @@
+with Ada.Unchecked_Conversion;
 with Interfaces;
 with Ricemath_Quad_Kinds;
 
@@ -101,6 +102,7 @@ package Ricemath_Quad with SPARK_Mode => Off is
       end case;
    end record;
 private
-   function Positive_Infinity return Real;
-   Infinity : constant Real := Positive_Infinity;
+   function To_Float is new
+     Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float);
+   Infinity : constant Real := Real (To_Float (16#7F80_0000#));
 end Ricemath_Quad;

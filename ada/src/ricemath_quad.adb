@@ -1,15 +1,7 @@
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
-with Ada.Unchecked_Conversion;
 
 package body Ricemath_Quad is
-   function Positive_Infinity return Real is
-      function To_Float is new
-        Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float);
-   begin
-      return Real (To_Float (16#7F80_0000#));
-   end Positive_Infinity;
-
    function Default_Options return Options is
       C64 : constant Long_Float :=
         (if Mantissa_Digits = 53 then 1.49E-8 else 3.45E-4);
