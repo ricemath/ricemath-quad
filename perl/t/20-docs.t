@@ -7,6 +7,10 @@ use File::Spec;
 use File::Temp;
 use Cwd     qw(abs_path);
 use FindBin qw($Bin);
+BEGIN {
+    plan( skip_all => 'repository checkout required' )
+        if !-e File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir, '.git' );
+}
 use Math::RiceMath::Quad;
 
 sub read_text {

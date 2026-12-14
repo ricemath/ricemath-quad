@@ -11,6 +11,10 @@ use File::Path qw(make_path);
 use File::Spec;
 use File::Temp qw(tempdir);
 use FindBin    qw($Bin);
+BEGIN {
+    plan( skip_all => 'repository checkout required' )
+        if !-e File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir, '.git' );
+}
 use Archive::Tar;
 use ExtUtils::Manifest qw(manicheck filecheck);
 
@@ -54,7 +58,7 @@ run_command( $^X, 'Makefile.PL' );
 my $check = run_command( $make, 'distcheck' );
 unlike( $check, qr{(?:Not\ in\ MANIFEST|No\ such\ file)}msx, 'The manifest is complete' );
 run_command( $make, 'dist' );
-my @archives = glob 'Math-RiceMath-Quad-*.tar.gz';
+my @archives = glob 'Math-RiceMath-Quad-v0.1.1.tar.gz';
 is( scalar @archives, 1, 'One distribution tarball was built' );
 
 if (@archives) {

@@ -2,12 +2,19 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
+use File::Spec;
 use FindBin qw($Bin);
 use lib "$Bin/lib";
 use Replay;
 use Carp       qw(croak);
 use IPC::Open3 qw(open3);
 use Symbol     qw(gensym);
+
+BEGIN {
+    plan( skip_all => 'repository checkout or RICEMATH_QUAD_RESULTS required' )
+        if !$ENV{RICEMATH_QUAD_RESULTS}
+        && !-e File::Spec->catfile( $FindBin::Bin, File::Spec->updir, File::Spec->updir, '.git' );
+}
 
 # Given the Rust reference, public Perl calls preserve every result and detail field.
 my $file = $ENV{RICEMATH_QUAD_RESULTS}
