@@ -2,6 +2,7 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
+use version 0.9913;
 use Math::RiceMath::Quad qw(gauss_legendre trapezoid simpson);
 use Math::RiceMath::Quad::FFI;
 
