@@ -7,3 +7,4 @@ Harness failed as expected before ABI existed; implementation and provenance now
 Cross-build underway; strict clang-tidy found direct-include requirements and complexity issues, now addressed without broad suppressions.
 Cross-build passes -Werror; full gate started. Added explicit bit comparison and row-major/coercion ownership checks; strict lint verification continues.
 Full gate reached lint baseline and rejected one macro exception; removed it by using a return-pointer typedef. C ABI matches the named base commit.
+Cppcheck now passes with no suppressions; addressing the last MinGW include-cleaner diagnostic while the full gate reruns.

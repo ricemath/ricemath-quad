@@ -5,6 +5,7 @@
 #include <wchar.h>
 #include <math.h>
 #include <winnls.h>
+#include <stringapiset.h>
 #include <minwindef.h>
 #include <libloaderapi.h>
 #include <stdio.h>
