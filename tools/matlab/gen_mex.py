@@ -85,14 +85,14 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             entries.append(f'    {{"{name}", {arity}, false, NULL, call_{name}}},')
             names.append(name)
             files[f"+ricemath/+quad/{name}.m"] = (
-                f"function [result, err] = {name}(varargin)\n"
+                f"function varargout = {name}(varargin)\n"
                 f"% {name.upper()} Call the C ABI; omit pointer lengths and output arguments.\n"
                 f"% Usage: [result, err] = ricemath.quad.{name}(...);\n"
                 "% Inputs follow C argument order; vectors must match the named precision.\n"
                 "% Output: C result struct or scalar; err contains full C code and detail.\n"
                 "% One output throws C errors; callback errors always rethrow unchanged.\n"
                 f"% {COPYRIGHT}\n"
-                f"    [result, err] = ricemath_quad_call('{name}', varargin{{:}});\nend\n"
+                f"    [varargout{{1:nargout}}] = ricemath_quad_call('{name}', varargin{{:}});\nend\n"
             )
             continue
         names.append(name)

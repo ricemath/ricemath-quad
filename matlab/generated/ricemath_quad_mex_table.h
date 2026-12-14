@@ -2,8 +2,436 @@
 static mxArray *call_options_default(double value, bool narrow) {
     (void)value; (void)narrow; rm_quad_options out; check_code(rm_quad_options_default(&out)); return options_array(out.epsabs, out.epsrel, out.max_evaluations, false);
 }
+static mxArray *call_gauss_legendre(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    double out = {0};
+    *code = rm_quad_gauss_legendre(callback_f64, &callback, (double)scalar(args[1], false), (double)scalar(args[2], false), (uint32_t)scalar(args[3], true), &out, detail);
+    mxDestroyArray(callback.handle);
+    return number_array((double)out, false);
+}
+static mxArray *call_gauss_kronrod(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_rule out = {0};
+    *code = rm_quad_gauss_kronrod(callback_f64, &callback, (double)scalar(args[1], false), (double)scalar(args[2], false), (uint32_t)scalar(args[3], true), &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"result", "abserr", "resabs", "resasc", "evaluations"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "result", number_array((double)out.result, false));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, false));
+    mxSetField(result, 0, "resabs", number_array((double)out.resabs, false));
+    mxSetField(result, 0, "resasc", number_array((double)out.resasc, false));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, false));
+    return result;
+}
+static mxArray *call_qag(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_options options = {0};
+    options.epsabs = (double)scalar(option_field(args[5], "epsabs"), false);
+    options.epsrel = (double)scalar(option_field(args[5], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[5], "max_evaluations"), true);
+    rm_quad_integral out = {0};
+    *code = rm_quad_qag(callback_f64, &callback, (double)scalar(args[1], false), (double)scalar(args[2], false), (uint32_t)scalar(args[3], true), (uint32_t)scalar(args[4], true), &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, false));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, false));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, false));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, false));
+    mxSetField(result, 0, "status", number_array((double)out.status, false));
+    return result;
+}
+static mxArray *call_qags(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_options options = {0};
+    options.epsabs = (double)scalar(option_field(args[4], "epsabs"), false);
+    options.epsrel = (double)scalar(option_field(args[4], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[4], "max_evaluations"), true);
+    rm_quad_integral out = {0};
+    *code = rm_quad_qags(callback_f64, &callback, (double)scalar(args[1], false), (double)scalar(args[2], false), (uint32_t)scalar(args[3], true), &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, false));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, false));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, false));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, false));
+    mxSetField(result, 0, "status", number_array((double)out.status, false));
+    return result;
+}
+static mxArray *call_qagi(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_options options = {0};
+    options.epsabs = (double)scalar(option_field(args[4], "epsabs"), false);
+    options.epsrel = (double)scalar(option_field(args[4], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[4], "max_evaluations"), true);
+    rm_quad_integral out = {0};
+    *code = rm_quad_qagi(callback_f64, &callback, (double)scalar(args[1], false), (double)scalar(args[2], false), (uint32_t)scalar(args[3], true), &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, false));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, false));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, false));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, false));
+    mxSetField(result, 0, "status", number_array((double)out.status, false));
+    return result;
+}
+static mxArray *call_qagp(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    vector(args[3], false);
+    rm_quad_options options = {0};
+    options.epsabs = (double)scalar(option_field(args[5], "epsabs"), false);
+    options.epsrel = (double)scalar(option_field(args[5], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[5], "max_evaluations"), true);
+    rm_quad_integral out = {0};
+    *code = rm_quad_qagp(callback_f64, &callback, (double)scalar(args[1], false), (double)scalar(args[2], false), mxGetData(args[3]), mxGetNumberOfElements(args[3]), (uint32_t)scalar(args[4], true), &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, false));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, false));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, false));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, false));
+    mxSetField(result, 0, "status", number_array((double)out.status, false));
+    return result;
+}
+static mxArray *call_tanh_sinh(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_options options = {0};
+    options.epsabs = (double)scalar(option_field(args[3], "epsabs"), false);
+    options.epsrel = (double)scalar(option_field(args[3], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[3], "max_evaluations"), true);
+    rm_quad_integral out = {0};
+    *code = rm_quad_tanh_sinh(callback_f64, &callback, (double)scalar(args[1], false), (double)scalar(args[2], false), &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, false));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, false));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, false));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, false));
+    mxSetField(result, 0, "status", number_array((double)out.status, false));
+    return result;
+}
+static mxArray *call_exp_sinh(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_options options = {0};
+    options.epsabs = (double)scalar(option_field(args[3], "epsabs"), false);
+    options.epsrel = (double)scalar(option_field(args[3], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[3], "max_evaluations"), true);
+    rm_quad_integral out = {0};
+    *code = rm_quad_exp_sinh(callback_f64, &callback, (double)scalar(args[1], false), (double)scalar(args[2], false), &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, false));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, false));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, false));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, false));
+    mxSetField(result, 0, "status", number_array((double)out.status, false));
+    return result;
+}
+static mxArray *call_sinh_sinh(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_options options = {0};
+    options.epsabs = (double)scalar(option_field(args[1], "epsabs"), false);
+    options.epsrel = (double)scalar(option_field(args[1], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[1], "max_evaluations"), true);
+    rm_quad_integral out = {0};
+    *code = rm_quad_sinh_sinh(callback_f64, &callback, &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, false));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, false));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, false));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, false));
+    mxSetField(result, 0, "status", number_array((double)out.status, false));
+    return result;
+}
+static mxArray *call_romberg(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_options options = {0};
+    options.epsabs = (double)scalar(option_field(args[3], "epsabs"), false);
+    options.epsrel = (double)scalar(option_field(args[3], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[3], "max_evaluations"), true);
+    rm_quad_integral out = {0};
+    *code = rm_quad_romberg(callback_f64, &callback, (double)scalar(args[1], false), (double)scalar(args[2], false), &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, false));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, false));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, false));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, false));
+    mxSetField(result, 0, "status", number_array((double)out.status, false));
+    return result;
+}
+static mxArray *call_adaptive_simpson(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_options options = {0};
+    options.epsabs = (double)scalar(option_field(args[3], "epsabs"), false);
+    options.epsrel = (double)scalar(option_field(args[3], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[3], "max_evaluations"), true);
+    rm_quad_integral out = {0};
+    *code = rm_quad_adaptive_simpson(callback_f64, &callback, (double)scalar(args[1], false), (double)scalar(args[2], false), &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, false));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, false));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, false));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, false));
+    mxSetField(result, 0, "status", number_array((double)out.status, false));
+    return result;
+}
+static mxArray *call_trapezoid(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    vector(args[0], false);
+    double out = {0};
+    *code = rm_quad_trapezoid(mxGetData(args[0]), mxGetNumberOfElements(args[0]), (double)scalar(args[1], false), &out, detail);
+    return number_array((double)out, false);
+}
+static mxArray *call_trapezoid_x(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    vector(args[0], false);
+    vector(args[1], false);
+    if (mxGetNumberOfElements(args[1]) != mxGetNumberOfElements(args[0])) invalid("vector lengths differ");
+    double out = {0};
+    *code = rm_quad_trapezoid_x(mxGetData(args[0]), mxGetData(args[1]), mxGetNumberOfElements(args[1]), &out, detail);
+    return number_array((double)out, false);
+}
+static mxArray *call_simpson(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    vector(args[0], false);
+    double out = {0};
+    *code = rm_quad_simpson(mxGetData(args[0]), mxGetNumberOfElements(args[0]), (double)scalar(args[1], false), &out, detail);
+    return number_array((double)out, false);
+}
+static mxArray *call_epsilon_limit(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    vector(args[0], false);
+    rm_quad_extrapolation out = {0};
+    *code = rm_quad_epsilon_limit(mxGetData(args[0]), mxGetNumberOfElements(args[0]), &out, detail);
+    const char *fields[] = {"value", "abserr"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, false));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, false));
+    return result;
+}
 static mxArray *call_options_default_f32(double value, bool narrow) {
     (void)value; (void)narrow; rm_quad_options_f32 out; check_code(rm_quad_options_default_f32(&out)); return options_array(out.epsabs, out.epsrel, out.max_evaluations, true);
+}
+static mxArray *call_gauss_legendre_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    float out = {0};
+    *code = rm_quad_gauss_legendre_f32(callback_f32, &callback, (float)scalar(args[1], false), (float)scalar(args[2], false), (uint32_t)scalar(args[3], true), &out, detail);
+    mxDestroyArray(callback.handle);
+    return number_array((double)out, true);
+}
+static mxArray *call_gauss_kronrod_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_rule_f32 out = {0};
+    *code = rm_quad_gauss_kronrod_f32(callback_f32, &callback, (float)scalar(args[1], false), (float)scalar(args[2], false), (uint32_t)scalar(args[3], true), &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"result", "abserr", "resabs", "resasc", "evaluations"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "result", number_array((double)out.result, true));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, true));
+    mxSetField(result, 0, "resabs", number_array((double)out.resabs, true));
+    mxSetField(result, 0, "resasc", number_array((double)out.resasc, true));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, true));
+    return result;
+}
+static mxArray *call_qag_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_options_f32 options = {0};
+    options.epsabs = (float)scalar(option_field(args[5], "epsabs"), false);
+    options.epsrel = (float)scalar(option_field(args[5], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[5], "max_evaluations"), true);
+    rm_quad_integral_f32 out = {0};
+    *code = rm_quad_qag_f32(callback_f32, &callback, (float)scalar(args[1], false), (float)scalar(args[2], false), (uint32_t)scalar(args[3], true), (uint32_t)scalar(args[4], true), &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, true));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, true));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, true));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, true));
+    mxSetField(result, 0, "status", number_array((double)out.status, true));
+    return result;
+}
+static mxArray *call_qags_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_options_f32 options = {0};
+    options.epsabs = (float)scalar(option_field(args[4], "epsabs"), false);
+    options.epsrel = (float)scalar(option_field(args[4], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[4], "max_evaluations"), true);
+    rm_quad_integral_f32 out = {0};
+    *code = rm_quad_qags_f32(callback_f32, &callback, (float)scalar(args[1], false), (float)scalar(args[2], false), (uint32_t)scalar(args[3], true), &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, true));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, true));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, true));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, true));
+    mxSetField(result, 0, "status", number_array((double)out.status, true));
+    return result;
+}
+static mxArray *call_qagi_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_options_f32 options = {0};
+    options.epsabs = (float)scalar(option_field(args[4], "epsabs"), false);
+    options.epsrel = (float)scalar(option_field(args[4], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[4], "max_evaluations"), true);
+    rm_quad_integral_f32 out = {0};
+    *code = rm_quad_qagi_f32(callback_f32, &callback, (float)scalar(args[1], false), (float)scalar(args[2], false), (uint32_t)scalar(args[3], true), &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, true));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, true));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, true));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, true));
+    mxSetField(result, 0, "status", number_array((double)out.status, true));
+    return result;
+}
+static mxArray *call_qagp_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    vector(args[3], true);
+    rm_quad_options_f32 options = {0};
+    options.epsabs = (float)scalar(option_field(args[5], "epsabs"), false);
+    options.epsrel = (float)scalar(option_field(args[5], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[5], "max_evaluations"), true);
+    rm_quad_integral_f32 out = {0};
+    *code = rm_quad_qagp_f32(callback_f32, &callback, (float)scalar(args[1], false), (float)scalar(args[2], false), mxGetData(args[3]), mxGetNumberOfElements(args[3]), (uint32_t)scalar(args[4], true), &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, true));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, true));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, true));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, true));
+    mxSetField(result, 0, "status", number_array((double)out.status, true));
+    return result;
+}
+static mxArray *call_tanh_sinh_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_options_f32 options = {0};
+    options.epsabs = (float)scalar(option_field(args[3], "epsabs"), false);
+    options.epsrel = (float)scalar(option_field(args[3], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[3], "max_evaluations"), true);
+    rm_quad_integral_f32 out = {0};
+    *code = rm_quad_tanh_sinh_f32(callback_f32, &callback, (float)scalar(args[1], false), (float)scalar(args[2], false), &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, true));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, true));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, true));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, true));
+    mxSetField(result, 0, "status", number_array((double)out.status, true));
+    return result;
+}
+static mxArray *call_exp_sinh_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_options_f32 options = {0};
+    options.epsabs = (float)scalar(option_field(args[3], "epsabs"), false);
+    options.epsrel = (float)scalar(option_field(args[3], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[3], "max_evaluations"), true);
+    rm_quad_integral_f32 out = {0};
+    *code = rm_quad_exp_sinh_f32(callback_f32, &callback, (float)scalar(args[1], false), (float)scalar(args[2], false), &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, true));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, true));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, true));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, true));
+    mxSetField(result, 0, "status", number_array((double)out.status, true));
+    return result;
+}
+static mxArray *call_sinh_sinh_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_options_f32 options = {0};
+    options.epsabs = (float)scalar(option_field(args[1], "epsabs"), false);
+    options.epsrel = (float)scalar(option_field(args[1], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[1], "max_evaluations"), true);
+    rm_quad_integral_f32 out = {0};
+    *code = rm_quad_sinh_sinh_f32(callback_f32, &callback, &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, true));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, true));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, true));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, true));
+    mxSetField(result, 0, "status", number_array((double)out.status, true));
+    return result;
+}
+static mxArray *call_romberg_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_options_f32 options = {0};
+    options.epsabs = (float)scalar(option_field(args[3], "epsabs"), false);
+    options.epsrel = (float)scalar(option_field(args[3], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[3], "max_evaluations"), true);
+    rm_quad_integral_f32 out = {0};
+    *code = rm_quad_romberg_f32(callback_f32, &callback, (float)scalar(args[1], false), (float)scalar(args[2], false), &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, true));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, true));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, true));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, true));
+    mxSetField(result, 0, "status", number_array((double)out.status, true));
+    return result;
+}
+static mxArray *call_adaptive_simpson_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    Callback callback = {mxDuplicateArray(args[0])};
+    rm_quad_options_f32 options = {0};
+    options.epsabs = (float)scalar(option_field(args[3], "epsabs"), false);
+    options.epsrel = (float)scalar(option_field(args[3], "epsrel"), false);
+    options.max_evaluations = (uint32_t)scalar(option_field(args[3], "max_evaluations"), true);
+    rm_quad_integral_f32 out = {0};
+    *code = rm_quad_adaptive_simpson_f32(callback_f32, &callback, (float)scalar(args[1], false), (float)scalar(args[2], false), &options, &out, detail);
+    mxDestroyArray(callback.handle);
+    const char *fields[] = {"value", "abserr", "evaluations", "steps", "status"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 5, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, true));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, true));
+    mxSetField(result, 0, "evaluations", number_array((double)out.evaluations, true));
+    mxSetField(result, 0, "steps", number_array((double)out.steps, true));
+    mxSetField(result, 0, "status", number_array((double)out.status, true));
+    return result;
+}
+static mxArray *call_trapezoid_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    vector(args[0], true);
+    float out = {0};
+    *code = rm_quad_trapezoid_f32(mxGetData(args[0]), mxGetNumberOfElements(args[0]), (float)scalar(args[1], false), &out, detail);
+    return number_array((double)out, true);
+}
+static mxArray *call_trapezoid_x_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    vector(args[0], true);
+    vector(args[1], true);
+    if (mxGetNumberOfElements(args[1]) != mxGetNumberOfElements(args[0])) invalid("vector lengths differ");
+    float out = {0};
+    *code = rm_quad_trapezoid_x_f32(mxGetData(args[0]), mxGetData(args[1]), mxGetNumberOfElements(args[1]), &out, detail);
+    return number_array((double)out, true);
+}
+static mxArray *call_simpson_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    vector(args[0], true);
+    float out = {0};
+    *code = rm_quad_simpson_f32(mxGetData(args[0]), mxGetNumberOfElements(args[0]), (float)scalar(args[1], false), &out, detail);
+    return number_array((double)out, true);
+}
+static mxArray *call_epsilon_limit_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
+    vector(args[0], true);
+    rm_quad_extrapolation_f32 out = {0};
+    *code = rm_quad_epsilon_limit_f32(mxGetData(args[0]), mxGetNumberOfElements(args[0]), &out, detail);
+    const char *fields[] = {"value", "abserr"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
+    mxSetField(result, 0, "value", number_array((double)out.value, true));
+    mxSetField(result, 0, "abserr", number_array((double)out.abserr, true));
+    return result;
 }
 static mxArray *call_gauss_legendre_order_count(double value, bool narrow) {
     (void)value; (void)narrow; return number_array((double)rm_quad_gauss_legendre_order_count(), narrow);
@@ -30,14 +458,44 @@ static mxArray *call_version(double value, bool narrow) {
     (void)value; (void)narrow; return mxCreateString(rm_quad_version());
 }
 static const Entry entries[] = {
-    {"options_default", 0, false, call_options_default},
-    {"options_default_f32", 0, false, call_options_default_f32},
-    {"gauss_legendre_order_count", 0, false, call_gauss_legendre_order_count},
-    {"gauss_legendre_order", 1, false, call_gauss_legendre_order},
-    {"pair_points", 1, false, call_pair_points},
-    {"code_name", 1, true, call_code_name},
-    {"error_kind", 1, true, call_error_kind},
-    {"error_kind_name", 1, true, call_error_kind_name},
-    {"status_name", 1, true, call_status_name},
-    {"version", 0, false, call_version},
+    {"options_default", 0, false, call_options_default, NULL},
+    {"gauss_legendre", 4, false, NULL, call_gauss_legendre},
+    {"gauss_kronrod", 4, false, NULL, call_gauss_kronrod},
+    {"qag", 6, false, NULL, call_qag},
+    {"qags", 5, false, NULL, call_qags},
+    {"qagi", 5, false, NULL, call_qagi},
+    {"qagp", 6, false, NULL, call_qagp},
+    {"tanh_sinh", 4, false, NULL, call_tanh_sinh},
+    {"exp_sinh", 4, false, NULL, call_exp_sinh},
+    {"sinh_sinh", 2, false, NULL, call_sinh_sinh},
+    {"romberg", 4, false, NULL, call_romberg},
+    {"adaptive_simpson", 4, false, NULL, call_adaptive_simpson},
+    {"trapezoid", 2, false, NULL, call_trapezoid},
+    {"trapezoid_x", 2, false, NULL, call_trapezoid_x},
+    {"simpson", 2, false, NULL, call_simpson},
+    {"epsilon_limit", 1, false, NULL, call_epsilon_limit},
+    {"options_default_f32", 0, false, call_options_default_f32, NULL},
+    {"gauss_legendre_f32", 4, false, NULL, call_gauss_legendre_f32},
+    {"gauss_kronrod_f32", 4, false, NULL, call_gauss_kronrod_f32},
+    {"qag_f32", 6, false, NULL, call_qag_f32},
+    {"qags_f32", 5, false, NULL, call_qags_f32},
+    {"qagi_f32", 5, false, NULL, call_qagi_f32},
+    {"qagp_f32", 6, false, NULL, call_qagp_f32},
+    {"tanh_sinh_f32", 4, false, NULL, call_tanh_sinh_f32},
+    {"exp_sinh_f32", 4, false, NULL, call_exp_sinh_f32},
+    {"sinh_sinh_f32", 2, false, NULL, call_sinh_sinh_f32},
+    {"romberg_f32", 4, false, NULL, call_romberg_f32},
+    {"adaptive_simpson_f32", 4, false, NULL, call_adaptive_simpson_f32},
+    {"trapezoid_f32", 2, false, NULL, call_trapezoid_f32},
+    {"trapezoid_x_f32", 2, false, NULL, call_trapezoid_x_f32},
+    {"simpson_f32", 2, false, NULL, call_simpson_f32},
+    {"epsilon_limit_f32", 1, false, NULL, call_epsilon_limit_f32},
+    {"gauss_legendre_order_count", 0, false, call_gauss_legendre_order_count, NULL},
+    {"gauss_legendre_order", 1, false, call_gauss_legendre_order, NULL},
+    {"pair_points", 1, false, call_pair_points, NULL},
+    {"code_name", 1, true, call_code_name, NULL},
+    {"error_kind", 1, true, call_error_kind, NULL},
+    {"error_kind_name", 1, true, call_error_kind_name, NULL},
+    {"status_name", 1, true, call_status_name, NULL},
+    {"version", 0, false, call_version, NULL},
 };

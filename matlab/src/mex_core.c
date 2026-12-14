@@ -13,6 +13,7 @@ typedef struct {
     int arity;
     bool signed_input;
     mxArray *(*call)(double value, bool narrow);
+    mxArray *(*compute)(const mxArray **args, int32_t *code, rm_quad_error_detail *detail);
 } Entry;
 static void invalid(const char *reason)
 {
@@ -50,6 +51,82 @@ static mxArray *options_array(double epsabs, double epsrel, uint32_t budget, boo
     mxSetField(out, 0, "epsabs", number_array(epsabs, narrow));
     mxSetField(out, 0, "epsrel", number_array(epsrel, narrow));
     mxSetField(out, 0, "max_evaluations", count);
+    return out;
+}
+
+static double scalar(const mxArray *input, bool integer)
+{
+    const double value = mxGetScalar(input);
+    if (!mxIsNumeric(input) || mxIsComplex(input) || mxIsSparse(input) ||
+        mxGetNumberOfElements(input) != 1 ||
+        (integer && (!isfinite(value) || floor(value) != value || value < 0 || value > 4294967295.0))) {
+        invalid("expected a real scalar in the C argument range");
+    }
+    return value;
+}
+static const mxArray *option_field(const mxArray *input, const char *field)
+{
+    const mxArray *value = mxIsStruct(input) && mxGetNumberOfElements(input) == 1 ?
+        mxGetField(input, 0, field) : NULL;
+    if (value == NULL) {
+        invalid("expected an options struct with all C fields");
+    }
+    return value;
+}
+static void vector(const mxArray *input, bool narrow)
+{
+    if (mxIsComplex(input) || mxIsSparse(input) ||
+        (narrow ? !mxIsSingle(input) : !mxIsDouble(input)) ||
+        mxGetNumberOfDimensions(input) != 2 ||
+        (mxGetNumberOfElements(input) != 0 && mxGetM(input) != 1 && mxGetN(input) != 1)) {
+        invalid("expected a real full vector of the named precision");
+    }
+}
+typedef struct { mxArray *handle; } Callback;
+static double callback_f64(double x, void *ctx)
+{
+    const Callback *callback = ctx;
+    mxArray *args[] = {callback->handle, mxCreateDoubleScalar(x)};
+    mxArray *out = NULL;
+    const int failed = mexCallMATLAB(1, &out, 2, args, "feval");
+    const double value = failed == 0 && out != NULL ? mxGetScalar(out) : NAN;
+    mxDestroyArray(args[1]);
+    if (out != NULL) {
+        mxDestroyArray(out);
+    }
+    return value;
+}
+static float callback_f32(float x, void *ctx)
+{
+    const Callback *callback = ctx;
+    mxArray *args[] = {callback->handle, number_array((double)x, true)};
+    mxArray *out = NULL;
+    const int failed = mexCallMATLAB(1, &out, 2, args, "feval");
+    const float value = failed == 0 && out != NULL ? (float)mxGetScalar(out) : (float)NAN;
+    mxDestroyArray(args[1]);
+    if (out != NULL) {
+        mxDestroyArray(out);
+    }
+    return value;
+}
+static mxArray *error_array(int32_t code, const rm_quad_error_detail *detail)
+{
+    const char *fields[] = {"code", "set", "expected", "found", "index",
+                            "expected_value", "found_value", "field", "reason"};
+    const uint64_t counts[] = {detail->expected, detail->found, detail->index};
+    mxArray *out = mxCreateStructMatrix(1, 1, 9, fields);
+    mxSetField(out, 0, "code", mxCreateDoubleScalar((double)code));
+    mxSetField(out, 0, "set", mxCreateDoubleScalar((double)detail->set));
+    for (size_t k = 0; k < 3; ++k) {
+        mxArray *count = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+        uint64_t *data = mxGetData(count);
+        *data = counts[k];
+        mxSetField(out, 0, fields[k + 2], count);
+    }
+    mxSetField(out, 0, "expected_value", mxCreateDoubleScalar(detail->expected_value));
+    mxSetField(out, 0, "found_value", mxCreateDoubleScalar(detail->found_value));
+    mxSetField(out, 0, "field", mxCreateString(detail->field));
+    mxSetField(out, 0, "reason", mxCreateString(detail->reason));
     return out;
 }
 
@@ -122,9 +199,11 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char command[96];
     mxArray *out;
-    if (nrhs < 1 || nlhs > 1 || !mxIsChar(prhs[0]) ||
+    int32_t code = 0;
+    rm_quad_error_detail detail = {0};
+    if (nrhs < 1 || nlhs > 2 || !mxIsChar(prhs[0]) ||
         mxGetString(prhs[0], command, sizeof(command)) != 0) {
-        invalid("expected a command and at most one output");
+        invalid("expected a command and at most two outputs");
     }
     if (strcmp(command, "functions") == 0 && nrhs == 1) {
         const size_t count = sizeof(entries) / sizeof(entries[0]);
@@ -137,7 +216,13 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         if (nrhs != entry->arity + 1) {
             invalid("incorrect number of arguments");
         }
-        out = entry->arity == 0 ? entry->call(0, false) : evaluate(entry, prhs[1]);
+        out = entry->compute != NULL ? entry->compute(prhs + 1, &code, &detail) :
+            (entry->arity == 0 ? entry->call(0, false) : evaluate(entry, prhs[1]));
+    }
+    if (nlhs == 2) {
+        plhs[1] = error_array(code, &detail);
+    } else {
+        check_code(code);
     }
     if (nlhs == 0) {
         mxDestroyArray(out);
