@@ -109,7 +109,6 @@ static XLOPER12 *paired(XLOPER12 *x, XLOPER12 *y, Paired function) {
     free(xs); free(ys); return number_result(error, value);
 }
 
-typedef XLOPER12 *XllResult;
 #define XLL_CALL_sampled(name) sampled(y, dx, rm_quad_##name)
 #define XLL_CALL_paired(name) paired(x, y, rm_quad_##name)
 #define UDF(name, id, shape, help) \
