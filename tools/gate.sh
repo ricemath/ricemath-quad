@@ -483,7 +483,7 @@ fi
 step "Ada: SPARK silver, level 2"
 if command -v gprbuild >/dev/null 2>&1 && command -v gnatprove >/dev/null 2>&1; then
   nice -n 10 gnatprove -P ada/ricemath_quad.gpr -j2 --level=2 --mode=silver \
-    --checks-as-errors=on --warnings=error -u ricemath_quad_kinds.ads
+    --checks-as-errors=on --warnings=error -u ricemath_quad.ads
 else
   echo "SKIPPED: gnatprove"
 fi
