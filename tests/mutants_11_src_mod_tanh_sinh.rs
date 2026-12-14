@@ -77,3 +77,18 @@ fn equal_limits_reject_breakpoints_without_calling_the_integrand() {
         ));
     }
 }
+
+#[test]
+fn finite_linear_area_and_reversal_preserve_work() {
+    // Given an affine integrand, when limits reverse, then its exact area
+    // changes sign while error, callback count and completed levels agree.
+    let options = Options::<f64>::default();
+    let forward = tanh_sinh(|x| x, 1.0, 3.0, &options).unwrap();
+    let reverse = tanh_sinh(|x| x, 3.0, 1.0, &options).unwrap();
+    assert_eq!(forward.status, Status::Converged);
+    assert!((forward.value - 4.0).abs() <= options.tolerance(4.0));
+    assert_eq!(reverse.value.to_bits(), (-forward.value).to_bits());
+    assert_eq!(reverse.abserr.to_bits(), forward.abserr.to_bits());
+    assert_eq!(reverse.evaluations, forward.evaluations);
+    assert_eq!(reverse.steps, forward.steps);
+}

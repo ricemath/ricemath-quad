@@ -127,4 +127,20 @@ mod tests {
         };
         assert_eq!(super::kernel_name(), name);
     }
+    #[test]
+    fn dispatch_is_checked_in_fresh_processes() {
+        // OnceLock is process-local: each override needs a fresh process.
+        let executable = std::env::current_exe().unwrap();
+        for requested in ["scalar", "auto"] {
+            let result = std::process::Command::new(&executable)
+                .args([
+                    "--exact",
+                    "simd::tests::reported_kernel_matches_the_process_override_and_cpu",
+                ])
+                .env("RICEMATH_QUAD_BATCH_KERNEL", requested)
+                .output()
+                .unwrap();
+            assert!(result.status.success(), "override {requested}: {result:?}");
+        }
+    }
 }
