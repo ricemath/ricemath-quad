@@ -102,6 +102,9 @@ For example, X can be seconds and Y can be litres per second.
 The area then has units X × Y, or litres. Counts and relative errors have no unit.
 A finite number is a number other than NaN (not a number) or infinity.
 An integrand is the curve function `f`. An interval is a range between two ends.
+A callback is a function that the library calls, such as `f`.
+A sample is one measured value. A Gauss-Kronrod pair uses two rules on shared points.
+The gap between their answers gives an error estimate.
 A tolerance is the error that you accept. An adaptive method does more work where needed.
 An error estimate describes the possible error. It is not a strict bound.
 Extrapolation uses several estimates to guess their limit.
