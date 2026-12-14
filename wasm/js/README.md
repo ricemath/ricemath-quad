@@ -93,6 +93,7 @@ Not in this language: qagp
 ### `qag`
 
 - **In plain words:** Adds up the area under a curve between two points, and tells you how sure it is of the answer. Use it when the curve is smooth and you want to pick the size of the rule yourself.
+
 - **Call:** `quad.f64.qag(f, a, b, options?): Integral`; single precision: `quad.f32.qag(f, a, b, options?)`.
 - **Inputs:**
 
@@ -129,6 +130,7 @@ console.log(quad.f32.qag(f, 0, 1).value.toPrecision(5));
 ### `qags`
 
 - **In plain words:** Adds up the area under a curve between two points, even when the curve jumps or blows up at one end. Use it when the curve is rough near an end or has a sharp point.
+
 - **Call:** `quad.f64.qags(f, a, b, options?): Integral`; single precision: `quad.f32.qags(f, a, b, options?)`.
 - **Inputs:**
 
@@ -164,6 +166,7 @@ console.log(quad.f32.qags(f, 0, 1).value.toPrecision(5));
 ### `qagi`
 
 - **In plain words:** Adds up the area under a curve that goes on for ever. Use it when one end or both ends are infinite and the curve falls to zero.
+
 - **Call:** `quad.f64.qagi(f, a, b, options?): Integral`; single precision: `quad.f32.qagi(f, a, b, options?)`.
 - **Inputs:**
 
@@ -199,6 +202,7 @@ console.log(quad.f32.qagi(f, 0, Infinity).value.toPrecision(5));
 ### `tanhSinh`
 
 - **In plain words:** Adds up the area under a curve when the curve is smooth inside but may blow up at an end. It never asks `f` for a value at the ends.
+
 - **Call:** `quad.f64.tanhSinh(f, a, b, options?): Integral`; single precision: `quad.f32.tanhSinh(f, a, b, options?)`.
 - **Inputs:**
 
@@ -233,6 +237,7 @@ console.log(quad.f32.tanhSinh(f, 0, 1).value.toPrecision(5));
 ### `expSinh`
 
 - **In plain words:** Adds up the area under a curve that goes on for ever on one side only. Use it for a tail such as the area from 0 to infinity.
+
 - **Call:** `quad.f64.expSinh(f, a, b, options?): Integral`; single precision: `quad.f32.expSinh(f, a, b, options?)`.
 - **Inputs:**
 
@@ -267,6 +272,7 @@ console.log(quad.f32.expSinh(f, 0, Infinity).value.toPrecision(5));
 ### `sinhSinh`
 
 - **In plain words:** Adds up the area under a curve that goes on for ever on both sides. Use it for a bell curve over all numbers.
+
 - **Call:** `quad.f64.sinhSinh(f, options?): Integral`; single precision: `quad.f32.sinhSinh(f, options?)`.
 - **Inputs:**
 
@@ -299,6 +305,7 @@ console.log(quad.f32.sinhSinh(f).value.toPrecision(5));
 ### `romberg`
 
 - **In plain words:** Adds up the area under a smooth curve with a few calls of `f`. Use it when `f` has a finite value at both ends and no sharp points.
+
 - **Call:** `quad.f64.romberg(f, a, b, options?): Integral`; single precision: `quad.f32.romberg(f, a, b, options?)`.
 - **Inputs:**
 
@@ -333,6 +340,7 @@ console.log(quad.f32.romberg(f, 0, 1).value.toPrecision(5));
 ### `adaptiveSimpson`
 
 - **In plain words:** Adds up the area under a curve and spends more calls of `f` only where the curve bends. Use it when the curve is flat in some places and bumpy in others.
+
 - **Call:** `quad.f64.adaptiveSimpson(f, a, b, options?): Integral`; single precision: `quad.f32.adaptiveSimpson(f, a, b, options?)`.
 - **Inputs:**
 
@@ -367,6 +375,7 @@ console.log(quad.f32.adaptiveSimpson(f, 0, Math.PI).value.toPrecision(5));
 ### `gaussLegendre`
 
 - **In plain words:** Adds up the area under a smooth curve with a fixed number of points. Use it when `f` is smooth and you know how many points you want.
+
 - **Call:** `quad.f64.gaussLegendre(f, a, b, n): number`; single precision: `quad.f32.gaussLegendre(f, a, b, n)`.
 - **Inputs:**
 
@@ -400,6 +409,7 @@ console.log(quad.f32.gaussLegendre(f, 0, 1, 8).toPrecision(5));
 ### `gaussKronrod`
 
 - **In plain words:** Adds up the area under a curve with one rule, and also tells you how far off the answer may be. Use it when you want one step and not a loop.
+
 - **Call:** `quad.f64.gaussKronrod(f, a, b, pair): RuleEstimate`; single precision: `quad.f32.gaussKronrod(f, a, b, pair)`.
 - **Inputs:**
 
@@ -434,6 +444,7 @@ console.log(quad.f32.gaussKronrod(f, 0, 1, 2).result.toPrecision(5));
 ### `trapezoid`
 
 - **In plain words:** Adds up the area under a line of measured values that are the same distance apart. Use it for readings taken every second, for example.
+
 - **Call:** `quad.f64.trapezoid(y, dx): number`; single precision: `quad.f32.trapezoid(y, dx)`.
 - **Inputs:**
 
@@ -465,6 +476,7 @@ console.log(quad.f32.trapezoid(y, 1).toPrecision(5));
 ### `trapezoidX`
 
 - **In plain words:** Adds up the area under a line of measured values when the distance between values changes. Use it when each reading has its own time.
+
 - **Call:** `quad.f64.trapezoidX(x, y): number`; single precision: `quad.f32.trapezoidX(x, y)`.
 - **Inputs:**
 
@@ -497,6 +509,7 @@ console.log(quad.f32.trapezoidX(x, y).toPrecision(5));
 ### `simpson`
 
 - **In plain words:** Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than `trapezoid`. Use it when the data is smooth.
+
 - **Call:** `quad.f64.simpson(y, dx): number`; single precision: `quad.f32.simpson(y, dx)`.
 - **Inputs:**
 
@@ -528,6 +541,7 @@ console.log(quad.f32.simpson(y, 1).toPrecision(5));
 ### `epsilonLimit`
 
 - **In plain words:** Guesses the limit of a series of numbers that get closer and closer to it. Use it when each new term of a slow series is one more step toward the final value.
+
 - **Call:** `quad.f64.epsilonLimit(terms): Extrapolation`; single precision: `quad.f32.epsilonLimit(terms)`.
 - **Inputs:**
 
@@ -564,6 +578,7 @@ console.log(quad.f32.epsilonLimit(terms).value.toPrecision(5));
 ### `defaults`
 
 - **In plain words:** Gives the accuracy settings that a call uses when you give none.
+
 - **Call:** `quad.f64.defaults(): { epsabs, epsrel, maxEvaluations }`; single precision: `quad.f32.defaults()`.
 - **Inputs:** none.
 - **Result:** an object. `epsabs` (X·Y) and `epsrel` (none) are numbers; `maxEvaluations` is a count.
