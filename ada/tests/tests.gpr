@@ -5,6 +5,6 @@ project Tests is
    for Source_Dirs use (".");
    for Object_Dir use Build & "/tests";
    for Exec_Dir use Build;
-   for Main use ("run_tests.adb", "display_probe.adb");
+   for Main use ("run_tests.adb");
    package Compiler renames Ricemath_Quad.Compiler;
 end Tests;
