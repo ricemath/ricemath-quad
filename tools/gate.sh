@@ -476,7 +476,7 @@ else
 fi
 step "Ada: gnatcheck"
 if command -v gprbuild >/dev/null 2>&1 && command -v gnatcheck >/dev/null 2>&1; then
-  nice -n 10 gnatcheck -P ada/ricemath_quad.gpr -U -rules -from=ada/gnatcheck.rules
+  nice -n 10 gnatcheck -P ada/ricemath_quad.gpr -U -o="$RICEMATH_ADA_BUILD/gnatcheck.out" -rules -from=ada/gnatcheck.rules
 else
   echo "SKIPPED: gnatcheck"
 fi
@@ -498,6 +498,9 @@ if command -v gprbuild >/dev/null 2>&1; then
 else
   echo "SKIPPED: AUnit"
 fi
+
+step "Ada: gate regression tests"
+node --test ada/tests/gate_tests.mjs
 
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python; ruff format --config tools/lint/ruff.toml --check python
