@@ -11,3 +11,4 @@ Added exact Rust-bit assertions for Gauss, Kronrod metadata and options; edited/
 Full gate passed prerequisites, fixture/spec checks, Rust lint and C lint; still running the existing language suites. Generator also diagnoses empty stale files.
 Focused MATLAB build found the existing catalog_results feature requirement; added --features catalog to the new MATLAB invocation. No existing gate step changed.
 MATLAB gate timings: MATLAB: generated files match the C header: 0.10 s; MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/): 3.43 s; MATLAB: MEX gateway C lint: 2.27 s; MATLAB: mkoctfile --mex build and Octave tests: 25.30 s.
+All four focused MATLAB gate steps pass (0.10 s generator, 3.43 s miss_hit, 2.27 s C lint, 25.30 s build/tests); full gate has passed Rust tests and is running no_std checks.
