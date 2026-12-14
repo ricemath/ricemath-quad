@@ -24,7 +24,9 @@ def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
         elif name == "ctx":
             call.append("&callback")
         elif name == "f":
-            setup.append(f'if (!mxIsClass({value}, "function_handle")) invalid("expected a function handle");')
+            setup.append(
+                f'if (!mxIsClass({value}, "function_handle")) invalid("expected a function handle");'
+            )
             setup.append(f"Callback callback = {{mxDuplicateArray({value}), false}};")
             call.append("callback_f32" if narrow else "callback_f64")
             index += 1
@@ -37,17 +39,15 @@ def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
         elif name == "options":
             kind = ctype.removeprefix("const ").removesuffix("*").strip()
             setup.append(f"{kind} options = {{0}};")
-            for field in ("epsabs", "epsrel", "max_evaluations"):
-                cast = "uint32_t" if field == "max_evaluations" else ("float" if narrow else "double")
-                integer = "true" if field == "max_evaluations" else "false"
-                prefix = "" if cast == "double" else f"({cast})"
-                setup.append(f'options.{field} = {prefix}scalar(option_field({value}, "{field}"), {integer});')
+            setup.extend(option_assignments(value, narrow))
             call.append("&options")
             index += 1
         elif "const " in ctype:
             setup.append(f"vector({value}, {flag});")
             if vectors and name == "y":
-                setup.append(f"if (mxGetNumberOfElements({value}) != mxGetNumberOfElements(args[{vectors[0]}])) invalid(\"vector lengths differ\");")
+                setup.append(
+                    f'if (mxGetNumberOfElements({value}) != mxGetNumberOfElements(args[{vectors[0]}])) invalid("vector lengths differ");'
+                )
             vectors.append(index)
             call.append(f"mxGetData({value})")
             index += 1
@@ -59,6 +59,31 @@ def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
     setup.append(f"*code = {symbol}({', '.join(call)});")
     if "rm_quad_fn" in arguments:
         setup.append("mxDestroyArray(callback.handle);")
+    setup.extend(result_code(out_type, structs, narrow))
+    name = symbol.removeprefix("rm_quad_")
+    signature = f"static mxArray *call_{name}(const mxArray **args, int32_t *code, "
+    return (
+        signature + "rm_quad_error_detail *detail) {\n    " + "\n    ".join(setup) + "\n}\n",
+        index,
+    )
+
+
+def option_assignments(value: str, narrow: bool) -> list[str]:
+    """Validate and unpack the three C options fields."""
+    setup = []
+    for field in ("epsabs", "epsrel", "max_evaluations"):
+        cast = "uint32_t" if field == "max_evaluations" else ("float" if narrow else "double")
+        integer = "true" if field == "max_evaluations" else "false"
+        prefix = "" if cast == "double" else f"({cast})"
+        setup.append(
+            f'options.{field} = {prefix}scalar(option_field({value}, "{field}"), {integer});'
+        )
+    return setup
+
+
+def result_code(out_type: str, structs: str, narrow: bool) -> list[str]:
+    """Serialize the result using its declared C field types."""
+    setup, flag = [], "true" if narrow else "false"
     fields = re.search(r"typedef struct " + out_type + r" \{([^}]+)", structs)
     if fields:
         members = {field: kind for kind, field in re.findall(r"(\w+)\s+(\w+);", fields[1])}
@@ -67,12 +92,14 @@ def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
         for field, kind in members.items():
             prefix = "" if kind == "double" else "(double)"
             precision = flag if kind in ("float", "double") else "false"
-            setup.append(f'mxSetField(result, 0, "{field}", number_array({prefix}out.{field}, {precision}));')
+            setup.append(
+                f'mxSetField(result, 0, "{field}", number_array({prefix}out.{field}, {precision}));'
+            )
         setup.append("return result;")
     else:
         prefix = "(double)" if narrow else ""
         setup.append(f"return number_array({prefix}out, {flag});")
-    return (f"static mxArray *call_{symbol.removeprefix('rm_quad_')}(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {{\n    " + "\n    ".join(setup) + "\n}\n", index)
+    return setup
 
 
 def generate() -> tuple[dict[str, str], list[str], list[str]]:

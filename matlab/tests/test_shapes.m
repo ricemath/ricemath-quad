@@ -8,13 +8,6 @@ end
 % Copyright (c) 2026 Kevin J. Rice
 
 %!test
-%! % Given sampled vectors, when integrated, then C returns the Rust bits.
-%! % Rust sampled::{trapezoid,trapezoid_x,simpson}([1,1,1], 1) gives 2.
-%! assert(num2hex(ricemath.quad.trapezoid([1, 1, 1], 1)), num2hex(2));
-%! assert(num2hex(ricemath.quad.trapezoid_x([0; 1; 2], [1, 1, 1])), num2hex(2));
-%! assert(num2hex(ricemath.quad.simpson([1, 1, 1], 1)), num2hex(2));
-
-%!test
 %! % Given mismatched coordinate lengths, then the wrapper rejects the input.
 %! try
 %!     ricemath.quad.trapezoid_x([0, 1], [1, 2, 3]);
@@ -37,9 +30,17 @@ end
 %! % Given valid inputs, every wrapper returns bits from one direct Rust run.
 %! % Rust used x*x on [0,1], 1/(1+x*x) on infinite ranges, default Options,
 %! % Pair::Gk21, Workspace<50>, and [0.25,0.5] for qagp; samples were [1,1,1].
-%! names = {'gauss_legendre', 'gauss_kronrod', 'qag', 'qags', 'qagp', 'qagi', 'tanh_sinh', 'exp_sinh', 'sinh_sinh', 'romberg', 'adaptive_simpson', 'trapezoid', 'trapezoid_x', 'simpson'};
-%! f64 = {'3FD5555555555556', '3FD5555555555556', '3FD5555555555556', '3FD5555555555556', '3FD5555555555556', '3FF921FB54442D18', '3FD5555555555558', '3FF921FB54442D1A', '400921FB54442D19', '3FD5555555555555', '3FD5555555555555', '4000000000000000', '4000000000000000', '4000000000000000'};
-%! f32 = {'3EAAAAAA', '3EAAAAAB', '3EAAAAAB', '3EAAAAAB', '3EAAAAAB', '3FC90FDA', '3EAAAAAC', '3FC90FDB', '40490FDB', '3EAAAAAB', '3EAAAAAB', '40000000', '40000000', '40000000'};
+%! names = {'gauss_legendre', 'gauss_kronrod', 'qag', 'qags', 'qagp', 'qagi', 'tanh_sinh',  ...
+%!          'exp_sinh', 'sinh_sinh', 'romberg', 'adaptive_simpson', 'trapezoid',  ...
+%!          'trapezoid_x', 'simpson'};
+%! f64 = {'3FD5555555555556', '3FD5555555555556', '3FD5555555555556', '3FD5555555555556',  ...
+%!          '3FD5555555555556', '3FF921FB54442D18', '3FD5555555555558',  ...
+%!          '3FF921FB54442D1A', '400921FB54442D19', '3FD5555555555555',  ...
+%!          '3FD5555555555555', '4000000000000000', '4000000000000000',  ...
+%!          '4000000000000000'};
+%! f32 = {'3EAAAAAA', '3EAAAAAB', '3EAAAAAB', '3EAAAAAB', '3EAAAAAB', '3FC90FDA',  ...
+%!          '3EAAAAAC', '3FC90FDB', '40490FDB', '3EAAAAAB', '3EAAAAAB', '40000000',  ...
+%!          '40000000', '40000000'};
 %! for narrow = [false, true]
 %!     suffix = ''; precision = 'double'; expected = f64;
 %!     if narrow
