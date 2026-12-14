@@ -1,3 +1,4 @@
 - Review finding: staticcheck flags runtime.GOROOT (deprecated) in go/readme_examples_test.go.
 - Fix: use exec.LookPath("go"); drop the runtime import. Then run the gate.
 - 2026-12-14T02:39:38Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: PROVENANCE.md, README.md, docs/worker-notes/demand-1b2eb20029304a028dfa0deb2d98955b.md, docs/worker-notes/demand-cf70cde60e754a3ebcf80a68c9254c06.md, go/readme_examples_test.go, python/README.md, python/pyproject.toml, python/tests/test_readme.py, tests/doc_examples.rs, tests/readme_for_users.rs.
+- 2026-12-14T02:40:39Z launcher: no commit for 60 s; 152 s elapsed. Files changed so far: PROVENANCE.md, README.md, docs/worker-notes/demand-1b2eb20029304a028dfa0deb2d98955b.md, docs/worker-notes/demand-cf70cde60e754a3ebcf80a68c9254c06.md, go/readme_examples_test.go, python/README.md, python/pyproject.toml, python/tests/test_readme.py, tests/doc_examples.rs, tests/readme_for_users.rs.
