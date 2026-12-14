@@ -4,7 +4,7 @@ with Interfaces;
 package Ricemath_Quad
   with SPARK_Mode => On
 is
-   --  Floating arithmetic and IEEE special values are outside SPARK proof.
+   Version : constant String := "0.1.1";
    package Ricemath_Quad_Kinds
      with SPARK_Mode => On
    is
@@ -30,7 +30,7 @@ is
       type Real is digits <>;
    package Numerics with SPARK_Mode => Off is
       --  Float types and IEEE special values are outside SPARK proof.
-      Version               : constant String := "0.1.1";
+      Version               : constant String := Ricemath_Quad.Version;
       subtype Count is Interfaces.Unsigned_32;
       subtype Status is Ricemath_Quad_Kinds.Status;
       use type Ricemath_Quad_Kinds.Status;
