@@ -37,7 +37,18 @@ typedef int (WINAPI *Excel12v)(int, XLOPER12 *, int, XLOPER12 **);
 XLL_EXPORT int WINAPI xlAutoOpen(void);
 XLL_EXPORT int WINAPI xlAutoClose(void);
 XLL_EXPORT XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action);
-#define UDF(name, id, shape, help) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *y, double dx);
+/* Per shape: C signature, Excel type text, argument names and argument help. */
+#define XLL_SIG_sampled(name) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *y, double dx)
+#define XLL_SIG_paired(name) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *x, XLOPER12 *y)
+#define XLL_TYPES_sampled L"QQB$"
+#define XLL_TYPES_paired L"QQQ$"
+#define XLL_NAMES_sampled L"y,dx"
+#define XLL_NAMES_paired L"x,y"
+#define XLL_HELP1_sampled L"Sample values on a uniform grid, in sample units; at least one finite value."
+#define XLL_HELP1_paired L"Coordinates of the samples, in coordinate units; finite, same count as y."
+#define XLL_HELP2_sampled L"Spacing between adjacent samples, in coordinate units; finite."
+#define XLL_HELP2_paired L"Sample values, in sample units; finite, same count as x."
+#define UDF(name, id, shape, help) XLL_SIG_##shape(name);
 #include "udf_list.h"
 #undef UDF
 #endif
