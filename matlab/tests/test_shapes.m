@@ -1,9 +1,3 @@
-function test_shapes()
-    % TEST_SHAPES Exercise slice inputs, result structs and guarded callbacks.
-    % Usage: test_shapes(); inputs: none; outputs: none; errors: assertion failure.
-    % Copyright (c) 2026 Kevin J. Rice
-end
-
 % Shape and callback contracts for the generated C bindings.
 % Copyright (c) 2026 Kevin J. Rice
 
