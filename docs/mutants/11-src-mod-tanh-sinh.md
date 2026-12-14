@@ -39,3 +39,15 @@ Locations below use the supplied line numbers and identify the operation, not an
 | `level_sum:252` | `+=` to `*=` | No explicit limit: first-level stride one leaves the grid index fixed and `level_sum` has no budget check. |
 
 Production code is unchanged. The unbounded-loop risks above are reported for a separate production-code task.
+
+## Hardware-dependent survivors
+
+| Location | Mutation | Reason |
+|---|---|---|
+| `simd::available:14` | replace with `true` | Both instruction-set probes are true in this run; this is not equivalent on a CPU lacking one required extension. |
+| `simd::available:16` | `&&` to `||` | Both instruction-set probes agree in this run; a CPU with only one required extension is needed to exercise the difference. |
+
+`reported_kernel_matches_the_process_override_and_cpu` checks actual availability;
+`dispatch_is_checked_in_fresh_processes` covers both scalar and automatic dispatch
+without changing the test runner environment or sharing its `OnceLock`.
+These two hardware-dependent survivors must not be counted as globally equivalent.
