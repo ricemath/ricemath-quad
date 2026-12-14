@@ -5,7 +5,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"testing"
 )
@@ -25,7 +24,10 @@ func TestReadmeExamplesRunAndMatch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	goTool := filepath.Join(runtime.GOROOT(), "bin", "go")
+	goTool, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("go tool not on PATH")
+	}
 	for i, m := range pairs {
 		code, want := m[1], m[2]
 		t.Run(strings.Fields(want)[0]+"_"+string(rune('a'+i)), func(t *testing.T) {

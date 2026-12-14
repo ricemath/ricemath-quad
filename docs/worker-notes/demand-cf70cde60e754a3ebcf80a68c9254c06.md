@@ -1,0 +1,2 @@
+- Review finding: staticcheck flags runtime.GOROOT (deprecated) in go/readme_examples_test.go.
+- Fix: use exec.LookPath("go"); drop the runtime import. Then run the gate.
