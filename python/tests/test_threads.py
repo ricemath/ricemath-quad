@@ -153,7 +153,8 @@ def test_document_api_and_example_output() -> None:
         expect(f"## {section}\n" in document, section)
     c_document = (root / "docs/c-api.md").read_text()
     python_lines = document.split("```text\n")[1].split("```")[0].splitlines()
-    c_lines = c_document.split("<!-- expected output of capi/examples/example.c -->\n```text\n")[1].split("```")[0].splitlines()
+    marker = "<!-- expected output of capi/examples/example.c -->\n```text\n"
+    c_lines = c_document.split(marker)[1].split("```")[0].splitlines()
     # The success lines agree; the error line differs: C prints the full code and position.
     expect(python_lines[:-1] == c_lines[:-2])
     expect(python_lines[-1] == "error: 3 invalid_input: limit must be 50, 200 or 1000")
