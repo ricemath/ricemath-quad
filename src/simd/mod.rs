@@ -127,6 +127,7 @@ mod tests {
         };
         assert_eq!(super::kernel_name(), name);
     }
+    #[cfg(target_arch = "x86_64")]
     #[test]
     fn dispatch_is_checked_in_fresh_processes() {
         // OnceLock is process-local: each override needs a fresh process.
