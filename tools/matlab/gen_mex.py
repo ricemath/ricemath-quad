@@ -14,7 +14,7 @@ def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
     """Adapt pointer/length pairs, callbacks and result structs from the C ABI."""
     narrow = symbol.endswith("_f32")
     flag = str(narrow).lower()
-    setup, call, index, vectors = [], [], 0, []
+    setup, call, cleanup, index, vectors = [], [], [], 0, []
     for argument in arguments.split(","):
         ctype, name = re.match(r"(.*?)\s*(\w+)$", argument.strip()).groups()
         ctype = ctype.strip()
@@ -28,6 +28,7 @@ def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
                 f'if (!mxIsClass({value}, "function_handle")) invalid("expected callback");'
             )
             setup.append(f"Callback callback = {{mxDuplicateArray({value}), false}};")
+            cleanup.append("mxDestroyArray(callback.handle);")
             call.append("callback_f32" if narrow else "callback_f64")
             index += 1
         elif name == "out":
@@ -58,8 +59,7 @@ def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
             call.append(f"{prefix}scalar({value}, {integer})")
             index += 1
     setup.append(f"*code = {symbol}({', '.join(call)});")
-    if "rm_quad_fn" in arguments:
-        setup.append("mxDestroyArray(callback.handle);")
+    setup.extend(cleanup)
     setup.extend(result_code(out_type, structs, narrow=narrow))
     name = symbol.removeprefix("rm_quad_")
     signature = f"static mxArray *call_{name}(const mxArray **args, int32_t *code, "
