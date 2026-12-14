@@ -18,3 +18,4 @@ Full gate continues through the existing build/test matrix; focused MATLAB check
 Full gate continues through the existing build/test matrix; focused MATLAB checks pass and no further scope changes are planned.
 Full gate stopped at staticcheck because its default cache directory is read-only; rerunning with tool caches redirected to writable /tmp, without changing gate steps.
 Rerun uses writable tool caches; continuing the unchanged full gate while MATLAB focused tests and lint remain green.
+Rerun uses writable tool caches; continuing the unchanged full gate while MATLAB focused tests and lint remain green.
