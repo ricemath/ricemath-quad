@@ -11,6 +11,7 @@ import tomllib
 from pathlib import Path
 from unittest import TestCase
 
+import pyrmathquad as quad
 import pytest
 
 expect = TestCase().assertTrue
@@ -48,6 +49,10 @@ def test_example_runs_and_prints_the_documented_output(
     tmp_path: Path,
 ) -> None:
     """Given each Python block, when run alone, then its output matches the next block."""
+    # The source-only fallback has no batch API; run these examples with the wheel too.
+    batch_calls = {"gauss_legendre_batch", "trapezoid_batch", "simpson_batch", "batch_kernel"}
+    if any(f"quad.{name}(" in code and not hasattr(quad, name) for name in batch_calls):
+        pytest.skip("batch examples require the installed wheel")
     script = tmp_path / "readme_example.py"
     script.write_text(code, encoding="utf-8")
     out = io.StringIO()

@@ -40,6 +40,7 @@ print(f"value: {result.value:.12f}")
 print(f"converged: {result.status == quad.Status.CONVERGED}")
 print(f"evaluations: {result.evaluations}")
 print(f"simpson: {quad.simpson([1, 4, 9, 16, 25], 1):.6f}")
+print(f"32-bit value: {quad.qags_f32(lambda x: x * x, 0.0, 1.0).value:.6f}")
 ```
 
 ```text
@@ -47,6 +48,7 @@ value: 0.333333333333
 converged: True
 evaluations: 21
 simpson: 41.333333
+32-bit value: 0.333333
 ```
 
 This program shows how to read an input error. An empty list has no area to calculate.
@@ -1137,6 +1139,26 @@ except quad.NonFiniteValueError as error:
 ```text
 2 non_finite_value
 0.5 nan
+```
+
+This batch call has a buffer with the wrong length.
+The exception gives the argument name and both lengths.
+
+```python
+from array import array
+import pyrmathquad as quad
+
+try:
+    quad.trapezoid_batch(array("d", [1.0, 2.0]), 1, array("d"),
+                         array("d", [0.0]), array("i", [0]))
+except quad.LengthMismatchError as error:
+    print(isinstance(error, ValueError))
+    print(error.argument, error.expected, error.found)
+```
+
+```text
+True
+dx 1 0
 ```
 
 ## Number types
