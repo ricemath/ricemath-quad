@@ -1,0 +1,90 @@
+with Ada.Strings.Fixed;
+with Ada.Text_IO;
+with Ada.Unchecked_Conversion;
+
+package body Ricemath_Quad is
+   function Positive_Infinity return Real is
+      function To_Float is new
+        Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float);
+   begin
+      return Real (To_Float (16#7F80_0000#));
+   end Positive_Infinity;
+
+   function Default_Options return Options is
+      C64 : constant Long_Float :=
+        (if Mantissa_Digits = 53 then 1.49E-8 else 3.45E-4);
+   begin
+      return (Real (C64), Real (C64), 100_000);
+   end Default_Options;
+
+   function Image (Value : Real) return String;
+   function Image (Value : Real) return String is
+      package IO is new Ada.Text_IO.Float_IO (Real);
+      Buffer      : String (1 .. 64);
+      Last        : Natural;
+      Exponent    : Integer;
+      Digits_Text : String (1 .. 32);
+      Length      : Natural := 0;
+      Negative    : constant Boolean := Real'Copy_Sign (1.0, Value) < 0.0;
+      function Expand return String;
+      function Expand return String is
+         Point : constant Integer := Exponent + 1;
+         Sign  : constant String := (if Negative then "-" else "");
+      begin
+         if Point <= 0 then
+            return
+              Sign & "0." & (1 .. -Point => '0') & Digits_Text (1 .. Length);
+         elsif Point >= Length then
+            return
+              Sign & Digits_Text (1 .. Length) & (1 .. Point - Length => '0');
+         else
+            return
+              Sign
+              & Digits_Text (1 .. Point)
+              & "."
+              & Digits_Text (Point + 1 .. Length);
+         end if;
+      end Expand;
+   begin
+      if Value /= Value then
+         return "NaN";
+      elsif Value > Max then
+         return "inf";
+      elsif Value < -Max then
+         return "-inf";
+      elsif Value = 0.0 then
+         return (if Negative then "-0" else "0");
+      end if;
+      for Precision in 1 .. Real'Digits + 2 loop
+         IO.Put (Buffer, abs Value, Aft => Precision, Exp => 4);
+         exit when Real'Value (Buffer) = abs Value;
+      end loop;
+      Last := Ada.Strings.Fixed.Index (Buffer, "E");
+      Exponent := Integer'Value (Buffer (Last + 1 .. Buffer'Last));
+      for C of Buffer (Buffer'First .. Last - 1) loop
+         if C in '0' .. '9' then
+            Length := Length + 1;
+            Digits_Text (Length) := C;
+         end if;
+      end loop;
+      while Length > 1 and then Digits_Text (Length) = '0' loop
+         Length := Length - 1;
+      end loop;
+      return Expand;
+   end Image;
+
+   function Display (Value : Error) return String is
+   begin
+      case Value.Kind is
+         when Invalid_Input    =>
+            return "invalid input: " & Value.Reason;
+
+         when Non_Finite_Value =>
+            return
+              "the integrand returned "
+              & Image (Value.Value)
+              & " at x = "
+              & Image (Value.X);
+      end case;
+   end Display;
+end Ricemath_Quad;
