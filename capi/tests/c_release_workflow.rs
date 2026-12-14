@@ -38,7 +38,7 @@ fn check_workflow(text: &str) -> Result<(), String> {
     let mut in_release = false;
     let mut release = Vec::new();
     for line in text.lines() {
-        if let Some(action) = line.trim().strip_prefix("- uses:") {
+        if let Some(action) = line.trim().trim_start_matches("- ").strip_prefix("uses:") {
             let pinned = action.trim().split_once('@').is_some_and(|(_, tail)| {
                 tail.split_whitespace().next().is_some_and(|sha| {
                     sha.len() == 40 && sha.bytes().all(|byte| byte.is_ascii_hexdigit())
@@ -116,9 +116,16 @@ fn manual_release_and_removed_pins_are_rejected() -> Result<(), Box<dyn core::er
         assert!(check_workflow(&text.replace(RELEASE_IF, unsafe_condition)).is_err());
     }
     // Given a removed SHA pin, when checked, then the check rejects it.
-    let unpinned = text.replace("3d3c42e5aac5ba805825da76410c181273ba90b1", "v7.0.1");
-    assert_ne!(text, unpinned);
-    assert!(check_workflow(&unpinned).is_err());
+    for sha in [
+        "3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+        "9000827ccba6bdab643e8b6fd33ac0654aef8333",
+        "0b201ec74fa43914dc39ae48a89fd1d8cb592756",
+    ] {
+        let unpinned = text.replace(sha, "v1");
+        assert_ne!(text, unpinned);
+        assert!(check_workflow(&unpinned).is_err());
+    }
     Ok(())
 }
 
