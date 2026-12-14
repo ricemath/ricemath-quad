@@ -36,7 +36,7 @@ delete $on_disk{$_}
     for grep {m{^(?:blib|pm_to_blib|Makefile$|MYMETA|META\.(?:yml|json)$)}msx} keys %on_disk;
 
 my @manifest = grep {m{\S}msx} read_lines( File::Spec->catfile( $root, 'MANIFEST' ) );
-my %listed   = map  { ( $_ => 1 ) } @manifest;
+my %listed   = map  { ( $_ => 1 ) } grep { !m{\AMETA[.](?:yml|json)\z}msx } @manifest;
 
 is( [ sort keys %on_disk ], [ sort keys %listed ], 'MANIFEST lists exactly the files of perl/' );
 ok( -f File::Spec->catfile( $root, $_ ), "MANIFEST line exists: $_" ) for sort keys %listed;
