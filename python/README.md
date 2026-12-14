@@ -8,6 +8,7 @@ It is for Python users who do science and engineering calculations.
 It has the QUADPACK routines QAG, QAGS and QAGI, Gauss-Legendre and Gauss-Kronrod rules,
 and double exponential rules.
 It also has Romberg, adaptive Simpson, and the sampled trapezoid and Simpson rules.
+QUADPACK is a set of numerical integration methods.
 
 ## Install
 
@@ -99,8 +100,6 @@ A tolerance is the error that you accept. An adaptive method does more work wher
 An error estimate describes the possible error. It is not a strict bound.
 Extrapolation uses several estimates to guess their limit.
 A double exponential method changes the variable to reduce the weight near the ends.
-
-Not in this language: qagp, EpsilonTable::push, Options::validate, Options::tolerance
 
 ### qag
 
