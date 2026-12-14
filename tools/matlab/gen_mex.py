@@ -13,7 +13,7 @@ COPYRIGHT = "Copyright (c) 2026 Kevin J. Rice"
 def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
     """Adapt pointer/length pairs, callbacks and result structs from the C ABI."""
     narrow = symbol.endswith("_f32")
-    flag = "true" if narrow else "false"
+    flag = str(narrow).lower()
     setup, call, index, vectors = [], [], 0, []
     for argument in arguments.split(","):
         ctype, name = re.match(r"(.*?)\s*(\w+)$", argument.strip()).groups()
@@ -25,7 +25,7 @@ def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
             call.append("&callback")
         elif name == "f":
             setup.append(
-                f'if (!mxIsClass({value}, "function_handle")) invalid("expected a function handle");'
+                f'if (!mxIsClass({value}, "function_handle")) invalid("expected callback");'
             )
             setup.append(f"Callback callback = {{mxDuplicateArray({value}), false}};")
             call.append("callback_f32" if narrow else "callback_f64")
@@ -39,14 +39,15 @@ def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
         elif name == "options":
             kind = ctype.removeprefix("const ").removesuffix("*").strip()
             setup.append(f"{kind} options = {{0}};")
-            setup.extend(option_assignments(value, narrow))
+            setup.extend(option_assignments(value, narrow=narrow))
             call.append("&options")
             index += 1
         elif "const " in ctype:
             setup.append(f"vector({value}, {flag});")
-            if vectors and name == "y":
+            if vectors:
                 setup.append(
-                    f'if (mxGetNumberOfElements({value}) != mxGetNumberOfElements(args[{vectors[0]}])) invalid("vector lengths differ");'
+                    f"if (mxGetNumberOfElements({value}) != "
+                    f'mxGetNumberOfElements(args[{vectors[0]}])) invalid("vector lengths differ");'
                 )
             vectors.append(index)
             call.append(f"mxGetData({value})")
@@ -59,7 +60,7 @@ def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
     setup.append(f"*code = {symbol}({', '.join(call)});")
     if "rm_quad_fn" in arguments:
         setup.append("mxDestroyArray(callback.handle);")
-    setup.extend(result_code(out_type, structs, narrow))
+    setup.extend(result_code(out_type, structs, narrow=narrow))
     name = symbol.removeprefix("rm_quad_")
     signature = f"static mxArray *call_{name}(const mxArray **args, int32_t *code, "
     return (
@@ -68,7 +69,7 @@ def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
     )
 
 
-def option_assignments(value: str, narrow: bool) -> list[str]:
+def option_assignments(value: str, *, narrow: bool) -> list[str]:
     """Validate and unpack the three C options fields."""
     setup = []
     for field in ("epsabs", "epsrel", "max_evaluations"):
@@ -81,7 +82,7 @@ def option_assignments(value: str, narrow: bool) -> list[str]:
     return setup
 
 
-def result_code(out_type: str, structs: str, narrow: bool) -> list[str]:
+def result_code(out_type: str, structs: str, *, narrow: bool) -> list[str]:
     """Serialize the result using its declared C field types."""
     setup, flag = [], "true" if narrow else "false"
     fields = re.search(r"typedef struct " + out_type + r" \{([^}]+)", structs)
@@ -126,7 +127,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
                 "% Output: C result struct or scalar; err contains full C code and detail.\n"
                 "% One output throws C errors; callback errors always rethrow unchanged.\n"
                 f"% {COPYRIGHT}\n"
-                f"    [varargout{{1:nargout}}] = ricemath_quad_call('{name}', varargin{{:}});\nend\n"
+                f"    [varargout{{1:nargout}}] = ricemath_quad_call('{name}', varargin{{:}});\n"
+                "end\n"
             )
             continue
         names.append(name)

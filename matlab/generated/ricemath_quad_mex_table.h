@@ -3,7 +3,7 @@ static mxArray *call_options_default(double value, bool narrow) {
     (void)value; (void)narrow; rm_quad_options out; check_code(rm_quad_options_default(&out)); return options_array(out.epsabs, out.epsrel, out.max_evaluations, false);
 }
 static mxArray *call_gauss_legendre(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     double out = {0};
     *code = rm_quad_gauss_legendre(callback_f64, &callback, scalar(args[1], false), scalar(args[2], false), (uint32_t)scalar(args[3], true), &out, detail);
@@ -11,7 +11,7 @@ static mxArray *call_gauss_legendre(const mxArray **args, int32_t *code, rm_quad
     return number_array(out, false);
 }
 static mxArray *call_gauss_kronrod(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_rule out = {0};
     *code = rm_quad_gauss_kronrod(callback_f64, &callback, scalar(args[1], false), scalar(args[2], false), (uint32_t)scalar(args[3], true), &out, detail);
@@ -26,7 +26,7 @@ static mxArray *call_gauss_kronrod(const mxArray **args, int32_t *code, rm_quad_
     return result;
 }
 static mxArray *call_qag(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_options options = {0};
     options.epsabs = scalar(option_field(args[5], "epsabs"), false);
@@ -45,7 +45,7 @@ static mxArray *call_qag(const mxArray **args, int32_t *code, rm_quad_error_deta
     return result;
 }
 static mxArray *call_qags(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_options options = {0};
     options.epsabs = scalar(option_field(args[4], "epsabs"), false);
@@ -64,7 +64,7 @@ static mxArray *call_qags(const mxArray **args, int32_t *code, rm_quad_error_det
     return result;
 }
 static mxArray *call_qagi(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_options options = {0};
     options.epsabs = scalar(option_field(args[4], "epsabs"), false);
@@ -83,7 +83,7 @@ static mxArray *call_qagi(const mxArray **args, int32_t *code, rm_quad_error_det
     return result;
 }
 static mxArray *call_qagp(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     vector(args[3], false);
     rm_quad_options options = {0};
@@ -103,7 +103,7 @@ static mxArray *call_qagp(const mxArray **args, int32_t *code, rm_quad_error_det
     return result;
 }
 static mxArray *call_tanh_sinh(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_options options = {0};
     options.epsabs = scalar(option_field(args[3], "epsabs"), false);
@@ -122,7 +122,7 @@ static mxArray *call_tanh_sinh(const mxArray **args, int32_t *code, rm_quad_erro
     return result;
 }
 static mxArray *call_exp_sinh(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_options options = {0};
     options.epsabs = scalar(option_field(args[3], "epsabs"), false);
@@ -141,7 +141,7 @@ static mxArray *call_exp_sinh(const mxArray **args, int32_t *code, rm_quad_error
     return result;
 }
 static mxArray *call_sinh_sinh(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_options options = {0};
     options.epsabs = scalar(option_field(args[1], "epsabs"), false);
@@ -160,7 +160,7 @@ static mxArray *call_sinh_sinh(const mxArray **args, int32_t *code, rm_quad_erro
     return result;
 }
 static mxArray *call_romberg(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_options options = {0};
     options.epsabs = scalar(option_field(args[3], "epsabs"), false);
@@ -179,7 +179,7 @@ static mxArray *call_romberg(const mxArray **args, int32_t *code, rm_quad_error_
     return result;
 }
 static mxArray *call_adaptive_simpson(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_options options = {0};
     options.epsabs = scalar(option_field(args[3], "epsabs"), false);
@@ -231,7 +231,7 @@ static mxArray *call_options_default_f32(double value, bool narrow) {
     (void)value; (void)narrow; rm_quad_options_f32 out; check_code(rm_quad_options_default_f32(&out)); return options_array(out.epsabs, out.epsrel, out.max_evaluations, true);
 }
 static mxArray *call_gauss_legendre_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     float out = {0};
     *code = rm_quad_gauss_legendre_f32(callback_f32, &callback, (float)scalar(args[1], false), (float)scalar(args[2], false), (uint32_t)scalar(args[3], true), &out, detail);
@@ -239,7 +239,7 @@ static mxArray *call_gauss_legendre_f32(const mxArray **args, int32_t *code, rm_
     return number_array((double)out, true);
 }
 static mxArray *call_gauss_kronrod_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_rule_f32 out = {0};
     *code = rm_quad_gauss_kronrod_f32(callback_f32, &callback, (float)scalar(args[1], false), (float)scalar(args[2], false), (uint32_t)scalar(args[3], true), &out, detail);
@@ -254,7 +254,7 @@ static mxArray *call_gauss_kronrod_f32(const mxArray **args, int32_t *code, rm_q
     return result;
 }
 static mxArray *call_qag_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_options_f32 options = {0};
     options.epsabs = (float)scalar(option_field(args[5], "epsabs"), false);
@@ -273,7 +273,7 @@ static mxArray *call_qag_f32(const mxArray **args, int32_t *code, rm_quad_error_
     return result;
 }
 static mxArray *call_qags_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_options_f32 options = {0};
     options.epsabs = (float)scalar(option_field(args[4], "epsabs"), false);
@@ -292,7 +292,7 @@ static mxArray *call_qags_f32(const mxArray **args, int32_t *code, rm_quad_error
     return result;
 }
 static mxArray *call_qagi_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_options_f32 options = {0};
     options.epsabs = (float)scalar(option_field(args[4], "epsabs"), false);
@@ -311,7 +311,7 @@ static mxArray *call_qagi_f32(const mxArray **args, int32_t *code, rm_quad_error
     return result;
 }
 static mxArray *call_qagp_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     vector(args[3], true);
     rm_quad_options_f32 options = {0};
@@ -331,7 +331,7 @@ static mxArray *call_qagp_f32(const mxArray **args, int32_t *code, rm_quad_error
     return result;
 }
 static mxArray *call_tanh_sinh_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_options_f32 options = {0};
     options.epsabs = (float)scalar(option_field(args[3], "epsabs"), false);
@@ -350,7 +350,7 @@ static mxArray *call_tanh_sinh_f32(const mxArray **args, int32_t *code, rm_quad_
     return result;
 }
 static mxArray *call_exp_sinh_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_options_f32 options = {0};
     options.epsabs = (float)scalar(option_field(args[3], "epsabs"), false);
@@ -369,7 +369,7 @@ static mxArray *call_exp_sinh_f32(const mxArray **args, int32_t *code, rm_quad_e
     return result;
 }
 static mxArray *call_sinh_sinh_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_options_f32 options = {0};
     options.epsabs = (float)scalar(option_field(args[1], "epsabs"), false);
@@ -388,7 +388,7 @@ static mxArray *call_sinh_sinh_f32(const mxArray **args, int32_t *code, rm_quad_
     return result;
 }
 static mxArray *call_romberg_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_options_f32 options = {0};
     options.epsabs = (float)scalar(option_field(args[3], "epsabs"), false);
@@ -407,7 +407,7 @@ static mxArray *call_romberg_f32(const mxArray **args, int32_t *code, rm_quad_er
     return result;
 }
 static mxArray *call_adaptive_simpson_f32(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {
-    if (!mxIsClass(args[0], "function_handle")) invalid("expected a function handle");
+    if (!mxIsClass(args[0], "function_handle")) invalid("expected callback");
     Callback callback = {mxDuplicateArray(args[0]), false};
     rm_quad_options_f32 options = {0};
     options.epsabs = (float)scalar(option_field(args[3], "epsabs"), false);
