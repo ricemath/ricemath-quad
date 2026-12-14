@@ -3,3 +3,4 @@ Read the repository plan and rules before changing code; preserve existing gate 
 Write Octave tests first, then implement and check generated-file integrity and C lint.
 Run the project gate and record tool limitations and MATLAB step durations.
 Tests written first; Octave fails on the absent wrappers as expected. Implementing the header parser and scalar gateway next.
+Generator and scalar gateway implemented; checking Octave runner discovery, strict C diagnostics, and miss_hit before adding gate steps.
