@@ -11,6 +11,7 @@ use File::Path qw(make_path);
 use File::Spec;
 use File::Temp qw(tempdir);
 use FindBin    qw($Bin);
+
 BEGIN {
     plan( skip_all => 'repository checkout required' )
         if !-e File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir, '.git' );

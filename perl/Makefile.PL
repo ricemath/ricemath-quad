@@ -23,6 +23,6 @@ WriteMakefile(
             },
             bugtracker => { web => 'https://github.com/ricemath/ricemath-quad/issues' },
         },
-        license     => [qw(mit apache_2_0)],
+        license => [qw(mit apache_2_0)],
     },
 );

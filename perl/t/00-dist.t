@@ -31,7 +31,8 @@ find(
     },
     $root
 );
-delete $on_disk{$_} for grep {m{^(?:blib|pm_to_blib|Makefile$|MYMETA|META\.(?:yml|json)$)}msx} keys %on_disk;
+delete $on_disk{$_}
+    for grep {m{^(?:blib|pm_to_blib|Makefile$|MYMETA|META\.(?:yml|json)$)}msx} keys %on_disk;
 
 my @manifest = grep {m{\S}msx} read_lines( File::Spec->catfile( $root, 'MANIFEST' ) );
 my %listed   = map  { ( $_ => 1 ) } @manifest;
@@ -48,7 +49,7 @@ if ( -f $cargo ) {
     is( $perl_version, $cargo_version, 'VERSION equals Cargo.toml version' );
 }
 ok( version::is_strict($Math::RiceMath::Quad::VERSION), 'VERSION is strict' );
-ok( Math::RiceMath::Quad->can('import'), 'module loads' );
+ok( Math::RiceMath::Quad->can('import'),                'module loads' );
 
 done_testing;
 
