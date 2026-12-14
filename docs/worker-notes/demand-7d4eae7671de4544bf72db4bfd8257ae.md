@@ -6,3 +6,4 @@ Missing required XLL tools will fail with a named diagnostic, per the packet's l
 Harness failed as expected before ABI existed; implementation and provenance now written. Next: cross-build, lint and Wine.
 Cross-build underway; strict clang-tidy found direct-include requirements and complexity issues, now addressed without broad suppressions.
 Cross-build passes -Werror; full gate started. Added explicit bit comparison and row-major/coercion ownership checks; strict lint verification continues.
+Full gate reached lint baseline and rejected one macro exception; removed it by using a return-pointer typedef. C ABI matches the named base commit.

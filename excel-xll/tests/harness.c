@@ -17,6 +17,9 @@ static int coerce_failure;
 static void check(int condition, const char *message) {
     if (!condition) { fprintf(stderr, "FAIL: %s\n", message); ++failures; }
 }
+static void set_cell(XLOPER12 *cell, uint32_t type, double value) {
+    cell->xltype = type; cell->val.num = value;
+}
 static int text_is(const XLOPER12 *value, const wchar_t *text) {
     size_t length = wcslen(text);
     return value->xltype == xltypeStr && value->val.str != NULL &&
@@ -69,25 +72,25 @@ int main(int argc, char **argv) {
     if (open_addin == NULL || close_addin == NULL || trapezoid == NULL) { return 1; }
     check(open_addin() == 1 && registrations == 1, "register exactly once");
     XLOPER12 cells[4] = {0};
-    double samples[] = {1, -3, 7, 2};
+    const double samples[] = {1, -3, 7, 2};
     for (size_t i = 0; i < 4; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = samples[i]; }
     XLOPER12 input = {.val.array = {cells, 2, 2}, .xltype = xltypeMulti};
     double expected = 0;
     check(rm_quad_trapezoid(samples, 4, 0.25, &expected, NULL) == RM_QUAD_OK, "C reference");
-    XLOPER12 *answer = trapezoid(&input, 0.25);
+    const XLOPER12 *answer = trapezoid(&input, 0.25);
     uint64_t actual_bits = 0; uint64_t expected_bits = 0;
     memcpy(&actual_bits, &answer->val.num, sizeof actual_bits);
     memcpy(&expected_bits, &expected, sizeof expected_bits);
     check(answer->xltype == xltypeNum && actual_bits == expected_bits, "row-major equal bits");
     answer = trapezoid(&input, NAN);
     check(answer->xltype == xltypeErr && answer->val.err == xlerrNum, "C invalid spacing");
-    cells[3].val.num = INFINITY; answer = trapezoid(&input, 1);
+    set_cell(&cells[3], xltypeNum, INFINITY); answer = trapezoid(&input, 1);
     check(answer->xltype == xltypeErr && answer->val.err == xlerrNum, "C invalid sample");
-    cells[3].val.num = samples[3];
+    set_cell(&cells[3], xltypeNum, samples[3]);
     input.val.array.rows = 0;
     answer = trapezoid(&input, 1);
     check(answer->xltype == xltypeErr && answer->val.err == xlerrNum, "empty samples");
-    input.val.array.rows = 2; cells[3].xltype = xltypeStr;
+    input.val.array.rows = 2; set_cell(&cells[3], xltypeStr, 0);
     answer = trapezoid(&input, 1);
     check(answer->xltype == xltypeErr && answer->val.err == xlerrValue, "nonnumeric cell");
     coerce_failure = 1; answer = trapezoid(&input, 1);

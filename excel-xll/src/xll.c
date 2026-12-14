@@ -19,16 +19,17 @@ static void text_value(XLOPER12 *value, XCHAR *buffer, const XCHAR *text) {
     buffer[0] = (XCHAR)length;
     value->xltype = xltypeStr; value->val.str = buffer;
 }
-static int register_udf(XLOPER12 *module, const XCHAR *name, const XCHAR *id, const XCHAR *help) {
+static int register_udf(const XLOPER12 *module, const XCHAR *name, const XCHAR *id, const XCHAR *help) {
     XCHAR strings[11][257]; XLOPER12 values[12] = {0}; XLOPER12 *args[12];
     const XCHAR *texts[] = {name, L"QQB$", id, L"y,dx", L"", L"ricemath quad", L"", L"", help,
         L"Sample values on a uniform grid, in sample units; at least one finite value.",
         L"Spacing between adjacent samples, in coordinate units; finite."};
     values[0] = *module; args[0] = &values[0];
     for (size_t i = 0; i < 11; ++i) {
-        text_value(&values[i + 1], strings[i], texts[i]); args[i + 1] = &values[i + 1];
+        text_value(&values[i + 1], strings[i], texts[i]);
     }
     values[5].xltype = xltypeInt; values[5].val.w = 1;
+    for (size_t i = 1; i < 12; ++i) { args[i] = &values[i]; }
     XLOPER12 registered = {0};
     if (excel(xlfRegister, &registered, 12, args) != xlretSuccess || registered.xltype != xltypeNum) { return 0; }
     registration = registered.val.num; return 1;
@@ -55,7 +56,7 @@ int WINAPI xlAutoClose(void) {
     }
     return 1;
 }
-XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
+XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action) {
     static XCHAR name[] = {13, 'r','i','c','e','m','a','t','h',' ','q','u','a','d'};
     if (action == NULL || action->xltype != xltypeNum || action->val.num != 1) { return error_result(xlerrValue); }
     result.xltype = xltypeStr; result.val.str = name; return &result;
@@ -92,7 +93,8 @@ static XLOPER12 *sampled(XLOPER12 *input, double dx, Sampled function) {
     result.xltype = xltypeNum; result.val.num = value; return &result;
 }
 
+typedef XLOPER12 *XllResult;
 #define UDF(name, id, shape, help) \
-    XLOPER12 *WINAPI xll_##name(XLOPER12 *y, double dx) { return shape(y, dx, rm_quad_##name); } // NOLINT(bugprone-macro-parentheses): X-macro expands a function definition.
+    XllResult WINAPI xll_##name(XLOPER12 *y, double dx) { return shape(y, dx, rm_quad_##name); }
 #include "udf_list.h"
 #undef UDF
