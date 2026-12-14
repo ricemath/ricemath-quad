@@ -7,6 +7,7 @@ import { test } from "node:test";
 const documentUrl = new URL("../../docs/excel.md", import.meta.url);
 const sourceUrl = new URL("../examples/example.ts", import.meta.url);
 const marker = "<!-- expected output of excel/examples/example.ts -->";
+const sourceMarker = "<!-- source of excel/examples/example.ts -->";
 
 function block(document: string, language: string, after = ""): string {
   const start = document.indexOf(after);
@@ -59,7 +60,7 @@ await test("Given changed output, when compared, then the document line is named
 
 await test("Given the source, when documented, then the ts block is identical", (): void => {
   assert.equal(
-    block(readFileSync(documentUrl, "utf8"), "ts", marker),
+    block(readFileSync(documentUrl, "utf8"), "ts", sourceMarker),
     readFileSync(sourceUrl, "utf8"),
   );
 });
