@@ -184,6 +184,8 @@ When a function fails, the cell shows an error. Hover over the cell to read the 
 
 Excel uses `f64` only (double precision, about 15 to 16 digits). There is no single precision (`f32`) function in Excel. A sum and its error estimate use `f64` too.
 
+Callback arithmetic has host-language rounding. In Excel, the cell formula that gives the integrand is calculated by Excel, so its rounding is the rounding of Excel.
+
 ## Accuracy
 
 The tests compare the result of each function in the add-in with the result of the Rust library for the same input. They compare the `f64` bits and the error cells. The largest difference is zero bits: the results are the same. The accuracy of the numbers themselves is that of the Rust library. See the [Rust page](https://github.com/ricemath/ricemath-quad/blob/main/README.md) for its checks.
