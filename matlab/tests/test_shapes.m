@@ -77,7 +77,6 @@
 %!     end
 %! end
 %!test
-%! % Given malformed callback results, then the guard reports a callback error.
 %! for callback = {@(x) [x, x], @(x) 1i, @(x) 'bad'}
 %!     try
 %!         ricemath.quad.gauss_legendre(callback{1}, 0, 1, 4);
