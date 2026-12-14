@@ -53,6 +53,15 @@ package body Ricemath_Quad is
       end if;
    end Expand;
 
+   function Round_Trips (Text : String; Value : Real) return Boolean;
+   function Round_Trips (Text : String; Value : Real) return Boolean is
+   begin
+      return Real'Value (Text) = abs Value;
+   exception
+      when Constraint_Error =>
+         return False;
+   end Round_Trips;
+
    function Image (Value : Real) return String;
    function Image (Value : Real) return String is
       package IO is new Ada.Text_IO.Float_IO (Long_Long_Float);
@@ -76,7 +85,7 @@ package body Ricemath_Quad is
       declare
          Short : constant String := One_Digit (Buffer, Value);
       begin
-         if Real'Value (Short) = abs Value then
+         if Round_Trips (Short, Value) then
             IO.Put (Buffer, Long_Long_Float'Value (Short), Aft => 1, Exp => 4);
          else
             for Precision in 1 .. Real'Digits + 2 loop
@@ -85,7 +94,7 @@ package body Ricemath_Quad is
                   abs Long_Long_Float (Value),
                   Aft => Precision,
                   Exp => 4);
-               exit when Real'Value (Buffer) = abs Value;
+               exit when Round_Trips (Buffer, Value);
             end loop;
          end if;
       end;
