@@ -2,25 +2,29 @@
 
 ## Unreleased
 
-- SIMD kernels require the opt-in `simd` feature; default builds use scalar kernels and forbid unsafe code.
+- The SIMD kernels now need the `simd` feature. A default build uses plain scalar code and has no unsafe code.
+- A C library (static and shared) with a header and 36 functions. It gives the same results as the Rust library, bit for bit. Build it from a checkout of this repository.
+- New plain-language pages for the library and for each function.
 
-- C library `capi/`: static and shared library, header `capi/include/ricemath_quad.h`, 36 functions, every fixture row replayed through C with equal bits, not published.
-- WebAssembly module `wasm/` and JavaScript wrapper `wasm/js/` (`@ricemath/quad`, private, not published); the case, sample and sequence fixtures replay under Node with the bits of the Rust core.
+## JavaScript and TypeScript: `@ricemath/quad` 0.1.1 (2026-12-11)
 
-## 0.1.0 (not yet published)
+- First release on npm. It is a WebAssembly module with a JavaScript wrapper. It gives the same results as the Rust library, bit for bit.
 
-- Shared API: the sealed `Float` trait (`f32`, `f64`, `libm`), `Options`, `Integral`, `Status`,
-  `Error` and caller-owned `Workspace`; `no_std`, no allocation and no unsafe code.
+## Python: `pyrmathquad` 0.1.1 (2026-12-10)
+
+- First release on PyPI. It gives Python code the integration functions of the Rust library.
+
+## Rust: `ricemath-quad` 0.1.1 (2026-12-08)
+
+- The version number is now 0.1.1. The functions are the same as in 0.1.0.
+
+## Rust: `ricemath-quad` 0.1.0 (2026-12-08)
+
+- First release of the Rust crate `ricemath-quad`.
+- Shared types: `Float` (`f32` and `f64`), `Options`, `Integral`, `Status`, `Error` and a workspace that you own. The crate needs no allocation and has no unsafe code.
 - Fixed rules: `gauss_legendre` (27 orders) and `gauss_kronrod` (six QUADPACK pairs).
-- Adaptive QUADPACK integration: `qag`, `qags` and `qagi`, with `EpsilonTable::push` for
-  Wynn epsilon extrapolation (`dqelg`).
+- Adaptive integration: `qag`, `qags` and `qagi`, with `EpsilonTable::push` for extrapolation.
 - Double exponential integration: `tanh_sinh`, `exp_sinh` and `sinh_sinh`.
 - Classic integration: `romberg` and `adaptive_simpson`.
-- Sampled data: `trapezoid`, `trapezoid_x` and `simpson`, including the scipy even-sample rule.
-- All routines and extrapolation types are re-exported at the crate root. Generated tables,
-  independent mpmath/scipy fixtures and property checks cover both float types.
-- [Validation report](docs/validation-report.json), reproduced by
-  `examples/validation_report.rs` and compared by the gate; the README summarizes measured
-  convergence counts and route O ratios.
-- Version 0.1.0 metadata and an [owner release checklist](docs/release-checklist-0.1.md).
-  Publishing remains disabled; the owner performs the first publish.
+- Measured data: `trapezoid`, `trapezoid_x` and `simpson`.
+- Results are checked against independent high-precision references. The [validation report](docs/validation-report.json) shows the counts.
