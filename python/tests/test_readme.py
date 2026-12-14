@@ -8,10 +8,10 @@ import io
 import re
 import runpy
 import tomllib
-
-import pytest
 from pathlib import Path
 from unittest import TestCase
+
+import pytest
 
 expect = TestCase().assertTrue
 PYTHON_DIR = Path(__file__).resolve().parents[1]
@@ -30,7 +30,9 @@ FENCE = re.compile(r"```(\w+)\n(.*?)```", re.DOTALL)
     ],
 )
 def test_example_runs_and_prints_the_documented_output(
-    code: str, expected: str, tmp_path: Path,
+    code: str,
+    expected: str,
+    tmp_path: Path,
 ) -> None:
     """Given each Python block, when run alone, then its output matches the next block."""
     script = tmp_path / "readme_example.py"
@@ -88,7 +90,9 @@ def test_no_repository_work_text() -> None:
 def test_every_function_has_a_complete_section() -> None:
     """Given the stubs, when read, then every function has a complete documented family."""
     stub = ast.parse((PYTHON_DIR / "pyrmathquad" / "__init__.pyi").read_text())
-    sections = dict(re.findall(r"^### (\w+)\n(.*?)(?=^### |^## |\Z)", README, re.M | re.S))
+    sections = dict(
+        re.findall(r"^### (\w+)\n(.*?)(?=^### |^## |\Z)", README, re.MULTILINE | re.DOTALL)
+    )
     for node in stub.body:
         if not isinstance(node, ast.FunctionDef):
             continue
