@@ -76,3 +76,7 @@ Production code is unchanged. The unbounded-loop risks above are reported for a 
 `dispatch_is_checked_in_fresh_processes` covers both scalar and automatic dispatch
 without changing the test runner environment or sharing its `OnceLock`.
 These two hardware-dependent survivors must not be counted as globally equivalent.
+
+## Validation status
+
+Five focused integration tests pass in under one second; four SIMD dispatch tests pass in under one second. The two additional exp-sinh field deletions are caught. Clippy with SIMD enabled passes. The gate passed Rust, no_std, SIMD, AArch64 emulation, wasm and Go checks through cross builds, then stopped in the existing standalone Go module archive step with `tar: This does not look like a tar archive`; it did not reach `GATE GREEN`. The Go lint cache required writable per-process cache paths under `target/`.
