@@ -16,14 +16,18 @@ fn whole_line_zero_obeys_the_complete_first_level_budget() {
     assert_eq!((empty.evaluations, empty.steps), (0, 0));
     // Preflight counts representable nodes before tail stopping; the required
     // budget can exceed the calls made for an identically zero function.
-    let first_budget = (1..128).find(|&budget| {
-        options.max_evaluations = budget;
-        sinh_sinh(|_| 0.0, &options).unwrap().steps == 1
-    }).unwrap();
-    let complete_budget = (first_budget..128).find(|&budget| {
-        options.max_evaluations = budget;
-        sinh_sinh(|_| 0.0, &options).unwrap().steps == 2
-    }).unwrap();
+    let first_budget = (1..128)
+        .find(|&budget| {
+            options.max_evaluations = budget;
+            sinh_sinh(|_| 0.0, &options).unwrap().steps == 1
+        })
+        .unwrap();
+    let complete_budget = (first_budget..128)
+        .find(|&budget| {
+            options.max_evaluations = budget;
+            sinh_sinh(|_| 0.0, &options).unwrap().steps == 2
+        })
+        .unwrap();
     assert_eq!((first_budget, complete_budget), (13, 17));
     options.max_evaluations = first_budget;
     let partial = sinh_sinh(|_| 0.0, &options).unwrap();
@@ -61,8 +65,14 @@ fn equal_limits_reject_breakpoints_without_calling_the_integrand() {
     // before evaluating the callback, in either floating precision.
     for point in [-1.0, 0.0, 1.0] {
         assert!(matches!(
-            qagp(|_: f64| panic!("unexpected callback"), 0.0, 0.0, &[point],
-                &Options::default(), &mut Workspace::<_, 4>::new()),
+            qagp(
+                |_: f64| panic!("unexpected callback"),
+                0.0,
+                0.0,
+                &[point],
+                &Options::default(),
+                &mut Workspace::<_, 4>::new()
+            ),
             Err(Error::InvalidInput { reason: "points" })
         ));
     }

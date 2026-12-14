@@ -108,8 +108,8 @@ mod tests {
         // Given the process override and CPU, dispatch and its public diagnostic
         // must agree with the standard library's instruction-set detection.
         #[cfg(target_arch = "x86_64")]
-        let detected = std::is_x86_feature_detected!("avx2")
-            && std::is_x86_feature_detected!("fma");
+        let detected =
+            std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma");
         #[cfg(not(target_arch = "x86_64"))]
         let detected = cfg!(all(target_arch = "aarch64", target_feature = "neon"));
         assert_eq!(super::available(), detected);
@@ -117,9 +117,14 @@ mod tests {
         let expected = detected && requested.as_deref() != Ok("scalar");
         assert_eq!(super::enabled(), expected);
         let name = if expected {
-            if cfg!(target_arch = "aarch64") { "aarch64 neon" } else { "x86-64-v3 avx2" }
-        } else { "scalar" };
+            if cfg!(target_arch = "aarch64") {
+                "aarch64 neon"
+            } else {
+                "x86-64-v3 avx2"
+            }
+        } else {
+            "scalar"
+        };
         assert_eq!(super::kernel_name(), name);
     }
-
 }
