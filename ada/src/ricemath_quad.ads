@@ -35,7 +35,7 @@ package Ricemath_Quad with SPARK_Mode => Off is
    renames Ricemath_Quad_Kinds.Gauss_Points;
    function Kronrod_Points (Value : Pair) return Positive
    renames Ricemath_Quad_Kinds.Kronrod_Points;
-   type Pair_Array is array (Positive range <>) of Pair;
+   type Pair_Array is array (Pair) of Pair;
    All_Pairs             : constant Pair_Array := [for P in Pair => P];
    type Order_Array is array (Positive range <>) of Positive;
    Gauss_Legendre_Orders : constant Order_Array :=

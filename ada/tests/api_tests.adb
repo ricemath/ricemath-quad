@@ -13,6 +13,7 @@ package body API_Tests is
    procedure Check_Type;
    procedure Check_Type is
       use Quad;
+      use type Status;
       use AUnit.Assertions;
       use type Interfaces.Unsigned_32;
       function To_Float is new
