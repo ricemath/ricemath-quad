@@ -109,8 +109,8 @@ Not in this language: qagp, EpsilonTable::push, Options::validate, Options::tole
 **Call:**
 
 ```text
-qag(f: Callable[[float], float], a: float, b: float, pair: Pair=Pair.GK21, limit: int=200, options: Options | None=None) -> Integral
-qag_f32(f: Callable[[float], float], a: float, b: float, pair: Pair=Pair.GK21, limit: int=200, options: Options | None=None) -> Integral
+qag(f: Callable[[float], float], a: float, b: float, pair: Pair = Pair.GK21, limit: int = 200, options: Options | None = None) -> Integral
+qag_f32(f: Callable[[float], float], a: float, b: float, pair: Pair = Pair.GK21, limit: int = 200, options: Options | None = None) -> Integral
 ```
 
 **Inputs:**
@@ -125,7 +125,7 @@ qag_f32(f: Callable[[float], float], a: float, b: float, pair: Pair=Pair.GK21, l
 
 The default pair is `Pair.GK21`. The digits give the larger rule's point count.
 
-**Result:** `Integral`, a frozen result object. Its fields are:
+**Result:** `Integral`, a frozen result object whose fields cannot be changed. Its fields are:
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
@@ -171,8 +171,8 @@ volume: 9.000000
 **Call:**
 
 ```text
-qags(f: Callable[[float], float], a: float, b: float, limit: int=200, options: Options | None=None) -> Integral
-qags_f32(f: Callable[[float], float], a: float, b: float, limit: int=200, options: Options | None=None) -> Integral
+qags(f: Callable[[float], float], a: float, b: float, limit: int = 200, options: Options | None = None) -> Integral
+qags_f32(f: Callable[[float], float], a: float, b: float, limit: int = 200, options: Options | None = None) -> Integral
 ```
 
 **Inputs:**
@@ -215,8 +215,8 @@ area: 2.666667
 **Call:**
 
 ```text
-qagi(f: Callable[[float], float], a: float, b: float, limit: int=200, options: Options | None=None) -> Integral
-qagi_f32(f: Callable[[float], float], a: float, b: float, limit: int=200, options: Options | None=None) -> Integral
+qagi(f: Callable[[float], float], a: float, b: float, limit: int = 200, options: Options | None = None) -> Integral
+qagi_f32(f: Callable[[float], float], a: float, b: float, limit: int = 200, options: Options | None = None) -> Integral
 ```
 
 **Inputs:**
@@ -316,7 +316,7 @@ gauss_kronrod_f32(f: Callable[[float], float], a: float, b: float, pair: Pair) -
 | `a`, `b` | `float` | X | Start and end of the range. | Finite; reverse order is allowed. Equal ends give zero without calls of `f`. |
 | `pair` | `Pair` | None | Rule size; see below. | `Pair.GK15`, `GK21`, `GK31`, `GK41`, `GK51` or `GK61`. |
 
-**Result:** `RuleEstimate`, a frozen result object. Its fields are:
+**Result:** `RuleEstimate`, a frozen result object whose fields cannot be changed. Its fields are:
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
@@ -429,8 +429,8 @@ print(quad.pair_points(0))
 **Call:**
 
 ```text
-tanh_sinh(f: Callable[[float], float], a: float, b: float, options: Options | None=None) -> Integral
-tanh_sinh_f32(f: Callable[[float], float], a: float, b: float, options: Options | None=None) -> Integral
+tanh_sinh(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Integral
+tanh_sinh_f32(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Integral
 ```
 
 **Inputs:**
@@ -473,8 +473,8 @@ area: 0.666667
 **Call:**
 
 ```text
-exp_sinh(f: Callable[[float], float], a: float, b: float, options: Options | None=None) -> Integral
-exp_sinh_f32(f: Callable[[float], float], a: float, b: float, options: Options | None=None) -> Integral
+exp_sinh(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Integral
+exp_sinh_f32(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Integral
 ```
 
 **Inputs:**
@@ -517,8 +517,8 @@ total: 1.000000
 **Call:**
 
 ```text
-sinh_sinh(f: Callable[[float], float], options: Options | None=None) -> Integral
-sinh_sinh_f32(f: Callable[[float], float], options: Options | None=None) -> Integral
+sinh_sinh(f: Callable[[float], float], options: Options | None = None) -> Integral
+sinh_sinh_f32(f: Callable[[float], float], options: Options | None = None) -> Integral
 ```
 
 **Inputs:**
@@ -562,8 +562,8 @@ area: 1.772454
 **Call:**
 
 ```text
-romberg(f: Callable[[float], float], a: float, b: float, options: Options | None=None) -> Integral
-romberg_f32(f: Callable[[float], float], a: float, b: float, options: Options | None=None) -> Integral
+romberg(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Integral
+romberg_f32(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Integral
 ```
 
 **Inputs:**
@@ -607,8 +607,8 @@ area: 2.666667
 **Call:**
 
 ```text
-adaptive_simpson(f: Callable[[float], float], a: float, b: float, options: Options | None=None) -> Integral
-adaptive_simpson_f32(f: Callable[[float], float], a: float, b: float, options: Options | None=None) -> Integral
+adaptive_simpson(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Integral
+adaptive_simpson_f32(f: Callable[[float], float], a: float, b: float, options: Options | None = None) -> Integral
 ```
 
 **Inputs:**
@@ -776,7 +776,7 @@ epsilon_limit_f32(terms: Sequence[float]) -> Extrapolation
 |---|---|---|---|---|
 | `terms` | `Sequence[float]` | Term units | Successive estimates of a limit. | At least one term; all finite. |
 
-**Result:** `Extrapolation`, a frozen object with two fields:
+**Result:** `Extrapolation`, a frozen object whose fields cannot be changed:
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
@@ -821,7 +821,7 @@ default_options_f32() -> Options
 |---|---|---|---|---|
 | None | — | — | This function takes no inputs. | — |
 
-**Result:** `Options`, a frozen settings object with these fields:
+**Result:** `Options`, a frozen settings object whose fields cannot be changed:
 
 | Field | Type | Unit | Meaning and limits |
 |---|---|---|---|
@@ -861,7 +861,6 @@ print(quad.default_options_f32().max_evaluations)
 
 A failed numerical call raises a subclass of `QuadError` (built-in base `Exception`).
 `InvalidInputError` and `NonFiniteValueError` inherit from `QuadError`.
-They do not inherit from `ValueError`.
 
 | Exception | Attributes to read | Cause and action |
 |---|---|---|

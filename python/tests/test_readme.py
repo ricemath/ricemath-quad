@@ -50,15 +50,33 @@ def test_pyproject_uses_the_readme_file_and_has_the_urls() -> None:
     project = tomllib.loads(text)["project"]
     expect(isinstance(project["readme"], str))
     expect(len(project["description"]) <= MAX_DESCRIPTION)
-    for key in ("Homepage", "Documentation", "Repository", "Issues", "Changelog"):
-        expect(project["urls"][key].startswith("https://"))
+    base = "https://github.com/ricemath/ricemath-quad"
+    for key, suffix in {
+        "Homepage": "",
+        "Documentation": "/blob/main/docs/python.md",
+        "Repository": "",
+        "Issues": "/issues",
+        "Changelog": "/blob/main/CHANGELOG.md",
+    }.items():
+        assert project["urls"][key] == base + suffix
+    assert project["keywords"]
+    assert "Intended Audience :: Science/Research" in project["classifiers"]
+    assert "Topic :: Scientific/Engineering :: Mathematics" in project["classifiers"]
+    assert not any(item.startswith("License ::") for item in project["classifiers"])
 
 
 def test_every_link_is_absolute() -> None:
-    """Given the readme, when its links are read, then every target starts with https."""
+    """Given the readme, when its links are read, then each target is absolute or names a page section."""
     targets = re.findall(r"\]\(([^)]*)\)", README)
     expect(bool(targets))
     expect(all(target.startswith(("https://", "#")) for target in targets))
+    anchors = {
+        heading.lower().replace(" ", "-")
+        for heading in re.findall(r"^#{1,6} (.*)$", README, re.MULTILINE)
+    }
+    for target in targets:
+        if target.startswith("#"):
+            assert target[1:] in anchors, target
 
 
 def test_first_line_and_sections() -> None:
@@ -113,3 +131,22 @@ def test_each_python_example_has_an_output_block() -> None:
         if kind == "python":
             assert index + 1 < len(blocks)
             assert blocks[index + 1][0] == "text"
+
+
+def test_shared_plain_words_and_footer() -> None:
+    """Given the page, when checked, then its shared text matches and the footer ends it."""
+    root = PYTHON_DIR.parent
+    page_check = runpy.run_path(str(root / "tools" / "check_pages.py"))
+    reference = page_check["sections"]((root / "docs" / "pages" / "functions.md").read_text())
+    sections = page_check["sections"](README)
+    for name in sections:
+        if name in reference and name != "functions":
+            expected = page_check["plain"](reference[name])
+            if expected is not None:
+                assert page_check["plain"](sections[name]) == expected, name
+    assert README.splitlines()[2] == page_check["LANGUAGES"]
+    assert README.rstrip().endswith(page_check["FOOTER"])
+    for banned in page_check["BANNED"]:
+        assert banned not in README
+    assert "2026-12-10" in sections["releasenotes"]
+    assert "0.1.1" in sections["releasenotes"]
