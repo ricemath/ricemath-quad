@@ -1,4 +1,4 @@
-"""Generate scalar MATLAB bindings from the public C declarations."""
+"""Generate MATLAB bindings from the public C declarations."""
 
 import argparse
 import difflib
@@ -8,6 +8,64 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEST = ROOT / "matlab/generated"
 COPYRIGHT = "Copyright (c) 2026 Kevin J. Rice"
+
+
+def computation(symbol: str, arguments: str, structs: str) -> tuple[str, int]:
+    """Adapt pointer/length pairs, callbacks and result structs from the C ABI."""
+    narrow = symbol.endswith("_f32")
+    flag = "true" if narrow else "false"
+    setup, call, index, vectors = [], [], 0, []
+    for argument in arguments.split(","):
+        ctype, name = re.match(r"(.*?)\s*(\w+)$", argument.strip()).groups()
+        ctype = ctype.strip()
+        value = f"args[{index}]"
+        if name == "detail":
+            call.append("detail")
+        elif name == "ctx":
+            call.append("&callback")
+        elif name == "f":
+            setup.append(f"Callback callback = {{mxDuplicateArray({value})}};")
+            call.append("callback_f32" if narrow else "callback_f64")
+            index += 1
+        elif name == "out":
+            out_type = ctype.removesuffix("*").strip()
+            setup.append(f"{out_type} out = {{0}};")
+            call.append("&out")
+        elif ctype == "size_t":
+            call.append(f"mxGetNumberOfElements(args[{vectors[-1]}])")
+        elif name == "options":
+            kind = ctype.removeprefix("const ").removesuffix("*").strip()
+            setup.append(f"{kind} options = {{0}};")
+            for field in ("epsabs", "epsrel", "max_evaluations"):
+                cast = "uint32_t" if field == "max_evaluations" else ("float" if narrow else "double")
+                integer = "true" if field == "max_evaluations" else "false"
+                setup.append(f'options.{field} = ({cast})scalar(option_field({value}, "{field}"), {integer});')
+            call.append("&options")
+            index += 1
+        elif "const " in ctype:
+            setup.append(f"vector({value}, {flag});")
+            if vectors and name == "y":
+                setup.append(f"if (mxGetNumberOfElements({value}) != mxGetNumberOfElements(args[{vectors[0]}])) invalid(\"vector lengths differ\");")
+            vectors.append(index)
+            call.append(f"mxGetData({value})")
+            index += 1
+        else:
+            integer = "true" if ctype == "uint32_t" else "false"
+            call.append(f"({ctype})scalar({value}, {integer})")
+            index += 1
+    setup.append(f"*code = {symbol}({', '.join(call)});")
+    if "rm_quad_fn" in arguments:
+        setup.append("mxDestroyArray(callback.handle);")
+    fields = re.search(r"typedef struct " + out_type + r" \{([^}]+)", structs)
+    if fields:
+        members = re.findall(r"\w+\s+(\w+);", fields[1])
+        setup.append("const char *fields[] = {" + ", ".join(f'"{f}"' for f in members) + "};")
+        setup.append(f"mxArray *result = mxCreateStructMatrix(1, 1, {len(members)}, fields);")
+        setup.extend(f'mxSetField(result, 0, "{f}", number_array((double)out.{f}, {flag}));' for f in members)
+        setup.append("return result;")
+    else:
+        setup.append(f"return number_array((double)out, {flag});")
+    return (f"static mxArray *call_{symbol.removeprefix('rm_quad_')}(const mxArray **args, int32_t *code, rm_quad_error_detail *detail) {{\n    " + "\n    ".join(setup) + "\n}\n", index)
 
 
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
@@ -22,8 +80,20 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     for result, symbol, arguments in declarations:
         name = symbol.removeprefix("rm_quad_")
         if "rm_quad_fn" in arguments or "const " in arguments or "size_t" in arguments:
-            if not name.endswith("_f32"):
-                skipped.append(name)
+            body, arity = computation(symbol, arguments, header)
+            adapters.append(body)
+            entries.append(f'    {{"{name}", {arity}, false, NULL, call_{name}}},')
+            names.append(name)
+            files[f"+ricemath/+quad/{name}.m"] = (
+                f"function [result, err] = {name}(varargin)\n"
+                f"% {name.upper()} Call the C ABI; omit pointer lengths and output arguments.\n"
+                f"% Usage: [result, err] = ricemath.quad.{name}(...);\n"
+                "% Inputs follow C argument order; vectors must match the named precision.\n"
+                "% Output: C result struct or scalar; err contains full C code and detail.\n"
+                "% One output throws C errors; callback errors always rethrow unchanged.\n"
+                f"% {COPYRIGHT}\n"
+                f"    [result, err] = ricemath_quad_call('{name}', varargin{{:}});\nend\n"
+            )
             continue
         names.append(name)
         defaults = name.startswith("options_default")
@@ -50,7 +120,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             f"    (void)value; (void)narrow; {body}\n}}\n"
         )
         signed = "true" if "int32_t" in arguments and "uint32_t" not in arguments else "false"
-        entries.append(f'    {{"{name}", {arity}, {signed}, call_{name}}},')
+        entries.append(f'    {{"{name}", {arity}, {signed}, call_{name}, NULL}},')
         files[f"+ricemath/+quad/{name}.m"] = (
             f"function result = {name}(varargin)\n"
             f"% {name.upper()} Call the C library {name} function.\n"
@@ -80,7 +150,9 @@ def main() -> None:
     args = parser.parse_args()
     files, names, skipped = generate()
     if args.list or args.list_skipped:
-        print("\n".join(skipped if args.list_skipped else names))
+        output = skipped if args.list_skipped else names
+        if output:
+            print("\n".join(output))
         return
     stale = {str(p.relative_to(DEST)) for p in DEST.rglob("*") if p.is_file()} - files.keys()
     failed = False
