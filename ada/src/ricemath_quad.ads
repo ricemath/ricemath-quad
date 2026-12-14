@@ -8,6 +8,7 @@ package Ricemath_Quad with SPARK_Mode => Off is
    Version           : constant String := "0.1.1";
    subtype Count is Interfaces.Unsigned_32;
    subtype Status is Ricemath_Quad_Kinds.Status;
+   use type Ricemath_Quad_Kinds.Status;
    subtype Pair is Ricemath_Quad_Kinds.Pair;
    Converged         : constant Status := Ricemath_Quad_Kinds.Converged;
    Subdivision_Limit : constant Status :=
@@ -73,22 +74,22 @@ package Ricemath_Quad with SPARK_Mode => Off is
       Level                : Count;
    end record;
    type Segment_Array is array (Natural range <>) of Segment;
-   type Workspace (Capacity : Natural := 50) is record
+   type Workspace (Capacity : Natural) is record
       Segments : Segment_Array (1 .. Capacity);
       Length   : Natural := 0;
    end record;
    type Extrapolation is record
       Value, Abserr : Real;
-      Converged     : Boolean;
    end record;
    type Real_Array is array (Natural range <>) of Real;
    type Epsilon_Table is record
-      Epstab  : Real_Array (0 .. 51) := (others => 0.0);
-      Res3la  : Real_Array (0 .. 2) := (others => 0.0);
+      Epstab  : Real_Array (0 .. 51) := [others => 0.0];
+      Res3la  : Real_Array (0 .. 2) := [others => 0.0];
       N, Nres : Natural := 0;
    end record;
    type Integral_Result
      (Success       : Boolean;
+      Kind          : Error_Kind;
       Reason_Length : Natural)
    is record
       case Success is
@@ -96,7 +97,7 @@ package Ricemath_Quad with SPARK_Mode => Off is
             Output : Integral;
 
          when False =>
-            Fault : Error (Invalid_Input, Reason_Length);
+            Fault : Error (Kind, Reason_Length);
       end case;
    end record;
 private

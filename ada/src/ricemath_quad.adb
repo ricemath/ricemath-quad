@@ -33,10 +33,10 @@ package body Ricemath_Quad is
       begin
          if Point <= 0 then
             return
-              Sign & "0." & (1 .. -Point => '0') & Digits_Text (1 .. Length);
+              Sign & "0." & [1 .. -Point => '0'] & Digits_Text (1 .. Length);
          elsif Point >= Length then
             return
-              Sign & Digits_Text (1 .. Length) & (1 .. Point - Length => '0');
+              Sign & Digits_Text (1 .. Length) & [1 .. Point - Length => '0'];
          else
             return
               Sign
