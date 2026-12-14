@@ -13,3 +13,4 @@ Strict clang-tidy and cppcheck pass. Wine 10 ignores XDG_RUNTIME_DIR for its har
 Wine runtime remains blocked by the sandbox: Wine 10 hardcodes /run/user and unprivileged namespaces are disabled. All XLL source checks pass; full gate is running Rust tests.
 XLL static build, -Werror, clang-tidy and cppcheck all pass; DLL imports no libgcc. Fixed fixture producer invocation to enable its required catalog feature. Wine run remains sandbox-blocked.
 Final scope audit: 305 added task lines plus required worker notes; no SDK file, no unrelated source edits, and no C signature change from b35c175c8657. Waiting for the full gate and fixture-producer build.
+- 2026-12-14T21:37:18Z launcher: no commit for 60 s; 642 s elapsed. Files changed so far: AGENTS.md, PROVENANCE.md, docs/worker-notes/demand-7d4eae7671de4544bf72db4bfd8257ae.md, excel-xll/.clang-tidy, excel-xll/src/udf_list.h, excel-xll/src/xll.c, excel-xll/src/xll_abi.h, excel-xll/tests/harness.c, tools/gate.sh.
