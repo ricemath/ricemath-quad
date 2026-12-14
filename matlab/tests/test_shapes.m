@@ -8,15 +8,6 @@ end
 % Copyright (c) 2026 Kevin J. Rice
 
 %!test
-%! % Given mismatched coordinate lengths, then the wrapper rejects the input.
-%! try
-%!     ricemath.quad.trapezoid_x([0, 1], [1, 2, 3]);
-%!     error('test:missing', 'expected a length error');
-%! catch err
-%!     assert(err.identifier, 'ricemath:quad:invalid_input');
-%! end
-
-%!test
 %! % Given a throwing callback, then its identifier survives the C call.
 %! try
 %!     ricemath.quad.gauss_legendre(@(x) error('test:callback', 'original'), 0, 1, 4);
@@ -86,7 +77,8 @@ end
 
 %!test
 %! % Given invalid shapes/types and empty samples, then errors are identified.
-%! calls = {@() ricemath.quad.trapezoid(ones(2), 1), ...
+%! calls = {@() ricemath.quad.trapezoid_x([0, 1], [1, 2, 3]), ...
+%!          @() ricemath.quad.trapezoid(ones(2), 1), ...
 %!          @() ricemath.quad.trapezoid([], 1), ...
 %!          @() ricemath.quad.trapezoid_f32([1, 2], 1), ...
 %!          @() ricemath.quad.gauss_legendre(@(x) x, 0, 1, 2^32)};
