@@ -3,7 +3,10 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <wchar.h>
-#include <windows.h>
+#include <math.h>
+#include <winnls.h>
+#include <minwindef.h>
+#include <libloaderapi.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -76,6 +79,11 @@ int main(int argc, char **argv) {
     memcpy(&actual_bits, &answer->val.num, sizeof actual_bits);
     memcpy(&expected_bits, &expected, sizeof expected_bits);
     check(answer->xltype == xltypeNum && actual_bits == expected_bits, "row-major equal bits");
+    answer = trapezoid(&input, NAN);
+    check(answer->xltype == xltypeErr && answer->val.err == xlerrNum, "C invalid spacing");
+    cells[3].val.num = INFINITY; answer = trapezoid(&input, 1);
+    check(answer->xltype == xltypeErr && answer->val.err == xlerrNum, "C invalid sample");
+    cells[3].val.num = samples[3];
     input.val.array.rows = 0;
     answer = trapezoid(&input, 1);
     check(answer->xltype == xltypeErr && answer->val.err == xlerrNum, "empty samples");
@@ -84,7 +92,7 @@ int main(int argc, char **argv) {
     check(answer->xltype == xltypeErr && answer->val.err == xlerrValue, "nonnumeric cell");
     coerce_failure = 1; answer = trapezoid(&input, 1);
     check(answer->xltype == xltypeErr && answer->val.err == xlerrValue, "coerce failure");
-    check(frees == 4, "free module name and each coerced array");
+    check(frees == 6, "free module name and each coerced array");
     check(close_addin() == 1, "close");
     check(FreeLibrary(library) != 0, "unload");
     printf("XLL harness: %d failures, %d registration(s)\n", failures, registrations);

@@ -2,7 +2,8 @@
 #include "ricemath_quad.h"
 #include <stddef.h>
 #include <stdint.h>
-#include <windows.h>
+#include <minwindef.h>
+#include <libloaderapi.h>
 #include <stdlib.h>
 #include <string.h>
 

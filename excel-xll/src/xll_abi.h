@@ -1,8 +1,9 @@
 #ifndef RICEMATH_XLL_ABI_H
 #define RICEMATH_XLL_ABI_H
 /* Own interoperability declarations, 64-bit Windows only. No Excel SDK used.
- * Layout: the largest union alternative occupies 24 bytes, followed by the
- * 4-byte type tag and 4 bytes of tail padding for 8-byte alignment: 32 bytes.
+ * Layout: a single reference has a 2-byte count, 2 padding bytes and four
+ * 4-byte coordinates (20 bytes). The union rounds to 24 for 8-byte alignment;
+ * the 4-byte type tag and 4 tail padding bytes give 32 bytes.
  */
 #include <stddef.h>
 #include <stdint.h>
