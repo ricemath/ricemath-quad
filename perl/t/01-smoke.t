@@ -42,7 +42,7 @@ if ( !$found ) {
 else {
     is( trapezoid( [ 0, 1, 2 ], 1 ), 2, 'trapezoid' );
     ok( abs( gauss_legendre( sub { $_[0]**2 }, 0, 1, 8 ) - 1 / 3 ) < 1e-12, 'gauss_legendre' );
-    ok( abs( simpson( [ 0, 1, 4 ], 1 ) - 4 / 3 ) < 1e-12,                   'simpson' );
+    ok( abs( simpson( [ 0, 1, 4 ], 1 ) - 8 / 3 ) < 1e-12,                   'simpson' );
 }
 done_testing;
 1;
