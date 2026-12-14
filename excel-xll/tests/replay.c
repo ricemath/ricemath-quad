@@ -104,6 +104,22 @@ static void replay_row(ReplayCounts *counts, const ReplayUdf *udf, char *first, 
     ++counts->replayed;
     free(cells_a); free(cells_b);
 }
+/* Replays one split line; returns 1 when a registered UDF took it. */
+static int replay_dispatch(ReplayCounts *counts, char **f, size_t n) {
+    if (n < 6 || strcmp(f[1], "f64") != 0) { return 0; }
+    const ReplayUdf *udf = replay_find(f[2]);
+    if (udf == NULL) { return 0; }
+    char *lists[2];
+    if (strcmp(f[0], "R") == 0 && replay_split(f[3], '|', lists, 2) == 2) {
+        replay_row(counts, udf, lists[0], lists[1], (int32_t)strtol(f[4], NULL, 10), f[5]);
+        return 1;
+    }
+    if (strcmp(f[0], "S") == 0 && n >= 8) {
+        replay_row(counts, udf, udf->paired ? f[4] : f[5], udf->paired ? f[5] : f[3], (int32_t)strtol(f[6], NULL, 10), f[7]);
+        return 1;
+    }
+    return 0;
+}
 static void replay_file(HMODULE library, const char *path) {
     FILE *file = fopen(path, "r");
     check(file != NULL, "results file readable");
@@ -114,23 +130,7 @@ static void replay_file(HMODULE library, const char *path) {
     while ((line = replay_line(file)) != NULL) {
         char *f[16]; size_t n = replay_split(line, '\t', f, 16);
         ++counts.lines;
-        const ReplayUdf *udf = NULL;
-        if (n >= 6 && strcmp(f[0], "R") == 0 && strcmp(f[1], "f64") == 0) {
-            udf = replay_find(f[2]);
-            char *lists[2]; char *rest = f[3];
-            if (udf != NULL && replay_split(rest, '|', lists, 2) == 2) {
-                replay_row(&counts, udf, lists[0], lists[1], (int32_t)strtol(f[4], NULL, 10), f[5]);
-                free(line); continue;
-            }
-        } else if (n >= 8 && strcmp(f[0], "S") == 0 && strcmp(f[1], "f64") == 0) {
-            udf = replay_find(f[2]);
-            if (udf != NULL) {
-                if (udf->paired) { replay_row(&counts, udf, f[4], f[5], (int32_t)strtol(f[6], NULL, 10), f[7]); }
-                else { replay_row(&counts, udf, f[5], f[3], (int32_t)strtol(f[6], NULL, 10), f[7]); }
-                free(line); continue;
-            }
-        }
-        if (n >= 3 && (strcmp(f[0], "R") == 0 || strcmp(f[0], "S") == 0)) { ++counts.skipped; }
+        if (replay_dispatch(&counts, f, n) == 0 && (f[0][0] == 'R' || f[0][0] == 'S')) { ++counts.skipped; }
         free(line);
     }
     (void)fclose(file);

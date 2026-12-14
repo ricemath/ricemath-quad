@@ -38,7 +38,9 @@ XLL_EXPORT int WINAPI xlAutoOpen(void);
 XLL_EXPORT int WINAPI xlAutoClose(void);
 XLL_EXPORT XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action);
 /* Per shape: C signature, Excel type text, argument names and argument help. */
+// NOLINTNEXTLINE(bugprone-macro-parentheses): a declaration head cannot be parenthesized
 #define XLL_SIG_sampled(name) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *y, double dx)
+// NOLINTNEXTLINE(bugprone-macro-parentheses): a declaration head cannot be parenthesized
 #define XLL_SIG_paired(name) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *x, XLOPER12 *y)
 #define XLL_TYPES_sampled L"QQB$"
 #define XLL_TYPES_paired L"QQQ$"
