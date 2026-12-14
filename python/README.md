@@ -1152,8 +1152,7 @@ from array import array
 import pyrmathquad as quad
 
 try:
-    quad.trapezoid_batch(array("d", [1.0, 2.0]), 1, array("d"),
-                         array("d", [0.0]), array("i", [0]))
+    quad.trapezoid_batch(array("d", [1.0, 2.0]), 1, array("d"), array("d", [0.0]), array("i", [0]))
 except quad.LengthMismatchError as error:
     print(isinstance(error, ValueError))
     print(error.argument, error.expected, error.found)
