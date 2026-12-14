@@ -1,7 +1,7 @@
 function test_part1()
-% TEST_PART1 Exercise the generated scalar C bindings.
-% Usage: test_part1(); inputs: none; outputs: none; errors: assertion failure.
-% Copyright (c) 2026 Kevin J. Rice
+    % TEST_PART1 Exercise the generated scalar C bindings.
+    % Usage: test_part1(); inputs: none; outputs: none; errors: assertion failure.
+    % Copyright (c) 2026 Kevin J. Rice
 end
 
 %!test
@@ -9,7 +9,8 @@ end
 %! assert(ricemath.quad.pair_points(2), 21);
 %! o = ricemath.quad.options_default();
 %! assert(o.max_evaluations, uint32(100000));
-%! assert(isa(ricemath.quad.options_default_f32().epsabs, 'single'));
+%! o = ricemath.quad.options_default_f32();
+%! assert(isa(o.epsabs, 'single'));
 
 %!test
 %! a = reshape(0:5, 2, 3);

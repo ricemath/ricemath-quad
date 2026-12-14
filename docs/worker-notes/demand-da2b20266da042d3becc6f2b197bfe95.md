@@ -4,3 +4,4 @@ Write Octave tests first, then implement and check generated-file integrity and 
 Run the project gate and record tool limitations and MATLAB step durations.
 Tests written first; Octave fails on the absent wrappers as expected. Implementing the header parser and scalar gateway next.
 Generator and scalar gateway implemented; checking Octave runner discovery, strict C diagnostics, and miss_hit before adding gate steps.
+Added all four MATLAB gate steps with required-tool failures. Build succeeds; resolving strict lint diagnostics and expanding bit-level helper checks.
