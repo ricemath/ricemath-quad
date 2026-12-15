@@ -6,8 +6,8 @@ function test_pkg(root, mex_file)
         root = tempname();
         mkdir(root);
         cleanup = onCleanup(@() rmdir(root, 's'));
-        quote = @(s) [''' strrep(s, ''', ''"'"'') '''];
-        escape = @(s) strrep(s, ''', '''');
+        quote = @(s) ['''' strrep(s, '''', '''"''"''') ''''];
+        escape = @(s) strrep(s, char(39), [char(39), char(39)]);
         code = sprintf('addpath(''%s''); test_pkg(''%s'', ''%s'');', ...
                        escape(fullfile(pwd(), 'matlab/tests')), escape(root), ...
                        escape(which('ricemath_quad_mex')));
