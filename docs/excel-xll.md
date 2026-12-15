@@ -63,8 +63,8 @@ The harness prints three UDF results and one `#NUM!` case with 12 significant di
 
 <!-- expected output of the XLL harness example -->
 ```text
-PLACEHOLDER 1
-PLACEHOLDER 2
-PLACEHOLDER 3
-PLACEHOLDER 4
+QUAD.TRAPEZOID({1;-3;7;2;5}, 0.5) = 4.5
+QUAD.TRAPEZOID_X({0;1;3;4;6}, {1;-3;7;2;5}) = 14.5
+QUAD.SIMPSON({1;-3;7;2;5}, 0.5) = 2.66666666667
+QUAD.SIMPSON({1;-3;7;2;5}, NaN) = #NUM!
 ```
