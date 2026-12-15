@@ -19,11 +19,18 @@ static void text_value(XLOPER12 *value, XCHAR *buffer, const XCHAR *text) {
     buffer[0] = (XCHAR)length;
     value->xltype = xltypeStr; value->val.str = buffer;
 }
-static int register_udf(const XLOPER12 *module, const XCHAR *name, const XCHAR *id, const XCHAR *help) {
+#define SHAPE_TYPES_sampled L"QQB$"
+#define SHAPE_NAMES_sampled L"y,dx"
+#define SHAPE_HELP1_sampled L"Sample values on a uniform grid, in sample units; at least one finite value."
+#define SHAPE_HELP2_sampled L"Spacing between adjacent samples, in coordinate units; finite."
+#define SHAPE_TYPES_sampled_x L"QQQ$"
+#define SHAPE_NAMES_sampled_x L"x,y"
+#define SHAPE_HELP1_sampled_x L"Sample coordinates, in coordinate units; finite, same count as y."
+#define SHAPE_HELP2_sampled_x L"Sample values, in sample units; finite, same count as x."
+static int register_udf(const XLOPER12 *module, const XCHAR *name, const XCHAR *id, const XCHAR *help,
+                        const XCHAR *types, const XCHAR *names, const XCHAR *help1, const XCHAR *help2) {
     XCHAR strings[11][257]; XLOPER12 values[12] = {0}; XLOPER12 *args[12];
-    const XCHAR *texts[] = {name, L"QQB$", id, L"y,dx", L"", L"ricemath quad", L"", L"", help,
-        L"Sample values on a uniform grid, in sample units; at least one finite value.",
-        L"Spacing between adjacent samples, in coordinate units; finite."};
+    const XCHAR *texts[] = {name, types, id, names, L"", L"ricemath quad", L"", L"", help, help1, help2};
     values[0] = *module; args[0] = &values[0];
     for (size_t i = 0; i < 11; ++i) {
         text_value(&values[i + 1], strings[i], texts[i]);
@@ -42,7 +49,8 @@ int WINAPI xlAutoOpen(void) {
     XLOPER12 module = {0};
     if (excel(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
     int success = 1;
-#define UDF(name, id, shape, help) success &= register_udf(&module, L"xll_" WIDE(#name), L"QUAD." WIDE(#id), WIDE(help));
+#define UDF(name, id, shape, help) success &= register_udf(&module, L"xll_" WIDE(#name), L"QUAD." WIDE(#id), WIDE(help), \
+        SHAPE_TYPES_##shape, SHAPE_NAMES_##shape, SHAPE_HELP1_##shape, SHAPE_HELP2_##shape);
 #include "udf_list.h"
 #undef UDF
     XLOPER12 *args[] = {&module};
