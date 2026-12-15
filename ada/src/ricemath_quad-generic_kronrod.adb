@@ -1,8 +1,6 @@
 package body Ricemath_Quad.Generic_Kronrod
   with SPARK_Mode => Off --  Float arithmetic is not proved in SPARK.
 is
-   use Types;
-
    function Name (P : Pair_Id) return String is
       Text : constant String := Natural'Image (Kronrod_Points (P));
    begin
@@ -44,11 +42,11 @@ is
          end if;
       end Eval;
 
-      Centr, Hlgth, Dhlgth, Fc  : Real;
-      Gauss_Sum, Kronrod_Sum    : Real;
-      Resabs, Resasc, Reskh     : Real;
-      Abserr, Ratio, Epmach50   : Real;
-      Absc, Fval1, Fval2, Fsum  : Real;
+      Centr, Hlgth, Dhlgth, Fc : Real;
+      Gauss_Sum, Kronrod_Sum   : Real;
+      Resabs, Resasc, Reskh    : Real;
+      Abserr, Ratio, Epmach50  : Real;
+      Absc, Fval1, Fval2, Fsum : Real;
 
       --  One pair of nodes J: both values go to Fv1 and Fv2.
       procedure Node (J : Natural);
@@ -74,7 +72,9 @@ is
       Dhlgth := abs Hlgth;
       Eval (Centr, Fc);
       Gauss_Sum :=
-        (if Gauss_Points (P) mod 2 = 1 then Wg (T.Wg'Length - 1) * Fc else 0.0);
+        (if Gauss_Points (P) mod 2 = 1
+         then Wg (T.Wg'Length - 1) * Fc
+         else 0.0);
       Kronrod_Sum := Wgk (M - 1) * Fc;
       Resabs := abs Kronrod_Sum;
       for J in 0 .. (M - 3) / 2 loop
@@ -93,7 +93,8 @@ is
       Reskh := Kronrod_Sum * 0.5;
       Resasc := Wgk (M - 1) * abs (Fc - Reskh);
       for J in 0 .. M - 2 loop
-         Resasc := Resasc + Wgk (J) * (abs (Fv1 (J) - Reskh) + abs (Fv2 (J) - Reskh));
+         Resasc :=
+           Resasc + Wgk (J) * (abs (Fv1 (J) - Reskh) + abs (Fv2 (J) - Reskh));
       end loop;
       Resabs := Resabs * Dhlgth;
       Resasc := Resasc * Dhlgth;

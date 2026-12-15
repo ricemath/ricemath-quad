@@ -322,7 +322,8 @@ package body Quad_Tests is
             pragma Unreferenced (Line);
             Name  : constant String := Field (Columns, Data, "rule");
             Id    : constant String := Field (Columns, Data, "id");
-            Want  : constant Long_Float := Num (Field (Columns, Data, "o_rule"));
+            Want  : constant Long_Float :=
+              Num (Field (Columns, Data, "o_rule"));
             Tol   : constant Long_Float := Num (Field (Columns, Data, "tol"));
             Found : Boolean := False;
             Fa    : Real;
@@ -362,7 +363,8 @@ package body Quad_Tests is
                end;
             elsif Name (Name'First .. Name'First + 1) = "gk" then
                declare
-                  P    : constant Kronrod.Pair_Id := Kronrod.Pair_Id'Value (Name);
+                  P    : constant Kronrod.Pair_Id :=
+                    Kronrod.Pair_Id'Value (Name);
                   R    : constant Kronrod.Estimate_Result :=
                     Kronrod.Gauss_Kronrod
                       (Integrand'Unrestricted_Access, Fa, Fb, P);
@@ -425,8 +427,7 @@ package body Quad_Tests is
       --  Ports of the Rust tests of gauss.rs and kronrod.rs.
       procedure Check_Ports;
       procedure Check_Ports is
-         Huge_R       : constant Real := Real'Last;
-         Inf          : Real;
+         Inf          : Real := Real'Last;
          Not_A_Number : Real;
          function Recip (X : Real) return Real
          is (1.0 / X);
@@ -437,7 +438,7 @@ package body Quad_Tests is
          R1 : Gauss.Value_Result;
          R2 : Kronrod.Estimate_Result;
       begin
-         Inf := Huge_R * 2.0;
+         Inf := Inf * 2.0;
          Not_A_Number := Inf - Inf;
          --  Given the six pairs, then key, Gauss and Kronrod points agree.
          for P in Kronrod.Pair_Id loop

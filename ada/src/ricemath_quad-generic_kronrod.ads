@@ -9,12 +9,12 @@ generic
    type Real is digits <>;
    with package Types is new Ricemath_Quad.Generic_Types (Real);
    with package Floats is new Ricemath_Quad.Generic_Floats (Real);
-   with
-     package Gauss is new Ricemath_Quad.Generic_Gauss (Real, Types, Floats);
+   with package Gauss is new Ricemath_Quad.Generic_Gauss (Real, Types, Floats);
 package Ricemath_Quad.Generic_Kronrod with
     SPARK_Mode => Off --  Float arithmetic is not proved in SPARK.
 is
    subtype Pair_Id is Generated_Tables.Pair_Id;
+   use type Generated_Tables.Pair_Id;
 
    --  The QUADPACK key of the pair (1 to 6). Units: none. Errors: none.
    function Key (P : Pair_Id) return Positive
