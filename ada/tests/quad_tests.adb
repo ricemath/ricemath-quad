@@ -624,8 +624,8 @@ package body Quad_Tests is
       --  Ports of the Rust tests of src/tanh_sinh.rs.
       type Budget_Tanh_List is array (1 .. 4) of Natural;
       Budget_Values_Tanh : constant Budget_Tanh_List := [1, 4, 13, 60];
-      Triple : array (1 .. 3) of Real := [others => 0.0];
-      Triple_Next : Natural := 0;
+      Triple             : array (1 .. 3) of Real := [others => 0.0];
+      Triple_Next        : Natural := 0;
 
       function Prescribed (X : Real) return Real;
       function Prescribed (X : Real) return Real is
@@ -647,38 +647,51 @@ package body Quad_Tests is
          Triple := [V1, V2, V3];
          Triple_Next := 0;
          Tanh_Pkg.Fit
-           (Prescribed'Unrestricted_Access, 1.0, 2.0, 4.0, 0.0,
-            T, Failed, Bx, Bv);
+           (Prescribed'Unrestricted_Access,
+            1.0,
+            2.0,
+            4.0,
+            0.0,
+            T,
+            Failed,
+            Bx,
+            Bv);
          Assert (not Failed and then Triple_Next = 3, "fit calls");
-         Assert
-           (T.Radius = (if Accepted then 1.0 else 0.0), "fit radius");
+         Assert (T.Radius = (if Accepted then 1.0 else 0.0), "fit radius");
          if Accepted then
             Assert
-              (T.Value = V1 and then abs (T.Power + 0.5) < 1.0e-6, "fit power");
+              (T.Value = V1 and then abs (T.Power + 0.5) < 1.0e-6,
+               "fit power");
          end if;
       end Check_Fit_Case;
 
       procedure Check_Tanh_Sinh;
       procedure Check_Tanh_Sinh is
-         Half  : constant Real := Floats.Sqrt (0.5);
-         O     : Options := Default_Options;
-         R     : Outcome;
-         Ratio : Real;
-         Y     : Real;
-         T     : Tanh_Pkg.Tail;
-         Failed : Boolean;
-         Bx, Bv : Real;
+         Half        : constant Real := Floats.Sqrt (0.5);
+         O           : Options := Default_Options;
+         R           : Outcome;
+         Ratio       : Real;
+         Y           : Real;
+         T           : Tanh_Pkg.Tail;
+         Failed      : Boolean;
+         Bx, Bv      : Real;
          L, Rt, W, D : Real;
-         Ok    : Boolean;
+         Ok          : Boolean;
       begin
          --  Given three probes, then each must be strictly inside.
          Assert (Tanh_Pkg.Anchor_Usable (2.0, 3.0, 4.0, 1.0, 1.0, 5.0), "a0");
-         Assert (not Tanh_Pkg.Anchor_Usable (1.0, 3.0, 4.0, 1.0, 1.0, 5.0), "a1");
-         Assert (not Tanh_Pkg.Anchor_Usable (5.0, 3.0, 4.0, 1.0, 1.0, 5.0), "a2");
-         Assert (not Tanh_Pkg.Anchor_Usable (2.0, 1.0, 4.0, 1.0, 1.0, 5.0), "a3");
-         Assert (not Tanh_Pkg.Anchor_Usable (2.0, 5.0, 4.0, 1.0, 1.0, 5.0), "a4");
-         Assert (not Tanh_Pkg.Anchor_Usable (2.0, 3.0, 1.0, 1.0, 1.0, 5.0), "a5");
-         Assert (not Tanh_Pkg.Anchor_Usable (2.0, 3.0, 5.0, 1.0, 1.0, 5.0), "a6");
+         Assert
+           (not Tanh_Pkg.Anchor_Usable (1.0, 3.0, 4.0, 1.0, 1.0, 5.0), "a1");
+         Assert
+           (not Tanh_Pkg.Anchor_Usable (5.0, 3.0, 4.0, 1.0, 1.0, 5.0), "a2");
+         Assert
+           (not Tanh_Pkg.Anchor_Usable (2.0, 1.0, 4.0, 1.0, 1.0, 5.0), "a3");
+         Assert
+           (not Tanh_Pkg.Anchor_Usable (2.0, 5.0, 4.0, 1.0, 1.0, 5.0), "a4");
+         Assert
+           (not Tanh_Pkg.Anchor_Usable (2.0, 3.0, 1.0, 1.0, 1.0, 5.0), "a5");
+         Assert
+           (not Tanh_Pkg.Anchor_Usable (2.0, 3.0, 5.0, 1.0, 1.0, 5.0), "a6");
          --  Given a tail of radius 1, then the cover is strict.
          T := (Radius => 1.0, Value => 1.0, Power => -0.5);
          Assert
@@ -699,28 +712,47 @@ package body Quad_Tests is
          Check_Fit_Case (1.0, 0.75, 0.25, False);
          Check_Fit_Case (1.0, 0.75, 0.75, False);
          --  Given a growth exponent at sqrt (epsilon), then it is excluded.
-         Ratio := 1.0 - Real (2.0) ** (-28);
-         Y := Floats.Exp (-Floats.Ln (Ratio) * Real (2.0) ** 26);
+         Ratio := 1.0 - Real (2.0)**(-28);
+         Y := Floats.Exp (-Floats.Ln (Ratio) * Real (2.0)**26);
          Triple := [1.0, Ratio, Ratio * Ratio];
          Triple_Next := 0;
          Tanh_Pkg.Fit
-           (Prescribed'Unrestricted_Access, 1.0, Y, 2.0 * Y, 0.0,
-            T, Failed, Bx, Bv);
+           (Prescribed'Unrestricted_Access,
+            1.0,
+            Y,
+            2.0 * Y,
+            0.0,
+            T,
+            Failed,
+            Bx,
+            Bv);
          Assert (T.Radius = 0.0, "boundary power");
          --  Given a zero distance or a tiny weight, then the node stops.
          Ok :=
            Tanh_Pkg.Node
-             (0.0, 2.0, 1.0, Real (3.14159265358979323846), 1000.0,
-              L, Rt, W, D);
+             (0.0,
+              2.0,
+              1.0,
+              Real (3.14159265358979323846),
+              1000.0,
+              L,
+              Rt,
+              W,
+              D);
          Assert (not Ok, "node zero distance");
-         Ok := Tanh_Pkg.Node (0.0, 2.0, Floats.Min_Positive, 0.5, 0.0, L, Rt, W, D);
+         Ok :=
+           Tanh_Pkg.Node
+             (0.0, 2.0, Floats.Min_Positive, 0.5, 0.0, L, Rt, W, D);
          Assert (not Ok, "node tiny weight");
          Ok :=
-           Tanh_Pkg.Node (0.0, 2.0, 4.0 * Floats.Min_Positive, 0.5, 0.0, L, Rt, W, D);
+           Tanh_Pkg.Node
+             (0.0, 2.0, 4.0 * Floats.Min_Positive, 0.5, 0.0, L, Rt, W, D);
          Assert
-           (Ok and then W = Floats.Min_Positive
+           (Ok
+            and then W = Floats.Min_Positive
             and then D = 4.0 * Floats.Min_Positive
-            and then L = D and then Rt = 2.0,
+            and then L = D
+            and then Rt = 2.0,
             "node exact");
          --  Given x^2 on [0, 1], then the value is 1/3, and reversed
          --  limits negate it.
@@ -738,20 +770,27 @@ package body Quad_Tests is
          Node_Count := 0;
          R := Tanh_Pkg.Tanh_Sinh (Gaussian'Unrestricted_Access, 1.0, 1.0, O);
          Assert
-           (R.Ok and then R.Value.Value = 0.0 and then R.Value.Abserr = 0.0
-            and then Node_Count = 0 and then R.Value.Result_Status = Converged,
+           (R.Ok
+            and then R.Value.Value = 0.0
+            and then R.Value.Abserr = 0.0
+            and then Node_Count = 0
+            and then R.Value.Result_Status = Converged,
             "tanh_sinh equal limits");
          --  Given a non-finite limit or a zero budget, then Invalid_Input
          --  and f is not called.
-         R := Tanh_Pkg.Tanh_Sinh (Gaussian'Unrestricted_Access, 0.0, Real'Last * 2.0, O);
+         R :=
+           Tanh_Pkg.Tanh_Sinh
+             (Gaussian'Unrestricted_Access, 0.0, Real'Last * 2.0, O);
          Assert
-           (not R.Ok and then R.Failure.Kind = Invalid_Input
+           (not R.Ok
+            and then R.Failure.Kind = Invalid_Input
             and then Node_Count = 0,
             "tanh_sinh infinite limit");
          O.Max_Evaluations := 0;
          R := Tanh_Pkg.Tanh_Sinh (Gaussian'Unrestricted_Access, 0.0, 1.0, O);
          Assert
-           (not R.Ok and then R.Failure.Kind = Invalid_Input
+           (not R.Ok
+            and then R.Failure.Kind = Invalid_Input
             and then Node_Count = 0,
             "tanh_sinh zero budget");
          --  Given an infinite integrand, then the error is Non_Finite_Value.
@@ -769,7 +808,8 @@ package body Quad_Tests is
          for K in Budget_Values_Tanh'Range loop
             O.Max_Evaluations := Budget_Values_Tanh (K);
             Node_Count := 0;
-            R := Tanh_Pkg.Tanh_Sinh (Gaussian'Unrestricted_Access, 0.0, 1.0, O);
+            R :=
+              Tanh_Pkg.Tanh_Sinh (Gaussian'Unrestricted_Access, 0.0, 1.0, O);
             Assert
               (R.Ok
                and then R.Value.Result_Status = Evaluation_Limit
