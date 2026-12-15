@@ -14,7 +14,8 @@ is
 
    --  Integrates f over the finite interval [A, B] by adaptive Simpson rules
    --  with reused samples. Formula: accept a panel when
-   --  |S_left + S_right - S| <= 15 * tol, then add (S_left + S_right - S) / 15.
+   --  |S_left + S_right - S| <= 15 * tol, then add
+   --  (S_left + S_right - S) / 15.
    --  Units: A and B are in the units of x; the value has units of f times x.
    --  Errors: Invalid_Input for bad options or a limit that is NaN or
    --  infinite; Non_Finite_Value when f returns NaN or an infinite value.

@@ -25,6 +25,14 @@ is
       Have     : Boolean;
       Current  : Panel;
       Stack    : Panel_Stack;
+      Pending  : Natural) return Integral;
+
+   function Budget_Result
+     (Result   : Integral;
+      Previous : Integral;
+      Have     : Boolean;
+      Current  : Panel;
+      Stack    : Panel_Stack;
       Pending  : Natural) return Integral
    is
       R : Integral := Result;
@@ -56,7 +64,8 @@ is
       Fail_V     : Real := 0.0;
       Current    : Panel;
       Root       : Panel;
-      Stack      : Panel_Stack := [others => (others => 0.0)];
+      Stack      : Panel_Stack :=
+        [others => (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0)];
       Pending    : Natural := 0;
       Fa, Fb, Fm : Real;
 
