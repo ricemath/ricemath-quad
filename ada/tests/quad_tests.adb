@@ -189,6 +189,7 @@ package body Quad_Tests is
       Converged_Exp_Sinh : Natural;
       Converged_Qag : Natural;
       Converged_Romberg : Natural;
+      Converged_Tanh : Natural;
    procedure Check_All;
 
    procedure Check_All is
@@ -205,6 +206,8 @@ package body Quad_Tests is
         Ricemath_Quad.Generic_Romberg (Real, Types, Floats);
       package Sinh_Pkg is new
         Ricemath_Quad.Generic_Sinh_Sinh (Real, Types, Floats);
+      package Tanh_Pkg is new
+        Ricemath_Quad.Generic_Tanh_Sinh (Real, Types, Floats);
       use Types;
       Opts  : Options := Default_Options;
       Calls : Natural := 0;
@@ -289,6 +292,13 @@ package body Quad_Tests is
                     Opt)
                elsif Routine = "sinh_sinh"
                then Sinh_Pkg.Sinh_Sinh (Integrand'Unrestricted_Access, Opt)
+               elsif Routine = "tanh_sinh"
+               then
+                 Tanh_Pkg.Tanh_Sinh
+                   (Integrand'Unrestricted_Access,
+                    Real_Of (Cur.A),
+                    Real_Of (Cur.B),
+                    Opt)
                elsif Routine = "exp_sinh"
                then
                  Exp_Sinh.Exp_Sinh
@@ -626,9 +636,11 @@ package body Quad_Tests is
       Replay_Routine ("romberg", 48, Converged_Romberg);
       Replay_Routine ("exp_sinh", 19, Converged_Exp_Sinh);
       Replay_Routine ("sinh_sinh", 5, 5);
+      Replay_Routine ("tanh_sinh", 58, Converged_Tanh);
       Replay_Rules (27 * 58, 6 * 58);
       Check_Ports;
       Check_Sinh_Sinh;
+      Check_Tanh_Sinh;
       --  Given x^3 on [0, 2], then the answer is exact in five calls.
       Out_1 :=
         Simpson.Adaptive_Simpson
@@ -705,7 +717,8 @@ package body Quad_Tests is
         "",
         18,
         33,
-        22);
+        22,
+        34);
    procedure Check_Single is new
      Check_All
        (Float,
@@ -714,6 +727,7 @@ package body Quad_Tests is
         "_f32",
         13,
         28,
+        22,
         22);
 
    procedure Test_Double (T : in out AUnit.Test_Cases.Test_Case'Class);
