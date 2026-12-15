@@ -1,6 +1,8 @@
 package body Ricemath_Quad
   with SPARK_Mode => Off  --  String building with 'Image
 is
+   function Img (N : Natural) return String;
+
    function Img (N : Natural) return String is
       S : constant String := N'Image;
    begin

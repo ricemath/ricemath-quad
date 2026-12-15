@@ -1,6 +1,6 @@
---  Root package of the Ricemath Quad crate: constants and error kinds that need no float type.
+--  Root package of the Ricemath Quad crate: constants and kinds.
 package Ricemath_Quad
-  with SPARK_Mode => On, Pure
+  with SPARK_Mode => On
 is
    Version : constant String := "0.1.1";
 
