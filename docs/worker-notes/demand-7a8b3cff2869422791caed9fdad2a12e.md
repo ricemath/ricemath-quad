@@ -4,3 +4,4 @@ Fix the retained findings within the authorized paths and preserve acceptance te
 Run focused MATLAB checks and the project gate; record results and any remaining limits.
 Reproduced all four retained MISS_HIT findings; removed the persistent declaration terminator and wrapped three test rows without changing inputs or expected bits. Focused style, lint and generator checks are next.
 MATLAB style and lint now pass; generator --check passes and --list-skipped lists no bindings. Full gate has passed prerequisites and fixture/spec checks and is building/testing; Octave awaits the gate-built MEX artifact.
+MATLAB metrics pass. The gate passed Rust clippy and C/JavaScript/Python/shell lint stages and is compiling the Rust test suite; no further source edits are indicated.
