@@ -4,7 +4,6 @@ with AUnit.Run;
 with AUnit.Test_Caller;
 with AUnit.Test_Suites;
 with Interfaces;
-with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 with AUnit.Assertions;
 with AUnit.Test_Fixtures;
@@ -31,11 +30,9 @@ procedure Run_Tests with SPARK_Mode => Off is
          use type Interfaces.Unsigned_32;
          function To_Float is new
            Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float);
-         Opt   : constant Options := Default_Options;
-         C64   : constant Long_Float :=
+         Opt : constant Options := Default_Options;
+         C64 : constant Long_Float :=
            (if Real'Machine_Mantissa = 53 then 1.49E-8 else 3.45E-4);
-         File  : Ada.Text_IO.File_Type;
-         Found : Boolean := False;
          function Same (Left, Right : Real) return Boolean
          is (Left = Right);
          procedure Text (X, Value : Real; Expected : String);
@@ -47,15 +44,9 @@ procedure Run_Tests with SPARK_Mode => Off is
                Expected);
          end Text;
       begin
-         Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "Cargo.toml");
-         while not Ada.Text_IO.End_Of_File (File) loop
-            if Ada.Text_IO.Get_Line (File) = "version = """ & Version & """"
-            then
-               Found := True;
-            end if;
-         end loop;
-         Ada.Text_IO.Close (File);
-         Assert (Found, "Version equals Cargo.toml");
+         Assert
+           (Ricemath_Quad.Version = Ada.Command_Line.Argument (1),
+            "Version equals Cargo.toml");
          Assert
            (Display ((Invalid_Input, 1, "x")) = "invalid input: x",
             "invalid input text");
@@ -85,13 +76,14 @@ procedure Run_Tests with SPARK_Mode => Off is
             "Rust defaults");
          for S in Status loop
             Assert
-              (Ier (S)
+              (K.Ier (S)
                = (if S = K.Evaluation_Limit then 1 else Status'Pos (S)),
                "status code");
          end loop;
          for P of All_Pairs loop
             Assert
-              (Kronrod_Points (P) = 2 * Gauss_Points (P) + 1, "pair points");
+              (K.Kronrod_Points (P) = 2 * K.Gauss_Points (P) + 1,
+               "pair points");
          end loop;
       end Check_Type;
 

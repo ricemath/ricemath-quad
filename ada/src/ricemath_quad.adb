@@ -16,40 +16,34 @@ is
          return (Real (C64), Real (C64), 100_000);
       end Default_Options;
 
-      function One_Digit (Buffer : String; Value : Real) return String is
-         Position : constant Natural := Ada.Strings.Fixed.Index (Buffer, "E");
-         Power    : constant Integer :=
-           Integer'Value (Buffer (Position + 1 .. Buffer'Last));
-         Digit    : constant Integer :=
-           Integer
-             (Long_Long_Float'Rounding
-                (abs Long_Long_Float (Value) / 10.0**Power));
-      begin
-         return
-           Integer'Image (Digit)
-           & "E"
-           & Ada.Strings.Fixed.Trim (Integer'Image (Power), Ada.Strings.Both);
-      end One_Digit;
+      function One_Digit (Buffer : String; Value : Real) return String
+      is (declare
+            Position : constant Natural :=
+              Ada.Strings.Fixed.Index (Buffer, "E");
+            Power    : constant Integer :=
+              Integer'Value (Buffer (Position + 1 .. Buffer'Last));
+            Digit    : constant Integer :=
+              Integer
+                (Long_Long_Float'Rounding
+                   (abs Long_Long_Float (Value) / 10.0**Power));
+          begin
+            Integer'Image (Digit) & Buffer (Position .. Buffer'Last));
       function Expand
-        (Digits_Text : Decimal_Digits;
-         Length      : Natural;
-         Exponent    : Integer;
-         Negative    : Boolean) return String
-      is
-         Point : constant Integer := Exponent + 1;
-      begin
-         return
-           (if Negative then "-" else "")
-           & (if Point <= 0
-              then "0." & [1 .. -Point => '0'] & Digits_Text (1 .. Length)
-              elsif Point >= Length
-              then Digits_Text (1 .. Length) & [1 .. Point - Length => '0']
-              else
-                Digits_Text (1 .. Point)
-                & "."
-                & Digits_Text (Point + 1 .. Length));
-      end Expand;
+        (Text     : Decimal_Digits;
+         Length   : Natural;
+         Exponent : Integer;
+         Negative : Boolean) return String
+      is (declare
+            Point : constant Integer := Exponent + 1;
+          begin
+            (if Negative then "-" else "")
+            & (if Point <= 0
+               then "0." & [1 .. -Point => '0'] & Text (1 .. Length)
+               elsif Point >= Length
+               then Text (1 .. Length) & [1 .. Point - Length => '0']
+               else Text (1 .. Point) & "." & Text (Point + 1 .. Length)));
 
+      function Round_Trips (Text : String; Value : Real) return Boolean;
       function Round_Trips (Text : String; Value : Real) return Boolean is
       begin
          return Real'Value (Text) = abs Value;
@@ -58,6 +52,7 @@ is
             return False;
       end Round_Trips;
 
+      function Image (Value : Real) return String;
       function Image (Value : Real) return String is
          package IO is new Ada.Text_IO.Float_IO (Long_Long_Float);
          Buffer      : String (1 .. 64);
@@ -108,19 +103,13 @@ is
          return Expand (Digits_Text, Length, Exponent, Negative);
       end Image;
 
-      function Display (Value : Error) return String is
-      begin
-         case Value.Kind is
-            when Invalid_Input    =>
-               return "invalid input: " & Value.Reason;
-
-            when Non_Finite_Value =>
-               return
-                 "the integrand returned "
-                 & Image (Value.Value)
-                 & " at x = "
-                 & Image (Value.X);
-         end case;
-      end Display;
+      function Display (Value : Error) return String
+      is (if Value.Kind = Invalid_Input
+          then "invalid input: " & Value.Reason
+          else
+            "the integrand returned "
+            & Image (Value.Value)
+            & " at x = "
+            & Image (Value.X));
    end Numerics;
 end Ricemath_Quad;

@@ -26,16 +26,9 @@ is
       type Real is digits <>;
    package Numerics with SPARK_Mode => Off is
       --  Float types and IEEE special values are outside SPARK proof.
-      Version               : constant String := Ricemath_Quad.Version;
       subtype Count is Interfaces.Unsigned_32;
       subtype Status is Ricemath_Quad.Status;
       subtype Pair is Ricemath_Quad.Pair;
-      function Ier (Value : Status) return Natural renames Ricemath_Quad.Ier;
-      function Key (Value : Pair) return Positive renames Ricemath_Quad.Key;
-      function Gauss_Points (Value : Pair) return Positive
-      renames Ricemath_Quad.Gauss_Points;
-      function Kronrod_Points (Value : Pair) return Positive
-      renames Ricemath_Quad.Kronrod_Points;
       type Pair_Array is array (Pair) of Pair;
       All_Pairs             : constant Pair_Array := [for P in Pair => P];
       type Order_Array is array (Positive range <>) of Positive;

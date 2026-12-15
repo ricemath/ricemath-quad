@@ -480,7 +480,7 @@ ada_step gnatprove nice -n 10 gnatprove -P ada/ricemath_quad.gpr -j2 \
 ada_tests() {
   if command -v gprbuild >/dev/null 2>&1 && gprls -Pada/tests/tests.gpr >/dev/null 2>&1; then
     nice -n 10 gprbuild -p -j2 -P ada/tests/tests.gpr
-    timeout 60 target/ada/run_tests
+    timeout 60 target/ada/run_tests "$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
   else
     printf '%s: %s\n' SKIPPED AUnit
   fi
