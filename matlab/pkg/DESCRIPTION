@@ -1,0 +1,9 @@
+Name: ricemath-quad
+Version: 0.1.1
+Date: 2026-12-14
+Author: Copyright (c) 2026 Kevin J. Rice
+Maintainer: Copyright (c) 2026 Kevin J. Rice
+Title: Numerical integration through the RiceMath C library
+Description: Quadrature, sampled-data integration and extrapolation through a compiled MEX gateway.
+License: MIT OR Apache-2.0
+Depends: octave (>= 8.0.0)
