@@ -15,3 +15,4 @@ Gate no-default-features build finished and its tests are passing; waiting for t
 - 2026-12-15T04:06:51Z launcher: no commit for 60 s; 608 s elapsed. Files changed so far: README.md, docs/matlab.md, docs/worker-notes/demand-2e6d9a039dfb4ed3a3eff3a806d33219.md, matlab/examples/example.m, matlab/pkg/DESCRIPTION, matlab/pkg/build_pkg.m, matlab/tests/test_docs.m, matlab/tests/test_pkg.m.
 Gate passed no-default-features tests, cargo doc and thumbv7em microcontroller build; now compiling SIMD tests. No further edits needed so far.
 Gate passed SIMD host tests and forced scalar fallback; progressing through aarch64 cross-target validation. Deliverables remain unchanged.
+Gate passed aarch64 emulated tests, C header/link/smoke checks, C documentation examples, and WebAssembly smoke/types. Binding fixture replay stages are running next.
