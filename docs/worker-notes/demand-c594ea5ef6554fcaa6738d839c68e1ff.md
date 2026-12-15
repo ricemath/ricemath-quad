@@ -13,3 +13,5 @@ The gate remains silent in the Rust test build. Inspecting process names and CPU
 Continued waiting for the full gate. The environment does not expose the long-running command's child processes to a separate process listing, so that listing cannot diagnose build activity.
 The mandatory gate continues without additional output. Focused POD syntax, coverage, synopsis, lint, and formatting checks have passed; full validation is the remaining step.
 Rust test compilation completed in 6m45s. Executed suites reported passing, including numerical properties and mutation regression tests; the gate is continuing.
+Explicit native-library t/22-pod.t passed. Default Rust tests and doctests passed; the gate now builds no_std tests. Independently exercising the standalone distribution while this build runs.
+Standalone CPAN validation passed outside the checkout: Makefile.PL, make distcheck, make dist, unpack, Makefile.PL, and make test (262 assertions), including t/22-pod.t with the native library. Only the full gate remains pending.
