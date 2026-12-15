@@ -60,7 +60,7 @@ static int outcome_matches(const XLOPER12 *answer, const char *code, const char 
 }
 static XLOPER12 *call_udf(FARPROC address, int shape, const ReplayLine *line) {
     size_t x_count = 0; size_t y_count = 0;
-    XLOPER12 x_range = {0}; XLOPER12 y_range = {0};
+    static XLOPER12 x_range; static XLOPER12 y_range;
     if (shape == SHAPE_ID_sampled_x) {
         x_count = parse_list(line->x, replay_x); y_count = parse_list(line->y, replay_y);
         if (x_count == SIZE_MAX || y_count == SIZE_MAX) { return NULL; }
