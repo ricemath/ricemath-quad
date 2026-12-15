@@ -665,6 +665,15 @@ package body Quad_Tests is
          end if;
       end Check_Fit_Case;
 
+      Bad_Fits : constant array (1 .. 7, 1 .. 3) of Real :=
+        [[1.0, 0.5, 0.25],
+         [1.0, 1.0, 1.0],
+         [1.0, 2.0, 4.0],
+         [1.0, -0.5, 0.25],
+         [1.0, 0.0, 0.0],
+         [1.0, 0.75, 0.25],
+         [1.0, 0.75, 0.75]];
+
       procedure Check_Tanh_Sinh;
       procedure Check_Tanh_Sinh is
          Half        : constant Real := Floats.Sqrt (0.5);
@@ -680,19 +689,23 @@ package body Quad_Tests is
          Ok          : Boolean;
       begin
          --  Given three probes, then each must be strictly inside.
-         Assert (Tanh_Pkg.Anchor_Usable (2.0, 3.0, 4.0, 1.0, 1.0, 5.0), "a0");
-         Assert
-           (not Tanh_Pkg.Anchor_Usable (1.0, 3.0, 4.0, 1.0, 1.0, 5.0), "a1");
-         Assert
-           (not Tanh_Pkg.Anchor_Usable (5.0, 3.0, 4.0, 1.0, 1.0, 5.0), "a2");
-         Assert
-           (not Tanh_Pkg.Anchor_Usable (2.0, 1.0, 4.0, 1.0, 1.0, 5.0), "a3");
-         Assert
-           (not Tanh_Pkg.Anchor_Usable (2.0, 5.0, 4.0, 1.0, 1.0, 5.0), "a4");
-         Assert
-           (not Tanh_Pkg.Anchor_Usable (2.0, 3.0, 1.0, 1.0, 1.0, 5.0), "a5");
-         Assert
-           (not Tanh_Pkg.Anchor_Usable (2.0, 3.0, 5.0, 1.0, 1.0, 5.0), "a6");
+         for K in 0 .. 6 loop
+            declare
+               P : constant array (0 .. 6, 1 .. 3) of Real :=
+                 [[2.0, 3.0, 4.0],
+                  [1.0, 3.0, 4.0],
+                  [5.0, 3.0, 4.0],
+                  [2.0, 1.0, 4.0],
+                  [2.0, 5.0, 4.0],
+                  [2.0, 3.0, 1.0],
+                  [2.0, 3.0, 5.0]];
+            begin
+               Assert
+                 (Tanh_Pkg.Anchor_Usable (P (K, 1), P (K, 2), P (K, 3), 1.0, 1.0, 5.0)
+                  = (K = 0),
+                  "anchor");
+            end;
+         end loop;
          --  Given a tail of radius 1, then the cover is strict.
          T := (Radius => 1.0, Value => 1.0, Power => -0.5);
          Assert
@@ -705,13 +718,10 @@ package body Quad_Tests is
          --  stable integrable growth is accepted.
          Check_Fit_Case (1.0, Half, 0.5, True);
          Check_Fit_Case (-1.0, -Half, -0.5, True);
-         Check_Fit_Case (1.0, 0.5, 0.25, False);
-         Check_Fit_Case (1.0, 1.0, 1.0, False);
-         Check_Fit_Case (1.0, 2.0, 4.0, False);
-         Check_Fit_Case (1.0, -0.5, 0.25, False);
-         Check_Fit_Case (1.0, 0.0, 0.0, False);
-         Check_Fit_Case (1.0, 0.75, 0.25, False);
-         Check_Fit_Case (1.0, 0.75, 0.75, False);
+         for K in Bad_Fits'Range (1) loop
+            Check_Fit_Case
+              (Bad_Fits (K, 1), Bad_Fits (K, 2), Bad_Fits (K, 3), False);
+         end loop;
          --  Given a growth exponent at sqrt (epsilon), then it is excluded.
          Ratio := 1.0 - Real (2.0)**(-28);
          Y := Floats.Exp (-Floats.Ln (Ratio) * Real (2.0)**26);
