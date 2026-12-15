@@ -2,7 +2,6 @@ with Ricemath_Quad.Generic_Floats;
 with Ricemath_Quad.Generic_Types;
 
 --  Port of src/sampled.rs.
-
 generic
    type Real is digits <>;
    with package Types is new Ricemath_Quad.Generic_Types (Real);
@@ -15,34 +14,24 @@ is
    --  A value or an error, never an exception.
    type Sample_Result (Ok : Boolean := True) is record
       case Ok is
-         when True =>
-            Value : Real;
-
-         when False =>
-            Failure : Types.Error;
+         when True  => Value : Real;
+         when False => Failure : Types.Error;
       end case;
    end record;
 
-   --  Integrates equally spaced samples: sum dx * (y(i) + y(i+1)) / 2.
-   --  Units: Dx is in coordinate units; the value has sample units times
-   --  coordinate units. Zero and negative Dx are allowed; one sample gives 0.
-   --  Errors: Invalid_Input for empty samples, a non-finite sample or a
-   --  non-finite Dx.
+   --  Formula: sum dx * (y(i) + y(i+1)) / 2. Units: Dx in coordinate units;
+   --  value in sample units times coordinate units. One sample gives 0.
+   --  Errors: Invalid_Input for no samples, or a non-finite sample or Dx.
    function Trapezoid (Y : Real_Array; Dx : Real) return Sample_Result;
 
-   --  Integrates samples at given coordinates:
-   --  sum (x(i+1) - x(i)) * (y(i) + y(i+1)) / 2. The coordinates keep their
-   --  order. Units: X in coordinate units; the value has sample units times
-   --  coordinate units. One pair gives 0.
-   --  Errors: Invalid_Input for slices of unequal length, empty slices, or a
-   --  non-finite coordinate or sample. The length is checked first.
+   --  Formula: sum (x(i+1) - x(i)) * (y(i) + y(i+1)) / 2. Units as above.
+   --  Errors: Invalid_Input for unequal lengths (checked first), no samples,
+   --  or a non-finite coordinate or sample.
    function Trapezoid_X (X, Y : Real_Array) return Sample_Result;
 
-   --  Integrates equally spaced samples with Simpson's rule: panels of three
-   --  samples give sum (y0 + 4 y1 + y2) * dx / 3. An even count adds the
-   --  scipy 1.16.3 correction for the last interval
-   --  5 dx / 12 y(n) + 2 dx / 3 y(n-1) - dx / 12 y(n-2). Fewer than three
-   --  samples use the trapezoid rule. Units as for Trapezoid.
+   --  Formula: sum (y0 + 4 y1 + y2) dx / 3; an even count adds
+   --  5 dx / 12 y(n) + 2 dx / 3 y(n-1) - dx / 12 y(n-2) (scipy 1.16.3).
+   --  Fewer than three samples use Trapezoid. Units as for Trapezoid.
    --  Errors: Invalid_Input as for Trapezoid.
    function Simpson (Y : Real_Array; Dx : Real) return Sample_Result;
 end Ricemath_Quad.Generic_Sampled;

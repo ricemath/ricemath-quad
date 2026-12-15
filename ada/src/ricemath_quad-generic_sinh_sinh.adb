@@ -16,7 +16,6 @@ is
       Fail_X : Real := 0.0;
       Fail_V : Real := 0.0;
 
-      function Node (T : Real; X, W : out Real) return Boolean;
       function Node (T : Real; X, W : out Real) return Boolean is
          U : constant Real := Half_Pi * Floats.Sinh (T);
       begin
@@ -29,19 +28,17 @@ is
       is (Side * Real (I) * H);
 
       --  True when the new nodes of a level fit in the budget.
-      function Fits (Stride : Positive; First : Boolean) return Boolean;
       function Fits (Stride : Positive; First : Boolean) return Boolean is
          Budget : constant Natural :=
            Opts.Max_Evaluations - Result.Evaluations;
-         Needed : Natural := 0;
+         Needed : Natural := (if First then 1 else 0);
          X, W   : Real;
       begin
-         if First and then Node (0.0, X, W) then
-            Needed := 1;
+         if First and then not Node (0.0, X, W) then
+            Needed := 0;
          end if;
-         for Side in 0 .. 1 loop
+         for S in [-1.0, 1.0] loop
             declare
-               S : constant Real := (if Side = 0 then -1.0 else 1.0);
                I : Natural := 1;
             begin
                while Node (Point (S, I), X, W) loop
@@ -56,54 +53,37 @@ is
          return Needed <= Budget;
       end Fits;
 
-      procedure Eval (X : Real; V : out Real);
       procedure Eval (X : Real; V : out Real) is
       begin
-         V := 0.0;
-         if not Failed then
-            V := F (X);
-            if not Floats.Is_Finite (V) then
-               Failed := True;
-               Fail_X := X;
-               Fail_V := V;
-            end if;
+         V := F (X);
+         if not Floats.Is_Finite (V) then
+            Failed := True;
+            Fail_X := X;
+            Fail_V := V;
          end if;
       end Eval;
 
       --  Adds the nodes of one side; Bad_Sum when the sum became non-finite.
       procedure Side_Sum
-        (S       : Real;
-         Stride  : Positive;
-         Sum     : in out Real;
-         Bad_Sum : out Boolean);
-      procedure Side_Sum
-        (S : Real; Stride : Positive; Sum : in out Real; Bad_Sum : out Boolean)
+        (S : Real; Stride : Positive; Sum : in out Real; Bad_Sum : in out Boolean)
       is
          I    : Natural := 1;
          X, W : Real;
          V    : Real;
       begin
-         Bad_Sum := False;
-         while Node (Point (S, I), X, W) loop
+         while not Failed and then not Bad_Sum and then Node (Point (S, I), X, W)
+         loop
             Eval (X, V);
             exit when Failed;
-            declare
-               Term : constant Real := W * V;
-            begin
-               Result.Evaluations := Result.Evaluations + 1;
-               Sum := Sum + H * Term;
-               if not Floats.Is_Finite (Sum) then
-                  Bad_Sum := True;
-                  return;
-               end if;
-               exit when abs Term <= Floats.Epsilon * abs (Sum / H);
-            end;
+            Result.Evaluations := Result.Evaluations + 1;
+            Sum := Sum + H * (W * V);
+            Bad_Sum := not Floats.Is_Finite (Sum);
+            exit when Bad_Sum or else abs (W * V) <= Floats.Epsilon * abs (Sum / H);
             I := I + Stride;
          end loop;
       end Side_Sum;
 
       --  One trapezoid level; the new value is in Value.
-      procedure Level (Value : out Real; Bad_Sum : out Boolean);
       procedure Level (Value : out Real; Bad_Sum : out Boolean) is
          First  : constant Boolean := Result.Steps = 0;
          Stride : constant Positive := (if First then 1 else 2);
@@ -118,9 +98,7 @@ is
             Result.Evaluations := Result.Evaluations + 1;
          end if;
          Side_Sum (-1.0, Stride, Sum, Bad_Sum);
-         if not Bad_Sum and then not Failed then
-            Side_Sum (1.0, Stride, Sum, Bad_Sum);
-         end if;
+         Side_Sum (1.0, Stride, Sum, Bad_Sum);
          Value := Sum;
       end Level;
 
@@ -141,15 +119,13 @@ is
          if Failed then
             return
               (Ok      => False,
-               Failure =>
-                 (Kind => Non_Finite_Value, X => Fail_X, Value => Fail_V));
+               Failure => (Kind => Non_Finite_Value, X => Fail_X, Value => Fail_V));
          elsif Bad_Sum then
             Result.Result_Status := Bad_Integrand;
-            return (Ok => True, Value => Result);
+            return (Ok => True, Value => Value_Of (Result));
          end if;
          Abserr :=
-           (if Result.Steps = 0
-            then Floats.Max_Value
+           (if Result.Steps = 0 then Floats.Max_Value
             else abs (Value - Result.Value));
          Result.Value := Value;
          Result.Abserr := Abserr;
