@@ -1,0 +1,94 @@
+# The Perl module Math::RiceMath::Quad (perl/): build the C library ricemath-quad-capi, build the CPAN
+# tarball, and test the unpacked tarball against the library. A manual run (workflow_dispatch) tests
+# only and never uploads. A pushed `v*` or `perl-v*` tag uploads the tarball to CPAN after a check of
+# MetaCPAN for a duplicate. The upload runs in the GitHub environment `cpan`, with the org secrets
+# PAUSE_USER and PAUSE_PASSWORD.
+name: cpan
+
+on:
+  push:
+    tags: ["v*", "perl-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test the CPAN tarball
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: build the C library
+        run: cargo build --locked --release -p ricemath-quad-capi
+      - name: install the Perl prerequisites
+        run: cpanm --notest FFI::Platypus Test2::V0
+      - name: build the tarball
+        working-directory: perl
+        run: |
+          perl Makefile.PL
+          make distcheck
+          make dist
+      - name: unpack the tarball outside the repository and test it
+        env:
+          RICEMATH_QUAD_LIB: ${{ github.workspace }}/target/release/libricemath_quad_capi.so
+        run: |
+          work="$(mktemp -d)"
+          tar -xzf "$GITHUB_WORKSPACE"/perl/Math-RiceMath-Quad-*.tar.gz -C "$work"
+          cd "$work"/Math-RiceMath-Quad-*/
+          perl Makefile.PL
+          make test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cpan-tarball
+          path: perl/Math-RiceMath-Quad-*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: upload to CPAN
+    needs: test
+    if: ${{ github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v')) }}
+    runs-on: ubuntu-24.04
+    environment: cpan
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cpan-tarball
+          path: tarball
+      - name: verify the tag matches the tarball version
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          tag="$REF_NAME"
+          tag="${tag#perl-}"
+          tag="${tag#v}"
+          tarball="$(ls tarball/Math-RiceMath-Quad-*.tar.gz)"
+          file="$(basename "$tarball" .tar.gz)"
+          file="${file#Math-RiceMath-Quad-}"
+          ver="${file#v}"
+          if [ "$tag" != "$ver" ]; then
+            echo "tag version $tag does not match tarball version $ver" >&2
+            exit 1
+          fi
+          echo "TARBALL_RELEASE=$file" >> "$GITHUB_ENV"
+      - name: check MetaCPAN for this release
+        run: |
+          url="https://fastapi.metacpan.org/v1/release/Math-RiceMath-Quad-${TARBALL_RELEASE}"
+          code="$(curl -s -o /dev/null -w '%{http_code}' "$url")"
+          if [ "$code" = "200" ]; then
+            echo "Math-RiceMath-Quad-${TARBALL_RELEASE} is already on CPAN; nothing to upload."
+            exit 0
+          fi
+          if [ "$code" != "404" ]; then
+            echo "MetaCPAN answered unexpected HTTP status $code" >&2
+            exit 1
+          fi
+          echo "MetaCPAN answered $code; the release is not on CPAN yet."
+      - name: install CPAN::Uploader
+        run: cpanm --notest CPAN::Uploader
+      - name: upload the tarball to CPAN
+        env:
+          PAUSE_USER: ${{ secrets.PAUSE_USER }}
+          PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
+        run: |
+          cpan-upload -u "$PAUSE_USER" -p "$PAUSE_PASSWORD" tarball/Math-RiceMath-Quad-*.tar.gz
