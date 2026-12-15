@@ -12,3 +12,4 @@ The full gate has not advanced beyond cargo test yet. Continuation needs rule re
 Workspace Rust tests and doctests passed; the gate moved to no-default-features tests. The Ada portion is ready for the gate checks.
 No-default-features compilation continues without a reported failure. Kept the row at its shared-helper boundary rather than exceed the 400-line limit with incomplete P adapters.
 No-default-features tests passed; documentation and target checks are next in the unchanged gate.
+Documentation, thumbv7em no_std build and SIMD clippy passed. The gate is compiling SIMD tests.
