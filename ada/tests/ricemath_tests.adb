@@ -11,8 +11,10 @@ package body Ricemath_Tests is
 
    type Case_Type is new AUnit.Test_Cases.Test_Case with null record;
 
-   overriding function Name (T : Case_Type) return AUnit.Message_String;
-   overriding procedure Register_Tests (T : in out Case_Type);
+   overriding
+   function Name (T : Case_Type) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Case_Type);
 
    Reason : aliased constant String := "the limits must be finite";
    Arg    : aliased constant String := "a";
@@ -66,32 +68,41 @@ package body Ricemath_Tests is
       Assert
         (Ricemath_Quad.Long_Float_Types.Message
            ((Kind => Invalid_Input, Reason => Reason'Access))
-         = "invalid input: the limits must be finite", "invalid input");
+         = "invalid input: the limits must be finite",
+         "invalid input");
       Assert
         (Ricemath_Quad.Long_Float_Types.Message
            ((Kind => Non_Finite_Value, X => 0.5, Value => Inf))
-         = "the integrand returned inf at x = 0.5", "inf");
+         = "the integrand returned inf at x = 0.5",
+         "inf");
       Assert
         (Ricemath_Quad.Long_Float_Types.Message
            ((Kind => Non_Finite_Value, X => -1.25e-7, Value => 1.0e21))
          = "the integrand returned 1000000000000000000000 at x = "
-           & "-0.000000125", "plain notation");
+           & "-0.000000125",
+         "plain notation");
       Assert
         (Ricemath_Quad.Float_Types.Message
            ((Kind => Non_Finite_Value, X => 0.1, Value => 3.0))
-         = "the integrand returned 3 at x = 0.1", "float shortest");
+         = "the integrand returned 3 at x = 0.1",
+         "float shortest");
       Assert
         (Ricemath_Quad.Long_Float_Types.Message
            ((Kind => Non_Finite_Value, X => 0.1, Value => 123.456))
-         = "the integrand returned 123.456 at x = 0.1", "decimal");
+         = "the integrand returned 123.456 at x = 0.1",
+         "decimal");
       Assert
         (Ricemath_Quad.Message
-           ((Kind => Length_Mismatch, Argument => Arg'Access,
-             Expected => 3, Found => 2))
-         = "a: expected 3 lanes, found 2", "length mismatch");
+           ((Kind     => Length_Mismatch,
+             Argument => Arg'Access,
+             Expected => 3,
+             Found    => 2))
+         = "a: expected 3 lanes, found 2",
+         "length mismatch");
       Assert
         (Ricemath_Quad.Message ((Kind => Sample_Layout, Len => 7, Series => 2))
-         = "cannot divide 7 samples into 2 series", "sample layout");
+         = "cannot divide 7 samples into 2 series",
+         "sample layout");
    end Test_Texts;
 
    procedure Test_Constants (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -114,13 +125,15 @@ package body Ricemath_Tests is
       Check (Ier (Divergent), 5, "ier 5");
    end Test_Constants;
 
-   overriding function Name (T : Case_Type) return AUnit.Message_String is
+   overriding
+   function Name (T : Case_Type) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Ricemath_Quad");
    end Name;
 
-   overriding procedure Register_Tests (T : in out Case_Type) is
+   overriding
+   procedure Register_Tests (T : in out Case_Type) is
       use AUnit.Test_Cases.Registration;
    begin
       Register_Routine (T, Test_Version'Access, "Version equals Cargo.toml");
