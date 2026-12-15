@@ -27,3 +27,4 @@ Confirmed reproducible pre-existing git-archive pipe failure while file output i
 Final gate rerun passed standard Rust tests with the archive fix in place. Waiting for repeated no_std/SIMD/cross-target stages and later language checks; no additional edits.
 Final gate rerun passed no_std and SIMD stages and is finishing aarch64 tests; no new failures. The gate archive fix remains the only change outside the requested deliverables and worker notes.
 - 2026-12-15T04:18:03Z launcher: no commit for 60 s; 1280 s elapsed. Files changed so far: README.md, docs/matlab.md, docs/worker-notes/demand-2e6d9a039dfb4ed3a3eff3a806d33219.md, matlab/examples/example.m, matlab/pkg/DESCRIPTION, matlab/pkg/build_pkg.m, matlab/tests/test_docs.m, matlab/tests/test_pkg.m, tools/gate.sh.
+Standalone Go-module extraction/build/tests passed with the temporary archive fix. Gate has advanced to Python lint and binding tests; remaining Perl/Excel/XLL/MATLAB steps are pending.
