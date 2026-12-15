@@ -81,6 +81,7 @@ static void check_coverage(HMODULE library) {
 static void check_bits(const XLOPER12 *answer, double expected, const char *message) {
     check(answer->xltype == xltypeNum && bits_of(answer->val.num) == bits_of(expected), message);
 }
+#include "docs.c" // NOLINT(bugprone-suspicious-include): docs.c is part of this harness unit
 static void check_new_udfs(HMODULE library) {
     ReplaySampledX trapezoid_x = NULL; ReplaySampled simpson = NULL;
     FARPROC address = export_of(library, "trapezoid_x"); memcpy((void *)&trapezoid_x, (const void *)&address, sizeof address);
@@ -146,6 +147,7 @@ int main(int argc, char **argv) {
     coerce_failure = 0;
     check_coverage(library);
     check_new_udfs(library);
+    check_docs(library);
     check(argc >= 3, "results file path required");
     if (argc >= 3) { replay_results(library, argv[2]); }
     check(close_addin() == 1, "close");
