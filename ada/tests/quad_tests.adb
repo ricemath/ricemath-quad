@@ -20,12 +20,27 @@ package body Quad_Tests is
    Huge : Long_Float := Long_Float'Last;
    Nan  : Long_Float;
 
+   --  pow of IEEE: a negative base takes an integer exponent.
+   function Pow (X, Y : Long_Float) return Long_Float;
+   function Pow (X, Y : Long_Float) return Long_Float is
+   begin
+      if Y = 0.0 then
+         return 1.0;
+      elsif X < 0.0 and then H.Floor (Y) = Y then
+         return
+           (if H.Floor (Y / 2.0) * 2.0 = Y
+            then H.Powf (-X, Y)
+            else -H.Powf (-X, Y));
+      end if;
+      return H.Powf (X, Y);
+   end Pow;
+
    --  Families after "step" of the fixture integrands (float64 code).
    function Tail (Family : String; P0, X : Long_Float) return Long_Float;
    function Tail (Family : String; P0, X : Long_Float) return Long_Float is
    begin
       if Family = "gammaint" then
-         return H.Powf (X, P0) * H.Exp (-X);
+         return Pow (X, P0) * H.Exp (-X);
       elsif Family = "invsqrt1px" then
          return 1.0 / ((1.0 + X) * H.Sqrt (X));
       elsif Family = "loglorentz" then
@@ -51,7 +66,7 @@ package body Quad_Tests is
    is
    begin
       if Family = "power" then
-         return (if P0 = 0.0 then 1.0 else H.Powf (X, P0));
+         return Pow (X, P0);
       elsif Family = "exp" then
          return H.Exp (P0 * X);
       elsif Family = "runge" then
