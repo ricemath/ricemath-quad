@@ -23,3 +23,4 @@ Writable-cache gate rerun reached Go staticcheck/golangci-lint, the prior enviro
 Go lint passed with zero issues using the writable cache; gate now runs Go race tests and benchmark smoke checks. No source changes were needed for the cache failure.
 Go lint/race tests/cross-builds passed. Gate then failed while extracting the standalone Go module archive (“not a tar archive”); inspecting that exact gate step to identify the smallest environmental or base fix.
 Direct git archive to a target file produced a valid POSIX archive. Checking the pipeline independently before deciding whether the gate needs a base-fault fix.
+Confirmed reproducible pre-existing git-archive pipe failure while file output is valid. Applied owner R6(h) smallest base-gate fix: materialize the Go archive in its existing temporary directory before extracting. Launcher commit should name this gate archive fix. Restarting full gate with writable caches.

@@ -448,7 +448,8 @@ done
 (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 step "Go: the module alone (a copy of go/ outside the repository)"
 go_tmp=$(mktemp -d)
-git archive --format=tar HEAD go | tar -xf - -C "$go_tmp"
+git archive --format=tar HEAD go > "$go_tmp/source.tar"
+tar -xf "$go_tmp/source.tar" -C "$go_tmp"
 (
   cd "$go_tmp/go"
   unset RICEMATH_REPO_TESTS
