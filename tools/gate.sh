@@ -661,7 +661,7 @@ step "MATLAB: mkoctfile --mex build and Octave tests"
 cargo build --offline --locked $J --release -p ricemath-quad-capi
 mkdir -p target/matlab
 CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex $MATLAB_INC matlab/src/mex_core.c target/release/libricemath_quad_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_quad_mex.mex
-cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --example catalog_results --features catalog > target/matlab/fixture_results.tsv
+cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --example catalog_results --features catalog -- --perl-replay > target/matlab/fixture_results.tsv
 RICEMATH_QUAD_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 
 printf '\nGATE GREEN\n'
