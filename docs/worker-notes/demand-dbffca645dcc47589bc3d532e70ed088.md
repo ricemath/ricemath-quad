@@ -16,3 +16,5 @@ Python ctypes tests (78 passed) and wheel replay (7 passed) succeeded. Pyo3 pack
 Pyo3 tests (62) and Perl tests (357) passed, including the standalone Perl package. Excel checks are next.
 Excel tests and XLL cross build/lint passed. The Wine harness is running; no Ada changes are pending.
 The gate reached XLL Wine but its /run/user runtime path is read-only. Retry with XDG_RUNTIME_DIR under target/ as well as writable tool caches; Ada gate checks already passed.
+The gate already supplies an XDG runtime path, so the outer override is insufficient. Testing a short /tmp runtime path directly to rule out Unix socket path length limits.
+Short /tmp runtime paths also fail: Wine still requires read-only /run/user/1000/wine. Final status: shared reader, native float helpers and O/X replay are tested; all Ada gate stages pass. Full gate is blocked by Wine, and rule/adaptive P replay adapters remain for continuation.
