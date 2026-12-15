@@ -1,14 +1,16 @@
 package body Ricemath_Quad.Generic_Sampled
   with SPARK_Mode => Off --  Float arithmetic is not proved in SPARK.
 is
-   Empty_Reason  : aliased constant String := "at least one sample is required";
+   Empty_Reason  : aliased constant String :=
+     "at least one sample is required";
    Finite_Reason : aliased constant String :=
      "samples and spacing must be finite";
    Length_Reason : aliased constant String :=
      "coordinates and samples must have equal lengths";
 
    --  Null when the values are valid, else the reason.
-   function Validate (V : Real_Array) return Types.String_Access is
+   function Validate (V : Real_Array) return String_Access;
+   function Validate (V : Real_Array) return String_Access is
    begin
       if V'Length = 0 then
          return Empty_Reason'Access;
@@ -21,13 +23,34 @@ is
       return null;
    end Validate;
 
-   function Reject (R : Types.String_Access) return Sample_Result
+   function Both (Y : Real_Array; Dx : Real) return String_Access;
+   function Both (Y : Real_Array; Dx : Real) return String_Access is
+      R : constant String_Access := Validate (Y);
+   begin
+      if R /= null then
+         return R;
+      end if;
+      return Validate (Real_Array'(1 => Dx));
+   end Both;
+
+   function Both_Arrays (X, Y : Real_Array) return String_Access;
+   function Both_Arrays (X, Y : Real_Array) return String_Access is
+      R : constant String_Access := Validate (X);
+   begin
+      if R /= null then
+         return R;
+      end if;
+      return Validate (Y);
+   end Both_Arrays;
+
+   function Reject (R : String_Access) return Sample_Result;
+   function Reject (R : String_Access) return Sample_Result
    is (Ok      => False,
-       Failure => (Kind => Types.Invalid_Input, Reason => R));
+       Failure => (Kind => Invalid_Input, Reason => R));
 
    function Trapezoid (Y : Real_Array; Dx : Real) return Sample_Result is
-      Bad : constant Types.String_Access :=
-        (if Validate (Y) /= null then Validate (Y) else Validate ([Dx]));
+      Bad : constant String_Access :=
+        Both (Y, Dx);
       V   : Real := 0.0;
    begin
       if Bad /= null then
@@ -46,8 +69,7 @@ is
          return Reject (Length_Reason'Access);
       end if;
       declare
-         Bad : constant Types.String_Access :=
-           (if Validate (X) /= null then Validate (X) else Validate (Y));
+         Bad : constant String_Access := Both_Arrays (X, Y);
       begin
          if Bad /= null then
             return Reject (Bad);
