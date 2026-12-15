@@ -638,18 +638,18 @@ package body Quad_Tests is
 
       procedure Check_Tanh_Sinh;
       procedure Check_Tanh_Sinh is
-         H      : constant Real := Floats.Sqrt (0.5);
-         O      : Options := Default_Options;
-         R      : Outcome;
-         T      : Tanh_Pkg.Tail;
-         B      : Natural;
+         H            : constant Real := Floats.Sqrt (0.5);
+         O            : Options := Default_Options;
+         R            : Outcome;
+         T            : Tanh_Pkg.Tail;
+         B            : Natural;
          Budgets_Tanh : constant array (0 .. 3) of Natural := [1, 4, 13, 60];
-         Failed : Boolean;
-         Bx, Bv : Real;
-         L, Rt  : Real;
-         W, D   : Real;
+         Failed       : Boolean;
+         Bx, Bv       : Real;
+         L, Rt        : Real;
+         W, D         : Real;
          --  The first two rows are fitted; the others are refused.
-         Fits   : constant array (1 .. 9, 1 .. 3) of Real :=
+         Fits         : constant array (1 .. 9, 1 .. 3) of Real :=
            [[1.0, H, 0.5],
             [-1.0, -H, -0.5],
             [1.0, 0.5, 0.25],
@@ -698,11 +698,25 @@ package body Quad_Tests is
          --  Given a zero distance or a tiny weight, then the node stops.
          Assert
            (not Tanh_Pkg.Node
-                  (0.0, 2.0, 1.0, Real (3.14159265358979323846), 1000.0,
-                   L, Rt, W, D)
+                  (0.0,
+                   2.0,
+                   1.0,
+                   Real (3.14159265358979323846),
+                   1000.0,
+                   L,
+                   Rt,
+                   W,
+                   D)
             and then not Tanh_Pkg.Node
-                           (0.0, 2.0, Floats.Min_Positive, 0.5, 0.0,
-                            L, Rt, W, D),
+                           (0.0,
+                            2.0,
+                            Floats.Min_Positive,
+                            0.5,
+                            0.0,
+                            L,
+                            Rt,
+                            W,
+                            D),
             "node stops");
          Assert
            (Tanh_Pkg.Node
