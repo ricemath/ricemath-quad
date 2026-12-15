@@ -1,4 +1,5 @@
 with Ada.Numerics;
+with Ada.Strings.Fixed;
 with AUnit.Assertions;
 with Fixture_Support;
 with Ricemath_Quad.Float_Helpers;
@@ -16,8 +17,8 @@ package body Quad_Tests is
    use Ricemath_Quad;
    package H renames Ricemath_Quad.Long_Float_Helpers;
 
-   Nan : constant Long_Float := Long_Float'Last - Long_Float'Last;
-   pragma Warnings (Off, "constant ""Nan"" is not referenced");
+   Huge : Long_Float := Long_Float'Last;
+   Nan  : Long_Float;
 
    --  Families after "step" of the fixture integrands (float64 code).
    function Tail (Family : String; P0, X : Long_Float) return Long_Float;
@@ -97,10 +98,8 @@ package body Quad_Tests is
    --  Reads a number; an infinity needs a run-time value.
    function Num (Text : String) return Long_Float;
    function Num (Text : String) return Long_Float is
-      N    : constant Number := Parse (Text);
-      Huge : Long_Float := Long_Float'Last;
+      N : constant Number := Parse (Text);
    begin
-      Huge := Huge * 2.0;
       case N.Kind is
          when Finite            =>
             return N.Value;
@@ -176,7 +175,13 @@ package body Quad_Tests is
       function Integrand (X : Real) return Real is
       begin
          Calls := Calls + 1;
-         return Real (Catalog (Cur.Family, Cur.P0, Cur.P1, Long_Float (X)));
+         return
+           Real
+             (Catalog
+                (Ada.Strings.Fixed.Trim (Cur.Family, Ada.Strings.Right),
+                 Cur.P0,
+                 Cur.P1,
+                 Long_Float (X)));
       end Integrand;
 
       function Cubic (X : Real) return Real
@@ -263,7 +268,9 @@ package body Quad_Tests is
                   & Cur.O'Image
                   & Tol'Image
                   & Cur.Family
-                  & Cur.A'Image & Cur.B'Image & Calls'Image);
+                  & Cur.A'Image
+                  & Cur.B'Image
+                  & Calls'Image);
                Assert
                  (R.Value.Abserr <= Tolerance (Opt, R.Value.Value),
                   Id & ": error estimate");
@@ -406,4 +413,7 @@ package body Quad_Tests is
       Register_Routine (T, Test_Double'Access, "Replay and tests, Long_Float");
       Register_Routine (T, Test_Single'Access, "Replay and tests, Float");
    end Register_Tests;
+begin
+   Huge := Huge * 2.0;
+   Nan := Huge - Huge;
 end Quad_Tests;
