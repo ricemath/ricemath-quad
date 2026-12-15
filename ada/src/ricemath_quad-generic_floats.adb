@@ -19,6 +19,9 @@ package body Ricemath_Quad.Generic_Floats is
    function Ln_1p (X : Real) return Real is
       U : constant Real := 1.0 + X;
    begin
+      if not Is_Finite (U) then
+         return Ln (U);
+      end if;
       if U = 1.0 then
          return X;
       end if;
