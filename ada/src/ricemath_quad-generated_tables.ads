@@ -10,9 +10,34 @@ is
 
    Gl_Order_Count : constant := 27;
    --  The orders of the Gauss-Legendre rules in the tables.
-   Gl_Orders : constant array (1 .. Gl_Order_Count) of Positive :=
-     [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-      24, 32, 40, 48, 64, 96, 128];
+   Gl_Orders      : constant array (1 .. Gl_Order_Count) of Positive :=
+     [1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      96,
+      128];
 
    --  Nonnegative nodes (largest first, 0 last when N is odd) and their
    --  weights on [-1, 1]. Found is False when no rule has order N.
