@@ -33,9 +33,15 @@ find(
     },
     $root
 );
-delete $on_disk{$_}
-  for grep { m{^(?:blib|pm_to_blib|Makefile$|MYMETA|META\.(?:yml|json)$)|\.tdy$}msx }
-  keys %on_disk;
+delete $on_disk{$_} for grep {
+    my $path = $_;
+    $path =~ m{\Ablib(?:/|\z)}msx
+      || $path eq 'pm_to_blib'
+      || $path eq 'Makefile'
+      || index( $path, 'MYMETA' ) == 0
+      || $path =~ m{\AMETA[.](?:yml|json)\z}msx
+      || $path =~ m{[.]tdy\z}msx;
+} keys %on_disk;
 
 my @manifest = map { ( split /\s+/msx )[0] }
   grep { m{\S}msx } read_lines( File::Spec->catfile( $root, 'MANIFEST' ) );
@@ -75,8 +81,7 @@ if ( -f $workflow ) {
         'cpan.yml has a workflow_dispatch trigger'
     );
     ok(
-        $yaml =~
-          m{cargo\s+build\s+--locked\s+--release\s+-p\s+ricemath-quad-capi}msx,
+        index( $yaml, 'cargo build --locked --release -p ricemath-quad-capi' ) >= 0,
         'cpan.yml builds ricemath-quad-capi'
     );
     ok( $yaml =~ m{tar\s+-xzf}msx && $yaml =~ m{make\s+test}msx,
@@ -89,10 +94,11 @@ if ( -f $workflow ) {
         ) >= 0,
         'cpan.yml publish condition accepts only v* and perl-v* tag pushes'
     );
+    my $duplicate_release = qr{if \[\s*"\$code"\s*=\s*"200"\s*\]; then .*? exit 0 .*? fi}msx;
+    my $unexpected_status = qr{if \[\s*"\$code"\s*!=\s*"404"\s*\]; then .*? exit 1}msx;
     ok(
-        $yaml =~
-m{if \[\s*"\$code"\s*=\s*"200"\s*\]; then.*?exit 0.*?fi.*?if \[\s*"\$code"\s*!=\s*"404"\s*\]; then.*?exit 1}ms,
-'cpan.yml skips existing releases and fails on unexpected MetaCPAN responses'
+        $yaml =~ $duplicate_release && $yaml =~ $unexpected_status,
+        'cpan.yml skips existing releases and fails on unexpected MetaCPAN responses'
     );
     ok( $yaml =~ m{environment:\s*cpan}msx,
         'cpan.yml runs the upload in environment cpan' );
