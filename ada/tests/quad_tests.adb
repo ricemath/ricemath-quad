@@ -182,8 +182,7 @@ package body Quad_Tests is
         Ricemath_Quad.Generic_Adaptive_Simpson (Real, Types, Floats);
       package Exp_Sinh is new
         Ricemath_Quad.Generic_Exp_Sinh (Real, Types, Floats);
-      package Gauss is new
-        Ricemath_Quad.Generic_Gauss (Real, Types, Floats);
+      package Gauss is new Ricemath_Quad.Generic_Gauss (Real, Types, Floats);
       package Kronrod is new
         Ricemath_Quad.Generic_Kronrod (Real, Types, Floats, Gauss);
       use Types;
@@ -358,8 +357,7 @@ package body Quad_Tests is
                   Assert
                     (Within (Long_Float (R.Value), Want, Tol),
                      Name & " " & Id & ": value vs o_rule");
-                  Assert
-                    (S.Value = -R.Value, Name & " " & Id & ": reversed");
+                  Assert (S.Value = -R.Value, Name & " " & Id & ": reversed");
                end;
             elsif Name (Name'First .. Name'First + 1) = "gk" then
                declare
@@ -406,7 +404,7 @@ package body Quad_Tests is
                   Assert
                     (Field (Columns, Data, "est_ok") /= "1"
                      or else abs (Long_Float (R.Value.Result) - Cur.O)
-                       <= Long_Float (R.Value.Abserr) + Tol,
+                             <= Long_Float (R.Value.Abserr) + Tol,
                      Name & " " & Id & ": error estimate holds");
                   Assert
                     (S.Value.Result = -R.Value.Result
@@ -435,8 +433,8 @@ package body Quad_Tests is
          is (X);
          function Half_Nan (X : Real) return Real
          is (if X = 0.5 then Not_A_Number else X);
-         R1 : Gauss.Value_Result;
-         R2 : Kronrod.Estimate_Result;
+         R1           : Gauss.Value_Result;
+         R2           : Kronrod.Estimate_Result;
       begin
          Inf := Inf * 2.0;
          Not_A_Number := Inf - Inf;
@@ -445,10 +443,10 @@ package body Quad_Tests is
             Assert
               (Kronrod.Key (P) = Kronrod.Pair_Id'Pos (P) + 1
                and Kronrod.Name (P)
-                 = "gk"
-                   & Ada.Strings.Fixed.Trim
-                       (Natural'Image (Kronrod.Kronrod_Points (P)),
-                        Ada.Strings.Left),
+                   = "gk"
+                     & Ada.Strings.Fixed.Trim
+                         (Natural'Image (Kronrod.Kronrod_Points (P)),
+                          Ada.Strings.Left),
                "pair facts");
          end loop;
          Assert
@@ -464,8 +462,8 @@ package body Quad_Tests is
                  (if Bad = 4 then Inf else 1.0),
                  (if Bad = 1 then 0 elsif Bad = 2 then 21 else 5));
             Assert
-              (Bad = 5 xor
-               (not R1.Ok and then R1.Failure.Kind = Invalid_Input),
+              (Bad = 5
+               xor (not R1.Ok and then R1.Failure.Kind = Invalid_Input),
                "gl invalid input");
          end loop;
          --  Given a = b, then 0 and no call of f.
@@ -475,7 +473,8 @@ package body Quad_Tests is
            Kronrod.Gauss_Kronrod
              (Boom'Unrestricted_Access, 2.0, 2.0, Generated_Tables.Gk61);
          Assert
-           (R2.Ok and then R2.Value.Result = 0.0
+           (R2.Ok
+            and then R2.Value.Result = 0.0
             and then R2.Value.Evaluations = 0,
             "gk a = b");
          --  Given 1 / x, then a node at 0 is an error and none is fine.
