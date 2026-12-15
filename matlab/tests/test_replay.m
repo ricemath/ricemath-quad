@@ -5,11 +5,12 @@ function test_replay()
 end
 
 %!function bits = hexbits(x)
-%!  bits = lower(dec2hex(typecast(x, 'uint64'), 16));
+%!  bytes = typecast(x, 'uint8');
+%!  bits = lower(reshape(dec2hex(bytes(end:-1:1), 2)', 1, []));
 %!endfunction
 
 %!function x = fromhex(text)
-%!  x = typecast(uint64(hex2dec({text(1:8), text(9:16)})' * [2 ^ 32; 1]), 'double');
+%!  x = typecast(uint8(hex2dec(reshape(text, 2, [])'))(end:-1:1)', 'double');
 %!endfunction
 
 %!function x = hexlist(text)
