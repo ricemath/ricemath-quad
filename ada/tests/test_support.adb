@@ -3,7 +3,8 @@ with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with Fixture_Support;  use Fixture_Support;
-with Ricemath_Quad.Generic_Floats;
+with Ricemath_Quad.Float_Helpers;
+with Ricemath_Quad.Long_Float_Helpers;
 
 package body Test_Support is
    procedure Equal (Got, Want : Long_Float);
@@ -57,8 +58,10 @@ package body Test_Support is
 
    procedure Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      package F is new Ricemath_Quad.Generic_Floats (Long_Float);
-      package S is new Ricemath_Quad.Generic_Floats (Float);
+      package F renames Ricemath_Quad.Long_Float_Helpers;
+      package S renames Ricemath_Quad.Float_Helpers;
+      Huge     : Long_Float := Long_Float'Last;
+      Inf, Nan : Long_Float;
       procedure Rows (Name : String; Count : Natural);
       procedure Rows (Name : String; Count : Natural) is
       begin
@@ -67,6 +70,14 @@ package body Test_Support is
          Assert (Read ("tests/fixtures/" & Name & "_f32.tsv") = Count, Name);
       end Rows;
    begin
+      Huge := Huge * 2.0;
+      Inf := Huge;
+      Nan := Inf - Huge;
+      Assert (not F.Is_Finite (Inf) and F.Is_Nan (Nan), "IEEE flags");
+      Assert
+        (F.Fmin (Nan, 2.0) = 2.0 and F.Fmax (2.0, Nan) = 2.0,
+         "Go NaN min/max");
+      Assert (not Within (Nan, 0.0, 1.0), "NaN replay fails");
       Rows ("problems", 82);
       Rows ("rules", 1914);
       Rows ("cases", 318);
