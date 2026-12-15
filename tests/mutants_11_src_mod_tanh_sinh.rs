@@ -64,7 +64,7 @@ fn dispatch_override_is_checked_in_a_fresh_process() {
             expected_kernel()
         };
         for _ in 0..2 {
-            assert_eq!(ricemath_quad::batch::kernel_name(), expected);
+            assert_eq!(ricemath_quad::batch::batch_kernel(), expected);
         }
         return;
     }
