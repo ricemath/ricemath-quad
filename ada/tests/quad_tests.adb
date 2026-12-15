@@ -13,6 +13,7 @@ with Ricemath_Quad.Generic_Kronrod;
 with Ricemath_Quad.Generic_Qag;
 with Ricemath_Quad.Generic_Romberg;
 with Ricemath_Quad.Generic_Sinh_Sinh;
+with Ricemath_Quad.Generic_Tanh_Sinh;
 with Ricemath_Quad.Generic_Types;
 with Ricemath_Quad.Long_Float_Helpers;
 with Ricemath_Quad.Long_Float_Types;
@@ -188,6 +189,7 @@ package body Quad_Tests is
       Converged_Exp_Sinh : Natural;
       Converged_Qag : Natural;
       Converged_Romberg : Natural;
+      Converged_Tanh : Natural;
    procedure Check_All;
 
    procedure Check_All is
@@ -204,6 +206,8 @@ package body Quad_Tests is
         Ricemath_Quad.Generic_Romberg (Real, Types, Floats);
       package Sinh_Pkg is new
         Ricemath_Quad.Generic_Sinh_Sinh (Real, Types, Floats);
+      package Tanh_Pkg is new
+        Ricemath_Quad.Generic_Tanh_Sinh (Real, Types, Floats);
       use Types;
       Opts  : Options := Default_Options;
       Calls : Natural := 0;
@@ -288,6 +292,13 @@ package body Quad_Tests is
                     Opt)
                elsif Routine = "sinh_sinh"
                then Sinh_Pkg.Sinh_Sinh (Integrand'Unrestricted_Access, Opt)
+               elsif Routine = "tanh_sinh"
+               then
+                 Tanh_Pkg.Tanh_Sinh
+                   (Integrand'Unrestricted_Access,
+                    Real_Of (Cur.A),
+                    Real_Of (Cur.B),
+                    Opt)
                elsif Routine = "exp_sinh"
                then
                  Exp_Sinh.Exp_Sinh
@@ -610,6 +621,153 @@ package body Quad_Tests is
          end loop;
       end Check_Sinh_Sinh;
 
+      --  Ports of the Rust tests of src/tanh_sinh.rs.
+      Triple      : array (1 .. 3) of Real := [others => 0.0];
+      Triple_Next : Natural := 0;
+
+      function Prescribed (X : Real) return Real;
+      function Prescribed (X : Real) return Real is
+         pragma Unreferenced (X);
+      begin
+         Triple_Next := Triple_Next + 1;
+         return Triple (Triple_Next);
+      end Prescribed;
+
+      function Square (X : Real) return Real
+      is (X * X);
+
+      procedure Check_Tanh_Sinh;
+      procedure Check_Tanh_Sinh is
+         H            : constant Real := Floats.Sqrt (0.5);
+         O            : Options := Default_Options;
+         R            : Outcome;
+         T            : Tanh_Pkg.Tail;
+         B            : Natural;
+         Budgets_Tanh : constant array (0 .. 3) of Natural := [1, 4, 13, 60];
+         Failed       : Boolean;
+         Bx, Bv       : Real;
+         L, Rt        : Real;
+         W, D         : Real;
+         --  The first two rows are fitted; the others are refused.
+         Fits         : constant array (1 .. 9, 1 .. 3) of Real :=
+           [[1.0, H, 0.5],
+            [-1.0, -H, -0.5],
+            [1.0, 0.5, 0.25],
+            [1.0, 1.0, 1.0],
+            [1.0, 2.0, 4.0],
+            [1.0, -0.5, 0.25],
+            [1.0, 0.0, 0.0],
+            [1.0, 0.75, 0.25],
+            [1.0, 0.75, 0.75]];
+      begin
+         --  Given three probes, then each must be strictly inside.
+         for K in 0 .. 6 loop
+            Assert
+              (Tanh_Pkg.Anchor_Usable
+                 ((if K = 1 then 1.0 elsif K = 2 then 5.0 else 2.0),
+                  (if K = 3 then 1.0 elsif K = 4 then 5.0 else 3.0),
+                  (if K = 5 then 1.0 elsif K = 6 then 5.0 else 4.0),
+                  1.0,
+                  1.0,
+                  5.0)
+               = (K = 0),
+               "anchor");
+         end loop;
+         --  Given values at distances 1, 2, 4, then only a stable
+         --  integrable growth is accepted.
+         for K in Fits'Range (1) loop
+            Triple := [Fits (K, 1), Fits (K, 2), Fits (K, 3)];
+            Triple_Next := 0;
+            Tanh_Pkg.Fit
+              (Prescribed'Unrestricted_Access,
+               1.0,
+               2.0,
+               4.0,
+               0.0,
+               T,
+               Failed,
+               Bx,
+               Bv);
+            Assert
+              (not Failed
+               and then Triple_Next = 3
+               and then (T.Radius = 1.0) = (K <= 2)
+               and then (K > 2 or else abs (T.Power + 0.5) < 1.0e-6),
+               "fit case");
+         end loop;
+         --  Given a zero distance or a tiny weight, then the node stops.
+         Assert
+           (not Tanh_Pkg.Node
+                  (0.0,
+                   2.0,
+                   1.0,
+                   Real (3.14159265358979323846),
+                   1000.0,
+                   L,
+                   Rt,
+                   W,
+                   D)
+            and then not Tanh_Pkg.Node
+                           (0.0,
+                            2.0,
+                            Floats.Min_Positive,
+                            0.5,
+                            0.0,
+                            L,
+                            Rt,
+                            W,
+                            D),
+            "node stops");
+         Assert
+           (Tanh_Pkg.Node
+              (0.0, 2.0, 4.0 * Floats.Min_Positive, 0.5, 0.0, L, Rt, W, D)
+            and then W = Floats.Min_Positive
+            and then L = D
+            and then Rt = 2.0,
+            "node exact");
+         --  Given x^2 on [0, 1], then 1/3.
+         R := Tanh_Pkg.Tanh_Sinh (Square'Unrestricted_Access, 0.0, 1.0, O);
+         Assert
+           (R.Ok
+            and then R.Value.Result_Status = Converged
+            and then abs (R.Value.Value - Real (1.0 / 3.0))
+                     <= Tolerance (O, R.Value.Value),
+            "tanh_sinh square");
+         --  Given a zero budget, then Invalid_Input and no call.
+         O.Max_Evaluations := 0;
+         Node_Count := 0;
+         R := Tanh_Pkg.Tanh_Sinh (Gaussian'Unrestricted_Access, 0.0, 1.0, O);
+         Assert
+           (not R.Ok
+            and then R.Failure.Kind = Invalid_Input
+            and then Node_Count = 0,
+            "tanh_sinh zero budget");
+         --  Given an infinite integrand, then Non_Finite_Value.
+         O.Max_Evaluations := 1000;
+         Fail_Mode := True;
+         R := Tanh_Pkg.Tanh_Sinh (Gaussian'Unrestricted_Access, 0.0, 1.0, O);
+         Fail_Mode := False;
+         Assert
+           (not R.Ok and then R.Failure.Kind = Non_Finite_Value,
+            "tanh_sinh non-finite");
+         --  Given small budgets, then the calls never exceed the budget.
+         O.Epsabs := 1.0e-30;
+         O.Epsrel := 0.0;
+         for K in 0 .. 3 loop
+            B := Budgets_Tanh (K);
+            O.Max_Evaluations := B;
+            Node_Count := 0;
+            R :=
+              Tanh_Pkg.Tanh_Sinh (Gaussian'Unrestricted_Access, 0.0, 1.0, O);
+            Assert
+              (R.Ok
+               and then R.Value.Result_Status = Evaluation_Limit
+               and then R.Value.Evaluations = Node_Count
+               and then Node_Count <= B,
+               "tanh_sinh budget");
+         end loop;
+      end Check_Tanh_Sinh;
+
       type Budget_List is array (1 .. 4) of Natural;
       Budgets      : constant Budget_List := [1, 13, 30, 60];
       Inf          : Real := Real'Last;
@@ -625,9 +783,11 @@ package body Quad_Tests is
       Replay_Routine ("romberg", 48, Converged_Romberg);
       Replay_Routine ("exp_sinh", 19, Converged_Exp_Sinh);
       Replay_Routine ("sinh_sinh", 5, 5);
+      Replay_Routine ("tanh_sinh", 58, Converged_Tanh);
       Replay_Rules (27 * 58, 6 * 58);
       Check_Ports;
       Check_Sinh_Sinh;
+      Check_Tanh_Sinh;
       --  Given x^3 on [0, 2], then the answer is exact in five calls.
       Out_1 :=
         Simpson.Adaptive_Simpson
@@ -704,7 +864,8 @@ package body Quad_Tests is
         "",
         18,
         33,
-        22);
+        22,
+        34);
    procedure Check_Single is new
      Check_All
        (Float,
@@ -713,6 +874,7 @@ package body Quad_Tests is
         "_f32",
         13,
         28,
+        22,
         22);
 
    procedure Test_Double (T : in out AUnit.Test_Cases.Test_Case'Class);
