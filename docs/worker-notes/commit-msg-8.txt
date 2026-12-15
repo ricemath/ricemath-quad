@@ -1,3 +1,0 @@
-QUAD-ADA-8: Ada sampled and sinh-sinh tests, replay and notes (not built here)
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
