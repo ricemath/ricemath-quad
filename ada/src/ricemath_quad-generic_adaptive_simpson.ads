@@ -2,6 +2,7 @@ with Ricemath_Quad.Generic_Floats;
 with Ricemath_Quad.Generic_Types;
 
 --  Port of src/adaptive_simpson.rs.
+
 generic
    type Real is digits <>;
    with package Types is new Ricemath_Quad.Generic_Types (Real);

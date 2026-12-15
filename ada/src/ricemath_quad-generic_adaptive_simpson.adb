@@ -1,5 +1,5 @@
-package body Ricemath_Quad.Generic_Adaptive_Simpson with
-    SPARK_Mode => Off --  Float arithmetic is not proved in SPARK.
+package body Ricemath_Quad.Generic_Adaptive_Simpson
+  with SPARK_Mode => Off --  Float arithmetic is not proved in SPARK.
 is
    use Types;
 
@@ -76,8 +76,7 @@ is
 
       function Fail return Outcome
       is (Ok      => False,
-          Failure =>
-            (Kind => Non_Finite_Value, X => Fail_X, Value => Fail_V));
+          Failure => (Kind => Non_Finite_Value, X => Fail_X, Value => Fail_V));
 
       --  One refinement step of the panel; True when it is accepted.
       procedure Step (Left_Done : out Boolean);
@@ -90,8 +89,8 @@ is
          Eval (Mid (M, P.B), Fr);
          Result.Evaluations := Result.Evaluations + 2;
          declare
-            Left  : constant Real := Simpson (P.A, M, P.Fa, Fl, P.Fm);
-            Right : constant Real := Simpson (M, P.B, P.Fm, Fr, P.Fb);
+            Left    : constant Real := Simpson (P.A, M, P.Fa, Fl, P.Fm);
+            Right   : constant Real := Simpson (M, P.B, P.Fm, Fr, P.Fb);
             Delta_V : constant Real := Left + Right - P.Value;
          begin
             Left_Done := abs Delta_V <= 15.0 * P.Tol or else P.Depth = 50;
