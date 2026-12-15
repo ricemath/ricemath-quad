@@ -81,8 +81,6 @@ if ( -f $workflow ) {
         ) >= 0,
         'cpan.yml publish condition accepts only v* and perl-v* tag pushes'
     );
-    my $duplicate_release = qr{if \[\s*"\$code"\s*=\s*"200"\s*\]; then .*? exit 0 .*? fi}msx;
-    my $unexpected_status = qr{if \[\s*"\$code"\s*!=\s*"404"\s*\]; then .*? exit 1}msx;
     ok( $yaml =~ $duplicate_release && $yaml =~ $unexpected_status,
         'cpan.yml skips existing releases and fails on unexpected MetaCPAN responses' );
     ok( $yaml =~ m{environment:\s*cpan}msx, 'cpan.yml runs the upload in environment cpan' );
