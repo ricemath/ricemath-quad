@@ -89,10 +89,9 @@ static void check_detail(int32_t code, rm_quad_error_detail *detail)
     }
 }
 /* The guarded handle never errors, so no error crosses the C library. */
-// cppcheck-suppress constParameterCallback ; The C callback ABI requires void * context.
 static double trampoline(double x, void *ctx)
 {
-    const Callback *cb = ctx;
+    Callback *cb = ctx;
     mxArray *in[2];
     mxArray *out = NULL;
     double value = NAN;
