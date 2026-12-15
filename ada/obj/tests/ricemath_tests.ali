@@ -1,0 +1,269 @@
+V "GNAT Lib v14"
+A -O1
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -gnata
+A -gnatVa
+A -gnatVF
+A -ffp-contract=off
+A -gnaty
+A -mtune=generic
+A -march=x86-64
+P SS ZX
+
+RN
+RV NO_ACCESS_PARAMETER_ALLOCATORS
+RV NO_ALLOCATORS
+RV NO_ANONYMOUS_ALLOCATORS
+RV NO_DISPATCH
+RV NO_DISPATCHING_CALLS
+RV NO_EXCEPTION_HANDLERS
+RV NO_EXCEPTIONS
+RV NO_FLOATING_POINT
+RV NO_IO
+RV NO_LOCAL_ALLOCATORS
+RV NO_SECONDARY_STACK
+RV NO_STANDARD_STORAGE_POOLS
+RV NO_DEFAULT_INITIALIZATION
+RV NO_DYNAMIC_SIZED_OBJECTS
+RV NO_IMPLEMENTATION_PRAGMAS
+RV NO_ELABORATION_CODE
+
+U ricemath_tests%b	ricemath_tests.adb	df3a170a OO PF PK
+W ada%s			ada.ads			ada.ali
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+Z ada.tags%s		a-tags.adb		a-tags.ali
+W ada.text_io%s		a-textio.adb		a-textio.ali
+W aunit%s		aunit.adb		aunit.ali
+W aunit.assertions%s	aunit-assertions.adb	aunit-assertions.ali
+W aunit.test_cases%s	aunit-test_cases.adb	aunit-test_cases.ali
+W ricemath_quad%s	ricemath_quad.adb	ricemath_quad.ali
+W ricemath_quad.float_types%s  ricemath_quad-float_types.ads  ricemath_quad-float_types.ali
+W ricemath_quad.long_float_types%s  ricemath_quad-long_float_types.ads  ricemath_quad-long_float_types.ali
+Z system%s		system.ads		system.ali
+Z system.finalization_masters%s  s-finmas.adb	s-finmas.ali
+Z system.pool_global%s	s-pooglo.adb		s-pooglo.ali
+Z system.secondary_stack%s  s-secsta.adb	s-secsta.ali
+Z system.soft_links%s	s-soflin.adb		s-soflin.ali
+Z system.standard_library%s  s-stalib.adb	s-stalib.ali
+Z system.storage_elements%s  s-stoele.ads	s-stoele.ali
+Z system.storage_pools%s  s-stopoo.adb		s-stopoo.ali
+Z system.storage_pools.subpools%s  s-stposu.adb	s-stposu.ali
+
+U ricemath_tests%s	ricemath_tests.ads	526bb832 EE NE OO PK
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+W aunit%s		aunit.adb		aunit.ali
+W aunit.test_suites%s	aunit-test_suites.adb	aunit-test_suites.ali
+
+D ada.ads		20250523110204 76789da1 ada%s
+D a-calend.ads		20261209135821 478f26d5 ada.calendar%s
+D a-except.ads		20250523110204 e7970cd9 ada.exceptions%s
+D a-finali.ads		20250523110204 bf4f806b ada.finalization%s
+D a-inteio.ads		20250523110204 f64b89a4 ada.integer_text_io%s
+D a-ioexce.ads		20250523110204 40018c65 ada.io_exceptions%s
+D a-stream.ads		20250523110204 119b8fb3 ada.streams%s
+D a-string.ads		20250523110204 90ac6797 ada.strings%s
+D a-sttebu.ads		20250523110204 f1ad67a2 ada.strings.text_buffers%s
+D a-stuten.ads		20250523110204 c6ced0ae ada.strings.utf_encoding%s
+D a-tags.ads		20250523110204 9eaa38c6 ada.tags%s
+D a-textio.ads		20250523110204 34ef47de ada.text_io%s
+D a-tiinio.ads		20250523110204 76699c8f ada.text_io.integer_io%s
+D a-unccon.ads		20250523110204 0e9b276f ada.unchecked_conversion%s
+D ada_containers.ads	20240312145141 11329e00 ada_containers%s
+D ada_containers-aunit_lists.ads  20240312145141 d9ebc89a ada_containers.aunit_lists%s
+D aunit.ads		20240312145141 76cdf7c6 aunit%s
+D aunit-assertions.ads	20240312145141 b7f9ecd6 aunit.assertions%s
+D aunit-io.ads		20240312145141 fb5ed18b aunit.io%s
+D aunit-options.ads	20240312145141 6e5a02a6 aunit.options%s
+D aunit-simple_test_cases.ads  20240312145141 4111c32f aunit.simple_test_cases%s
+D aunit-test_cases.ads	20240312145141 3fb77584 aunit.test_cases%s
+D aunit-test_filters.ads  20240312145141 f10b2127 aunit.test_filters%s
+D aunit-test_results.ads  20240312145141 b44de7dc aunit.test_results%s
+D aunit-test_suites.ads	20240312145141 6821dc24 aunit.test_suites%s
+D aunit-tests.ads	20240312145141 1da11d49 aunit.tests%s
+D aunit-time_measure.ads  20240312145141 d9c247b0 aunit.time_measure%s
+D gnat.ads		20250523110204 b5988c27 gnat%s
+D g-souinf.ads		20250523110204 470146ee gnat.source_info%s
+D interfac.ads		20250523110204 9111f9c1 interfaces%s
+D i-cstrea.ads		20250523110204 ffd01b9d interfaces.c_streams%s
+D ricemath_quad.ads	20261215062811 e50c3f97 ricemath_quad%s
+D ricemath_quad-float_types.ads  20261215062804 9a6b5789 ricemath_quad.float_types%s
+D ricemath_quad-generic_types.ads  20261215062803 c32f92ed ricemath_quad.generic_types%s
+D ricemath_quad-long_float_types.ads  20261215062842 fd911663 ricemath_quad.long_float_types%s
+D ricemath_tests.ads	20261215062842 3a4a6416 ricemath_tests%s
+D ricemath_tests.adb	20261215062909 db27d3ed ricemath_tests%b
+D system.ads		20250523110204 14286b0f system%s
+D s-crtl.ads		20250523110204 beb39b9e system.crtl%s
+D s-exctab.ads		20250523110204 91bef6ef system.exception_table%s
+D s-ficobl.ads		20250523110204 dc5161d4 system.file_control_block%s
+D s-finmas.ads		20250523110204 28987ac5 system.finalization_masters%s
+D s-finroo.ads		20250523110204 4ff27390 system.finalization_root%s
+D s-memory.ads		20250523110204 18949c1a system.memory%s
+D s-parame.ads		20261209135821 a1aeab5c system.parameters%s
+D s-pooglo.ads		20250523110204 91708d21 system.pool_global%s
+D s-putima.ads		20250523110204 17291fe4 system.put_images%s
+D s-secsta.ads		20250523110204 578279f5 system.secondary_stack%s
+D s-soflin.ads		20250523110204 df77073e system.soft_links%s
+D s-stache.ads		20250523110204 0b81c1fe system.stack_checking%s
+D s-stalib.ads		20250523110204 1c9580f6 system.standard_library%s
+D s-stalib.adb		20250523110204 eb464a47 system.standard_library%b
+D s-stoele.ads		20250523110204 ccded4e8 system.storage_elements%s
+D s-stopoo.ads		20250523110204 e9fa2dd8 system.storage_pools%s
+D s-stposu.ads		20250523110204 e251976f system.storage_pools.subpools%s
+D s-traent.ads		20250523110204 c81cbf8c system.traceback_entries%s
+D s-unstyp.ads		20250523110204 fa2a7f59 system.unsigned_types%s
+D s-wchcon.ads		20250523110204 d9032363 system.wch_con%s
+G a e
+G c Z s b [suite ricemath_tests 4 13 none]
+G c Z b b [name ricemath_tests 14 24 none]
+G c Z b b [register_tests ricemath_tests 15 25 none]
+G c Z b b [check ricemath_tests 21 14 none]
+G c Z b b [case_typeDF ricemath_tests 12 9 none]
+G c Z b b [case_typeIP ricemath_tests 12 9 none]
+G c Z b b [test_version ricemath_tests 29 14 none]
+G c Z b b [test_texts ricemath_tests 30 14 none]
+G c Z b b [test_constants ricemath_tests 31 14 none]
+G c Z b b [cargo_version ricemath_tests 32 13 none]
+G r s test_suite [suite ricemath_tests 4 13 none] [test_suiteIP aunit__test_suites 82 9 none]
+G r s test_case [suite ricemath_tests 4 13 none] [test_caseIP aunit__test_cases 116 9 none]
+G r c none [suite ricemath_tests 4 13 none] [add_test aunit__test_suites 48 14 none]
+G r c none [name ricemath_tests 14 24 none] [format aunit 44 13 none]
+G r c none [register_tests ricemath_tests 15 25 none] [register_routine aunit__test_cases__registration 65 17 none]
+G r c none [check ricemath_tests 21 14 none] [assert aunit__assertions 48 14 none]
+G r s test_case [case_typeIP ricemath_tests 12 9 none] [test_caseIP aunit__test_cases 116 9 none]
+G r c none [test_version ricemath_tests 29 14 none] [assert aunit__assertions 48 14 none]
+G r c none [test_texts ricemath_tests 30 14 none] [message ricemath_quad__long_float_types 19 13 2_1]
+G r c none [test_texts ricemath_tests 30 14 none] [assert aunit__assertions 48 14 none]
+G r c none [test_texts ricemath_tests 30 14 none] [message ricemath_quad__float_types 19 13 2_1]
+G r c none [test_texts ricemath_tests 30 14 none] [message ricemath_quad 59 13 none]
+G r c none [test_constants ricemath_tests 31 14 none] [assert aunit__assertions 48 14 none]
+G r c none [test_constants ricemath_tests 31 14 none] [default_options ricemath_quad__long_float_types 31 13 2_1]
+G r c none [test_constants ricemath_tests 31 14 none] [default_options ricemath_quad__float_types 31 13 2_1]
+G r c none [test_constants ricemath_tests 31 14 none] [ier ricemath_quad 28 13 none]
+X 1 ada.ads
+16K9*Ada 20e8 37|6r6 36r14 38r7 38r31 39r17 41r36 45r16 50r7
+X 12 a-textio.ads
+58K13*Text_IO 785e16 37|6w10 36r18 38r11 38r35 39r21 41r40 45r20 50r11
+67P9*File_Type 37|36r26
+69n23*In_File{69E9} 37|38r43
+115U14*Open 37|38s19
+131U14*Close 37|45s28 50s19
+341V13*End_Of_File{boolean} 37|39s29
+549V13*Get_Line{string} 37|41s48
+X 16 ada_containers-aunit_lists.ads
+53R9*Cursor
+X 17 aunit.ads
+34K9*AUnit 48e10 36|1r6 4r26 37|1r6 2r6 9r8 12r26 14r52 29r39 30r37 31r41
+. 54r39 60r37 97r41 117r52 120r14 124r11 131r26 132r20 133r13
+36P9*Message_String(string) 37|14r58 117r58
+44V13*Format{36P9} 37|120s20
+X 18 aunit-assertions.ads
+44K15*Assertions 155e21 37|1w12 9r14
+48U14*Assert 37|26s7 57s7 66s7 70s7 74s7 79s7 83s7 87s7 92s7 108s7 109s7
+. 110s7
+101U14*Init_Test
+104U14*Clear_Failures
+107V13*Has_Failures{boolean}
+110R9*Failure_Iter<16|53R9[145]>
+113V13*First_Failure{110R9}
+X 21 aunit-simple_test_cases.ads
+57U14*Set_Up
+60U14*Tear_Down
+X 22 aunit-test_cases.ads
+39K15*Test_Cases 121e21 37|2w12 12r32 29r45 30r43 31r47 54r45 60r43 97r47
+. 124r17
+41H9*Test_Case<21|44R9> 119e14 37|12r43 29r56 30r54 31r58 54r56 60r54 97r58
+57U14*Set_Up_Case
+60U14*Tear_Down_Case
+63K12*Registration 74e20 37|124r28
+65U17*Register_Routine 37|126s7 127s7 128s7
+91U14*Run<21|67p14>
+98U14*Run_Test<21|53p14>
+101V13*Routine_Name{17|36P9}<21|50p13>
+X 25 aunit-test_suites.ads
+41K15*Test_Suites 86e22 36|1w12 4r32 37|131r32 132r26 133r19
+43R9*Test_Suite<26|38R9> 84e14 37|133r31
+44P9*Access_Test_Suite(43R9) 36|4r44 37|131r44 132r38
+48U14*Add_Test 37|136s9
+X 32 ricemath_quad.ads
+2K9*Ricemath_Quad 61e18 37|3w6 4r6 5r6 10r8 67r10 71r10 75r10 80r10 84r10
+. 88r10 93r10 99r25 100r15 101r25 102r15
+5a4*Version{string} 37|57r15
+8N4*Batch_Chunk 37|104r14
+11N4*Default_Capacity 37|105r14
+16A9*Order_Array(positive)<integer>
+19a4*Gauss_Legendre_Orders{16A9} 37|106r14 107r14
+25n7*Divergent{23E9} 37|114r19
+25n18*Evaluation_Limit{23E9} 37|113r19
+28V13*Ier{natural} 37|113s14 114s14
+39n24*Invalid_Input{39E9} 37|68r22
+39n39*Non_Finite_Value{39E9} 37|72r22 76r22 81r22 85r22
+41n30*Length_Mismatch{41E9} 37|89r22
+41n47*Sample_Layout{41E9} 37|93r42
+43P9*String_Access(string)
+46e22*Kind{41E9} 37|89m14 93m34
+49p13*Argument{43P9} 37|89m39
+50i13*Expected{natural} 37|90m14
+51i13*Found{natural} 37|90m29
+53i13*Len{natural} 37|93m57
+54i13*Series{natural} 37|93m67
+59V13*Message{string} 37|88s24 93s24
+X 33 ricemath_quad-float_types.ads
+2K23*Float_Types[34|4] 37|4w20 80r24 101r39 102r29
+X 34 ricemath_quad-generic_types.ads
+8e16*Kind{32|39E9} 37|68m14[35|2] 72m14[35|2] 76m14[35|2] 81m14[33|2] 85m14[35|2]
+11p13*Reason{32|43P9} 37|68m37[35|2]
+13f13*X{long_float} 37|72m40[35|2] 76m40[35|2] 81m40[33|2] 85m40[35|2]
+14f13*Value{long_float} 37|72m50[35|2] 76m55[35|2] 81m50[33|2] 85m50[35|2]
+19V13*Message{string} 37|67s41[35|2] 71s41[35|2] 75s41[35|2] 80s36[33|2]
+. 84s41[35|2]
+24R9*Options 37|99r56[35|2] 101r51[33|2]
+25f7*Epsabs{long_float} 37|108r17[35|2] 110r17[33|2]
+26f7*Epsrel{long_float} 37|109r17[35|2]
+27i7*Max_Evaluations{natural} 37|111r16[35|2] 112r16[33|2]
+31V13*Default_Options{24R9[35|2]} 37|100r46[35|2] 102r41[33|2]
+X 35 ricemath_quad-long_float_types.ads
+2K23*Long_Float_Types[34|4] 37|5w20 67r24 71r24 75r24 84r24 99r39 100r29
+X 36 ricemath_tests.ads
+3K9*Ricemath_Tests 5l5 5e19 37|8b14 139l5 139t19
+4V13*Suite{25|44P9} 37|131b13 138l8 138t13
+X 37 ricemath_tests.adb
+12R9 Case_Type<22|41R9> 18|101p14 104p14 107p13 113p13 21|57p14 60p14 22|57p14
+. 60p14 91P14 98P14 101P13 37|12e69 14P24 14r34 15P25 15r52 117r34 123r52
+. 136r23
+14V24 Name{17|36P9}<21|47p13> 14>30 117b24 121l8 121t12
+14r30 T{12R9} 117b30 118r28
+15U25 Register_Tests<22|54p14> 15=41 123b25 129l8 129t22
+15r41 T{12R9} 123b41 126m25 127m25 128m25
+17a4 Reason{string} 68r47
+18a4 Arg{string} 89r51
+19f4 Huge{long_float} 64m7 65r14
+21U14 Check 21>21 21>26 21>42 22r22 24b14 27l8 27t13 104s7 105s7 106s7 107s7
+. 111s7 112s7 113s7 114s7
+21i21 Got{natural} 24b21 26r15
+21i26 Want{natural} 24b26 26r21
+21a42 Msg{string} 24b42 26r27
+29U14 Test_Version 29=28 54b14 58l8 58t20 126r28
+29c28 T<22|41R9> 54b28 55r28
+30U14 Test_Texts 30=26 60b14 95l8 95t18 127r28
+30c26 T<22|41R9> 60b26 61r28
+31U14 Test_Constants 31=30 97b14 115l8 115t22 128r28
+31c30 T<22|41R9> 97b30 98r28
+32V13 Cargo_Version{string} 35b13 52l8 52t21 57s25
+36p7 File{12|67P9} 38m25 38r25 39r42 41r58 45m35 45r35 50m26 50r26
+41a13 L{string} 43r16 43r39 43r42 43r53 46r23 46r26 46r42
+62f7 Inf{long_float} 65m7 72r59
+99V16 D=100:46{34|24R9[35|2]} 108s15 109s15 111s14
+101V16 F=102:41{34|24R9[33|2]} 110s15 112s14
+132p7 S{25|44P9} 136r7 137r14
+X 38 system.ads
+67M9*Address
+X 44 s-memory.ads
+51V13*Alloc{38|67M9} 101i<c,__gnat_malloc>22
+66U14*Free 102i<c,__gnat_free>22
+74V13*Realloc{38|67M9} 103i<c,__gnat_realloc>22
+X 52 s-stalib.adb
+87U14 Break_Start 88i<c,__gnat_break_start>22
+

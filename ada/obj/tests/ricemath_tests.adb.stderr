@@ -1,1 +1,0 @@
-ricemath_tests.adb:19:04: warning: "Huge" is not modified, consider pragma Export for volatile variable [-gnatwk]
