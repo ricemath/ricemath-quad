@@ -144,11 +144,9 @@ Example:
 
 =head2 qag_f32
 
-Single precision form of L</qag>.
+Single precision: see L</qag> for inputs, limits, return type and errors. Real values use C<f32>.
 
 Call form: C<qag_f32($f, $a, $b, $pair, $options, $work)>.
-
-Inputs, limits, return type and errors: see L</qag>. Real values use C<f32>.
 
 Example:
 
@@ -182,11 +180,9 @@ Example:
 
 =head2 qags_f32
 
-Single precision form of L</qags>.
+Single precision: see L</qags> for inputs, limits, return type and errors. Real values use C<f32>.
 
 Call form: C<qags_f32($f, $a, $b, $options, $work)>.
-
-Inputs, limits, return type and errors: see L</qags>. Real values use C<f32>.
 
 Example:
 
@@ -223,11 +219,9 @@ Example:
 
 =head2 qagp_f32
 
-Single precision form of L</qagp>.
+Single precision: see L</qagp> for inputs, limits, return type and errors. Real values use C<f32>.
 
 Call form: C<qagp_f32($f, $a, $b, $points, $options, $work)>.
-
-Inputs, limits, return type and errors: see L</qagp>. Real values use C<f32>.
 
 Example:
 
@@ -262,11 +256,9 @@ Example:
 
 =head2 qagi_f32
 
-Single precision form of L</qagi>.
+Single precision: see L</qagi> for inputs, limits, return type and errors. Real values use C<f32>.
 
 Call form: C<qagi_f32($f, $a, $b, $options, $work)>.
-
-Inputs, limits, return type and errors: see L</qagi>. Real values use C<f32>.
 
 Example:
 
@@ -299,11 +291,9 @@ Example:
 
 =head2 tanh_sinh_f32
 
-Single precision form of L</tanh_sinh>.
+Single precision: see L</tanh_sinh> for inputs, limits, return type and errors. Real values use C<f32>.
 
 Call form: C<tanh_sinh_f32($f, $a, $b, $options)>.
-
-Inputs, limits, return type and errors: see L</tanh_sinh>. Real values use C<f32>.
 
 Example:
 
@@ -336,11 +326,9 @@ Example:
 
 =head2 exp_sinh_f32
 
-Single precision form of L</exp_sinh>.
+Single precision: see L</exp_sinh> for inputs, limits, return type and errors. Real values use C<f32>.
 
 Call form: C<exp_sinh_f32($f, $a, $b, $options)>.
-
-Inputs, limits, return type and errors: see L</exp_sinh>. Real values use C<f32>.
 
 Example:
 
@@ -370,11 +358,9 @@ Example:
 
 =head2 sinh_sinh_f32
 
-Single precision form of L</sinh_sinh>.
+Single precision: see L</sinh_sinh> for inputs, limits, return type and errors. Real values use C<f32>.
 
 Call form: C<sinh_sinh_f32($f, $options)>.
-
-Inputs, limits, return type and errors: see L</sinh_sinh>. Real values use C<f32>.
 
 Example:
 
@@ -406,11 +392,9 @@ Example:
 
 =head2 romberg_f32
 
-Single precision form of L</romberg>.
+Single precision: see L</romberg> for inputs, limits, return type and errors. Real values use C<f32>.
 
 Call form: C<romberg_f32($f, $a, $b, $options)>.
-
-Inputs, limits, return type and errors: see L</romberg>. Real values use C<f32>.
 
 Example:
 
@@ -443,11 +427,9 @@ Example:
 
 =head2 adaptive_simpson_f32
 
-Single precision form of L</adaptive_simpson>.
+Single precision: see L</adaptive_simpson> for inputs, limits, return type and errors. Real values use C<f32>.
 
 Call form: C<adaptive_simpson_f32($f, $a, $b, $options)>.
-
-Inputs, limits, return type and errors: see L</adaptive_simpson>. Real values use C<f32>.
 
 Example:
 
@@ -483,11 +465,9 @@ Example:
 
 =head2 gauss_legendre_f32
 
-Single precision form of L</gauss_legendre>.
+Single precision: see L</gauss_legendre> for inputs, limits, return type and errors. Real values use C<f32>.
 
 Call form: C<gauss_legendre_f32($f, $a, $b, $n)>.
-
-Inputs, limits, return type and errors: see L</gauss_legendre>. Real values use C<f32>.
 
 Example:
 
@@ -525,11 +505,9 @@ Example:
 
 =head2 gauss_kronrod_f32
 
-Single precision form of L</gauss_kronrod>.
+Single precision: see L</gauss_kronrod> for inputs, limits, return type and errors. Real values use C<f32>.
 
 Call form: C<gauss_kronrod_f32($f, $a, $b, $pair)>.
-
-Inputs, limits, return type and errors: see L</gauss_kronrod>. Real values use C<f32>.
 
 Example:
 
@@ -561,11 +539,9 @@ Example:
 
 =head2 trapezoid_f32
 
-Single precision form of L</trapezoid>.
+Single precision: see L</trapezoid> for inputs, limits, return type and errors. Real values use C<f32>.
 
 Call form: C<trapezoid_f32($y, $dx)>.
-
-Inputs, limits, return type and errors: see L</trapezoid>. Real values use C<f32>.
 
 Example:
 
@@ -596,11 +572,9 @@ Example:
 
 =head2 trapezoid_x_f32
 
-Single precision form of L</trapezoid_x>.
+Single precision: see L</trapezoid_x> for inputs, limits, return type and errors. Real values use C<f32>.
 
 Call form: C<trapezoid_x_f32($x, $y)>.
-
-Inputs, limits, return type and errors: see L</trapezoid_x>. Real values use C<f32>.
 
 Example:
 
@@ -631,11 +605,9 @@ Example:
 
 =head2 simpson_f32
 
-Single precision form of L</simpson>.
+Single precision: see L</simpson> for inputs, limits, return type and errors. Real values use C<f32>.
 
 Call form: C<simpson_f32($y, $dx)>.
-
-Inputs, limits, return type and errors: see L</simpson>. Real values use C<f32>.
 
 Example:
 
@@ -698,10 +670,9 @@ print the object, you get C<reason>, or C<kind_name> when there is no reason.
 If your callback C<f> dies, the module waits until the C code returns. Then it throws your exception
 again, unchanged.
 
-The integral C<status> codes are: 0, the error estimate meets the tolerance;
-1, subdivision limit (use a bigger C<work>); 2, roundoff prevents convergence;
-3, bad integrand behavior; 4, no convergence; 5, probable divergence;
-6, evaluation limit; and 7, unknown.
+Integral C<status>: 0 = converged; 1 = subdivision limit (increase C<work>);
+2 = roundoff; 3 = bad integrand; 4 = no convergence; 5 = probable divergence;
+6 = evaluation limit; 7 = unknown.
 
 =head1 NUMBER TYPES AND ACCURACY
 
