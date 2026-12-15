@@ -21,3 +21,5 @@ Gate rerun with writable XDG cache has passed the repeated host checks and is pr
 - 2026-12-15T04:11:55Z launcher: no commit for 60 s; 912 s elapsed. Files changed so far: README.md, docs/matlab.md, docs/worker-notes/demand-2e6d9a039dfb4ed3a3eff3a806d33219.md, matlab/examples/example.m, matlab/pkg/DESCRIPTION, matlab/pkg/build_pkg.m, matlab/tests/test_docs.m, matlab/tests/test_pkg.m.
 Writable-cache gate rerun reached Go staticcheck/golangci-lint, the prior environmental failure point. All earlier stages passed again; waiting for fresh Go cache population and remaining bindings.
 Go lint passed with zero issues using the writable cache; gate now runs Go race tests and benchmark smoke checks. No source changes were needed for the cache failure.
+Go lint/race tests/cross-builds passed. Gate then failed while extracting the standalone Go module archive (“not a tar archive”); inspecting that exact gate step to identify the smallest environmental or base fix.
+Direct git archive to a target file produced a valid POSIX archive. Checking the pipeline independently before deciding whether the gate needs a base-fault fix.
