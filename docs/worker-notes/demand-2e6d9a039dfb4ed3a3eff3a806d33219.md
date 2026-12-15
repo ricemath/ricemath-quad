@@ -12,3 +12,4 @@ Gate rerun with writable caches is progressing through the Rust tests; focused c
 The cache-configured gate is still running Rust suites without reported failures; no code changes since focused validation.
 Gate rerun advanced through Rust and C checks to the Python bindings with no reported failure.
 Gate is rebuilding the Python extension with the redirected caches; MATLAB checks remain complete and no source edits are pending.
+Writable-cache gate rerun passed Go and progressed through Perl to the Excel checks without failure.
