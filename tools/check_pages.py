@@ -19,8 +19,9 @@ def _wait(name: str, key: str) -> str:
 LANGUAGES = "**Languages:** " + " | ".join(
     [_lang("Rust", "README.md"), _lang("Go", "go/README.md"), _lang("Python", "python/README.md"),
      _lang("JavaScript and TypeScript", "wasm/js/README.md"), _lang("C", "docs/c-api.md"),
-     _wait("R", "r"), _lang("Perl", "docs/perl.md"), _wait("Java", "java"), _lang("Ada", "docs/ada.md"),
-     _wait("Kotlin", "kotlin"), _wait("Fortran", "fortran"), _wait("MATLAB and Octave", "matlab"),
+     _wait("R", "r"), _lang("Perl", "docs/perl.md"), _wait("Java", "java"),
+     _lang("Ada", "docs/ada.md"), _wait("Kotlin", "kotlin"), _wait("Fortran", "fortran"),
+     _wait("MATLAB and Octave", "matlab"),
      _wait("C# and .NET", "csharp"), _lang("Excel", "docs/excel.md"), _wait("PHP", "php"),
      _wait("Swift", "swift"), _wait("Visual Basic", "vb")]
 )  # fmt: skip
