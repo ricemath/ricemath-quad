@@ -21,3 +21,4 @@ The cache-configured rerun passed workspace tests and continues through cached t
 The rerun passed no_std and SIMD again and reached aarch64 emulator checks. No implementation change was needed.
 Writable cache settings resolved Go lint; staticcheck and golangci-lint pass with zero issues. Go race tests are running.
 Go race tests and benchmark checks passed. Cross builds are running before the gate reaches Ada.
+All Ada gate stages passed: strict build, format, lint, SPARK and AUnit. Remaining gate stages cover Python and other bindings.
