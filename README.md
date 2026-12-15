@@ -103,7 +103,7 @@ helps you find a function by task or by method name.
 - [Apply fixed Gauss quadrature rules](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/gauss-legendre-gauss-kronrod-quadrature.md): Gauss-Legendre and Gauss-Kronrod.
 - [Integrate sampled data](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/integrate-sampled-data.md): uniform or uneven trapezoid rules and the uniform Simpson rule.
 - [Excel XLL](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel-xll.md)
-- MATLAB/Octave functions: [docs/matlab.md](docs/matlab.md)
+- MATLAB/Octave functions: [docs/matlab.md](https://github.com/ricemath/ricemath-quad/blob/main/docs/matlab.md)
 - [Extrapolate a sequence limit](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/extrapolate-sequence-limit.md): Wynn's epsilon algorithm.
 
 The crate assigns no physical units. Let X mean coordinate units and Y mean integrand units.

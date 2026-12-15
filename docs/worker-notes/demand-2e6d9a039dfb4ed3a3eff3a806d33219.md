@@ -9,3 +9,4 @@ Focused docs and package tests pass in 1.52 seconds, including mutated output, a
 Reviewed the complete diff against the dependency head: README has exactly one added MATLAB link; only six requested deliverable files plus the guide and required worker notes changed. MATLAB/package files total 222 lines. Waiting for the full gate's initial Rust build.
 Added an empty-output-path edge check to avoid an invalid-path loop; focused package tests now pass 3/3 and lint remains clean. Full gate is still compiling Rust test targets; no gate failures so far.
 Full gate stopped at readme_releases_footer_and_links: it rejects the task-required relative docs/matlab.md link. Inspecting that exact assertion to resolve the README requirement within the one-line scope.
+Resolved README link check within the single added bullet: kept docs/matlab.md label and used the repository's required absolute GitHub URL. Focused README tests pass. Restarting the full gate with cached Rust builds.
