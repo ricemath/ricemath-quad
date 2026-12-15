@@ -80,7 +80,7 @@ SKIP: {
     my $status = $?;
     unlink $script;
     skip( 'native library not present', 2 )
-        if $status != 0 && !defined $ENV{RICEMATH_QUAD_LIB} && $output =~ m{LibraryNotFound|library}imsx;
+        if $status != 0 && !defined $ENV{RICEMATH_QUAD_LIB} && $output =~ m{LibraryNotFound|library|locate FFI/Platypus}imsx;
     is( $status, 0, 'The SYNOPSIS exits 0' );
     like( $output, qr{\S}msx, 'The SYNOPSIS prints non-empty output' );
 }
@@ -90,7 +90,6 @@ my $changes = File::Spec->catfile( $root, 'Changes' );
 ok( -f $changes, 'Changes exists' );
 ( my $version ) = $text =~ m{\$VERSION\s*=\s*'([^']+)'}msx;
 $version =~ s{\Av}{}msx;
-(my $unused = $version) =~ s{\Av}{}msx;
 like( -f $changes ? read_text($changes) : q{}, qr{\bv?\Q$version\E\b}msx, "Changes mentions $version" );
 
 done_testing;
