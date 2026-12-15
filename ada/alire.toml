@@ -1,0 +1,5 @@
+name = "ricemath_quad"
+description = "Numerical integration (QUADPACK family) in Ada 2022"
+version = "0.1.1"
+licenses = "MIT OR Apache-2.0"
+project-files = ["ricemath_quad.gpr"]

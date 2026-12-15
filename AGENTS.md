@@ -112,3 +112,10 @@
 - Write order: null checks, C checks, core call, output, detail, return.
 - Field: `f` for non-finite callback values; argument name for null pointers; `pair`, `limit` or `n` for C checks; empty for core invalid input, panic or unknown errors.
 - No stored state; each call in progress owns disjoint output and detail storage.
+
+## 8. Ada rows (`ada/`)
+
+1. An Ada row edits only `ada/`. The gate steps for Ada are in `tools/gate.sh`; Ada rows do not edit it.
+   A package is one spec and one body. A row may add up to 8 new files under `ada/`.
+2. Build output goes to `target/ada`, never to `ada/`. Float code uses `SPARK_Mode => Off` with a one-line reason.
+3. Write a lint exception as `pragma Warnings (Off, "text")` or `pragma Annotate (GNATcheck, Exempt_On, "rule", "reason")`, with the reason on the same line. Never switch a warning off for a whole unit.
