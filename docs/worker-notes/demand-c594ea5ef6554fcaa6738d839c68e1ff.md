@@ -10,3 +10,4 @@ Rust test compilation is still running. All focused Perl checks remain green; wa
 No new gate output during this minute; Rust test compilation remains in progress. No source changes are needed while validation runs.
 The gate is still building Rust tests without new output. Checking compiler activity while preserving the gate's CPU limit.
 The gate remains silent in the Rust test build. Inspecting process names and CPU use to distinguish compilation/linking from an idle wait.
+Continued waiting for the full gate. The environment does not expose the long-running command's child processes to a separate process listing, so that listing cannot diagnose build activity.
