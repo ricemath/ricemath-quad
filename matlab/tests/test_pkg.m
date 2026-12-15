@@ -47,14 +47,23 @@ end
 
 function restore_package(root, saved_path, prefix, archprefix, local_list, global_list)
     % RESTORE_PACKAGE Restore package settings and remove temporary artifacts on any exit.
-    try
-        pkg('uninstall', '-local', 'ricemath-quad');
-    catch
-        % Installation may not have reached completion.
+    if strcmp(pkg('local_list'), fullfile(root, 'local_packages'))
+        installed = pkg('list');
+        for k = 1:numel(installed)
+            if strcmp(installed{k}.name, 'ricemath-quad')
+                pkg('uninstall', '-local', 'ricemath-quad');
+            end
+        end
     end
-    pkg('prefix', prefix, archprefix);
-    pkg('local_list', local_list);
-    pkg('global_list', global_list);
+    if ~strcmp(pkg('prefix'), prefix)
+        pkg('prefix', prefix, archprefix);
+    end
+    if ~strcmp(pkg('local_list'), local_list)
+        pkg('local_list', local_list);
+    end
+    if ~strcmp(pkg('global_list'), global_list)
+        pkg('global_list', global_list);
+    end
     path(saved_path);
     rmdir(root, 's');
 end
