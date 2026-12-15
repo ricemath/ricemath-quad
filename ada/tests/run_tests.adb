@@ -25,6 +25,7 @@ procedure Run_Tests with SPARK_Mode => Off is
       procedure Check_Type;
       procedure Check_Type is
          use Quad;
+         package K renames Ricemath_Quad.Ricemath_Quad_Kinds;
          use type Status;
          use AUnit.Assertions;
          use type Interfaces.Unsigned_32;
@@ -83,7 +84,7 @@ procedure Run_Tests with SPARK_Mode => Off is
          Assert (Opt.Max_Evaluations = 100_000, "evaluation budget");
          for S in Status loop
             Assert
-              (Ier (S) = (if S = Evaluation_Limit then 1 else Status'Pos (S)),
+              (Ier (S) = (if S = K.Evaluation_Limit then 1 else Status'Pos (S)),
                "status code");
          end loop;
          for P of All_Pairs loop
@@ -101,38 +102,6 @@ procedure Run_Tests with SPARK_Mode => Off is
          Check_Long;
       end Check_API;
    end API_Tests;
-   procedure Display_Probe;
-   procedure Display_Probe is
-      --  This test exercises floating error data and text input.
-   begin
-      while not Ada.Text_IO.End_Of_File loop
-         declare
-            Line : constant String := Ada.Text_IO.Get_Line;
-            Text : constant String := Line (2 .. Line'Last);
-         begin
-            if Line (1) = 's' then
-               declare
-                  use Single;
-               begin
-                  Ada.Text_IO.Put_Line
-                    (Display
-                       ((Non_Finite_Value, 0, Float'Value (Text), Infinity)));
-               end;
-            else
-               declare
-                  use Double;
-               begin
-                  Ada.Text_IO.Put_Line
-                    (Display
-                       ((Non_Finite_Value,
-                         0,
-                         Long_Float'Value (Text),
-                         Infinity)));
-               end;
-            end if;
-         end;
-      end loop;
-   end Display_Probe;
    package Caller is new AUnit.Test_Caller (API_Tests.Fixture);
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -149,10 +118,6 @@ procedure Run_Tests with SPARK_Mode => Off is
    Reporter : AUnit.Reporter.Text.Text_Reporter;
    use type AUnit.Status;
 begin
-   if Ada.Command_Line.Argument_Count = 1 then
-      Display_Probe;
-      return;
-   end if;
    if Run (Reporter) /= AUnit.Success then
       Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
    end if;

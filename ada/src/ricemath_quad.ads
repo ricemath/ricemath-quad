@@ -35,23 +35,6 @@ is
       subtype Status is Ricemath_Quad_Kinds.Status;
       use type Ricemath_Quad_Kinds.Status;
       subtype Pair is Ricemath_Quad_Kinds.Pair;
-      Converged             : constant Status := Ricemath_Quad_Kinds.Converged;
-      Subdivision_Limit     : constant Status :=
-        Ricemath_Quad_Kinds.Subdivision_Limit;
-      Roundoff              : constant Status := Ricemath_Quad_Kinds.Roundoff;
-      Bad_Integrand         : constant Status :=
-        Ricemath_Quad_Kinds.Bad_Integrand;
-      No_Convergence        : constant Status :=
-        Ricemath_Quad_Kinds.No_Convergence;
-      Divergent             : constant Status := Ricemath_Quad_Kinds.Divergent;
-      Evaluation_Limit      : constant Status :=
-        Ricemath_Quad_Kinds.Evaluation_Limit;
-      Gk15                  : constant Pair := Ricemath_Quad_Kinds.Gk15;
-      Gk21                  : constant Pair := Ricemath_Quad_Kinds.Gk21;
-      Gk31                  : constant Pair := Ricemath_Quad_Kinds.Gk31;
-      Gk41                  : constant Pair := Ricemath_Quad_Kinds.Gk41;
-      Gk51                  : constant Pair := Ricemath_Quad_Kinds.Gk51;
-      Gk61                  : constant Pair := Ricemath_Quad_Kinds.Gk61;
       function Ier (Value : Status) return Natural
       renames Ricemath_Quad_Kinds.Ier;
       function Key (Value : Pair) return Positive
@@ -104,7 +87,7 @@ is
          Stop_Status        : Status;
       end record;
       function Is_Converged (Value : Integral) return Boolean
-      is (Value.Stop_Status = Converged);
+      is (Value.Stop_Status = Ricemath_Quad_Kinds.Converged);
       type Rule_Estimate is record
          Result, Abserr, Resabs, Resasc : Real;
          Evaluations                    : Count;
