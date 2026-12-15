@@ -5,3 +5,4 @@ Condensed repeated guide prose while keeping the complete API table and literal 
 Baseline documentation/package tests passed; replaced duplicate exception-capture test code with Octave fail assertions to reduce lines without losing either invalid-path check.
 Revised package checks pass; MISS_HIT style, lint and metrics pass. The full Octave suite passed before the assertion simplification and is being rerun with timing.
 All 19 Octave blocks passed in 15.88 seconds after the changes; the guide/example/package/test files total 379 lines. Full gate is progressing through Rust checks.
+The full gate continues through the core test suites with no reported failure; no further source changes are needed.
