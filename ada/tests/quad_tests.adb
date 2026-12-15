@@ -12,6 +12,7 @@ with Ricemath_Quad.Generic_Gauss;
 with Ricemath_Quad.Generic_Kronrod;
 with Ricemath_Quad.Generic_Qag;
 with Ricemath_Quad.Generic_Romberg;
+with Ricemath_Quad.Generic_Sinh_Sinh;
 with Ricemath_Quad.Generic_Types;
 with Ricemath_Quad.Long_Float_Helpers;
 with Ricemath_Quad.Long_Float_Types;
@@ -201,6 +202,8 @@ package body Quad_Tests is
         Ricemath_Quad.Generic_Qag (Real, Types, Floats, Gauss, Kronrod);
       package Romberg_Pkg is new
         Ricemath_Quad.Generic_Romberg (Real, Types, Floats);
+      package Sinh_Pkg is new
+        Ricemath_Quad.Generic_Sinh_Sinh (Real, Types, Floats);
       use Types;
       Opts  : Options := Default_Options;
       Calls : Natural := 0;
@@ -283,6 +286,8 @@ package body Quad_Tests is
                     Real_Of (Cur.A),
                     Real_Of (Cur.B),
                     Opt)
+               elsif Routine = "sinh_sinh"
+               then Sinh_Pkg.Sinh_Sinh (Integrand'Unrestricted_Access, Opt)
                elsif Routine = "exp_sinh"
                then
                  Exp_Sinh.Exp_Sinh
@@ -534,6 +539,77 @@ package body Quad_Tests is
             "gk infinite limit");
       end Check_Ports;
 
+      --  Ports of the Rust tests of src/sinh_sinh.rs.
+      Node_Count : Natural := 0;
+      Fail_Mode  : Boolean := False;
+
+      function Gaussian (X : Real) return Real;
+      function Gaussian (X : Real) return Real is
+         Big : Real := Real'Last;
+      begin
+         Node_Count := Node_Count + 1;
+         if Fail_Mode then
+            Big := Big * 2.0;
+            return Big;
+         end if;
+         return Floats.Exp (-X * X);
+      end Gaussian;
+
+      procedure Check_Sinh_Sinh;
+      procedure Check_Sinh_Sinh is
+         Sqrt_Pi_64 : constant Long_Float := 1.7724538509055160;
+         O          : Options := Default_Options;
+         R          : Outcome;
+         Budget     : Natural;
+
+         type Value_List is array (1 .. 4) of Natural;
+         Budget_Values : constant Value_List := [1, 13, 30, 60];
+      begin
+         --  Given exp (-x^2), then the value is sqrt (pi) within tolerance.
+         R := Sinh_Pkg.Sinh_Sinh (Gaussian'Unrestricted_Access, O);
+         Assert
+           (R.Ok
+            and then abs (R.Value.Value - Real (Sqrt_Pi_64))
+                     <= Tolerance (O, R.Value.Value),
+            "sinh_sinh gaussian");
+         --  Given a zero budget, then the options are invalid.
+         O.Max_Evaluations := 0;
+         Node_Count := 0;
+         R := Sinh_Pkg.Sinh_Sinh (Gaussian'Unrestricted_Access, O);
+         Assert
+           (not R.Ok
+            and then R.Failure.Kind = Invalid_Input
+            and then Node_Count = 0,
+            "sinh_sinh invalid options");
+         --  Given an infinite integrand, then the error names x = 0.
+         O.Max_Evaluations := 100;
+         Fail_Mode := True;
+         R := Sinh_Pkg.Sinh_Sinh (Gaussian'Unrestricted_Access, O);
+         Fail_Mode := False;
+         Assert
+           (not R.Ok
+            and then R.Failure.Kind = Non_Finite_Value
+            and then R.Failure.X = 0.0,
+            "sinh_sinh non-finite");
+         --  Given small budgets, then the status is the evaluation limit.
+         O.Epsabs := 1.0e-30;
+         O.Epsrel := 0.0;
+         for K in Budget_Values'Range loop
+            Budget := Budget_Values (K);
+            O.Max_Evaluations := Budget;
+            Node_Count := 0;
+            R := Sinh_Pkg.Sinh_Sinh (Gaussian'Unrestricted_Access, O);
+            Assert
+              (R.Ok
+               and then R.Value.Result_Status = Evaluation_Limit
+               and then R.Value.Evaluations = Node_Count
+               and then Node_Count <= Budget
+               and then Floats.Is_Finite (R.Value.Value)
+               and then Floats.Is_Finite (R.Value.Abserr),
+               "sinh_sinh budget");
+         end loop;
+      end Check_Sinh_Sinh;
+
       type Budget_List is array (1 .. 4) of Natural;
       Budgets      : constant Budget_List := [1, 13, 30, 60];
       Inf          : Real := Real'Last;
@@ -548,8 +624,10 @@ package body Quad_Tests is
       Replay_Routine ("qag", 58, Converged_Qag);
       Replay_Routine ("romberg", 48, Converged_Romberg);
       Replay_Routine ("exp_sinh", 19, Converged_Exp_Sinh);
+      Replay_Routine ("sinh_sinh", 5, 5);
       Replay_Rules (27 * 58, 6 * 58);
       Check_Ports;
+      Check_Sinh_Sinh;
       --  Given x^3 on [0, 2], then the answer is exact in five calls.
       Out_1 :=
         Simpson.Adaptive_Simpson
