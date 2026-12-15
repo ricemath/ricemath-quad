@@ -87,7 +87,8 @@ is
          return (Ok => False, Failure => (Invalid_Input, Bad));
       elsif not Floats.Is_Finite (A) or else not Floats.Is_Finite (B) then
          return
-           (Ok => False, Failure => (Invalid_Input, Limits_Reason'Access));
+           (Ok      => False,
+            Failure => (Invalid_Input, Limits_Reason'Unchecked_Access));
       elsif A = B then
          return (Ok => True, Value => Result);
       end if;
