@@ -1,13 +1,23 @@
-# MATLAB and Octave binding
+# ricemath-quad for MATLAB and Octave
 
-## Status
+**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-quad/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
 
-Not published. The `ricemath.quad` namespace calls the Rust C library through one MEX gateway. The binary Octave package requires Octave 8
-or later; rebuild for a different platform or ABI.
+Many problems ask for the area under a curve. For example, you know how fast water flows each second and you want the total water after one hour. That total is called an integral. Often you cannot find it with a pencil. This library finds it with a computer. You give it a function, or a list of measured values, and the two ends of the range. It gives you the number and tells you how sure it is. Engineers, scientists and programmers use it. It is written in Rust and it has pages for other languages.
 
-## Build with Octave
+Use `ricemath.quad` to call the library from MATLAB or Octave.
+An integral adds a rate over time to find a total, such as litres of water.
+A callback is a function handle that supplies one value for each requested point.
+A tolerance is the error that you accept. An error estimate describes the numerical uncertainty.
 
-From the repository root, install Rust, Python 3, Octave and `mkoctfile`, then run the gate's build commands:
+## Install
+
+Build from a source checkout. There is no MATLAB or Octave download release.
+The Octave binary package requires Octave 8 or later.
+Rebuild the MEX file for each operating system, processor and Octave binary interface.
+The commands below use Linux and a C compiler. They need Rust and Python 3.
+Octave also needs `mkoctfile`, which comes with its development tools.
+
+From the repository root, build the C library and the Octave gateway:
 
 ```sh
 nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-quad-capi
@@ -15,13 +25,12 @@ mkdir -p target/matlab
 CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_quad_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_quad_mex.mex
 ```
 
-In Octave, from the same directory:
+Then run these commands in Octave from the repository root:
 
 ```matlab
 root = pwd();
 addpath(fullfile(root, 'matlab/src'), fullfile(root, 'matlab/generated'), ...
         fullfile(root, 'target/matlab'), fullfile(root, 'matlab/pkg'));
-run('matlab/examples/example.m');
 archive = build_pkg(tempname(), fullfile(root, 'target/matlab/ricemath_quad_mex.mex'));
 pkg('install', '-local', archive);
 rmpath(fullfile(root, 'matlab/src'), fullfile(root, 'matlab/generated'), ...
@@ -29,15 +38,15 @@ rmpath(fullfile(root, 'matlab/src'), fullfile(root, 'matlab/generated'), ...
 pkg('load', 'ricemath-quad');
 ```
 
-`build_pkg(out_dir, mex_file)` returns the absolute `ricemath-quad-<version>.tar.gz` path. It rejects output inside the checkout and removes
-staging under `out_dir` on exit. The archive contains `matlab/src`, namespace wrappers, the MEX file, DESCRIPTION, both licences, COPYING
-(LICENSE-MIT), and INDEX generated from `python3 -I tools/matlab/gen_mex.py --list`. Installation needs no compilation; remove it with
-`pkg('uninstall', '-local', 'ricemath-quad')`. See the installed Octave manual nodes “Creating Packages”, “The DESCRIPTION File”, “The INDEX
-File”, and `help pkg`.
+`build_pkg` returns the archive path. Its output folder must be outside the checkout.
+The installed package needs no compiler. In later Octave sessions, use
+`pkg('load', 'ricemath-quad')`. To remove it, use
+`pkg('uninstall', '-local', 'ricemath-quad')`.
 
-## Build with MATLAB
-
-Build the static C library as above. On Linux, from the repository root in MATLAB:
+For MATLAB, build the same C library. Use the R2018a MEX interface or later.
+The MATLAB commands below are for Linux. MATLAB execution has not been verified.
+Other platforms need matching compiler and linker options.
+From the repository root in MATLAB:
 
 ```matlab
 mex('-R2018a', '-Icapi/include', '-Imatlab/src', '-Imatlab/generated', ...
@@ -48,120 +57,957 @@ addpath(fullfile(pwd, 'matlab/src'), fullfile(pwd, 'matlab/generated'), ...
         fullfile(pwd, 'target/matlab'));
 ```
 
-MATLAB is not run by the gate: no licence is available. Compiler/linker setup must match the platform. MATLAB `checkcode` is an owner step
-(D54). Use the namespace wrappers directly on the MATLAB path; the package builder and `%!test` harness require Octave.
+The `addpath` line makes the namespace available. No import is needed.
+Use fully qualified calls such as `ricemath.quad.options_default()` in both systems.
+The archive builder and `pkg` commands are for Octave only.
 
-## API
+## Quick start
 
-Every generated wrapper and its C export appears below. `f` returns one real numeric scalar per scalar coordinate; `o` is an options struct.
-Coordinates `a`, `b`, `dx` use units X; samples and callback results use Y. Integrals, absolute errors and `epsabs` use X × Y; `epsrel`,
-counts, orders and codes are dimensionless. Extrapolation values/errors use sequence term units.
-
-| C export | MATLAB call (arguments in order) | Result / fields |
-| --- | --- | --- |
-| `rm_quad_options_default` | `ricemath.quad.options_default()` | `epsabs`, `epsrel` (double), `max_evaluations` (uint32) |
-| `rm_quad_options_default_f32` | `ricemath.quad.options_default_f32()` | `epsabs`, `epsrel` (single), `max_evaluations` (uint32) |
-| `rm_quad_gauss_legendre_order_count` | `ricemath.quad.gauss_legendre_order_count()` | supported order count (double) |
-| `rm_quad_gauss_legendre_order` | `ricemath.quad.gauss_legendre_order(index)` | order at zero-based index; 0 if out of range |
-| `rm_quad_pair_points` | `ricemath.quad.pair_points(pair)` | Kronrod point count; 0 for an unknown pair |
-| `rm_quad_code_name` | `ricemath.quad.code_name(code)` | C code name text |
-| `rm_quad_error_kind` | `ricemath.quad.error_kind(code)` | numeric error kind |
-| `rm_quad_error_kind_name` | `ricemath.quad.error_kind_name(code)` | error kind text |
-| `rm_quad_status_name` | `ricemath.quad.status_name(status)` | integral status name text |
-| `rm_quad_version` | `ricemath.quad.version()` | version text |
-| `rm_quad_gauss_legendre` | `ricemath.quad.gauss_legendre(f, a, b, n)` | integral scalar |
-| `rm_quad_gauss_kronrod` | `ricemath.quad.gauss_kronrod(f, a, b, pair)` | `result`, `abserr`, `resabs`, `resasc`, `evaluations` |
-| `rm_quad_qag` | `ricemath.quad.qag(f, a, b, pair, limit, o)` | integral struct |
-| `rm_quad_qags` | `ricemath.quad.qags(f, a, b, limit, o)` | integral struct |
-| `rm_quad_qagi` | `ricemath.quad.qagi(f, a, b, limit, o)` | integral struct |
-| `rm_quad_qagp` | `ricemath.quad.qagp(f, a, b, points, limit, o)` | integral struct; `points` contains interior break points |
-| `rm_quad_tanh_sinh` | `ricemath.quad.tanh_sinh(f, a, b, o)` | integral struct |
-| `rm_quad_exp_sinh` | `ricemath.quad.exp_sinh(f, a, b, o)` | integral struct |
-| `rm_quad_sinh_sinh` | `ricemath.quad.sinh_sinh(f, o)` | integral struct, whole real line |
-| `rm_quad_romberg` | `ricemath.quad.romberg(f, a, b, o)` | integral struct |
-| `rm_quad_adaptive_simpson` | `ricemath.quad.adaptive_simpson(f, a, b, o)` | integral struct |
-| `rm_quad_trapezoid` | `ricemath.quad.trapezoid(y, dx)` | integral scalar |
-| `rm_quad_trapezoid_x` | `ricemath.quad.trapezoid_x(x, y)` | integral scalar; matching lengths |
-| `rm_quad_simpson` | `ricemath.quad.simpson(y, dx)` | integral scalar |
-| `rm_quad_epsilon_limit` | `ricemath.quad.epsilon_limit(terms)` | `value`, `abserr` |
-
-
-Integral structs contain `value`, `abserr`, `evaluations`, `steps`, `status`; counts are uint32, other fields double. Check status: zero
-means converged; other statuses retain the best estimate. Convergence statuses differ from C call error codes; see [the C API](c-api.md) for
-meanings and flags. Set tolerances and evaluation limits on `o = ricemath.quad.options_default()`. Adaptive `limit` is subdivision capacity
-(1–256); pairs 1–6 select 15, 21, 31, 41, 51, 61 points. Gauss-Legendre orders are 1–20, 24, 32, 40, 48, 64, 96, 128. Finite routines
-require finite limits; reversed limits are allowed. `qagi` needs at least one infinite limit, `exp_sinh` exactly one. Samples must be finite
-and nonempty; epsilon accepts at most 52 terms.
-
-### Double and single
-
-Integration, sampled data and extrapolation call double C exports: supply real full double data. Arrays flatten in column order; paired
-slices need equal element counts. Callbacks receive double and their numeric scalar returns convert to double. No f32 integration wrappers
-are generated: `options_default_f32` returns single tolerances, but integrators still call the double API. One-argument metadata calls
-accept real full double/single arrays, preserve shape and require integers in the C range (uint32 for orders/pairs, int32 for codes/status).
-Numeric results preserve precision; text results are character arrays for scalars, cell arrays otherwise. No-argument metadata returns
-double except f32 defaults.
-
-### Output forms and errors
-
-`result = ricemath.quad.name(...)` throws on C errors with identifier `ricemath:quad:<kind_name>` (for example `ricemath:quad:invalid_input`
-or `ricemath:quad:non_finite_value`). `[result, err] = ricemath.quad.name(...)` returns `err = []` on success. On C errors, `result = []`
-and `err` contains `status` (full C return code), `kind_name`, `message`, `field`, `reason`, `expected`, `found`, `index`, `expected_value`,
-`found_value`. Unset optional numeric details are empty; count/index details are uint64 when set. Indexes are zero-based. Gateway
-shape/type/arity errors throw `ricemath:quad:invalid_input` in both forms. Callback errors retain their identifiers; nonscalar/nonnumeric
-returns throw `ricemath:quad:callback`.
-
-## Bits
-
-Every numeric result comes from C; wrappers implement no integration/extrapolation arithmetic. Core arithmetic uses libm
-([PLAN](../PLAN.md)); host callbacks such as `exp` and `sqrt` can change bits. `test_replay.m` compares f64 sampled-data rows with
-Rust-produced bits, codes and detail fields, explicitly counting other rows as not replayed; it does not cover callback or f32 integrations.
-See [provenance](../PROVENANCE.md) for algorithm sources and reading status.
-
-## Lint and tests
-
-Run `tools/gate.sh` from the root; success ends with `GATE GREEN`. Missing required tools fail. The MATLAB steps run `python3 -I
-tools/matlab/gen_mex.py --check`, MISS_HIT `mh_style`, `mh_lint`, `mh_metric --ci` (or supported brief mode), then GCC, clang-tidy and
-cppcheck on the gateway. Exceptions use `% mh:ignore_style -- <reason>` or `%| pragma Justify(mh_metric, "<metric>", "<reason>");`. The
-fixture producer and Octave runner commands are:
-
-```sh
-nice -n 10 cargo run --offline --locked -j 2 --quiet -p ricemath-quad-wasm --example catalog_results --features catalog -- --perl-replay > target/matlab/fixture_results.tsv
-RICEMATH_QUAD_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
-```
-
-`run_tests.m` runs every `matlab/tests/test_*.m` block. `test_docs.m` checks script, output lines and wrapper names, including detection of
-an altered output line. `test_pkg.m` builds, installs, loads and calls the package with checkout bindings removed from the path, then
-uninstalls it. It isolates prefix and list settings in a child Octave process; `onCleanup` removes temporary files.
-
-## Example
+A pump supplies `3 + 0.12*t` litres per second for 10 seconds.
+The total is 36 litres. Run this program after installation:
 
 ```matlab
-% Example calls through the C library gateway.
-% Copyright (c) 2026 Kevin J. Rice
-options = ricemath.quad.options_default();
-value = ricemath.quad.gauss_legendre(@(x) x.^2, 0, 1, 5);
-fprintf('Gauss-Legendre: %.12g\n', value);
-result = ricemath.quad.qags(@(x) sqrt(x), 0, 1, 50, options);
-fprintf('QAGS: %.12g (status %.12g)\n', result.value, result.status);
-result = ricemath.quad.exp_sinh(@(x) exp(-x), 0, Inf, options);
-fprintf('Exp-sinh: %.12g\n', result.value);
-value = ricemath.quad.simpson([0, 1, 4, 9, 16], 1);
-fprintf('Simpson: %.12g\n', value);
-result = ricemath.quad.epsilon_limit([1, 1.5, 1.75, 1.875, 1.9375]);
-fprintf('Epsilon limit: %.12g\n', result.value);
-[value, err] = ricemath.quad.gauss_legendre(@(x) x, 0, 1, 0);
-fprintf('Invalid order: %s (status %.12g, empty result %.12g)\n', ...
-        err.kind_name, err.status, isempty(value));
+flow = @(t) 3 + 0.12*t;
+o = ricemath.quad.options_default();
+r = ricemath.quad.qags(flow, 0, 10, 50, o);
+fprintf('Water: %.2f L\n', r.value);
+fprintf('Stop: %s\n', ricemath.quad.status_name(r.status));
 ```
-
-<!-- expected output of matlab/examples/example.m -->
 
 ```text
-Gauss-Legendre: 0.333333333333
-QAGS: 0.666666666667 (status 0)
-Exp-sinh: 1
-Simpson: 21.3333333333
-Epsilon limit: 2
-Invalid order: invalid_input (status 3, empty result 1)
+Water: 36.00 L
+Stop: converged
 ```
+
+Catch an invalid input with `try` and `catch`:
+
+```matlab
+try
+    water = ricemath.quad.trapezoid([], 1);
+catch caught
+    fprintf('Error: %s\n', caught.identifier);
+end
+```
+
+```text
+Error: ricemath:quad:invalid_input
+```
+
+## Functions
+
+In the tables, X means the coordinate unit and Y means the value unit.
+For flow over time, X is seconds and Y is litres per second. X × Y is litres.
+A unit of 1 means no physical unit.
+All arrays must be real and full, rather than sparse.
+Numeric integration arguments use `double`. Each call has a one-output form
+and a two-output form: `[result, err] = ricemath.quad.name(...)`.
+See [Errors](#errors) for both forms.
+
+| Function | Use |
+| --- | --- |
+| [`options_default`](#options_default) | Makes the default accuracy settings. |
+| [`options_default_f32`](#options_default_f32) | Makes the default accuracy settings. |
+| [`gauss_legendre_order_count`](#gauss_legendre_order_count) | Tells you how many fixed Gauss-Legendre rule sizes are available. |
+| [`gauss_legendre_order`](#gauss_legendre_order) | Tells you the number of points for one supported Gauss-Legendre rule. |
+| [`pair_points`](#pair_points) | Tells you how many points a Gauss-Kronrod pair uses. |
+| [`code_name`](#code_name) | Tells you the name of an error kind. |
+| [`error_kind`](#error_kind) | Gets the error kind from a full C return code. |
+| [`error_kind_name`](#error_kind_name) | Tells you the error kind name for a full C return code. |
+| [`status_name`](#status_name) | Tells you why an integration routine stopped. |
+| [`version`](#version) | Tells you the version of the loaded library. |
+| [`gauss_legendre`](#gauss_legendre) | Adds up the area under a smooth curve with a fixed number of points. |
+| [`gauss_kronrod`](#gauss_kronrod) | Adds up the area under a curve with one rule, and also tells you how far off the answer may be. |
+| [`qag`](#qag) | Adds up the area under a curve between two points, and tells you how sure it is of the answer. |
+| [`qags`](#qags) | Adds up the area under a curve between two points, even when the curve jumps or blows up at one end. |
+| [`qagp`](#qagp) | Adds up the area under a curve when you know the points inside the interval where the curve is rough. |
+| [`qagi`](#qagi) | Adds up the area under a curve that goes on for ever. |
+| [`tanh_sinh`](#tanh_sinh) | Adds up the area under a curve when the curve is smooth inside but may blow up at an end. |
+| [`exp_sinh`](#exp_sinh) | Adds up the area under a curve that goes on for ever on one side only. |
+| [`sinh_sinh`](#sinh_sinh) | Adds up the area under a curve that goes on for ever on both sides. |
+| [`romberg`](#romberg) | Adds up the area under a smooth curve with a few calls of f. |
+| [`adaptive_simpson`](#adaptive_simpson) | Adds up the area under a curve and spends more calls of f only where the curve bends. |
+| [`trapezoid`](#trapezoid) | Adds up the area under a line of measured values that are the same distance apart. |
+| [`trapezoid_x`](#trapezoid_x) | Adds up the area under a line of measured values when the distance between values changes. |
+| [`simpson`](#simpson) | Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than trapezoid. |
+| [`epsilon_limit`](#epsilon_limit) | Guesses the limit of a series of numbers that get closer and closer to it. |
+
+### `options_default`
+
+**In plain words:** Makes the default accuracy settings. Use these settings as the starting point for an integration.
+
+**Call:** `o = ricemath.quad.options_default()`. Change fields before integration.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| None | — | — | No inputs | Use empty parentheses |
+
+**Result:** Scalar struct: `epsabs` and `epsrel` are `double` scalars, initially 1.49e-08. `epsabs` has X × Y units; `epsrel` has unit 1. `max_evaluations` is `uint32`, initially 100000 calls.
+
+**Errors:** `ricemath:quad:invalid_input` for arguments supplied to this no-input call. Call it with empty parentheses. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+fprintf('Tolerance: %.6g; calls: %u\n', o.epsabs, o.max_evaluations);
+```
+
+```text
+Tolerance: 1.49e-08; calls: 100000
+```
+
+**Method:** Returns the library default options.
+
+### `options_default_f32`
+
+**In plain words:** Makes the default accuracy settings. Use these settings as the starting point for an integration.
+
+**Call:** `o = ricemath.quad.options_default_f32()`. The single defaults do not select single integration arithmetic.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| None | — | — | No inputs | Use empty parentheses |
+
+**Result:** Scalar struct: `epsabs` and `epsrel` are `single` scalars, initially 0.000345. `epsabs` has X × Y units; `epsrel` has unit 1. `max_evaluations` is `uint32`, initially 100000 calls.
+
+**Errors:** `ricemath:quad:invalid_input` for arguments supplied to this no-input call. Call it with empty parentheses. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default_f32();
+fprintf('Tolerance: %.6g; calls: %u\n', o.epsabs, o.max_evaluations);
+```
+
+```text
+Tolerance: 0.000345; calls: 100000
+```
+
+**Method:** Returns the library default options.
+
+### `gauss_legendre_order_count`
+
+**In plain words:** Tells you how many fixed Gauss-Legendre rule sizes are available.
+
+**Call:** `count = ricemath.quad.gauss_legendre_order_count()`. 
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| None | — | — | No inputs | Use empty parentheses |
+
+**Result:** Double scalar count, with unit 1.
+
+**Errors:** `ricemath:quad:invalid_input` for arguments supplied to this no-input call. Call it with empty parentheses.
+
+**Example:**
+
+```matlab
+fprintf('Rule sizes: %.0f\n', ricemath.quad.gauss_legendre_order_count());
+```
+
+```text
+Rule sizes: 27
+```
+
+**Method:** Returns the length of the supported order list.
+
+### `gauss_legendre_order`
+
+**In plain words:** Tells you the number of points for one supported Gauss-Legendre rule.
+
+**Call:** `result = ricemath.quad.gauss_legendre_order(index)`. Preserves input shape. Single inputs must represent the integer exactly.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| index | double or single array | 1 | Zero-based position in the rule list | Integer from 0 to 4294967295 |
+
+**Result:** Numeric array with the input class and shape. Each value is a rule order, with unit 1. Out-of-range positions give 0.
+
+**Errors:** `ricemath:quad:invalid_input` for the wrong argument count, class, shape or integer range. Supply the inputs in the table.
+
+**Example:**
+
+```matlab
+fprintf('First rule: %.0f points\n', ricemath.quad.gauss_legendre_order(0));
+```
+
+```text
+First rule: 1 points
+```
+
+**Method:** Looks up the supported rule order.
+
+### `pair_points`
+
+**In plain words:** Tells you how many points a Gauss-Kronrod pair uses.
+
+**Call:** `result = ricemath.quad.pair_points(pair)`. Preserves input shape. Single inputs must represent the integer exactly.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| pair | double or single array | 1 | Rule number; 1–6 select 15, 21, 31, 41, 51, 61 points | Integer from 0 to 4294967295 |
+
+**Result:** Numeric array with the input class and shape. Each value is a point count, with unit 1. Unknown pairs give 0.
+
+**Errors:** `ricemath:quad:invalid_input` for the wrong argument count, class, shape or integer range. Supply the inputs in the table.
+
+**Example:**
+
+```matlab
+fprintf('Rule: %.0f points\n', ricemath.quad.pair_points(2));
+```
+
+```text
+Rule: 21 points
+```
+
+**Method:** Looks up the Kronrod point count.
+
+### `code_name`
+
+**In plain words:** Tells you the name of an error kind. Use error_kind_name for a full C return code.
+
+**Call:** `result = ricemath.quad.code_name(code)`. Preserves input shape. Single inputs must represent the integer exactly.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| code | double or single array | 1 | Error kind; 0, 2, 3, 5, 6 or 7 | Integer from -2147483648 to 2147483647 |
+
+**Result:** Character array for a scalar input; cell array of character arrays otherwise, with the input shape. Unknown kinds give `unknown`. Text has no unit.
+
+**Errors:** `ricemath:quad:invalid_input` for the wrong argument count, class, shape or integer range. Supply the inputs in the table.
+
+**Example:**
+
+```matlab
+fprintf('Kind: %s\n', ricemath.quad.code_name(3));
+```
+
+```text
+Kind: invalid_input
+```
+
+**Method:** Looks up an error kind name.
+
+### `error_kind`
+
+**In plain words:** Gets the error kind from a full C return code.
+
+**Call:** `result = ricemath.quad.error_kind(code)`. Preserves input shape. Single inputs must represent the integer exactly.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| code | double or single array | 1 | Full return code, such as err.status | Integer from -2147483648 to 2147483647 |
+
+**Result:** Numeric array with the input class and shape, with unit 1. Each element is the low 8 bits of the code.
+
+**Errors:** `ricemath:quad:invalid_input` for the wrong argument count, class, shape or integer range. Supply the inputs in the table.
+
+**Example:**
+
+```matlab
+[water, err] = ricemath.quad.trapezoid([], 1);
+fprintf('Kind: %.0f\n', ricemath.quad.error_kind(err.status));
+```
+
+```text
+Kind: 3
+```
+
+**Method:** Extracts the low 8 bits of each code.
+
+### `error_kind_name`
+
+**In plain words:** Tells you the error kind name for a full C return code.
+
+**Call:** `result = ricemath.quad.error_kind_name(code)`. Preserves input shape. Single inputs must represent the integer exactly.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| code | double or single array | 1 | Full return code, such as err.status | Integer from -2147483648 to 2147483647 |
+
+**Result:** Character array for a scalar input; cell array of character arrays otherwise, with the input shape. Unknown kinds give `unknown`. Text has no unit.
+
+**Errors:** `ricemath:quad:invalid_input` for the wrong argument count, class, shape or integer range. Supply the inputs in the table.
+
+**Example:**
+
+```matlab
+[water, err] = ricemath.quad.trapezoid([], 1);
+fprintf('Problem: %s\n', ricemath.quad.error_kind_name(err.status));
+```
+
+```text
+Problem: invalid_input
+```
+
+**Method:** Extracts the error kind and looks up its name.
+
+### `status_name`
+
+**In plain words:** Tells you why an integration routine stopped.
+
+**Call:** `result = ricemath.quad.status_name(status)`. Preserves input shape. Single inputs must represent the integer exactly.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| status | double or single array | 1 | Integral status; 0–6 have defined names | Integer from -2147483648 to 2147483647 |
+
+**Result:** Character array for a scalar input; cell array of character arrays otherwise, with the input shape. Unknown statuses give `unknown`. Text has no unit.
+
+**Errors:** `ricemath:quad:invalid_input` for the wrong argument count, class, shape or integer range. Supply the inputs in the table.
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+r = ricemath.quad.qags(@(t) 3 + 0.12*t, 0, 10, 50, o);
+fprintf('Pump calculation: %s\n', ricemath.quad.status_name(r.status));
+```
+
+```text
+Pump calculation: converged
+```
+
+**Method:** Looks up the integration stop status.
+
+### `version`
+
+**In plain words:** Tells you the version of the loaded library.
+
+**Call:** `text = ricemath.quad.version()`. 
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| None | — | — | No inputs | Use empty parentheses |
+
+**Result:** Character array with the version text. No unit.
+
+**Errors:** `ricemath:quad:invalid_input` for arguments supplied to this no-input call. Call it with empty parentheses.
+
+**Example:**
+
+```matlab
+fprintf('Library: %s\n', ricemath.quad.version());
+```
+
+```text
+Library: 0.1.1
+```
+
+**Method:** Returns the library version string.
+
+### `gauss_legendre`
+
+**In plain words:** Adds up the area under a smooth curve with a fixed number of points. Use it when `f` is smooth and you know how many points you want.
+
+**Call:** `r = ricemath.quad.gauss_legendre(f, a, b, n)`. Equal finite ends return zero without calling f.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X | Return one finite real numeric scalar |
+| a, b | double scalars | X | Interval ends | Finite; reversed limits are allowed |
+| n | double scalar | 1 | Number of points | Integer 1–20, 24, 32, 40, 48, 64, 96 or 128 |
+
+**Result:** Double scalar integral in X × Y units. No error estimate is returned.
+
+**Errors:** `ricemath:quad:invalid_input` for inputs outside the table limits; correct those inputs. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity; make it finite at sampled points. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result; return one real numeric scalar. Errors raised by your callback keep their own identifiers. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+% Pump flow in L/s over seconds.
+r = ricemath.quad.gauss_legendre(@(t) 3 + 0.12*t, 0, 10, 5);
+fprintf('Water: %.6f L\n', r);
+```
+
+```text
+Water: 36.000000 L
+```
+
+**Method:** Sums weighted values at Gauss-Legendre points.
+
+### `gauss_kronrod`
+
+**In plain words:** Adds up the area under a curve with one rule, and also tells you how far off the answer may be. Use it when you want one step and not a loop.
+
+**Call:** `r = ricemath.quad.gauss_kronrod(f, a, b, pair)`. Equal finite ends return zero without calling f.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X | Return one finite real numeric scalar |
+| a, b | double scalars | X | Interval ends | Finite; reversed limits are allowed |
+| pair | double scalar | 1 | Gauss-Kronrod rule number | Integer 1–6 |
+
+**Result:** Scalar struct: `result` is the integral, `abserr` is its absolute error estimate, `resabs` estimates the integral of |f|, and `resasc` estimates the integral of the absolute deviation from the mean. These fields are double in X × Y units. `evaluations` is a uint32 callback count with unit 1.
+
+**Errors:** `ricemath:quad:invalid_input` for inputs outside the table limits; correct those inputs. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity; make it finite at sampled points. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result; return one real numeric scalar. Errors raised by your callback keep their own identifiers. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+% Pump flow in L/s over seconds.
+r = ricemath.quad.gauss_kronrod(@(t) 3 + 0.12*t, 0, 10, 2);
+fprintf('Water: %.6f L\n', r.result);
+```
+
+```text
+Water: 36.000000 L
+```
+
+**Method:** Compares Gauss and Kronrod sums with the QUADPACK error estimate.
+
+### `qag`
+
+**In plain words:** Adds up the area under a curve between two points, and tells you how sure it is of the answer. Use it when the curve is smooth and you want to pick the size of the rule yourself.
+
+**Call:** `r = ricemath.quad.qag(f, a, b, pair, limit, o)`. Equal finite ends return zero without calling f.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X | Return one finite real numeric scalar |
+| a, b | double scalars | X | Interval ends | Finite; reversed limits are allowed |
+| pair | double scalar | 1 | Gauss-Kronrod rule number | Integer 1–6 |
+| limit | double scalar | 1 | Maximum stored subintervals | 50, 200 or 1000 |
+| o | scalar struct | mixed | Accuracy settings | See Accuracy; all three fields are required |
+
+**Result:** Scalar struct: `value` is the integral and `abserr` is its absolute error estimate, both double in X × Y units. `evaluations` counts callback calls and `steps` counts steps; both are uint32 with unit 1. `status` is a double scalar code with unit 1; 0 means the error goal was met. Other statuses keep the best estimate. See [Errors](#errors).
+
+**Errors:** `ricemath:quad:invalid_input` for inputs outside the table limits; correct those inputs. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity; make it finite at sampled points. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result; return one real numeric scalar. Errors raised by your callback keep their own identifiers. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+% Pump flow in L/s over seconds.
+r = ricemath.quad.qag(@(t) 3 + 0.12*t, 0, 10, 2, 50, o);
+fprintf('Water: %.6f L\n', r.value);
+```
+
+```text
+Water: 36.000000 L
+```
+
+**Method:** Splits the interval where the error is largest (QUADPACK dqag).
+
+### `qags`
+
+**In plain words:** Adds up the area under a curve between two points, even when the curve jumps or blows up at one end. Use it when the curve is rough near an end or has a sharp point.
+
+**Call:** `r = ricemath.quad.qags(f, a, b, limit, o)`. Equal finite ends return zero without calling f.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X | Return one finite real numeric scalar |
+| a, b | double scalars | X | Interval ends | Finite; reversed limits are allowed |
+| limit | double scalar | 1 | Maximum stored subintervals | 50, 200 or 1000 |
+| o | scalar struct | mixed | Accuracy settings | See Accuracy; all three fields are required |
+
+**Result:** Scalar struct: `value` is the integral and `abserr` is its absolute error estimate, both double in X × Y units. `evaluations` counts callback calls and `steps` counts steps; both are uint32 with unit 1. `status` is a double scalar code with unit 1; 0 means the error goal was met. Other statuses keep the best estimate. See [Errors](#errors).
+
+**Errors:** `ricemath:quad:invalid_input` for inputs outside the table limits; correct those inputs. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity; make it finite at sampled points. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result; return one real numeric scalar. Errors raised by your callback keep their own identifiers. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+% Pump flow in L/s over seconds.
+r = ricemath.quad.qags(@(t) 3 + 0.12*t, 0, 10, 50, o);
+fprintf('Water: %.6f L\n', r.value);
+```
+
+```text
+Water: 36.000000 L
+```
+
+**Method:** Splits intervals and applies Wynn epsilon extrapolation (QUADPACK dqags).
+
+### `qagp`
+
+**In plain words:** Adds up the area under a curve when you know the points inside the interval where the curve is rough. It is in the module `qags`, not at the crate root.
+
+**Call:** `r = ricemath.quad.qagp(f, a, b, points, limit, o)`. Use the interval conditions in the input table.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X | Return one finite real numeric scalar |
+| a, b | double scalars | X | Interval ends | Finite; reversed limits are allowed |
+| points | double vector | X | Known rough points | Finite, strictly inside, ordered from a toward b; count less than limit |
+| limit | double scalar | 1 | Maximum stored subintervals | 50, 200 or 1000 |
+| o | scalar struct | mixed | Accuracy settings | See Accuracy; all three fields are required |
+
+**Result:** Scalar struct: `value` is the integral and `abserr` is its absolute error estimate, both double in X × Y units. `evaluations` counts callback calls and `steps` counts steps; both are uint32 with unit 1. `status` is a double scalar code with unit 1; 0 means the error goal was met. Other statuses keep the best estimate. See [Errors](#errors).
+
+**Errors:** `ricemath:quad:invalid_input` for inputs outside the table limits; correct those inputs. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity; make it finite at sampled points. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result; return one real numeric scalar. Errors raised by your callback keep their own identifiers. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+% Pump flow in L/s over seconds.
+r = ricemath.quad.qagp(@(t) 2 + abs(t - 5), 0, 10, [5], 50, o);
+fprintf('Water: %.6f L\n', r.value);
+```
+
+```text
+Water: 45.000000 L
+```
+
+**Method:** Starts at the supplied break points, then splits and extrapolates as qags does.
+
+### `qagi`
+
+**In plain words:** Adds up the area under a curve that goes on for ever. Use it when one end or both ends are infinite and the curve falls to zero.
+
+**Call:** `r = ricemath.quad.qagi(f, a, b, limit, o)`. Use the interval conditions in the input table.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X | Return one finite real numeric scalar |
+| a, b | double scalars | X | Infinite interval ends | No NaN; at least one infinite end and distinct ends |
+| limit | double scalar | 1 | Maximum stored subintervals | 50, 200 or 1000 |
+| o | scalar struct | mixed | Accuracy settings | See Accuracy; all three fields are required |
+
+**Result:** Scalar struct: `value` is the integral and `abserr` is its absolute error estimate, both double in X × Y units. `evaluations` counts callback calls and `steps` counts steps; both are uint32 with unit 1. `status` is a double scalar code with unit 1; 0 means the error goal was met. Other statuses keep the best estimate. See [Errors](#errors).
+
+**Errors:** `ricemath:quad:invalid_input` for inputs outside the table limits; correct those inputs. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity; make it finite at sampled points. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result; return one real numeric scalar. Errors raised by your callback keep their own identifiers. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+% Mass rate in mg/s over seconds.
+r = ricemath.quad.qagi(@(t) 12*exp(-t/3), 0, Inf, 50, o);
+fprintf('Mass: %.6f mg\n', r.value);
+```
+
+```text
+Mass: 36.000000 mg
+```
+
+**Method:** Maps the infinite interval to a finite one, then splits and extrapolates (QUADPACK dqagi).
+
+### `tanh_sinh`
+
+**In plain words:** Adds up the area under a curve when the curve is smooth inside but may blow up at an end. It never asks `f` for a value at the ends.
+
+**Call:** `r = ricemath.quad.tanh_sinh(f, a, b, o)`. Equal finite ends return zero without calling f.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X | Return one finite real numeric scalar |
+| a, b | double scalars | X | Interval ends | Finite; reversed limits are allowed |
+| o | scalar struct | mixed | Accuracy settings | See Accuracy; all three fields are required |
+
+**Result:** Scalar struct: `value` is the integral and `abserr` is its absolute error estimate, both double in X × Y units. `evaluations` counts callback calls and `steps` counts steps; both are uint32 with unit 1. `status` is a double scalar code with unit 1; 0 means the error goal was met. Other statuses keep the best estimate. See [Errors](#errors).
+
+**Errors:** `ricemath:quad:invalid_input` for inputs outside the table limits; correct those inputs. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity; make it finite at sampled points. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result; return one real numeric scalar. Errors raised by your callback keep their own identifiers. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+% Pump flow in L/s over seconds.
+r = ricemath.quad.tanh_sinh(@(t) 3 + 0.12*t, 0, 10, o);
+fprintf('Water: %.6f L\n', r.value);
+```
+
+```text
+Water: 36.000000 L
+```
+
+**Method:** Uses a tanh-sinh double exponential change of variable and trapezoid sums.
+
+### `exp_sinh`
+
+**In plain words:** Adds up the area under a curve that goes on for ever on one side only. Use it for a tail such as the area from 0 to infinity.
+
+**Call:** `r = ricemath.quad.exp_sinh(f, a, b, o)`. Use the interval conditions in the input table.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X | Return one finite real numeric scalar |
+| a, b | double scalars | X | Infinite interval ends | No NaN; exactly one infinite end |
+| o | scalar struct | mixed | Accuracy settings | See Accuracy; all three fields are required |
+
+**Result:** Scalar struct: `value` is the integral and `abserr` is its absolute error estimate, both double in X × Y units. `evaluations` counts callback calls and `steps` counts steps; both are uint32 with unit 1. `status` is a double scalar code with unit 1; 0 means the error goal was met. Other statuses keep the best estimate. See [Errors](#errors).
+
+**Errors:** `ricemath:quad:invalid_input` for inputs outside the table limits; correct those inputs. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity; make it finite at sampled points. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result; return one real numeric scalar. Errors raised by your callback keep their own identifiers. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+% Mass rate in mg/s over seconds.
+r = ricemath.quad.exp_sinh(@(t) 12*exp(-t/3), 0, Inf, o);
+fprintf('Mass: %.6f mg\n', r.value);
+```
+
+```text
+Mass: 36.000000 mg
+```
+
+**Method:** Uses an exp-sinh double exponential change of variable and trapezoid sums.
+
+### `sinh_sinh`
+
+**In plain words:** Adds up the area under a curve that goes on for ever on both sides. Use it for a bell curve over all numbers.
+
+**Call:** `r = ricemath.quad.sinh_sinh(f, o)`. Use the interval conditions in the input table.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X | Return one finite real numeric scalar |
+| o | scalar struct | mixed | Accuracy settings | See Accuracy; all three fields are required |
+
+**Result:** Scalar struct: `value` is the integral and `abserr` is its absolute error estimate, both double in X × Y units. `evaluations` counts callback calls and `steps` counts steps; both are uint32 with unit 1. `status` is a double scalar code with unit 1; 0 means the error goal was met. Other statuses keep the best estimate. See [Errors](#errors).
+
+**Errors:** `ricemath:quad:invalid_input` for inputs outside the table limits; correct those inputs. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity; make it finite at sampled points. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result; return one real numeric scalar. Errors raised by your callback keep their own identifiers. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+% Mass rate in mg/s over seconds.
+r = ricemath.quad.sinh_sinh(@(t) 10/(1 + t*t), o);
+fprintf('Mass: %.6f mg\n', r.value);
+```
+
+```text
+Mass: 31.415927 mg
+```
+
+**Method:** Uses a sinh-sinh double exponential change of variable and trapezoid sums.
+
+### `romberg`
+
+**In plain words:** Adds up the area under a smooth curve with a few calls of `f`. Use it when `f` has a finite value at both ends and no sharp points.
+
+**Call:** `r = ricemath.quad.romberg(f, a, b, o)`. The callback must also be finite at both ends.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X | Return one finite real numeric scalar |
+| a, b | double scalars | X | Interval ends | Finite; reversed limits are allowed |
+| o | scalar struct | mixed | Accuracy settings | See Accuracy; all three fields are required |
+
+**Result:** Scalar struct: `value` is the integral and `abserr` is its absolute error estimate, both double in X × Y units. `evaluations` counts callback calls and `steps` counts steps; both are uint32 with unit 1. `status` is a double scalar code with unit 1; 0 means the error goal was met. Other statuses keep the best estimate. See [Errors](#errors).
+
+**Errors:** `ricemath:quad:invalid_input` for inputs outside the table limits; correct those inputs. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity; make it finite at sampled points. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result; return one real numeric scalar. Errors raised by your callback keep their own identifiers. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+% Pump flow in L/s over seconds.
+r = ricemath.quad.romberg(@(t) 3 + 0.12*t, 0, 10, o);
+fprintf('Water: %.6f L\n', r.value);
+```
+
+```text
+Water: 36.000000 L
+```
+
+**Method:** Improves repeated trapezoid sums with Richardson extrapolation.
+
+### `adaptive_simpson`
+
+**In plain words:** Adds up the area under a curve and spends more calls of `f` only where the curve bends. Use it when the curve is flat in some places and bumpy in others.
+
+**Call:** `r = ricemath.quad.adaptive_simpson(f, a, b, o)`. The callback must also be finite at both ends.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X | Return one finite real numeric scalar |
+| a, b | double scalars | X | Interval ends | Finite; reversed limits are allowed |
+| o | scalar struct | mixed | Accuracy settings | See Accuracy; all three fields are required |
+
+**Result:** Scalar struct: `value` is the integral and `abserr` is its absolute error estimate, both double in X × Y units. `evaluations` counts callback calls and `steps` counts steps; both are uint32 with unit 1. `status` is a double scalar code with unit 1; 0 means the error goal was met. Other statuses keep the best estimate. See [Errors](#errors).
+
+**Errors:** `ricemath:quad:invalid_input` for inputs outside the table limits; correct those inputs. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity; make it finite at sampled points. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result; return one real numeric scalar. Errors raised by your callback keep their own identifiers. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+% Pump flow in L/s over seconds.
+r = ricemath.quad.adaptive_simpson(@(t) 3 + 0.12*t, 0, 10, o);
+fprintf('Water: %.6f L\n', r.value);
+```
+
+```text
+Water: 36.000000 L
+```
+
+**Method:** Splits Simpson panels until the estimated error is small enough.
+
+### `trapezoid`
+
+**In plain words:** Adds up the area under a line of measured values that are the same distance apart. Use it for readings taken every second, for example.
+
+**Call:** `water = ricemath.quad.trapezoid(y, dx)`. Arrays flatten in column order.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| y | double vector | Y | Measured values | Nonempty and finite |
+| dx | double scalar | X | Spacing between adjacent samples | Finite; zero and negative values are allowed |
+
+**Result:** Double scalar area in X × Y units. One sample gives zero. No error estimate is returned.
+
+**Errors:** `ricemath:quad:invalid_input` for empty data, non-finite data, or the wrong argument class or shape; supply finite full double data. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+% Flow readings in L/s; coordinates or spacing in seconds.
+water = ricemath.quad.trapezoid([3, 3.3, 3.6, 3.9, 4.2], 2.5);
+fprintf('Water: %.2f L\n', water);
+```
+
+```text
+Water: 36.00 L
+```
+
+**Method:** Joins adjacent samples with straight lines and sums strip areas.
+
+### `trapezoid_x`
+
+**In plain words:** Adds up the area under a line of measured values when the distance between values changes. Use it when each reading has its own time.
+
+**Call:** `water = ricemath.quad.trapezoid_x(x, y)`. Arrays flatten in column order. Coordinates are not sorted.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| x | double vector | X | Coordinates in supplied order | Finite; same element count as y |
+| y | double vector | Y | Measured values | Nonempty and finite |
+
+**Result:** Double scalar area in X × Y units. One sample gives zero. No error estimate is returned.
+
+**Errors:** `ricemath:quad:invalid_input` for empty data, non-finite data, or the wrong argument class or shape; supply finite full double data. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors). Unequal array lengths also throw invalid_input; supply matching coordinates.
+
+**Example:**
+
+```matlab
+% Flow readings in L/s; coordinates or spacing in seconds.
+water = ricemath.quad.trapezoid_x([0, 2, 5], [3, 3.24, 3.6]);
+fprintf('Water: %.2f L\n', water);
+```
+
+```text
+Water: 16.50 L
+```
+
+**Method:** Joins adjacent samples with straight lines and sums strip areas.
+
+### `simpson`
+
+**In plain words:** Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than `trapezoid`. Use it when the data is smooth.
+
+**Call:** `water = ricemath.quad.simpson(y, dx)`. Arrays flatten in column order. Simpson uses parabolic panels for three or more samples.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| y | double vector | Y | Measured values | Nonempty and finite |
+| dx | double scalar | X | Spacing between adjacent samples | Finite; zero and negative values are allowed |
+
+**Result:** Double scalar area in X × Y units. One sample gives zero. No error estimate is returned.
+
+**Errors:** `ricemath:quad:invalid_input` for empty data, non-finite data, or the wrong argument class or shape; supply finite full double data. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+% Flow readings in L/s; coordinates or spacing in seconds.
+water = ricemath.quad.simpson([3, 3.3, 3.6, 3.9, 4.2], 2.5);
+fprintf('Water: %.2f L\n', water);
+```
+
+```text
+Water: 36.00 L
+```
+
+**Method:** Uses Simpson parabolic panels with the scipy even-sample correction; two samples use a trapezoid.
+
+### `epsilon_limit`
+
+**In plain words:** Guesses the limit of a series of numbers that get closer and closer to it. Use it when each new term of a slow series is one more step toward the final value.
+
+**Call:** `r = ricemath.quad.epsilon_limit(terms)`. Arrays flatten in column order. Long sequences are processed with bounded internal storage.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| terms | double vector | Y | Successive estimates of a limit | At least one term; use finite values |
+
+**Result:** Scalar struct: `value` is the estimated limit and `abserr` is its error estimate. Both are double scalars in Y units. An error estimate of `realmax` means unknown.
+
+**Errors:** `ricemath:quad:invalid_input` for empty terms or the wrong class or shape; supply a nonempty full double array. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+% Successive estimates of a room equilibrium temperature in degrees C.
+r = ricemath.quad.epsilon_limit([18, 19, 19.5, 19.75, 19.875, 19.9375]);
+fprintf('Temperature: %.2f C\n', r.value);
+```
+
+```text
+Temperature: 20.00 C
+```
+
+**Method:** Applies the Wynn epsilon algorithm (QUADPACK dqelg) in sequence order.
+
+## Errors
+
+With one output, a C error throws `ricemath:quad:<kind_name>`.
+With two outputs, a C error returns `result = []` and an `err` struct.
+On success, `err = []`. Input class, shape and argument count errors always throw.
+Callback errors also throw in both forms.
+
+| Identifier suffix | Cause | Action |
+| --- | --- | --- |
+| `invalid_input` | Invalid inputs or options | Correct the input limits in the function table. |
+| `non_finite_value` | Callback returned NaN or infinity | Supply a finite callback value at every sampled point. |
+| `callback` | Callback returned a nonnumeric, complex or nonscalar value | Return one real numeric scalar. |
+| `null_pointer` | Invalid pointer at the C boundary | Rebuild matching wrappers and gateway; report the call if it persists. |
+| `panic` | C library caught a Rust panic | Report the call and library version. |
+| `unknown_error` | C library reported an unknown error | Report the call and library version. |
+
+User callback exceptions keep their original identifier. Missing MEX binaries and host
+memory failures use MATLAB or Octave's own errors. Check the installation path first.
+
+`err.status` is the full C error code, with no physical unit.
+It equals `kind + 256*(position + 1)` for a named argument.
+Positions start at zero in the C signature, including context and output arguments.
+Errors without a named argument use the kind alone.
+Use `error_kind` or `error_kind_name` to decode a full code.
+Use `code_name` only on the extracted kind.
+
+The other error fields are `kind_name`, `message`, `field`, `reason`,
+`expected`, `found`, `index`, `expected_value` and `found_value`.
+Text fields describe the input and cause. Optional numeric fields are empty when unset.
+Counts and indexes use uint64; indexes start at zero.
+Value fields use double and the units of the reported input.
+
+An integral's `status` is a separate stop code. It is not a C call error:
+
+| Status | Name | Action |
+| --- | --- | --- |
+| 0 | `converged` | The estimated error meets the tolerance. |
+| 1 | `subdivision_limit` | Increase limit to the next supported capacity, or split the interval. |
+| 2 | `roundoff` | Relax the tolerance or rescale the problem. |
+| 3 | `bad_integrand` | Inspect the curve near difficult points. |
+| 4 | `no_convergence` | Split the interval or choose another method. |
+| 5 | `divergent` | Check that the integral exists. |
+| 6 | `evaluation_limit` | Increase o.max_evaluations. |
+| Other | `unknown` | Check the loaded library version. |
+
+A nonzero stop status still returns the best value and its estimated error.
+Check it before you use the value.
+
+## Number types
+
+All integration, sampled-data and sequence calls use double arithmetic.
+Supply real full double numeric arguments, except for the numeric fields of `o`.
+Callbacks receive a double scalar. Their real numeric scalar result converts to double.
+Arrays flatten in column order; use vectors to make the order clear.
+Metadata calls with one input also accept single arrays and preserve shape.
+Their numeric output preserves the input class. Text output is a character array for
+one element, or a cell array with the input shape otherwise.
+
+`options_default_f32` returns single tolerances. It does not enable single integration.
+The MATLAB and Octave wrappers have the same function signatures and result fields.
+
+## Accuracy
+
+The adaptive methods aim for `abserr <= max(o.epsabs, o.epsrel*abs(r.value))`.
+`epsabs` has integral units; `epsrel` has no unit.
+Both must be finite and at least zero.
+If `epsabs` is zero, double integration needs
+`epsrel >= max(50*eps(1.0), 0.5e-28)`.
+Supply an integer `max_evaluations` from 1 to 4294967295.
+Start with `options_default()` and change only the fields you need.
+
+Error estimates are not guarantees. Check a difficult integral with a tighter tolerance
+or a second method. Gauss-Legendre and the sampled-data functions return no error estimate.
+Measurement error is separate from numerical error.
+For qagp, give the known rough points in the direction from a to b.
+For infinite ranges, the curve must fall fast enough for its integral to exist.
+
+## Release notes
+
+The current library version is 0.1.1. The MATLAB and Octave binding is available from
+this source checkout. There is no separate MATLAB or Octave release date.
+See the [release history](../CHANGELOG.md) for library changes.
+
+## Help
+
+Use `help ricemath.quad.qags` for a wrapper's calling convention.
+See the [function guide](pages/functions.md) to choose a method and the
+[C API](c-api.md) for the underlying return codes.
+Report problems at the [project issue tracker](https://github.com/ricemath/ricemath-quad/issues).
+Include the library version, MATLAB or Octave version, operating system, and a small call.
+
+## Technical notes
+
+The namespace uses one MEX gateway to the Rust C library.
+Library transcendental operations use libm. Host callback functions such as `exp` can
+round differently between MATLAB and Octave.
+The checked outputs on this page use the displayed print precision.
+See [provenance](../PROVENANCE.md) for algorithm sources and their reading status.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-quad/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-quad/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
