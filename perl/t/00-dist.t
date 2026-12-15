@@ -81,8 +81,12 @@ if ( -f $workflow ) {
         ) >= 0,
         'cpan.yml publish condition accepts only v* and perl-v* tag pushes'
     );
-    ok( $yaml =~ $duplicate_release && $yaml =~ $unexpected_status,
-        'cpan.yml skips existing releases and fails on unexpected MetaCPAN responses' );
+    ok( index( $yaml, q{if [ "$code" = "200" ]; then} ) >= 0
+            && index( $yaml, 'exit 0' ) >= 0
+            && index( $yaml, q{if [ "$code" != "404" ]; then} ) >= 0
+            && index( $yaml, 'exit 1' ) >= 0,
+        'cpan.yml skips existing releases and fails on unexpected MetaCPAN responses'
+    );
     ok( $yaml =~ m{environment:\s*cpan}msx, 'cpan.yml runs the upload in environment cpan' );
     ok( $yaml =~ m{cpan-upload\s+-u\s+"\$PAUSE_USER"\s+-p\s+"\$PAUSE_PASSWORD"}msx,
         'cpan.yml uploads with cpan-upload and the PAUSE secrets' );
