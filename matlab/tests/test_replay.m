@@ -90,7 +90,7 @@ end
 %! ended = -1;
 %! differences = {};
 %! for k = 1:numel(lines)
-%!   fields = strsplit(lines{k}, "\t");
+%!   fields = strsplit(lines{k}, "\t", 'CollapseDelimiters', false);
 %!   if strcmp(fields{1}, 'END')
 %!     ended = str2double(fields{2});
 %!   elseif strcmp(fields{1}, 'R')
