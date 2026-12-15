@@ -16,6 +16,7 @@ is
       Fail_X : Real := 0.0;
       Fail_V : Real := 0.0;
 
+      function Node (T : Real; X, W : out Real) return Boolean;
       function Node (T : Real; X, W : out Real) return Boolean is
          U : constant Real := Half_Pi * Floats.Sinh (T);
       begin
@@ -28,6 +29,7 @@ is
       is (Side * Real (I) * H);
 
       --  True when the new nodes of a level fit in the budget.
+      function Fits (Stride : Positive; First : Boolean) return Boolean;
       function Fits (Stride : Positive; First : Boolean) return Boolean is
          Budget : constant Natural :=
            Opts.Max_Evaluations - Result.Evaluations;
@@ -54,6 +56,7 @@ is
          return Needed <= Budget;
       end Fits;
 
+      procedure Eval (X : Real; V : out Real);
       procedure Eval (X : Real; V : out Real) is
       begin
          V := F (X);
@@ -66,25 +69,38 @@ is
 
       --  Adds the nodes of one side; Bad_Sum when the sum became non-finite.
       procedure Side_Sum
-        (S : Real; Stride : Positive; Sum : in out Real; Bad_Sum : in out Boolean)
+        (S       : Real;
+         Stride  : Positive;
+         Sum     : in out Real;
+         Bad_Sum : in out Boolean);
+      procedure Side_Sum
+        (S       : Real;
+         Stride  : Positive;
+         Sum     : in out Real;
+         Bad_Sum : in out Boolean)
       is
          I    : Natural := 1;
          X, W : Real;
          V    : Real;
       begin
-         while not Failed and then not Bad_Sum and then Node (Point (S, I), X, W)
+         while not Failed
+           and then not Bad_Sum
+           and then Node (Point (S, I), X, W)
          loop
             Eval (X, V);
             exit when Failed;
             Result.Evaluations := Result.Evaluations + 1;
             Sum := Sum + H * (W * V);
             Bad_Sum := not Floats.Is_Finite (Sum);
-            exit when Bad_Sum or else abs (W * V) <= Floats.Epsilon * abs (Sum / H);
+            exit when
+              Bad_Sum
+              or else abs (W * V) <= Floats.Epsilon * abs (Sum / H);
             I := I + Stride;
          end loop;
       end Side_Sum;
 
       --  One trapezoid level; the new value is in Value.
+      procedure Level (Value : out Real; Bad_Sum : out Boolean);
       procedure Level (Value : out Real; Bad_Sum : out Boolean) is
          First  : constant Boolean := Result.Steps = 0;
          Stride : constant Positive := (if First then 1 else 2);
@@ -120,7 +136,10 @@ is
          if Failed then
             return
               (Ok      => False,
-               Failure => (Kind => Non_Finite_Value, X => Fail_X, Value => Fail_V));
+               Failure =>
+                  (Kind  => Non_Finite_Value,
+                   X     => Fail_X,
+                   Value => Fail_V));
          elsif Bad_Sum then
             Result.Result_Status := Bad_Integrand;
             return (Ok => True, Value => Result);
