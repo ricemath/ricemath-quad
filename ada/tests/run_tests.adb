@@ -24,38 +24,66 @@ procedure Run_Tests with SPARK_Mode => Off is
       procedure Check_Type;
       procedure Check_Type is
          use Quad;
-         package K renames Ricemath_Quad;
          use type Status;
          use AUnit.Assertions;
          use type Interfaces.Unsigned_32;
          function To_Float is new
            Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float);
-         Opt      : constant Options := Default_Options;
-         C64      : constant Long_Float :=
+         Opt : constant Options := Default_Options;
+         C64 : constant Long_Float :=
            (if Real'Machine_Mantissa = 53 then 1.49E-8 else 3.45E-4);
          procedure Equal (Actual, Expected : Real; Message : String);
          procedure Equal (Actual, Expected : Real; Message : String) is
          begin
-            Equal (Zero, 0.0, "zero");
+            Assert (Actual = Expected, Message);
+         end Equal;
+         procedure Text (X, Value : Real; Expected : String);
+         procedure Text (X, Value : Real; Expected : String) is
+         begin
+            Assert
+              (Display ((Non_Finite_Value, 0, X, Value))
+               = "the integrand returned " & Expected,
+               Expected);
+         end Text;
+      begin
+         Assert
+           (Ricemath_Quad.Version = Ada.Command_Line.Argument (1),
+            "Version equals Cargo.toml");
+         Assert
+           (Display ((Invalid_Input, 1, "x")) = "invalid input: x",
+            "invalid input text");
+         Assert
+           (Display ((Invalid_Input, 0, "")) = "invalid input: ",
+            "empty reason text");
+         Text (1.0, Infinity, "inf at x = 1");
+         Text (-0.0, -Infinity, "-inf at x = -0");
+         Text (1.0, Real (To_Float (16#7FC0_0000#)), "NaN at x = 1");
+         Text (-1.25, Infinity, "inf at x = -1.25");
+         Text (0.00001, Infinity, "inf at x = 0.00001");
+         Text (1.0E20, Infinity, "inf at x = 100000000000000000000");
+         Equal (Zero, 0.0, "zero");
          Equal (One, 1.0, "one");
          Equal (Half, 0.5, "half");
          Equal (Epsilon, 2.0**(1 - Real'Machine_Mantissa), "epsilon");
          Equal (Min_Positive, 2.0**(Real'Machine_Emin - 1), "normal min");
          Equal (Max, Real'Last, "max");
-         Equal (Opt.Epsabs, Real (C64), "absolute tolerance");
-         Equal (Opt.Epsrel, Real (C64), "relative tolerance");
          Assert (Infinity > Max, "infinity");
          Assert (Mantissa_Digits = Real'Machine_Mantissa, "mantissa");
+         Equal (Opt.Epsabs, Real (C64), "absolute tolerance");
+         Equal (Opt.Epsrel, Real (C64), "relative tolerance");
          Assert (Opt.Max_Evaluations = 100_000, "evaluation budget");
          for S in Status loop
             Assert
-              (K.Ier (S)
-               = (if S = K.Evaluation_Limit then 1 else Status'Pos (S)),
+              (Ricemath_Quad.Ier (S)
+               = (if S = Ricemath_Quad.Evaluation_Limit
+                  then 1
+                  else Status'Pos (S)),
                "status code");
          end loop;
          for P of All_Pairs loop
             Assert
-              (K.Kronrod_Points (P) = 2 * K.Gauss_Points (P) + 1,
+              (Ricemath_Quad.Kronrod_Points (P)
+               = 2 * Ricemath_Quad.Gauss_Points (P) + 1,
                "pair points");
          end loop;
       end Check_Type;
