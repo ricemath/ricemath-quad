@@ -6,3 +6,5 @@ Baseline documentation/package tests passed; replaced duplicate exception-captur
 Revised package checks pass; MISS_HIT style, lint and metrics pass. The full Octave suite passed before the assertion simplification and is being rerun with timing.
 All 19 Octave blocks passed in 15.88 seconds after the changes; the guide/example/package/test files total 379 lines. Full gate is progressing through Rust checks.
 The full gate continues through the core test suites with no reported failure; no further source changes are needed.
+Full gate passed the core suites and C smoke checks and reached the remaining bindings; waiting for its final status.
+Gate stopped at staticcheck because its home cache is read-only; rerunning with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under /tmp.
