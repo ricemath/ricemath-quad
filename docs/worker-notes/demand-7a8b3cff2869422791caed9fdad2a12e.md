@@ -2,3 +2,4 @@ Continue the retained MATLAB slice, buffer, and callback implementation.
 Read repository rules and inspect the reported MATLAB style failures.
 Fix the retained findings within the authorized paths and preserve acceptance tests.
 Run focused MATLAB checks and the project gate; record results and any remaining limits.
+Reproduced all four retained MISS_HIT findings; removed the persistent declaration terminator and wrapped three test rows without changing inputs or expected bits. Focused style, lint and generator checks are next.

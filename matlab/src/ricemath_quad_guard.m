@@ -4,7 +4,7 @@ function result = ricemath_quad_guard(action, f, x)
     % Inputs: action name, user function handle f, real scalar x (dimensionless).
     % Outputs: guarded handle, stored MException or empty; the guard returns NaN on error.
     % Copyright (c) 2026 Kevin J. Rice
-    persistent stored;
+    persistent stored
     switch action
         case 'wrap'
             result = @(x) ricemath_quad_guard('call', f, x);

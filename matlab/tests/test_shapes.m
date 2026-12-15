@@ -27,12 +27,15 @@ end
 %! % Expected bits come from one run of the Rust integrators with default options.
 %! o = ricemath.quad.options_default();
 %! cases = {
-%!     ricemath.quad.adaptive_simpson(@(x) x .^ 2, 0, 1, o), '3FD5555555555555', '0000000000000000', 5
+%!     ricemath.quad.adaptive_simpson(@(x) x .^ 2, 0, 1, o), ...
+%!         '3FD5555555555555', '0000000000000000', 5
 %!     ricemath.quad.exp_sinh(@(x) exp(-x), 0, Inf, o), '3FEFFFFFFFFFFFFE', '3DFBA82A00000000', 97
 %!     ricemath.quad.qag(@(x) x .^ 2, 0, 1, 2, 50, o), '3FD5555555555556', '3CF0AAAAAAAAAAAB', 21
 %!     ricemath.quad.qags(@(x) sqrt(x), 0, 1, 50, o), '3FE5555555555557', '3CCAAAAAAAAAAAAD', 231
-%!     ricemath.quad.qagi(@(x) exp(-x .^ 2), 0, Inf, 50, o), '3FEC5BF891B4EF6A', '3E3E7FFB6DD6F8F8', 135
-%!     ricemath.quad.qagp(@(x) abs(x - 0.3), 0, 1, 0.3, 50, o), '3FD28F5C28F5C28F', '3CED000000000000', 42
+%!     ricemath.quad.qagi(@(x) exp(-x .^ 2), 0, Inf, 50, o), ...
+%!         '3FEC5BF891B4EF6A', '3E3E7FFB6DD6F8F8', 135
+%!     ricemath.quad.qagp(@(x) abs(x - 0.3), 0, 1, 0.3, 50, o), ...
+%!         '3FD28F5C28F5C28F', '3CED000000000000', 42
 %!     ricemath.quad.romberg(@(x) x .^ 3, 0, 1, o), '3FD0000000000000', '0000000000000000', 33
 %!     ricemath.quad.sinh_sinh(@(x) exp(-x .^ 2), o), '3FFC5BF891B4EF66', '3D7A050000000000', 91
 %!     ricemath.quad.tanh_sinh(@(x) x, 0, 1, o), '3FE0000000000000', '3D14800000000000', 77};
