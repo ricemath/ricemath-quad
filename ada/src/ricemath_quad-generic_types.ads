@@ -36,6 +36,27 @@ is
       Value         : Real;
       Abserr        : Real;
       Evaluations   : Natural;
+      Steps         : Natural;
       Result_Status : Status;
    end record;
+
+   --  A routine gives an integral or an error, never an exception.
+   type Outcome (Ok : Boolean := True) is record
+      case Ok is
+         when True =>
+            Value : Integral;
+
+         when False =>
+            Failure : Error;
+      end case;
+   end record;
+
+   --  The tolerance max (epsabs, epsrel * |V|) of the options.
+   function Tolerance (O : Options; V : Real) return Real;
+
+   --  Null when the options are valid, else the reason (Options::validate).
+   function Invalid_Options (O : Options) return String_Access;
+
+   --  The result with no value and no work done.
+   function Blank return Integral;
 end Ricemath_Quad.Generic_Types;

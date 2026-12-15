@@ -19,6 +19,41 @@ is
          Max_Evaluations => Default_Max_Evaluations);
    end Default_Options;
 
+   function Tolerance (O : Options; V : Real) return Real is
+      R : constant Real := O.Epsrel * abs V;
+   begin
+      return (if O.Epsabs >= R or else R /= R then O.Epsabs else R);
+   end Tolerance;
+
+   R_Abs   : aliased constant String := "epsabs must be finite and at least 0";
+   R_Rel   : aliased constant String := "epsrel must be finite and at least 0";
+   R_Floor : aliased constant String :=
+     "epsabs <= 0 needs epsrel >= max(50 * EPSILON, 0.5e-28)";
+   R_Max   : aliased constant String := "max_evaluations must be at least 1";
+
+   function Invalid_Options (O : Options) return String_Access is
+      Floor : constant Real :=
+        Real'Max (50.0 * Real'Model_Epsilon, Real (0.5e-28));
+   begin
+      if not (abs O.Epsabs <= Real'Last and then O.Epsabs >= 0.0) then
+         return R_Abs'Unchecked_Access;
+      elsif not (abs O.Epsrel <= Real'Last and then O.Epsrel >= 0.0) then
+         return R_Rel'Unchecked_Access;
+      elsif O.Epsabs <= 0.0 and then O.Epsrel < Floor then
+         return R_Floor'Unchecked_Access;
+      elsif O.Max_Evaluations = 0 then
+         return R_Max'Unchecked_Access;
+      end if;
+      return null;
+   end Invalid_Options;
+
+   function Blank return Integral
+   is (Value         => 0.0,
+       Abserr        => 0.0,
+       Evaluations   => 0,
+       Steps         => 0,
+       Result_Status => Converged);
+
    function Trim (S : String) return String;
    function Index_E (S : String) return Natural;
    function Plain (Sci : String; Negative : Boolean) return String;
