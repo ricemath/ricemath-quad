@@ -105,7 +105,11 @@ package body Fixture_Support is
    function Within (Value, Expected, Tolerance : Long_Float) return Boolean
    is (Tolerance >= 0.0 and then abs (Value - Expected) <= Tolerance);
 
-   function Replay (Path : String; Solve : not null Solver) return Natural is
+   function Replay
+     (Path  : String;
+      Solve : not null access function (Columns, Data : Row) return Long_Float)
+      return Natural
+   is
       Failures : Natural := 0;
       procedure Check (Columns, Data : Row; Line : Positive);
       procedure Check (Columns, Data : Row; Line : Positive) is

@@ -23,7 +23,9 @@ is
    end record;
    function Parse (Text : String; Line : Positive := 1) return Number;
    function Within (Value, Expected, Tolerance : Long_Float) return Boolean;
-   type Solver is access function (Columns, Data : Row) return Long_Float;
    --  Shared O and X comparisons. The caller supplies the algorithm callback.
-   function Replay (Path : String; Solve : not null Solver) return Natural;
+   function Replay
+     (Path  : String;
+      Solve : not null access function (Columns, Data : Row) return Long_Float)
+      return Natural;
 end Fixture_Support;

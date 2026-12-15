@@ -6,11 +6,53 @@ with Fixture_Support;  use Fixture_Support;
 with Ricemath_Quad.Generic_Floats;
 
 package body Test_Support is
+   function Oracle (Columns, Data : Row) return Long_Float;
+   function Wrong (Columns, Data : Row) return Long_Float;
+   procedure Empty_Fields (Columns, Data : Row; Line : Positive);
+   function Oracle (Columns, Data : Row) return Long_Float
+   is (Parse (Field (Columns, Data, "o")).Value);
+   function Wrong (Columns, Data : Row) return Long_Float
+   is (Oracle (Columns, Data) + 100.0);
+   procedure Empty_Fields (Columns, Data : Row; Line : Positive) is
+   begin
+      Assert (Line = 3 and Field (Columns, Data, "b") = "", "empty field");
+      Assert (Parse (Field (Columns, Data, "a"), Line).Value = 1.0, "number");
+   end Empty_Fields;
+
+   procedure Bad_Rows;
+   procedure Bad_Rows is
+      File  : Ada.Text_IO.File_Type;
+      Count : Natural;
+   begin
+      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
+      Ada.Text_IO.Put_Line (File, "# comment");
+      Ada.Text_IO.Put_Line (File, "a" & ASCII.HT & "b");
+      Ada.Text_IO.Put_Line (File, "1" & ASCII.HT & ASCII.CR);
+      Ada.Text_IO.Close (File);
+      Count := Read ("target/ada/bad.tsv", Empty_Fields'Access);
+      Assert (Count = 1, "CRLF and trailing empty field");
+      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
+      Ada.Text_IO.Put_Line (File, "# comment");
+      Ada.Text_IO.Put_Line (File, "a" & ASCII.HT & "b");
+      Ada.Text_IO.Put_Line (File, "1");
+      Ada.Text_IO.Close (File);
+      --  Given a malformed row, when read, then the error names its line.
+      begin
+         Assert (Read ("target/ada/bad.tsv") = 0, "bad row accepted");
+      exception
+         when E : Constraint_Error =>
+            Assert
+              (Ada.Strings.Fixed.Index
+                 (Ada.Exceptions.Exception_Message (E), "line 3")
+               > 0,
+               "missing line number");
+      end;
+   end Bad_Rows;
+
    procedure Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       package F is new Ricemath_Quad.Generic_Floats (Long_Float);
       package S is new Ricemath_Quad.Generic_Floats (Float);
-      File : Ada.Text_IO.File_Type;
       procedure Rows (Name : String; Count : Natural);
       procedure Rows (Name : String; Count : Natural) is
       begin
@@ -24,6 +66,19 @@ package body Test_Support is
       Rows ("cases", 318);
       Rows ("samples", 168);
       Rows ("sequences", 7);
+      --  Given real row tolerances, O/X replay accepts and rejects callbacks.
+      Assert
+        (Replay ("tests/fixtures/sequences.tsv", Oracle'Access) = 0,
+         "oracle replay");
+      Assert
+        (Replay ("tests/fixtures/sequences_f32.tsv", Wrong'Access) = 7,
+         "bad replay");
+      Assert
+        (F.Epsilon = 2.0**(-52) and S.Epsilon = 2.0**(-23), "Go precision");
+      Assert
+        (F.Min_Positive = 2.0**(-1022) and S.Min_Positive = 2.0**(-126),
+         "Go normal range");
+      Assert (F.Fmin (1.0, 2.0) = 1.0 and F.Fmax (1.0, 2.0) = 2.0, "min/max");
       --  Given Go TestGaussFloatHelpers values, math agrees within tolerance.
       Assert (F.Sqrt (4.0) = 2.0 and S.Powf (2.0, 10.0) = 1024.0, "roots");
       Assert (F.Exp (0.0) = 1.0 and F.Ln (1.0) = 0.0, "exp/log");
@@ -43,21 +98,6 @@ package body Test_Support is
          and Parse ("inf").Kind = Positive_Infinity
          and Parse ("-").Kind = Missing,
          "special numbers");
-      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
-      Ada.Text_IO.Put_Line (File, "# comment");
-      Ada.Text_IO.Put_Line (File, "a" & ASCII.HT & "b");
-      Ada.Text_IO.Put_Line (File, "1");
-      Ada.Text_IO.Close (File);
-      --  Given a malformed row, when read, then the error names its line.
-      begin
-         Assert (Read ("target/ada/bad.tsv") = 0, "bad row accepted");
-      exception
-         when E : Constraint_Error =>
-            Assert
-              (Ada.Strings.Fixed.Index
-                 (Ada.Exceptions.Exception_Message (E), "line 3")
-               > 0,
-               "missing line number");
-      end;
+      Bad_Rows;
    end Run;
 end Test_Support;
