@@ -29,3 +29,4 @@ The full gate is still compiling the SIMD tests. The required Perl docs, native 
 SIMD and forced-scalar batch tests passed. The gate moved to ARM64 NEON lint/build validation; no failures so far.
 ARM64 NEON tests under QEMU passed. C header/link and 204 smoke checks passed; gate continues through C documentation examples.
 The gate stopped at Go staticcheck because its default cache directory is read-only. All preceding Rust, C, and WebAssembly checks passed. Rerunning the unchanged gate with writable temporary staticcheck and golangci-lint caches.
+Full-gate rerun is in progress with temporary lint caches. This rerun reuses compiled targets and keeps tools/gate.sh unchanged.
