@@ -45,12 +45,10 @@ is
 
    function Reject (R : String_Access) return Sample_Result;
    function Reject (R : String_Access) return Sample_Result
-   is (Ok      => False,
-       Failure => (Kind => Invalid_Input, Reason => R));
+   is (Ok => False, Failure => (Kind => Invalid_Input, Reason => R));
 
    function Trapezoid (Y : Real_Array; Dx : Real) return Sample_Result is
-      Bad : constant String_Access :=
-        Both (Y, Dx);
+      Bad : constant String_Access := Both (Y, Dx);
       V   : Real := 0.0;
    begin
       if Bad /= null then
@@ -97,15 +95,21 @@ is
       end if;
       while K + 2 < N loop
          Sum :=
-           Sum + (Y (Y'First + K) + 4.0 * Y (Y'First + K + 1)
-                  + Y (Y'First + K + 2));
+           Sum
+           + (Y (Y'First + K)
+              + 4.0 * Y (Y'First + K + 1)
+              + Y (Y'First + K + 2));
          K := K + 2;
       end loop;
       V := Sum * (Dx / 3.0);
       if N mod 2 = 0 then
          V :=
            V
-           + (5.0 * Dx / 12.0 * Y (Y'Last) + 2.0 * Dx / 3.0 * Y (Y'Last - 1)
+           + (5.0
+              * Dx
+              / 12.0
+              * Y (Y'Last)
+              + 2.0 * Dx / 3.0 * Y (Y'Last - 1)
               - Dx / 12.0 * Y (Y'Last - 2));
       end if;
       return (Ok => True, Value => V);

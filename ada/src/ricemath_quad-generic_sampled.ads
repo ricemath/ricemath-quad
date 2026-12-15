@@ -2,6 +2,7 @@ with Ricemath_Quad.Generic_Floats;
 with Ricemath_Quad.Generic_Types;
 
 --  Port of src/sampled.rs.
+
 generic
    type Real is digits <>;
    with package Types is new Ricemath_Quad.Generic_Types (Real);
@@ -14,8 +15,11 @@ is
    --  A value or an error, never an exception.
    type Sample_Result (Ok : Boolean := True) is record
       case Ok is
-         when True  => Value : Real;
-         when False => Failure : Types.Error;
+         when True =>
+            Value : Real;
+
+         when False =>
+            Failure : Types.Error;
       end case;
    end record;
 

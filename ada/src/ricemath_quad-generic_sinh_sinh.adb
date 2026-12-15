@@ -93,8 +93,7 @@ is
             Sum := Sum + H * (W * V);
             Bad_Sum := not Floats.Is_Finite (Sum);
             exit when
-              Bad_Sum
-              or else abs (W * V) <= Floats.Epsilon * abs (Sum / H);
+              Bad_Sum or else abs (W * V) <= Floats.Epsilon * abs (Sum / H);
             I := I + Stride;
          end loop;
       end Side_Sum;
@@ -137,15 +136,14 @@ is
             return
               (Ok      => False,
                Failure =>
-                  (Kind  => Non_Finite_Value,
-                   X     => Fail_X,
-                   Value => Fail_V));
+                 (Kind => Non_Finite_Value, X => Fail_X, Value => Fail_V));
          elsif Bad_Sum then
             Result.Result_Status := Bad_Integrand;
             return (Ok => True, Value => Result);
          end if;
          Abserr :=
-           (if Result.Steps = 0 then Floats.Max_Value
+           (if Result.Steps = 0
+            then Floats.Max_Value
             else abs (Value - Result.Value));
          Result.Value := Value;
          Result.Abserr := Abserr;
