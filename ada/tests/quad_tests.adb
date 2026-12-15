@@ -642,6 +642,7 @@ package body Quad_Tests is
          O      : Options := Default_Options;
          R      : Outcome;
          T      : Tanh_Pkg.Tail;
+         B      : Natural;
          Failed : Boolean;
          Bx, Bv : Real;
          L, Rt  : Real;
@@ -737,7 +738,8 @@ package body Quad_Tests is
          --  Given small budgets, then the calls never exceed the budget.
          O.Epsabs := 1.0e-30;
          O.Epsrel := 0.0;
-         for B of [1, 4, 13, 60] loop
+         for K in 0 .. 3 loop
+            B := [1, 4, 13, 60] (K);
             O.Max_Evaluations := B;
             Node_Count := 0;
             R :=
