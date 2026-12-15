@@ -21,3 +21,4 @@ No new output from the no_std compilation this minute. The full gate remains act
 Continued mandatory gate validation. The no_std test build is still the last reported stage; no failures have been reported.
 Waiting for the full gate's no_std build to finish. The required standalone test and native SYNOPSIS execution have both passed independently.
 The no_std test build finished in 6m34s and its tests are passing. Both major Rust test builds have completed; waiting for the remaining binding and cross-target gate stages.
+Default and no_std tests and doctests passed. Rust documentation passed with warnings denied. The gate is now building for the microcontroller target.
