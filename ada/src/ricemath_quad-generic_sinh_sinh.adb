@@ -37,8 +37,9 @@ is
          if First and then not Node (0.0, X, W) then
             Needed := 0;
          end if;
-         for S in [-1.0, 1.0] loop
+         for Side in 0 .. 1 loop
             declare
+               S : constant Real := (if Side = 0 then -1.0 else 1.0);
                I : Natural := 1;
             begin
                while Node (Point (S, I), X, W) loop
@@ -122,7 +123,7 @@ is
                Failure => (Kind => Non_Finite_Value, X => Fail_X, Value => Fail_V));
          elsif Bad_Sum then
             Result.Result_Status := Bad_Integrand;
-            return (Ok => True, Value => Value_Of (Result));
+            return (Ok => True, Value => Result);
          end if;
          Abserr :=
            (if Result.Steps = 0 then Floats.Max_Value
