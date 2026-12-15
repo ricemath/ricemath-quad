@@ -4,3 +4,4 @@ Add failing documentation/package tests, then the example, package builder and u
 Validate with focused Octave tests and the declared project gate; leave git writes to the launcher.
 Read rules and existing MATLAB runner/gateway; confirmed 25 wrappers, double-only numeric integrations, and available Octave/mkoctfile. Next add tests before implementation and read local package manual.
 Added and ran failing documentation/package tests before implementation; failures showed missing guide and builder. Added the example and builder, and started the focused MEX build. Local Octave manual confirms COPYING and inst/ requirements.
+Guide and README link are written; captured example output from the MEX run. Package installation/load passed; corrected relative-path handling during Octave install and checking documentation output next, then the full gate.

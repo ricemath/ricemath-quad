@@ -37,7 +37,10 @@ end
 %!test
 %! % Given a changed output line, when checked, then the error names that line.
 %! document = fileread('docs/matlab.md');
-%! document = strrep(document, 'Gauss-Legendre: ', 'Changed result: ');
+%! marker = '<!-- expected output of matlab/examples/example.m -->';
+%! position = strfind(document, marker);
+%! document = [document(1:position - 1), ...
+%!             strrep(document(position:end), 'Gauss-Legendre: ', 'Changed result: ')];
 %! message = '';
 %! try
 %!     test_docs(document);
