@@ -1,0 +1,353 @@
+# Ada package Ricemath_Quad
+
+**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#matlab) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
+
+## In plain words
+
+Ricemath Quad finds the area under a curve (a definite integral). You give it a function and two limits. It gives back the value, a number that tells how far off the value may be, and a status. This is a native Ada 2022 port of the Rust crate `ricemath-quad`. It has no dependency. It works with `Float` and `Long_Float`.
+
+## Install
+
+With Alire, add the crate to your project:
+
+```sh
+alr with ricemath_quad
+```
+
+From a clone of the repository, add the project file to your own project:
+
+```ada
+with "path/to/ricemath-quad/ada/ricemath_quad.gpr";
+```
+
+You need GNAT with Ada 2022 support. Add `-gnat2022` to the compiler switches of your project.
+
+## Units and limits
+
+Limits, spacing and the argument of the integrand use units X. The integrand returns units Y. Integrals and absolute errors use X times Y. Relative tolerances, counts and orders have no unit. Finite routines need finite limits. `Exp_Sinh` needs exactly one infinite limit. `Sinh_Sinh` has no limits. Samples must be finite and not empty.
+
+## How to call a function
+
+Each function lives in a generic package. Instantiate the packages once for your float type. This example uses `Long_Float`. For `Float`, use `Ricemath_Quad.Float_Types` and `Float`.
+
+```ada
+subtype Real is Long_Float;
+package Types renames Ricemath_Quad.Long_Float_Types;
+package Floats is new Ricemath_Quad.Generic_Floats (Real);
+package Gauss is new Ricemath_Quad.Generic_Gauss (Real, Types, Floats);
+package Kronrod is new
+  Ricemath_Quad.Generic_Kronrod (Real, Types, Floats, Gauss);
+package Qag is new
+  Ricemath_Quad.Generic_Qag (Real, Types, Floats, Gauss, Kronrod);
+```
+
+The integrand has the type `not null access function (X : Real) return Real`. Pass `Name'Access` of a function that is declared at the same level as the instance, or deeper.
+
+`Types.Options` has the fields `Epsabs`, `Epsrel` and `Max_Evaluations`. `Types.Default_Options` gives the default values. `Types.Tolerance` gives the tolerance `max (Epsabs, Epsrel * |V|)` and `Types.Invalid_Options` gives the reason when options are not valid.
+
+An adaptive function returns a `Types.Outcome`. When `Ok` is true, `Value` is a `Types.Integral` with `Value`, `Abserr`, `Evaluations`, `Steps` and `Result_Status`. When `Ok` is false, `Failure` is a `Types.Error`. `Types.Message` gives its text. No function raises an exception for bad input. An `Ok` result can still have a status other than `Converged`: check `Result_Status`. `Ricemath_Quad.Ier` gives the QUADPACK code of a status.
+
+## Integrate a function
+
+### Qag
+**In plain words:** Adds up the area under a curve between two points, and tells you how sure it is of the answer. Use it when the curve is smooth and you want to pick the size of the rule yourself.
+
+**Ada call** (in `Ricemath_Quad.Generic_Qag`):
+
+```ada
+function Qag
+  (F : Gauss.Integrand; A, B : Real; P : Kronrod.Pair_Id;
+   Opts : Types.Options; Capacity : Natural := Default_Capacity)
+   return Types.Outcome;
+```
+
+**Inputs:** `F`: the integrand, `Real` to `Real`. `A`, `B`: finite limits in units of x (may be reversed). `P`: the pair, `Gk15` to `Gk61` (from `Ricemath_Quad.Generated_Tables`). `Opts`: the options. `Capacity`: the number of steps kept (50 by default).
+
+**Units:** Integrand units times x units.
+
+**Result:** A `Types.Outcome`.
+
+**It fails when:** `Invalid_Input` for bad options or a limit that is not finite; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+**Example:** see the program in the Example section.
+
+### Romberg
+**In plain words:** Adds up the area under a smooth curve with a few calls of `f`. Use it when `f` has a finite value at both ends and no sharp points.
+
+**Ada call** (in `Ricemath_Quad.Generic_Romberg`):
+
+```ada
+function Romberg
+  (F : Integrand; A, B : Real; Opts : Types.Options)
+   return Types.Outcome;
+```
+
+**Inputs:** `F`: the integrand. `A`, `B`: finite limits in units of x. `Opts`: the options.
+
+**Units:** Integrand units times x units. It uses at most 20 levels.
+
+**Result:** A `Types.Outcome`.
+
+**It fails when:** `Invalid_Input` for bad options or a limit that is not finite; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+**Example:** instantiate `Ricemath_Quad.Generic_Romberg` as shown above, then call `Romberg` in the same way as in the Example section.
+
+### Tanh_Sinh
+**In plain words:** Adds up the area under a curve when the curve is smooth inside but may blow up at an end. It never asks `f` for a value at the ends.
+
+**Ada call** (in `Ricemath_Quad.Generic_Tanh_Sinh`):
+
+```ada
+function Tanh_Sinh
+  (F : Integrand; A, B : Real; Opts : Types.Options)
+   return Types.Outcome;
+```
+
+**Inputs:** `F`: the integrand. `A`, `B`: finite limits in units of x. `Opts`: the options. `F` is never called at the ends.
+
+**Units:** Integrand units times x units.
+
+**Result:** A `Types.Outcome`.
+
+**It fails when:** `Invalid_Input` for bad options or a limit that is not finite; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+**Example:** instantiate `Ricemath_Quad.Generic_Tanh_Sinh` as shown above, then call `Tanh_Sinh` in the same way as in the Example section.
+
+### Adaptive_Simpson
+**In plain words:** Adds up the area under a curve and spends more calls of `f` only where the curve bends. Use it when the curve is flat in some places and bumpy in others.
+
+**Ada call** (in `Ricemath_Quad.Generic_Adaptive_Simpson`):
+
+```ada
+function Adaptive_Simpson
+  (F : Integrand; A, B : Real; Opts : Types.Options)
+   return Types.Outcome;
+```
+
+**Inputs:** `F`: the integrand. `A`, `B`: finite limits in units of x. `Opts`: the options.
+
+**Units:** Integrand units times x units.
+
+**Result:** A `Types.Outcome`.
+
+**It fails when:** `Invalid_Input` for bad options or a limit that is not finite; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+**Example:** instantiate `Ricemath_Quad.Generic_Adaptive_Simpson` as shown above, then call `Adaptive_Simpson` in the same way as in the Example section.
+
+## Fixed rules
+
+### Gauss_Legendre
+**In plain words:** Adds up the area under a smooth curve with a fixed number of points. Use it when `f` is smooth and you know how many points you want.
+
+**Ada call** (in `Ricemath_Quad.Generic_Gauss`):
+
+```ada
+function Gauss_Legendre
+  (F : Integrand; A, B : Real; N : Natural) return Value_Result;
+```
+
+**Inputs:** `F`: the integrand. `A`, `B`: finite limits in units of x. `N`: the number of points, one of `Gauss_Legendre_Orders` (1 to 20, 24, 32, 40, 48, 64, 96, 128).
+
+**Units:** Integrand units times x units. The result is a `Value_Result` with one number.
+
+**Result:** See the call above.
+
+**It fails when:** `Invalid_Input` when `N` has no rule or a limit is not finite; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+**Example:** the error case in the Example section.
+
+### Gauss_Kronrod
+**In plain words:** Adds up the area under a curve with one rule, and also tells you how far off the answer may be. Use it when you want one step and not a loop.
+
+**Ada call** (in `Ricemath_Quad.Generic_Kronrod`):
+
+```ada
+function Gauss_Kronrod
+  (F : Gauss.Integrand; A, B : Real; P : Pair_Id)
+   return Estimate_Result;
+```
+
+**Inputs:** `F`: the integrand. `A`, `B`: finite limits in units of x. `P`: the pair, `Gk15` to `Gk61`.
+
+**Units:** Integrand units times x units. The result is a `Rule_Estimate` with `Result`, `Abserr`, `Resabs`, `Resasc` and `Evaluations`.
+
+**Result:** See the call above.
+
+**It fails when:** `Invalid_Input` when a limit is not finite; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+**Example:** instantiate `Ricemath_Quad.Generic_Kronrod` as shown above, then call `Gauss_Kronrod` in the same way as in the Example section.
+
+## Infinite intervals
+
+### Exp_Sinh
+**In plain words:** Adds up the area under a curve that goes on for ever on one side only. Use it for a tail such as the area from 0 to infinity.
+
+**Ada call** (in `Ricemath_Quad.Generic_Exp_Sinh`):
+
+```ada
+function Exp_Sinh
+  (F : Integrand; A, B : Real; Opts : Types.Options)
+   return Types.Outcome;
+```
+
+**Inputs:** `F`: the integrand. `A`, `B`: the limits in units of x; exactly one must be infinite. `Opts`: the options.
+
+**Units:** Integrand units times x units.
+
+**Result:** A `Types.Outcome`.
+
+**It fails when:** `Invalid_Input` for bad options, a NaN limit, or not exactly one infinite limit; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+**Example:** instantiate `Ricemath_Quad.Generic_Exp_Sinh` as shown above, then call `Exp_Sinh` in the same way as in the Example section.
+
+### Sinh_Sinh
+**In plain words:** Adds up the area under a curve that goes on for ever on both sides. Use it for a bell curve over all numbers.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sinh_Sinh`):
+
+```ada
+function Sinh_Sinh
+  (F : Integrand; Opts : Types.Options) return Types.Outcome;
+```
+
+**Inputs:** `F`: the integrand, on the whole real line. `Opts`: the options.
+
+**Units:** Integrand units times x units.
+
+**Result:** A `Types.Outcome`.
+
+**It fails when:** `Invalid_Input` for bad options; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+**Example:** instantiate `Ricemath_Quad.Generic_Sinh_Sinh` as shown above, then call `Sinh_Sinh` in the same way as in the Example section.
+
+## Measured data
+
+### Trapezoid
+**In plain words:** Adds up the area under a line of measured values that are the same distance apart. Use it for readings taken every second, for example.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sampled`):
+
+```ada
+function Trapezoid (Y : Real_Array; Dx : Real) return Sample_Result;
+```
+
+**Inputs:** `Y`: the samples (at least one, all finite). `Dx`: the spacing, finite, in units of x.
+
+**Units:** Sample units times x units.
+
+**Result:** See the call above.
+
+**It fails when:** `Invalid_Input` for no samples, a sample that is not finite, or `Dx` that is not finite.
+
+**Example:** instantiate `Ricemath_Quad.Generic_Sampled` as shown above, then call `Trapezoid` in the same way as in the Example section.
+
+### Trapezoid_X
+**In plain words:** Adds up the area under a line of measured values when the distance between values changes. Use it when each reading has its own time.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sampled`):
+
+```ada
+function Trapezoid_X (X, Y : Real_Array) return Sample_Result;
+```
+
+**Inputs:** `X`: the position of each sample, in units of x. `Y`: the samples. Both must have the same length, at least one, and be finite.
+
+**Units:** Sample units times x units.
+
+**Result:** See the call above.
+
+**It fails when:** `Invalid_Input` for unequal lengths, no samples, or a value that is not finite.
+
+**Example:** instantiate `Ricemath_Quad.Generic_Sampled` as shown above, then call `Trapezoid_X` in the same way as in the Example section.
+
+### Simpson
+**In plain words:** Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than `trapezoid`. Use it when the data is smooth.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sampled`):
+
+```ada
+function Simpson (Y : Real_Array; Dx : Real) return Sample_Result;
+```
+
+**Inputs:** `Y`: the samples (at least one, all finite). `Dx`: the spacing, finite, in units of x.
+
+**Units:** Sample units times x units.
+
+**Result:** See the call above.
+
+**It fails when:** `Invalid_Input` for no samples, a sample that is not finite, or `Dx` that is not finite.
+
+**Example:** instantiate `Ricemath_Quad.Generic_Sampled` as shown above, then call `Simpson` in the same way as in the Example section.
+
+Not in this language: qags qagi
+
+## Example
+
+The program is `ada/examples/quad_example.adb`. It integrates `x * x` on [0, 3] with `Qag` and `Gk21`, then shows the error value of a function that returns infinity.
+
+<!-- code of ada/examples/quad_example.adb -->
+```ada
+with Ada.Text_IO;
+with Ricemath_Quad.Generated_Tables;
+with Ricemath_Quad.Generic_Floats;
+with Ricemath_Quad.Generic_Gauss;
+with Ricemath_Quad.Generic_Kronrod;
+with Ricemath_Quad.Generic_Qag;
+with Ricemath_Quad.Long_Float_Types;
+
+procedure Quad_Example is
+   subtype Real is Long_Float;
+   package Types renames Ricemath_Quad.Long_Float_Types;
+   package Floats is new Ricemath_Quad.Generic_Floats (Real);
+   package Gauss is new Ricemath_Quad.Generic_Gauss (Real, Types, Floats);
+   package Kronrod is new
+     Ricemath_Quad.Generic_Kronrod (Real, Types, Floats, Gauss);
+   package Qag is new
+     Ricemath_Quad.Generic_Qag (Real, Types, Floats, Gauss, Kronrod);
+
+   function Square (X : Real) return Real
+   is (X * X);
+   function Broken (X : Real) return Real
+   is (Real'Last * (2.0 + abs X));
+
+   Outcome : Types.Outcome;
+   Rule    : Gauss.Value_Result;
+begin
+   Outcome :=
+     Qag.Qag (Square'Access, 0.0, 3.0, Ricemath_Quad.Generated_Tables.Gk21, Types.Default_Options);
+   Ada.Text_IO.Put_Line
+     ("qag: "
+      & Types.Image (Outcome.Value.Value)
+      & " "
+      & Ricemath_Quad.Status'Image (Outcome.Value.Result_Status)
+      & " evaluations"
+      & Natural'Image (Outcome.Value.Evaluations));
+   Rule := Gauss.Gauss_Legendre (Broken'Access, 0.0, 1.0, 5);
+   if not Rule.Ok then
+      Ada.Text_IO.Put_Line ("error: " & Types.Message (Rule.Failure));
+   end if;
+end Quad_Example;
+```
+
+<!-- expected output of ada/examples/quad_example.adb -->
+```text
+qag: 9.000000000000002 CONVERGED evaluations 21
+error: the integrand returned inf at x = 0.04691007703066802
+```
+
+An AUnit test runs the program and compares its code and its output with this page.
+
+## Release notes
+
+- 0.1.1: the first Ada release. It has `Qag`, `Romberg`, `Tanh_Sinh`, `Adaptive_Simpson`, `Gauss_Legendre`, `Gauss_Kronrod`, `Exp_Sinh`, `Sinh_Sinh`, `Trapezoid`, `Trapezoid_X` and `Simpson`. `Qags`, `Qagi` and `Qagp` are not in the Ada port yet.
+
+## Tests
+
+Run `tools/gate.sh` from the root of the repository. It builds the crate with warnings as errors, checks the format and the SPARK units, and runs the AUnit tests for `Float` and `Long_Float`.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-quad/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-quad/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

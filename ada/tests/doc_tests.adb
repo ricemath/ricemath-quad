@@ -118,8 +118,10 @@ package body Doc_Tests is
       Output : Lines (1 .. 100);
       Count  : Natural := 0;
    begin
-      Same (Read ("ada/examples/quad_example.adb"), Block (Doc, Code_Marker),
-            "example code");
+      Same
+        (Read ("ada/examples/quad_example.adb"),
+         Block (Doc, Code_Marker),
+         "example code");
       Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "");
       Ada.Text_IO.Set_Output (File);
       Quad_Example;

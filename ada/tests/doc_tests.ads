@@ -1,6 +1,7 @@
 with AUnit.Test_Cases;
 
 --  Checks of docs/ada.md: the example and the list of functions.
+
 package Doc_Tests is
    type Case_Type is new AUnit.Test_Cases.Test_Case with null record;
 

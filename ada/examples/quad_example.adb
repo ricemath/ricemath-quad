@@ -25,7 +25,12 @@ procedure Quad_Example is
    Rule    : Gauss.Value_Result;
 begin
    Outcome :=
-     Qag.Qag (Square'Access, 0.0, 3.0, Ricemath_Quad.Generated_Tables.Gk21, Types.Default_Options);
+     Qag.Qag
+       (Square'Access,
+        0.0,
+        3.0,
+        Ricemath_Quad.Generated_Tables.Gk21,
+        Types.Default_Options);
    Ada.Text_IO.Put_Line
      ("qag: "
       & Types.Image (Outcome.Value.Value)
