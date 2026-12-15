@@ -643,6 +643,7 @@ package body Quad_Tests is
          R      : Outcome;
          T      : Tanh_Pkg.Tail;
          B      : Natural;
+         Budgets_Tanh : constant array (0 .. 3) of Natural := [1, 4, 13, 60];
          Failed : Boolean;
          Bx, Bv : Real;
          L, Rt  : Real;
@@ -739,7 +740,7 @@ package body Quad_Tests is
          O.Epsabs := 1.0e-30;
          O.Epsrel := 0.0;
          for K in 0 .. 3 loop
-            B := [1, 4, 13, 60] (K);
+            B := Budgets_Tanh (K);
             O.Max_Evaluations := B;
             Node_Count := 0;
             R :=
