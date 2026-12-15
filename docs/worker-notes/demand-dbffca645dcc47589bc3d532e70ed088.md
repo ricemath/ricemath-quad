@@ -4,3 +4,4 @@ I will keep implementation changes under ada/ and run the declared gate.
 The row is limited to 400 added lines, so shared parts take priority if needed.
 Read the TSV contracts and Go counts; added AUnit tests first. The test build fails because Fixture_Support and Generic_Floats do not exist yet, as expected.
 Implemented TSV streaming, named fields, tagged special numbers, O/X comparison support and generic native math helpers. Focused builds now check strict Ada style; fixing declarations and formatter setup next.
+The expanded AUnit tests exercise O/X replay against real sequence fixtures and CRLF/trailing empty fields. Strict compilation exposed constant-condition warnings; comparisons now use a non-inlined assertion helper. Full gate is running.

@@ -6,6 +6,12 @@ with Fixture_Support;  use Fixture_Support;
 with Ricemath_Quad.Generic_Floats;
 
 package body Test_Support is
+   procedure Equal (Got, Want : Long_Float);
+   pragma No_Inline (Equal);
+   procedure Equal (Got, Want : Long_Float) is
+   begin
+      Assert (Got = Want, "Go float constant");
+   end Equal;
    function Oracle (Columns, Data : Row) return Long_Float;
    function Wrong (Columns, Data : Row) return Long_Float;
    procedure Empty_Fields (Columns, Data : Row; Line : Positive);
@@ -73,11 +79,10 @@ package body Test_Support is
       Assert
         (Replay ("tests/fixtures/sequences_f32.tsv", Wrong'Access) = 7,
          "bad replay");
-      Assert
-        (F.Epsilon = 2.0**(-52) and S.Epsilon = 2.0**(-23), "Go precision");
-      Assert
-        (F.Min_Positive = 2.0**(-1022) and S.Min_Positive = 2.0**(-126),
-         "Go normal range");
+      Equal (F.Epsilon, 2.0**(-52));
+      Equal (Long_Float (S.Epsilon), 2.0**(-23));
+      Equal (F.Min_Positive, 2.0**(-1022));
+      Equal (Long_Float (S.Min_Positive), 2.0**(-126));
       Assert (F.Fmin (1.0, 2.0) = 1.0 and F.Fmax (1.0, 2.0) = 2.0, "min/max");
       --  Given Go TestGaussFloatHelpers values, math agrees within tolerance.
       Assert (F.Sqrt (4.0) = 2.0 and S.Powf (2.0, 10.0) = 1024.0, "roots");
