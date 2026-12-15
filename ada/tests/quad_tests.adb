@@ -551,7 +551,9 @@ package body Quad_Tests is
          Big : Real := Real'Last;
       begin
          Node_Count := Node_Count + 1;
-         Nodes (Node_Count) := X;
+         if Node_Count <= Nodes'Last then
+            Nodes (Node_Count) := X;
+         end if;
          if Fail_Mode then
             Big := Big * 2.0;
             return Big;
@@ -564,6 +566,10 @@ package body Quad_Tests is
          Sqrt_Pi_64 : constant Long_Float := 1.7724538509055160;
          O          : Options := Default_Options;
          R          : Outcome;
+         Budget     : Natural;
+
+         type Value_List is array (1 .. 4) of Natural;
+         Budget_Values : constant Value_List := [1, 13, 30, 60];
       begin
          --  Given exp (-x^2), then the value is sqrt (pi) within tolerance.
          R := Sinh_Pkg.Sinh_Sinh (Gaussian'Unrestricted_Access, O);
@@ -572,7 +578,7 @@ package body Quad_Tests is
             and then abs (R.Value.Value - Real (Sqrt_Pi_64))
                      <= Tolerance (O, R.Value.Value),
             "sinh_sinh gaussian");
-         --  Given a zero budget, then the options are invalid and f is not called.
+         --  Given a zero budget, then the options are invalid.
          O.Max_Evaluations := 0;
          Node_Count := 0;
          R := Sinh_Pkg.Sinh_Sinh (Gaussian'Unrestricted_Access, O);
@@ -594,7 +600,8 @@ package body Quad_Tests is
          --  Given small budgets, then the status is the evaluation limit.
          O.Epsabs := 1.0e-30;
          O.Epsrel := 0.0;
-         for Budget of [1, 13, 30, 60] loop
+         for K in Budget_Values'Range loop
+            Budget := Budget_Values (K);
             O.Max_Evaluations := Budget;
             Node_Count := 0;
             R := Sinh_Pkg.Sinh_Sinh (Gaussian'Unrestricted_Access, O);
