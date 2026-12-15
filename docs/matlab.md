@@ -2,15 +2,12 @@
 
 ## Status
 
-Not published. Build from this checkout. The `ricemath.quad` namespace calls the
-Rust C library through one MEX gateway. Octave 8 or later is required for the
-Octave package. The package contains a compiled binary for the Octave ABI and
-platform used to build it; rebuild it for a different platform or ABI.
+Not published. The `ricemath.quad` namespace calls the Rust C library through one MEX gateway. The binary Octave package requires Octave 8
+or later; rebuild for a different platform or ABI.
 
 ## Build with Octave
 
-From the repository root, with Rust, Python 3, Octave and its development tools
-(including `mkoctfile`) installed, use the commands from the gate:
+From the repository root, install Rust, Python 3, Octave and `mkoctfile`, then run the gate's build commands:
 
 ```sh
 nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-quad-capi
@@ -18,7 +15,7 @@ mkdir -p target/matlab
 CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_quad_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_quad_mex.mex
 ```
 
-In Octave, from that same directory:
+In Octave, from the same directory:
 
 ```matlab
 root = pwd();
@@ -32,17 +29,11 @@ rmpath(fullfile(root, 'matlab/src'), fullfile(root, 'matlab/generated'), ...
 pkg('load', 'ricemath-quad');
 ```
 
-`build_pkg(out_dir, mex_file)` returns the absolute path to
-`ricemath-quad-<version>.tar.gz`. It rejects output paths inside the checkout.
-It copies `matlab/src`, namespace wrappers, the MEX file, DESCRIPTION and both
-licences into staging under `out_dir`; it generates INDEX from the wrapper
-inventory (`python3 -I tools/matlab/gen_mex.py --list`). Staging is removed on
-exit. COPYING is a copy of LICENSE-MIT, and LICENSE-APACHE is included alongside
-it. Installation needs no compilation. To remove the installed package, use
-`pkg('uninstall', '-local', 'ricemath-quad')`.
-
-The package layout and commands follow the installed Octave manual, nodes
-“Creating Packages”, “The DESCRIPTION File”, “The INDEX File”, and `help pkg`.
+`build_pkg(out_dir, mex_file)` returns the absolute `ricemath-quad-<version>.tar.gz` path. It rejects output inside the checkout and removes
+staging under `out_dir` on exit. The archive contains `matlab/src`, namespace wrappers, the MEX file, DESCRIPTION, both licences, COPYING
+(LICENSE-MIT), and INDEX generated from `python3 -I tools/matlab/gen_mex.py --list`. Installation needs no compilation; remove it with
+`pkg('uninstall', '-local', 'ricemath-quad')`. See the installed Octave manual nodes “Creating Packages”, “The DESCRIPTION File”, “The INDEX
+File”, and `help pkg`.
 
 ## Build with MATLAB
 
@@ -57,19 +48,14 @@ addpath(fullfile(pwd, 'matlab/src'), fullfile(pwd, 'matlab/generated'), ...
         fullfile(pwd, 'target/matlab'));
 ```
 
-MATLAB is not run by the gate: no MATLAB licence is available. Its compiler and
-linker setup must match the platform. MATLAB `checkcode` is an owner step (D54).
-The Octave package builder and `%!test` harness are for Octave; MATLAB uses the
-same namespace wrappers directly on its path.
+MATLAB is not run by the gate: no licence is available. Compiler/linker setup must match the platform. MATLAB `checkcode` is an owner step
+(D54). Use the namespace wrappers directly on the MATLAB path; the package builder and `%!test` harness require Octave.
 
 ## API
 
-All public calls use the `ricemath.quad` prefix. The table lists every generated
-wrapper and its C export. `f` is a function handle returning one real numeric
-scalar for each scalar coordinate; `o` is an options struct. `a`, `b` and `dx`
-use coordinate units X; `y` and callback results use Y. Integrals, `abserr`,
-`resabs`, `resasc` and `epsabs` use X × Y; `epsrel`, counts, orders and codes are
-dimensionless. Extrapolation values and errors use sequence term units.
+Every generated wrapper and its C export appears below. `f` returns one real numeric scalar per scalar coordinate; `o` is an options struct.
+Coordinates `a`, `b`, `dx` use units X; samples and callback results use Y. Integrals, absolute errors and `epsabs` use X × Y; `epsrel`,
+counts, orders and codes are dimensionless. Extrapolation values/errors use sequence term units.
 
 | C export | MATLAB call (arguments in order) | Result / fields |
 | --- | --- | --- |
@@ -99,86 +85,54 @@ dimensionless. Extrapolation values and errors use sequence term units.
 | `rm_quad_simpson` | `ricemath.quad.simpson(y, dx)` | integral scalar |
 | `rm_quad_epsilon_limit` | `ricemath.quad.epsilon_limit(terms)` | `value`, `abserr` |
 
-An integral struct has `value`, `abserr`, `evaluations`, `steps`, `status`.
-The two counts are uint32. Floating fields and `status` are double. `status == 0`
-means converged; other statuses retain the best estimate. Always check status
-before using a result. These convergence statuses differ from C call error codes.
-See [the C API](c-api.md) for code meanings and error detail flags.
 
-Use `o = ricemath.quad.options_default()` then set `o.epsabs`, `o.epsrel`,
-`o.max_evaluations` as needed. Adaptive `limit` is the workspace subdivision
-capacity (1 through 256). Pairs 1 through 6 select 15, 21, 31, 41, 51 or 61
-Kronrod points. Gauss-Legendre supports orders 1–20, 24, 32, 40, 48, 64, 96, 128.
-Finite routines need finite limits; reversed limits are allowed. `qagi` needs at
-least one infinite limit; `exp_sinh` needs exactly one. Samples must be finite
-and nonempty. The epsilon routine takes at most 52 terms.
+Integral structs contain `value`, `abserr`, `evaluations`, `steps`, `status`; counts are uint32, other fields double. Check status: zero
+means converged; other statuses retain the best estimate. Convergence statuses differ from C call error codes; see [the C API](c-api.md) for
+meanings and flags. Set tolerances and evaluation limits on `o = ricemath.quad.options_default()`. Adaptive `limit` is subdivision capacity
+(1–256); pairs 1–6 select 15, 21, 31, 41, 51, 61 points. Gauss-Legendre orders are 1–20, 24, 32, 40, 48, 64, 96, 128. Finite routines
+require finite limits; reversed limits are allowed. `qagi` needs at least one infinite limit, `exp_sinh` exactly one. Samples must be finite
+and nonempty; epsilon accepts at most 52 terms.
 
 ### Double and single
 
-Integration, sampled data and extrapolation use the double C exports. Supply
-real full double scalars and arrays; arrays are flattened in column order and
-only equal element counts are required for paired slices. Callbacks receive
-double and their numeric scalar return is converted to double.
-There are no generated f32 integration wrappers. `options_default_f32` returns
-single tolerances, but passing them to an integrator still calls the double API.
-
-The one-argument metadata calls accept full real double or single arrays,
-preserve shape, and require integer values in the C argument range (uint32 for
-orders/pairs, int32 for codes/status). Numeric results preserve single/double;
-text results are character arrays for scalar input and cell arrays for
-nonscalar input. No-argument metadata results use double except f32 defaults.
+Integration, sampled data and extrapolation call double C exports: supply real full double data. Arrays flatten in column order; paired
+slices need equal element counts. Callbacks receive double and their numeric scalar returns convert to double. No f32 integration wrappers
+are generated: `options_default_f32` returns single tolerances, but integrators still call the double API. One-argument metadata calls
+accept real full double/single arrays, preserve shape and require integers in the C range (uint32 for orders/pairs, int32 for codes/status).
+Numeric results preserve precision; text results are character arrays for scalars, cell arrays otherwise. No-argument metadata returns
+double except f32 defaults.
 
 ### Output forms and errors
 
-`result = ricemath.quad.name(...)` throws on a C error, with identifier
-`ricemath:quad:<kind_name>` (for example `ricemath:quad:invalid_input` or
-`ricemath:quad:non_finite_value`).
-`[result, err] = ricemath.quad.name(...)` returns `err = []` on success.
-On a C error it returns `result = []` and a struct containing `status` (the full
-C return code), `kind_name`, `message`, `field`, `reason`, `expected`, `found`,
-`index`, `expected_value`, `found_value`. Unset optional numeric details are
-empty; the three count/index details are uint64 when set. Indexes are zero-based.
-
-Gateway shape/type/arity errors still throw `ricemath:quad:invalid_input` in
-both forms. User callback errors are rethrown with their original identifiers;
-a nonscalar or nonnumeric callback result throws `ricemath:quad:callback`.
+`result = ricemath.quad.name(...)` throws on C errors with identifier `ricemath:quad:<kind_name>` (for example `ricemath:quad:invalid_input`
+or `ricemath:quad:non_finite_value`). `[result, err] = ricemath.quad.name(...)` returns `err = []` on success. On C errors, `result = []`
+and `err` contains `status` (full C return code), `kind_name`, `message`, `field`, `reason`, `expected`, `found`, `index`, `expected_value`,
+`found_value`. Unset optional numeric details are empty; count/index details are uint64 when set. Indexes are zero-based. Gateway
+shape/type/arity errors throw `ricemath:quad:invalid_input` in both forms. Callback errors retain their identifiers; nonscalar/nonnumeric
+returns throw `ricemath:quad:callback`.
 
 ## Bits
 
-Every numeric result comes from the C library; the wrappers implement no
-quadrature or extrapolation arithmetic. Core arithmetic uses libm as described
-in [PLAN](../PLAN.md). Host callback functions such as `exp` and `sqrt` use the
-host math implementation, so their rounding can affect integration bits.
-The replay compares supported fixture result lines against the Rust-produced
-bits, codes and detail fields. The current `test_replay.m` checks f64 sampled-data
-rows and explicitly counts the other rows as not replayed. It does not claim
-coverage of callback-based or f32 integrations. See [provenance](../PROVENANCE.md)
-for algorithm source and reading status.
+Every numeric result comes from C; wrappers implement no integration/extrapolation arithmetic. Core arithmetic uses libm
+([PLAN](../PLAN.md)); host callbacks such as `exp` and `sqrt` can change bits. `test_replay.m` compares f64 sampled-data rows with
+Rust-produced bits, codes and detail fields, explicitly counting other rows as not replayed; it does not cover callback or f32 integrations.
+See [provenance](../PROVENANCE.md) for algorithm sources and reading status.
 
 ## Lint and tests
 
-Run the full project check from the root: `tools/gate.sh`; success ends with
-`GATE GREEN`. The MATLAB steps require their tools and fail if one is missing.
-They check generated files with `python3 -I tools/matlab/gen_mex.py --check`, run
-MISS_HIT `mh_style`, `mh_lint`, `mh_metric --ci` (or the supported brief mode),
-and lint the MEX C gateway with GCC, clang-tidy and cppcheck before building it.
-MISS_HIT exceptions use `% mh:ignore_style -- <reason>` or
-`%| pragma Justify(mh_metric, "<metric>", "<reason>");`.
-
-The fixture producer and Octave runner commands are:
+Run `tools/gate.sh` from the root; success ends with `GATE GREEN`. Missing required tools fail. The MATLAB steps run `python3 -I
+tools/matlab/gen_mex.py --check`, MISS_HIT `mh_style`, `mh_lint`, `mh_metric --ci` (or supported brief mode), then GCC, clang-tidy and
+cppcheck on the gateway. Exceptions use `% mh:ignore_style -- <reason>` or `%| pragma Justify(mh_metric, "<metric>", "<reason>");`. The
+fixture producer and Octave runner commands are:
 
 ```sh
 nice -n 10 cargo run --offline --locked -j 2 --quiet -p ricemath-quad-wasm --example catalog_results --features catalog -- --perl-replay > target/matlab/fixture_results.tsv
 RICEMATH_QUAD_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 ```
 
-`run_tests.m` runs every `matlab/tests/test_*.m` `%!test` block. `test_docs.m`
-compares this example and each output line with the script, checks all wrapper
-names, and detects a changed output line. `test_pkg.m` builds and installs into
-a temporary prefix with temporary package list files, loads the installed
-package with checkout bindings removed from the path, makes a call, uninstalls,
-and isolates package settings in a child Octave process and removes temporary files
-with `onCleanup`.
+`run_tests.m` runs every `matlab/tests/test_*.m` block. `test_docs.m` checks script, output lines and wrapper names, including detection of
+an altered output line. `test_pkg.m` builds, installs, loads and calls the package with checkout bindings removed from the path, then
+uninstalls it. It isolates prefix and list settings in a child Octave process; `onCleanup` removes temporary files.
 
 ## Example
 

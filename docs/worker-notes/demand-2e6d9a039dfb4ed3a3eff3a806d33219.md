@@ -1,3 +1,4 @@
 Review the existing MATLAB documentation and package implementation against the 400-line budget.
 Reduce duplication while preserving the package and documentation checks.
 Run focused Octave tests and the declared project gate; record their outcomes.
+Condensed repeated guide prose while keeping the complete API table and literal checked example; focused Octave checks are running.
