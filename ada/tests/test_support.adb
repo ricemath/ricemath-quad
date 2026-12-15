@@ -1,0 +1,57 @@
+with AUnit.Assertions; use AUnit.Assertions;
+with Ada.Exceptions;
+with Ada.Strings.Fixed;
+with Ada.Text_IO;
+with Fixture_Support; use Fixture_Support;
+with Ricemath_Quad.Generic_Floats;
+package body Test_Support is
+   procedure Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      package F is new Ricemath_Quad.Generic_Floats (Long_Float);
+      package S is new Ricemath_Quad.Generic_Floats (Float);
+      File : Ada.Text_IO.File_Type;
+      procedure Rows (Name : String; Count : Natural) is
+      begin
+         --  Given each fixture, when read, then match Go TestFixtures counts.
+         Assert (Read ("tests/fixtures/" & Name & ".tsv") = Count, Name);
+         Assert (Read ("tests/fixtures/" & Name & "_f32.tsv") = Count, Name);
+      end Rows;
+   begin
+      Rows ("problems", 82);
+      Rows ("rules", 1914);
+      Rows ("cases", 318);
+      Rows ("samples", 168);
+      Rows ("sequences", 7);
+      --  Given Go TestGaussFloatHelpers values, math agrees within tolerance.
+      Assert (F.Sqrt (4.0) = 2.0 and S.Powf (2.0, 10.0) = 1024.0, "roots");
+      Assert (F.Exp (0.0) = 1.0 and F.Ln (1.0) = 0.0, "exp/log");
+      Assert (F.Exp_M1 (0.0) = 0.0 and F.Ln_1p (0.0) = 0.0, "small");
+      Assert (F.Sin (0.0) = 0.0 and F.Cos (0.0) = 1.0, "trig");
+      Assert (F.Sinh (0.0) = 0.0 and F.Cosh (0.0) = 1.0, "hyperbolic");
+      Assert (F.Tanh (0.0) = 0.0 and F.Floor (-1.5) = -2.0, "round");
+      Assert (F.Ceil (1.5) = 2.0 and F.Copy_Sign (2.0, -0.0) = -2.0,
+              "sign");
+      Assert (abs (F.Exp_M1 (1.0e-20) - 1.0e-20) < 1.0e-35, "tiny exp");
+      Assert (abs (F.Ln_1p (1.0e-20) - 1.0e-20) < 1.0e-35, "tiny log");
+      Assert (Within (1.0, 1.5, 0.5) and not Within (1.0, 1.5, 0.25),
+              "Given tolerance, when at boundary, then accept equality");
+      Assert (Parse ("NaN").Kind = Not_A_Number and
+              Parse ("-inf").Kind = Negative_Infinity and
+              Parse ("inf").Kind = Positive_Infinity and
+              Parse ("-").Kind = Missing, "special numbers");
+      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
+      Ada.Text_IO.Put_Line (File, "# comment");
+      Ada.Text_IO.Put_Line (File, "a" & ASCII.HT & "b");
+      Ada.Text_IO.Put_Line (File, "1");
+      Ada.Text_IO.Close (File);
+      --  Given a malformed row, when read, then the error names its line.
+      begin
+         Assert (Read ("target/ada/bad.tsv") = 0, "bad row accepted");
+      exception
+         when E : Constraint_Error =>
+            Assert (Ada.Strings.Fixed.Index
+                    (Ada.Exceptions.Exception_Message (E), "line 3") > 0,
+                    "missing line number");
+      end;
+   end Run;
+end Test_Support;

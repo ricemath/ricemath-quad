@@ -2,3 +2,4 @@ I will inspect the Ada scaffold and the Rust and Go fixture contracts.
 I will write failing Ada tests before the shared reader and float helpers.
 I will keep implementation changes under ada/ and run the declared gate.
 The row is limited to 400 added lines, so shared parts take priority if needed.
+Read the TSV contracts and Go counts; added AUnit tests first. The test build fails because Fixture_Support and Generic_Floats do not exist yet, as expected.

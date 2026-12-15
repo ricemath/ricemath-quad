@@ -4,6 +4,7 @@ with Ricemath_Quad;
 with Ricemath_Quad.Float_Types;
 with Ricemath_Quad.Long_Float_Types;
 with Ada.Text_IO;
+with Test_Support;
 
 package body Ricemath_Tests is
    use AUnit.Assertions;
@@ -136,6 +137,8 @@ package body Ricemath_Tests is
    procedure Register_Tests (T : in out Case_Type) is
       use AUnit.Test_Cases.Registration;
    begin
+      Register_Routine
+        (T, Test_Support.Run'Access, "Fixture and float support");
       Register_Routine (T, Test_Version'Access, "Version equals Cargo.toml");
       Register_Routine (T, Test_Texts'Access, "Error texts");
       Register_Routine (T, Test_Constants'Access, "Constants");
