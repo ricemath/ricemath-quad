@@ -10,3 +10,4 @@ Reviewed the complete diff against the dependency head: README has exactly one a
 Added an empty-output-path edge check to avoid an invalid-path loop; focused package tests now pass 3/3 and lint remains clean. Full gate is still compiling Rust test targets; no gate failures so far.
 Full gate stopped at readme_releases_footer_and_links: it rejects the task-required relative docs/matlab.md link. Inspecting that exact assertion to resolve the README requirement within the one-line scope.
 Resolved README link check within the single added bullet: kept docs/matlab.md label and used the repository's required absolute GitHub URL. Focused README tests pass. Restarting the full gate with cached Rust builds.
+Restarted gate passed standard Rust tests, doctests and validation-report comparison. It is compiling/running the no-default-features host checks next; implementation is complete and no extra source changes are planned.
