@@ -1,4 +1,5 @@
 --  Root package of the Ricemath Quad crate: constants and kinds.
+
 package Ricemath_Quad
   with SPARK_Mode => On
 is
@@ -17,22 +18,52 @@ is
 
    --  Gauss-Legendre orders that have a table.
    Gauss_Legendre_Orders : constant Order_Array (1 .. 27) :=
-     [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-      24, 32, 40, 48, 64, 96, 128];
+     [1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      96,
+      128];
 
    type Status is
-     (Converged, Subdivision_Limit, Roundoff, Bad_Integrand, No_Convergence,
-      Divergent, Evaluation_Limit);
+     (Converged,
+      Subdivision_Limit,
+      Roundoff,
+      Bad_Integrand,
+      No_Convergence,
+      Divergent,
+      Evaluation_Limit);
 
    --  QUADPACK code of a status.
    function Ier (S : Status) return Natural
    is (case S is
-         when Converged => 0,
+         when Converged                            => 0,
          when Subdivision_Limit | Evaluation_Limit => 1,
-         when Roundoff => 2,
-         when Bad_Integrand => 3,
-         when No_Convergence => 4,
-         when Divergent => 5);
+         when Roundoff                             => 2,
+         when Bad_Integrand                        => 3,
+         when No_Convergence                       => 4,
+         when Divergent                            => 5);
 
    type Pair is (Gk15, Gk21, Gk31, Gk41, Gk51, Gk61);
 
@@ -49,6 +80,7 @@ is
             Argument : String_Access;
             Expected : Natural;
             Found    : Natural;
+
          when Sample_Layout =>
             Len    : Natural;
             Series : Natural;

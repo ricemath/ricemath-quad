@@ -13,11 +13,20 @@ is
    begin
       case E.Kind is
          when Length_Mismatch =>
-            return E.Argument.all & ": expected " & Img (E.Expected)
-              & " lanes, found " & Img (E.Found);
-         when Sample_Layout =>
-            return "cannot divide " & Img (E.Len) & " samples into "
-              & Img (E.Series) & " series";
+            return
+              E.Argument.all
+              & ": expected "
+              & Img (E.Expected)
+              & " lanes, found "
+              & Img (E.Found);
+
+         when Sample_Layout   =>
+            return
+              "cannot divide "
+              & Img (E.Len)
+              & " samples into "
+              & Img (E.Series)
+              & " series";
       end case;
    end Message;
 end Ricemath_Quad;

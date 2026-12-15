@@ -11,8 +11,7 @@ is
 
    function Default_Options return Options is
       Tol : constant Real :=
-        Real
-          ((if Real'Machine_Mantissa = 53 then Tol_Double else Tol_Single));
+        Real ((if Real'Machine_Mantissa = 53 then Tol_Double else Tol_Single));
    begin
       return
         (Epsabs          => Tol,
@@ -45,11 +44,12 @@ is
 
    --  Expand "d.ddde+XX" to plain decimal text without trailing zeros.
    function Plain (Sci : String; Negative : Boolean) return String is
-      E_Pos  : constant Natural := Index_E (Sci);
-      Mant   : constant String := Sci (Sci'First .. E_Pos - 1);
-      Exp    : constant Integer := Integer'Value (Sci (E_Pos + 1 .. Sci'Last));
+      E_Pos       : constant Natural := Index_E (Sci);
+      Mant        : constant String := Sci (Sci'First .. E_Pos - 1);
+      Exp         : constant Integer :=
+        Integer'Value (Sci (E_Pos + 1 .. Sci'Last));
       Digits_Only : String (1 .. Mant'Length) := [others => '0'];
-      N      : Natural := 0;
+      N           : Natural := 0;
    begin
       for C of Mant loop
          if C in '0' .. '9' then
@@ -61,9 +61,9 @@ is
          N := N - 1;
       end loop;
       declare
-         D       : constant String := Digits_Only (1 .. N);
-         Point   : constant Integer := Exp + 1;  --  digits before the point
-         Sign    : constant String := (if Negative then "-" else "");
+         D     : constant String := Digits_Only (1 .. N);
+         Point : constant Integer := Exp + 1;  --  digits before the point
+         Sign  : constant String := (if Negative then "-" else "");
       begin
          if D = "0" then
             return Sign & "0";
@@ -104,12 +104,15 @@ is
    function Message (E : Error) return String is
    begin
       case E.Kind is
-         when Invalid_Input =>
+         when Invalid_Input    =>
             return "invalid input: " & E.Reason.all;
+
          when Non_Finite_Value =>
             return
-              "the integrand returned " & Image (E.Value)
-              & " at x = " & Image (E.X);
+              "the integrand returned "
+              & Image (E.Value)
+              & " at x = "
+              & Image (E.X);
       end case;
    end Message;
 end Ricemath_Quad.Generic_Types;
