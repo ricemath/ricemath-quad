@@ -11,3 +11,4 @@ Gate stopped at staticcheck because its home cache is read-only; rerunning with 
 Gate rerun with writable caches is progressing through the Rust tests; focused checks remain green and total tracked task content is below 400 lines.
 The cache-configured gate is still running Rust suites without reported failures; no code changes since focused validation.
 Gate rerun advanced through Rust and C checks to the Python bindings with no reported failure.
+Gate is rebuilding the Python extension with the redirected caches; MATLAB checks remain complete and no source edits are pending.
