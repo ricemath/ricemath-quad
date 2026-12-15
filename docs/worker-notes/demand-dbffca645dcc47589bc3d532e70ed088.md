@@ -15,3 +15,5 @@ No-default-features tests passed; documentation and target checks are next in th
 Documentation, thumbv7em no_std build and SIMD clippy passed. The gate is compiling SIMD tests.
 SIMD test compilation continues. The focused Ada suite, formatting, lint and SPARK checks have passed.
 SIMD tests passed; aarch64 clippy and no_std build passed. The gate is building the emulator tests.
+Aarch64 emulator tests, C checks, wasm smoke and wasm fixture replay passed. The gate continues through binding checks.
+The gate stopped at Go staticcheck because its default home cache is read-only. Rerunning the unchanged gate with writable XDG and golangci-lint caches under target/.
