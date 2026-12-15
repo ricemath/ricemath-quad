@@ -9,3 +9,4 @@ Full gate is still compiling the Rust test suite with its two-job limit. Waiting
 Rust tests and doctests passed and the validation report matched. The gate continues with no_std and language bindings; the four retained findings remain resolved.
 The no_std tests, documentation and microcontroller build passed; full gate moved to SIMD validation. Waiting for binding checks and Octave without changing scope.
 SIMD clippy passed; SIMD test compilation is still in progress. No new failure or source edit; next evidence remains full-gate binding tests.
+Host SIMD tests passed; ARM emulated SIMD and batch tests are running successfully so far. Continuing the required gate with no additional source changes.
