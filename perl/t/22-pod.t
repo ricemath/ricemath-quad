@@ -65,6 +65,11 @@ sub check_sections {
         qr{C<max_evaluations>[ ]must[ ]be[ ]at[ ]least[ ]1}msx,
         'POD gives the evaluation budget domain'
     );
+    like(
+        $pod,
+        qr{epsabs[ ]=[ ]0.*?max\(50[ ]\*[ ]EPSILON,[ ]0[.]5e-28\)}msx,
+        'POD gives the relative tolerance floor for zero absolute tolerance'
+    );
     my ($functions) = $pod =~ m{^=head1[ ]FUNCTIONS\n(.*?)^=head1[ ]}msx;
     my %body = ( $functions // q{} ) =~ m{^=head2[ ]+(\w+)\n(.*?)(?=^=head2|\z)}gmsx;
     ok( scalar @Math::RiceMath::Quad::EXPORT_OK, 'EXPORT_OK is not empty' );
