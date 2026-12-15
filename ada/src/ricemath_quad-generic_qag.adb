@@ -37,7 +37,7 @@ is
       Status               : Ricemath_Quad.Status := Converged;
       Area, Errsum, Errbnd : Real;
       Iroff1, Iroff2       : Natural := 0;
-      Fail                 : Types.Error (Invalid_Input);
+      Fail                 : Types.Error;
       Failed               : Boolean := False;
 
       function Apply (X, Y : Real) return Rule_Estimate;
@@ -48,7 +48,7 @@ is
             return E.Value;
          end if;
          Failed := True;
-         Fail := (Invalid_Input, null);
+         Fail := E.Failure;
          return (0.0, 0.0, 0.0, 0.0, 0);
       end Apply;
    begin
@@ -59,7 +59,7 @@ is
       elsif A = B then
          return (Ok => True, Value => Res);
       elsif Capacity = 0 or else Points > Opts.Max_Evaluations then
-         Res.Abserr := Real'Last * 2.0;
+         Res.Abserr := Floats.Max_Value;
          Res.Result_Status :=
            (if Capacity = 0 then Subdivision_Limit else Evaluation_Limit);
          return (Ok => True, Value => Res);

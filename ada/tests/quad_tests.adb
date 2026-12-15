@@ -10,6 +10,7 @@ with Ricemath_Quad.Generated_Tables;
 with Ricemath_Quad.Generic_Floats;
 with Ricemath_Quad.Generic_Gauss;
 with Ricemath_Quad.Generic_Kronrod;
+with Ricemath_Quad.Generic_Qag;
 with Ricemath_Quad.Generic_Types;
 with Ricemath_Quad.Long_Float_Helpers;
 with Ricemath_Quad.Long_Float_Types;
@@ -183,6 +184,7 @@ package body Quad_Tests is
       with package Floats is new Ricemath_Quad.Generic_Floats (Real);
       Suffix : String;
       Converged_Exp_Sinh : Natural;
+      Converged_Qag : Natural;
    procedure Check_All;
 
    procedure Check_All is
@@ -193,6 +195,8 @@ package body Quad_Tests is
       package Gauss is new Ricemath_Quad.Generic_Gauss (Real, Types, Floats);
       package Kronrod is new
         Ricemath_Quad.Generic_Kronrod (Real, Types, Floats, Gauss);
+      package Qag_Pkg is new
+        Ricemath_Quad.Generic_Qag (Real, Types, Floats, Gauss, Kronrod);
       use Types;
       Opts  : Options := Default_Options;
       Calls : Natural := 0;
@@ -260,7 +264,15 @@ package body Quad_Tests is
                  Natural (Num (Field (Columns, Data, "max_evals"))));
             Calls := 0;
             R :=
-              (if Routine = "exp_sinh"
+              (if Routine = "qag"
+               then
+                 Qag_Pkg.Qag
+                   (Integrand'Unrestricted_Access,
+                    Real_Of (Cur.A),
+                    Real_Of (Cur.B),
+                    Generated_Tables.Gk21,
+                    Opt)
+               elsif Routine = "exp_sinh"
                then
                  Exp_Sinh.Exp_Sinh
                    (Integrand'Unrestricted_Access,
@@ -522,6 +534,7 @@ package body Quad_Tests is
          "problems");
       Inf := Inf * 2.0;
       Replay_Routine ("adaptive_simpson", 48, 22);
+      Replay_Routine ("qag", 58, Converged_Qag);
       Replay_Routine ("exp_sinh", 19, Converged_Exp_Sinh);
       Replay_Rules (27 * 58, 6 * 58);
       Check_Ports;
@@ -599,14 +612,16 @@ package body Quad_Tests is
         Ricemath_Quad.Long_Float_Types,
         Ricemath_Quad.Long_Float_Helpers,
         "",
-        18);
+        18,
+        33);
    procedure Check_Single is new
      Check_All
        (Float,
         Ricemath_Quad.Float_Types,
         Ricemath_Quad.Float_Helpers,
         "_f32",
-        13);
+        13,
+        28);
 
    procedure Test_Double (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Double (T : in out AUnit.Test_Cases.Test_Case'Class) is
