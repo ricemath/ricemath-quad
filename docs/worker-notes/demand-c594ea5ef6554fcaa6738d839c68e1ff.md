@@ -19,3 +19,4 @@ Standalone CPAN validation passed outside the checkout: Makefile.PL, make distch
 The full gate remains in no_std test compilation. Standalone CPAN tests already passed; no further documentation edits are planned.
 No new output from the no_std compilation this minute. The full gate remains active; all task-specific validation is green.
 Continued mandatory gate validation. The no_std test build is still the last reported stage; no failures have been reported.
+Waiting for the full gate's no_std build to finish. The required standalone test and native SYNOPSIS execution have both passed independently.
