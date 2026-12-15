@@ -44,8 +44,4 @@ end
 %! end
 %! [status, names] = system('python3 -I tools/matlab/gen_mex.py --list-skipped');
 %! assert(status, 0);
-%! skipped = strsplit(strtrim(names));
-%! expected = {'gauss_legendre', 'gauss_kronrod', 'qag', 'qags', 'qagi', ...
-%!             'tanh_sinh', 'exp_sinh', 'sinh_sinh', 'romberg', 'adaptive_simpson', ...
-%!             'trapezoid', 'trapezoid_x', 'simpson', 'epsilon_limit'};
-%! assert(all(ismember(expected, skipped))); % Later exports are outside the baseline.
+%! assert(isempty(strtrim(names))); % All supported exports now have wrappers.

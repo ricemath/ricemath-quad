@@ -37,7 +37,9 @@ typedef int (WINAPI *Excel12v)(int, XLOPER12 *, int, XLOPER12 **);
 XLL_EXPORT int WINAPI xlAutoOpen(void);
 XLL_EXPORT int WINAPI xlAutoClose(void);
 XLL_EXPORT XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action);
-#define UDF(name, id, shape, help) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *y, double dx);
+#define DECLARE_sampled(name) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *y, double dx);
+#define DECLARE_sampled_x(name) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *x, XLOPER12 *y);
+#define UDF(name, id, shape, help) DECLARE_##shape(name)
 #include "udf_list.h"
 #undef UDF
 #endif
