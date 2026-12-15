@@ -8,3 +8,4 @@ All 19 Octave blocks passed in 15.88 seconds after the changes; the guide/exampl
 The full gate continues through the core test suites with no reported failure; no further source changes are needed.
 Full gate passed the core suites and C smoke checks and reached the remaining bindings; waiting for its final status.
 Gate stopped at staticcheck because its home cache is read-only; rerunning with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under /tmp.
+Gate rerun with writable caches is progressing through the Rust tests; focused checks remain green and total tracked task content is below 400 lines.
