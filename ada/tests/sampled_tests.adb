@@ -25,6 +25,7 @@ package body Sampled_Tests is
       package S is new Ricemath_Quad.Generic_Sampled (Real, Types, Floats);
       use S;
 
+      function Num (Text : String) return Long_Float;
       function Num (Text : String) return Long_Float is
          N : constant Number := Parse (Text);
       begin
@@ -32,6 +33,7 @@ package body Sampled_Tests is
       end Num;
 
       --  The numbers of a comma list ("-" gives no number).
+      function List (Text : String) return Real_Array;
       function List (Text : String) return Real_Array is
          Count : Natural := 0;
       begin
@@ -62,7 +64,9 @@ package body Sampled_Tests is
 
       Rows : Natural := 0;
 
+      procedure Replay_Rule (Rule : String; Want : Natural);
       procedure Replay_Rule (Rule : String; Want : Natural) is
+         procedure Visit (Columns, Data : Row; Line : Positive);
          procedure Visit (Columns, Data : Row; Line : Positive) is
             pragma Unreferenced (Line);
             Y   : constant Real_Array := List (Field (Columns, Data, "ys"));
@@ -114,6 +118,7 @@ package body Sampled_Tests is
       function Is_Value (R : Sample_Result; V : Real) return Boolean
       is (R.Ok and then R.Value = V);
 
+      procedure Check_Bad (Bad : Real);
       procedure Check_Bad (Bad : Real) is
          Why : constant String := "samples and spacing must be finite";
       begin
@@ -173,12 +178,14 @@ package body Sampled_Tests is
         Ricemath_Quad.Float_Helpers,
         "_f32");
 
+   procedure Test_Double (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Double (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
       Check_Double;
    end Test_Double;
 
+   procedure Test_Single (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Single (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin

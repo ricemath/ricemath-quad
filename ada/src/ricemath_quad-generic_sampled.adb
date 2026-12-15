@@ -13,11 +13,11 @@ is
    function Validate (V : Real_Array) return String_Access is
    begin
       if V'Length = 0 then
-         return Empty_Reason'Access;
+         return Empty_Reason'Unchecked_Access;
       end if;
       for E of V loop
          if not Floats.Is_Finite (E) then
-            return Finite_Reason'Access;
+            return Finite_Reason'Unchecked_Access;
          end if;
       end loop;
       return null;
@@ -64,7 +64,7 @@ is
       V : Real := 0.0;
    begin
       if X'Length /= Y'Length then
-         return Reject (Length_Reason'Access);
+         return Reject (Length_Reason'Unchecked_Access);
       end if;
       declare
          Bad : constant String_Access := Both_Arrays (X, Y);
