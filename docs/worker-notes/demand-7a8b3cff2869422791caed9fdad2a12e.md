@@ -7,3 +7,4 @@ MATLAB style and lint now pass; generator --check passes and --list-skipped list
 MATLAB metrics pass. The gate passed Rust clippy and C/JavaScript/Python/shell lint stages and is compiling the Rust test suite; no further source edits are indicated.
 Full gate is still compiling the Rust test suite with its two-job limit. Waiting for the project checks and the Octave acceptance tests; no extra builds started.
 Rust tests and doctests passed and the validation report matched. The gate continues with no_std and language bindings; the four retained findings remain resolved.
+The no_std tests, documentation and microcontroller build passed; full gate moved to SIMD validation. Waiting for binding checks and Octave without changing scope.
