@@ -96,19 +96,6 @@ is
          Res3la  : Real_Array (0 .. 2) := [others => 0.0];
          N, Nres : Natural := 0;
       end record;
-      type Integral_Result
-        (Success       : Boolean;
-         Kind          : Error_Kind;
-         Reason_Length : Natural)
-      is record
-         case Success is
-            when True =>
-               Output : Integral;
-
-            when False =>
-               Fault : Error (Kind, Reason_Length);
-         end case;
-      end record;
    private
       function To_Float is new
         Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float);

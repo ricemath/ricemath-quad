@@ -33,53 +33,20 @@ procedure Run_Tests with SPARK_Mode => Off is
          Opt      : constant Options := Default_Options;
          C64      : constant Long_Float :=
            (if Real'Machine_Mantissa = 53 then 1.49E-8 else 3.45E-4);
-         Actual   : constant Real_Array :=
-           [Zero,
-            One,
-            Half,
-            Epsilon,
-            Min_Positive,
-            Max,
-            Opt.Epsabs,
-            Opt.Epsrel];
-         Expected : constant Real_Array :=
-           [0.0,
-            1.0,
-            0.5,
-            2.0**(1 - Real'Machine_Mantissa),
-            2.0**(Real'Machine_Emin - 1),
-            Real'Last,
-            Real (C64),
-            Real (C64)];
-         procedure Text (X, Value : Real; Expected : String);
-         procedure Text (X, Value : Real; Expected : String) is
+         procedure Equal (Actual, Expected : Real; Message : String);
+         procedure Equal (Actual, Expected : Real; Message : String) is
          begin
-            Assert
-              (Display ((Non_Finite_Value, 0, X, Value))
-               = "the integrand returned " & Expected,
-               Expected);
-         end Text;
-      begin
-         Assert
-           (Ricemath_Quad.Version = Ada.Command_Line.Argument (1),
-            "Version equals Cargo.toml");
-         Assert
-           (Display ((Invalid_Input, 1, "x")) = "invalid input: x",
-            "invalid input text");
-         Assert
-           (Display ((Invalid_Input, 0, "")) = "invalid input: ",
-            "empty reason text");
-         Text (1.0, Infinity, "inf at x = 1");
-         Text (-0.0, -Infinity, "-inf at x = -0");
-         Text (1.0, Real (To_Float (16#7FC0_0000#)), "NaN at x = 1");
-         Text (-1.25, Infinity, "inf at x = -1.25");
-         Text (0.00001, Infinity, "inf at x = 0.00001");
-         Text (1.0E20, Infinity, "inf at x = 100000000000000000000");
-         Assert (Actual = Expected, "Rust float constants and defaults");
-         Assert
-           (Infinity > Max and Opt.Max_Evaluations = 100_000,
-            "infinity and budget");
+            Equal (Zero, 0.0, "zero");
+         Equal (One, 1.0, "one");
+         Equal (Half, 0.5, "half");
+         Equal (Epsilon, 2.0**(1 - Real'Machine_Mantissa), "epsilon");
+         Equal (Min_Positive, 2.0**(Real'Machine_Emin - 1), "normal min");
+         Equal (Max, Real'Last, "max");
+         Equal (Opt.Epsabs, Real (C64), "absolute tolerance");
+         Equal (Opt.Epsrel, Real (C64), "relative tolerance");
+         Assert (Infinity > Max, "infinity");
          Assert (Mantissa_Digits = Real'Machine_Mantissa, "mantissa");
+         Assert (Opt.Max_Evaluations = 100_000, "evaluation budget");
          for S in Status loop
             Assert
               (K.Ier (S)

@@ -8,7 +8,6 @@ is
      with SPARK_Mode => Off
    is
       --  Float formatting uses arithmetic and IEEE special values.
-      subtype Decimal_Digits is String (1 .. 32);
       function Default_Options return Options is
          C64 : constant Long_Float :=
            (if Mantissa_Digits = 53 then 1.49E-8 else 3.45E-4);
@@ -16,20 +15,8 @@ is
          return (Real (C64), Real (C64), 100_000);
       end Default_Options;
 
-      function One_Digit (Buffer : String; Value : Real) return String
-      is (declare
-            Position : constant Natural :=
-              Ada.Strings.Fixed.Index (Buffer, "E");
-            Power    : constant Integer :=
-              Integer'Value (Buffer (Position + 1 .. Buffer'Last));
-            Digit    : constant Integer :=
-              Integer
-                (Long_Long_Float'Rounding
-                   (abs Long_Long_Float (Value) / 10.0**Power));
-          begin
-            Integer'Image (Digit) & Buffer (Position .. Buffer'Last));
       function Expand
-        (Text     : Decimal_Digits;
+        (Text     : String;
          Length   : Natural;
          Exponent : Integer;
          Negative : Boolean) return String
@@ -38,10 +25,13 @@ is
           begin
             (if Negative then "-" else "")
             & (if Point <= 0
-               then "0." & [1 .. -Point => '0'] & Text (1 .. Length)
+               then "0." & [1 .. -Point => '0'] & Text (Text'First .. Length)
                elsif Point >= Length
-               then Text (1 .. Length) & [1 .. Point - Length => '0']
-               else Text (1 .. Point) & "." & Text (Point + 1 .. Length)));
+               then Text (Text'First .. Length) & [1 .. Point - Length => '0']
+               else
+                 Text (Text'First .. Point)
+                 & "."
+                 & Text (Point + 1 .. Length)));
 
       function Round_Trips (Text : String; Value : Real) return Boolean;
       function Round_Trips (Text : String; Value : Real) return Boolean is
@@ -58,7 +48,7 @@ is
          Buffer      : String (1 .. 64);
          Last        : Natural;
          Exponent    : Integer;
-         Digits_Text : Decimal_Digits;
+         Digits_Text : String (1 .. 32);
          Length      : Natural := 0;
          Negative    : constant Boolean := Real'Copy_Sign (1.0, Value) < 0.0;
       begin
@@ -72,8 +62,15 @@ is
             return (if Negative then "-0" else "0");
          end if;
          IO.Put (Buffer, abs Long_Long_Float (Value), Aft => 1, Exp => 4);
+         Last := Ada.Strings.Fixed.Index (Buffer, "E");
+         Exponent := Integer'Value (Buffer (Last + 1 .. Buffer'Last));
          declare
-            Short : constant String := One_Digit (Buffer, Value);
+            Digit : constant Integer :=
+              Integer
+                (Long_Long_Float'Rounding
+                   (abs Long_Long_Float (Value) / 10.0**Exponent));
+            Short : constant String :=
+              Integer'Image (Digit) & Buffer (Last .. Buffer'Last);
          begin
             if Round_Trips (Short, Value) then
                IO.Put
