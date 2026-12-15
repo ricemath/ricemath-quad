@@ -22,3 +22,4 @@ Writable caches resolved the sandbox fault: Go staticcheck and golangci-lint pas
 Go race tests and benchmark runs passed. Gate continues through cross builds and the remaining language surfaces; no new findings.
 Gate passed Go race tests and cross builds, then the launcher Git shim corrupted the tar archive stream used by the standalone Go-module check. Verified system Git produces a valid archive; rerun uses system Git for read-only commands via target/gate-bin, plus writable caches. No repository gate change.
 Gate restarted with valid system Git archive output. Reusing built artifacts; MATLAB tests remain passed and no further implementation changes are needed so far.
+The full gate is progressing through cached Rust/SIMD checks using system Git; no new failures observed. Continue to the standalone Go check and final MATLAB stage.
