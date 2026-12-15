@@ -4,6 +4,8 @@
 
 **Perl:** install the module with `cpanm Math::RiceMath::Quad`. See [docs/perl.md](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md#install).
 
+**Ada:** add the crate with `alr with ricemath_quad`. See [docs/ada.md](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md#install).
+
 Many problems ask for the area under a curve. For example, you know how fast water flows each second and you want the total water after one hour. That total is called an integral. Often you cannot find it with a pencil. This library finds it with a computer. You give it a function, or a list of measured values, and the two ends of the range. It gives you the number and tells you how sure it is. Engineers, scientists and programmers use it. It is written in Rust and it has pages for other languages.
 
 - `no_std` when you disable the default `std` feature.

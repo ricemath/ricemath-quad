@@ -15,7 +15,7 @@ package body Doc_Tests is
 
    type Name_List is array (Positive range <>) of access constant String;
 
-   --  The public functions of the library, as the sections of the page name them.
+   --  The public functions, as the sections of the page name them.
    Gauss_Legendre_Name   : aliased constant String := "Gauss_Legendre";
    Gauss_Kronrod_Name    : aliased constant String := "Gauss_Kronrod";
    Qag_Name              : aliased constant String := "Qag";
