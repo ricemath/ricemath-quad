@@ -30,3 +30,4 @@ Final gate rerun passed no_std and SIMD stages and is finishing aarch64 tests; n
 Standalone Go-module extraction/build/tests passed with the temporary archive fix. Gate has advanced to Python lint and binding tests; remaining Perl/Excel/XLL/MATLAB steps are pending.
 Gate passed Python ctypes tests (78 passed, 5 existing skips), wheel installation/replay and documentation output. It is compiling the separate pyo3 package checks before the remaining bindings.
 Separate pyo3 lint/build/wheel steps passed; its test suite is running. Waiting on the remaining gate stages without further code changes.
+Gate passed pyo3 (62 tests), Perl (357 tests and standalone package), Excel lint/tests/replay/build. XLL cross-build/lint is running; MATLAB is the final stage.
