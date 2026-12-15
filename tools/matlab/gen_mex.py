@@ -1,4 +1,4 @@
-"""Generate scalar MATLAB bindings from the public C declarations."""
+"""Generate MATLAB bindings from the public C declarations."""
 
 import argparse
 import difflib
@@ -10,6 +10,74 @@ DEST = ROOT / "matlab/generated"
 COPYRIGHT = "Copyright (c) 2026 Kevin J. Rice"
 
 
+def wrapper(name: str, arity: int) -> str:
+    """Return the text of one namespace wrapper."""
+    inputs = "value" if arity == 1 else ", ".join(f"arg{k + 1}" for k in range(arity))
+    return (
+        f"function result = {name}(varargin)\n"
+        f"% {name.upper()} Call the C library {name} function.\n"
+        f"% Usage: result = ricemath.quad.{name}({inputs});\n"
+        "% Inputs: real double values or vectors, options structs, function handles.\n"
+        "% Outputs: C result, with C struct field names and input shape.\n"
+        "% Errors: ricemath:quad:<C kind name> with C error detail text.\n"
+        f"% {COPYRIGHT}\n"
+        f"    result = ricemath_quad_call('{name}', varargin{{:}});\nend\n"
+    )
+
+
+def wide_adapter(name: str, symbol: str, arguments: str) -> tuple[str, int]:
+    """Return a C adapter for slice, options and callback arguments, and its arity."""
+    lines = [
+        "Callback cb = {NULL};",
+        "rm_quad_error_detail detail;",
+        "(void)memset(&detail, 0, sizeof(detail));",
+    ]
+    call, slices, user, kind = [], 0, 0, "double"
+    for parameter in arguments.replace("\n", " ").split(","):
+        match = re.match(r"\s*(.+?)\s*(\w+)$", parameter)
+        ctype, pname = match.group(1), match.group(2)
+        item = f"a[{user}]"
+        if ctype == "rm_quad_fn":
+            lines.append(f"cb.handle = callback_arg({item});")
+            call.append("trampoline")
+        elif ctype == "double":
+            call.append(f"real_arg({item})")
+        elif ctype == "uint32_t":
+            call.append(f"u32_arg({item})")
+        elif ctype == "const rm_quad_options *":
+            lines.append(f"rm_quad_options opt = options_arg({item});")
+            call.append("&opt")
+        elif ctype == "const double *":
+            lines.append(f"const Slice s{slices} = slice_arg({item});")
+            call.append(f"s{slices}.data")
+            slices += 1
+        else:
+            if ctype == "size_t":
+                lines.extend(f"same_length(s0, s{k});" for k in range(1, slices))
+                call.append("s0.length")
+            elif ctype == "void *":
+                call.append("&cb")
+            elif ctype == "rm_quad_error_detail *":
+                call.append("&detail")
+            else:
+                kind = ctype.removesuffix(" *")
+                call.append("&out")
+            continue
+        user += 1
+    if kind == "double":
+        lines.append("double out = 0.0;")
+    else:
+        lines.extend([f"{kind} out;", "(void)memset(&out, 0, sizeof(out));"])
+    lines.append(f"const int32_t code = {symbol}({', '.join(call)});")
+    lines.append("release_callback(&cb);")
+    lines.append("check_detail(code, &detail);")
+    lines.append(
+        "return number_array(out, false);" if kind == "double" else f"return out_{kind}(&out);"
+    )
+    body = "\n".join("    " + line for line in lines)
+    return f"static mxArray *call_{name}(const mxArray *const *a)\n{{\n{body}\n}}\n", user
+
+
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
     """Return generated content, bound names, and deferred declarations."""
     header = (ROOT / "capi/include/ricemath_quad.h").read_text()
@@ -18,12 +86,16 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         r"(int32_t|uint32_t|const char \*)\s*(rm_quad_\w+)\(([^;]*)\);", header
     )
     files = {"miss_hit.cfg": "enable: false\n"}
-    adapters, entries, skipped, names = [], [], [], []
+    adapters, entries, wide, skipped, names = [], [], [], [], []
     for result, symbol, arguments in declarations:
         name = symbol.removeprefix("rm_quad_")
         if "rm_quad_fn" in arguments or "const " in arguments or "size_t" in arguments:
             if not name.endswith("_f32"):
-                skipped.append(name)
+                source, arity = wide_adapter(name, symbol, arguments)
+                adapters.append(source)
+                wide.append(f'    {{"{name}", {arity}, call_{name}}},')
+                names.append(name)
+                files[f"+ricemath/+quad/{name}.m"] = wrapper(name, arity)
             continue
         names.append(name)
         defaults = name.startswith("options_default")
@@ -51,21 +123,15 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         )
         signed = "true" if "int32_t" in arguments and "uint32_t" not in arguments else "false"
         entries.append(f'    {{"{name}", {arity}, {signed}, call_{name}}},')
-        files[f"+ricemath/+quad/{name}.m"] = (
-            f"function result = {name}(varargin)\n"
-            f"% {name.upper()} Call the C library {name} function.\n"
-            f"% Usage: result = ricemath.quad.{name}({'value' if arity else ''});\n"
-            "% Inputs: real numeric values (dimensionless); scalar or arrays.\n"
-            "% Outputs: C result, with C struct field names and input shape.\n"
-            "% Errors: ricemath:quad:<C kind name> with C error detail text.\n"
-            f"% {COPYRIGHT}\n"
-            f"    result = ricemath_quad_call('{name}', varargin{{:}});\nend\n"
-        )
+        files[f"+ricemath/+quad/{name}.m"] = wrapper(name, arity)
     files["ricemath_quad_mex_table.h"] = (
         "/* Generated by tools/matlab/gen_mex.py; do not edit. */\n"
         + "".join(adapters)
         + "static const Entry entries[] = {\n"
         + "\n".join(entries)
+        + "\n};\n"
+        + "static const Wide wide_entries[] = {\n"
+        + "\n".join(wide)
         + "\n};\n"
     )
     return files, names, skipped
