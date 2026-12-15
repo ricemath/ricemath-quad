@@ -2,7 +2,7 @@ with "aunit";
 with "ricemath_quad.gpr";
 
 project Tests is
-   Obj := external ("RICEMATH_ADA_OBJ", "obj");
+   Obj := external ("RICEMATH_ADA_OBJ", "../target/ada");
    for Languages use ("Ada");
    for Source_Dirs use ("tests");
    for Object_Dir use Obj & "/tests";
