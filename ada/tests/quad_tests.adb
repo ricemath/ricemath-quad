@@ -621,6 +621,165 @@ package body Quad_Tests is
          end loop;
       end Check_Sinh_Sinh;
 
+      --  Ports of the Rust tests of src/tanh_sinh.rs.
+      type Budget_Tanh_List is array (1 .. 4) of Natural;
+      Budget_Values_Tanh : constant Budget_Tanh_List := [1, 4, 13, 60];
+      Triple : array (1 .. 3) of Real := [others => 0.0];
+      Triple_Next : Natural := 0;
+
+      function Prescribed (X : Real) return Real;
+      function Prescribed (X : Real) return Real is
+         pragma Unreferenced (X);
+      begin
+         Triple_Next := Triple_Next + 1;
+         return Triple (Triple_Next);
+      end Prescribed;
+
+      function Square (X : Real) return Real
+      is (X * X);
+
+      procedure Check_Fit_Case (V1, V2, V3 : Real; Accepted : Boolean);
+      procedure Check_Fit_Case (V1, V2, V3 : Real; Accepted : Boolean) is
+         T      : Tanh_Pkg.Tail;
+         Failed : Boolean;
+         Bx, Bv : Real;
+      begin
+         Triple := [V1, V2, V3];
+         Triple_Next := 0;
+         Tanh_Pkg.Fit
+           (Prescribed'Unrestricted_Access, 1.0, 2.0, 4.0, 0.0,
+            T, Failed, Bx, Bv);
+         Assert (not Failed and then Triple_Next = 3, "fit calls");
+         Assert
+           (T.Radius = (if Accepted then 1.0 else 0.0), "fit radius");
+         if Accepted then
+            Assert
+              (T.Value = V1 and then abs (T.Power + 0.5) < 1.0e-6, "fit power");
+         end if;
+      end Check_Fit_Case;
+
+      procedure Check_Tanh_Sinh;
+      procedure Check_Tanh_Sinh is
+         Half  : constant Real := Floats.Sqrt (0.5);
+         O     : Options := Default_Options;
+         R     : Outcome;
+         Ratio : Real;
+         Y     : Real;
+         T     : Tanh_Pkg.Tail;
+         Failed : Boolean;
+         Bx, Bv : Real;
+         L, Rt, W, D : Real;
+         Ok    : Boolean;
+      begin
+         --  Given three probes, then each must be strictly inside.
+         Assert (Tanh_Pkg.Anchor_Usable (2.0, 3.0, 4.0, 1.0, 1.0, 5.0), "a0");
+         Assert (not Tanh_Pkg.Anchor_Usable (1.0, 3.0, 4.0, 1.0, 1.0, 5.0), "a1");
+         Assert (not Tanh_Pkg.Anchor_Usable (5.0, 3.0, 4.0, 1.0, 1.0, 5.0), "a2");
+         Assert (not Tanh_Pkg.Anchor_Usable (2.0, 1.0, 4.0, 1.0, 1.0, 5.0), "a3");
+         Assert (not Tanh_Pkg.Anchor_Usable (2.0, 5.0, 4.0, 1.0, 1.0, 5.0), "a4");
+         Assert (not Tanh_Pkg.Anchor_Usable (2.0, 3.0, 1.0, 1.0, 1.0, 5.0), "a5");
+         Assert (not Tanh_Pkg.Anchor_Usable (2.0, 3.0, 5.0, 1.0, 1.0, 5.0), "a6");
+         --  Given a tail of radius 1, then the cover is strict.
+         T := (Radius => 1.0, Value => 1.0, Power => -0.5);
+         Assert
+           (Tanh_Pkg.Covers (T, 0.5)
+            and then not Tanh_Pkg.Covers (T, 1.0)
+            and then not Tanh_Pkg.Covers (T, 2.0)
+            and then not Tanh_Pkg.Covers ((others => 0.0), 0.0),
+            "tail radius is strict");
+         --  Given prescribed values at distances 1, 2, 4, then only a
+         --  stable integrable growth is accepted.
+         Check_Fit_Case (1.0, Half, 0.5, True);
+         Check_Fit_Case (-1.0, -Half, -0.5, True);
+         Check_Fit_Case (1.0, 0.5, 0.25, False);
+         Check_Fit_Case (1.0, 1.0, 1.0, False);
+         Check_Fit_Case (1.0, 2.0, 4.0, False);
+         Check_Fit_Case (1.0, -0.5, 0.25, False);
+         Check_Fit_Case (1.0, 0.0, 0.0, False);
+         Check_Fit_Case (1.0, 0.75, 0.25, False);
+         Check_Fit_Case (1.0, 0.75, 0.75, False);
+         --  Given a growth exponent at sqrt (epsilon), then it is excluded.
+         Ratio := 1.0 - Real (2.0) ** (-28);
+         Y := Floats.Exp (-Floats.Ln (Ratio) * Real (2.0) ** 26);
+         Triple := [1.0, Ratio, Ratio * Ratio];
+         Triple_Next := 0;
+         Tanh_Pkg.Fit
+           (Prescribed'Unrestricted_Access, 1.0, Y, 2.0 * Y, 0.0,
+            T, Failed, Bx, Bv);
+         Assert (T.Radius = 0.0, "boundary power");
+         --  Given a zero distance or a tiny weight, then the node stops.
+         Ok :=
+           Tanh_Pkg.Node
+             (0.0, 2.0, 1.0, Real (3.14159265358979323846), 1000.0,
+              L, Rt, W, D);
+         Assert (not Ok, "node zero distance");
+         Ok := Tanh_Pkg.Node (0.0, 2.0, Floats.Min_Positive, 0.5, 0.0, L, Rt, W, D);
+         Assert (not Ok, "node tiny weight");
+         Ok :=
+           Tanh_Pkg.Node (0.0, 2.0, 4.0 * Floats.Min_Positive, 0.5, 0.0, L, Rt, W, D);
+         Assert
+           (Ok and then W = Floats.Min_Positive
+            and then D = 4.0 * Floats.Min_Positive
+            and then L = D and then Rt = 2.0,
+            "node exact");
+         --  Given x^2 on [0, 1], then the value is 1/3, and reversed
+         --  limits negate it.
+         R := Tanh_Pkg.Tanh_Sinh (Square'Unrestricted_Access, 0.0, 1.0, O);
+         Assert
+           (R.Ok
+            and then R.Value.Result_Status = Converged
+            and then abs (R.Value.Value - Real (1.0 / 3.0))
+                     <= Tolerance (O, R.Value.Value),
+            "tanh_sinh square");
+         Y := R.Value.Value;
+         R := Tanh_Pkg.Tanh_Sinh (Square'Unrestricted_Access, 1.0, 0.0, O);
+         Assert (R.Ok and then R.Value.Value = -Y, "tanh_sinh reversed");
+         --  Given equal limits, then zero and no call.
+         Node_Count := 0;
+         R := Tanh_Pkg.Tanh_Sinh (Gaussian'Unrestricted_Access, 1.0, 1.0, O);
+         Assert
+           (R.Ok and then R.Value.Value = 0.0 and then R.Value.Abserr = 0.0
+            and then Node_Count = 0 and then R.Value.Result_Status = Converged,
+            "tanh_sinh equal limits");
+         --  Given a non-finite limit or a zero budget, then Invalid_Input
+         --  and f is not called.
+         R := Tanh_Pkg.Tanh_Sinh (Gaussian'Unrestricted_Access, 0.0, Real'Last * 2.0, O);
+         Assert
+           (not R.Ok and then R.Failure.Kind = Invalid_Input
+            and then Node_Count = 0,
+            "tanh_sinh infinite limit");
+         O.Max_Evaluations := 0;
+         R := Tanh_Pkg.Tanh_Sinh (Gaussian'Unrestricted_Access, 0.0, 1.0, O);
+         Assert
+           (not R.Ok and then R.Failure.Kind = Invalid_Input
+            and then Node_Count = 0,
+            "tanh_sinh zero budget");
+         --  Given an infinite integrand, then the error is Non_Finite_Value.
+         O.Max_Evaluations := 1000;
+         Fail_Mode := True;
+         R := Tanh_Pkg.Tanh_Sinh (Gaussian'Unrestricted_Access, 0.0, 1.0, O);
+         Fail_Mode := False;
+         Assert
+           (not R.Ok and then R.Failure.Kind = Non_Finite_Value,
+            "tanh_sinh non-finite");
+         --  Given small budgets, then a completed level is returned and the
+         --  calls never exceed the budget.
+         O.Epsabs := 1.0e-30;
+         O.Epsrel := 0.0;
+         for K in Budget_Values_Tanh'Range loop
+            O.Max_Evaluations := Budget_Values_Tanh (K);
+            Node_Count := 0;
+            R := Tanh_Pkg.Tanh_Sinh (Gaussian'Unrestricted_Access, 0.0, 1.0, O);
+            Assert
+              (R.Ok
+               and then R.Value.Result_Status = Evaluation_Limit
+               and then R.Value.Evaluations = Node_Count
+               and then Node_Count <= O.Max_Evaluations
+               and then Floats.Is_Finite (R.Value.Value),
+               "tanh_sinh budget");
+         end loop;
+      end Check_Tanh_Sinh;
+
       type Budget_List is array (1 .. 4) of Natural;
       Budgets      : constant Budget_List := [1, 13, 30, 60];
       Inf          : Real := Real'Last;
