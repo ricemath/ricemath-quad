@@ -106,6 +106,10 @@ count) and C<status> (the stop code). C<value> and C<abserr> have units X × Y. 
 integers. A status of 0 means convergence. A nonzero status is not an exception. The hash holds the
 best estimate found. Read C<status> before you use C<value>. Read a field as C<< $r->{value} >>.
 
+In each callback function below, C<f> is a code reference. It takes one coordinate in X and returns
+one finite value in Y. C<options> is a hash reference or C<undef>. Its keys, limits and defaults are
+in L</NUMBER TYPES AND ACCURACY>.
+
 All functions can throw the library errors in L</ERRORS>. Callback functions throw
 C<Math::RiceMath::Quad::Error::NonFiniteValue> if C<f> returns NaN or infinity. If C<f> dies, its
 exception is rethrown unchanged. Invalid arguments throw
@@ -119,17 +123,11 @@ it when the curve is smooth and you want to pick the size of the rule yourself.
 Call form: C<qag($f, $a, $b, $pair, $options, $work)>. The single precision twin is C<qag_f32>. It
 rounds real inputs to C<f32>.
 
-C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one
-number. Limits: Must return finite numbers.
-
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is
 allowed and changes the sign.
 
 C<pair>: integer. Unit: none. The rule size: 1, 2, 3, 4, 5 or 6 select GK15, GK21, GK31, GK41, GK51
 or GK61. Limits: A bigger rule uses more points in each step.
-
-C<options>: hash reference or C<undef>. See L</NUMBER TYPES AND ACCURACY> for keys, limits and
-defaults.
 
 C<work>: integer. Unit: count. The step capacity of the workspace. Limits: Exactly 50, 200 or 1000.
 
@@ -146,9 +144,8 @@ Example:
 
 =head2 qag_f32
 
-Single precision form of C<qag>. It takes the same arguments and rounds them to C<f32>.
-
-Call form: C<qag_f32($f, $a, $b, $pair, $options, $work)>.
+Single precision form of C<qag>. It takes the same arguments and rounds them to C<f32>. Call form:
+C<qag_f32($f, $a, $b, $pair, $options, $work)>.
 
 Inputs, domains, limits, return fields and errors are as in L</qag>. The result uses single
 precision. See L</NUMBER TYPES AND ACCURACY> for rounding and default tolerances.
@@ -167,14 +164,8 @@ Use it when the curve is rough near an end or has a sharp point.
 Call form: C<qags($f, $a, $b, $options, $work)>. The single precision twin is C<qags_f32>. It rounds
 real inputs to C<f32>.
 
-C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one
-number. Limits: Must return finite numbers.
-
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is
 allowed and changes the sign.
-
-C<options>: hash reference or C<undef>. See L</NUMBER TYPES AND ACCURACY> for keys, limits and
-defaults.
 
 C<work>: integer. Unit: count. The step capacity of the workspace. Limits: Exactly 50, 200 or 1000.
 
@@ -212,17 +203,11 @@ rough. Supply the known break points in C<points>.
 Call form: C<qagp($f, $a, $b, $points, $options, $work)>. The single precision twin is C<qagp_f32>.
 It rounds real inputs to C<f32>.
 
-C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one
-number. Limits: Must return finite numbers.
-
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is
 allowed and changes the sign.
 
 C<points>: array reference. Unit: X. The rough points inside the interval. Limits: Finite, strictly
 increasing, strictly inside the interval.
-
-C<options>: hash reference or C<undef>. See L</NUMBER TYPES AND ACCURACY> for keys, limits and
-defaults.
 
 C<work>: integer. Unit: count. The step capacity of the workspace. Limits: Exactly 50, 200 or 1000.
 
@@ -260,14 +245,8 @@ and the curve falls to zero.
 Call form: C<qagi($f, $a, $b, $options, $work)>. The single precision twin is C<qagi_f32>. It rounds
 real inputs to C<f32>.
 
-C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one
-number. Limits: Must return finite numbers.
-
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: At least one is infinite
 (C<HUGE_VAL> or C<-HUGE_VAL>).
-
-C<options>: hash reference or C<undef>. See L</NUMBER TYPES AND ACCURACY> for keys, limits and
-defaults.
 
 C<work>: integer. Unit: count. The step capacity of the workspace. Limits: Exactly 50, 200 or 1000.
 
@@ -307,14 +286,8 @@ asks C<f> for a value at the ends.
 Call form: C<tanh_sinh($f, $a, $b, $options)>. The single precision twin is C<tanh_sinh_f32>. It
 rounds real inputs to C<f32>.
 
-C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one
-number. Limits: Must return finite numbers.
-
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is
 allowed and changes the sign.
-
-C<options>: hash reference or C<undef>. See L</NUMBER TYPES AND ACCURACY> for keys, limits and
-defaults.
 
 Returns: An Integral hash reference. Its fields are listed under L</FUNCTIONS>.
 
@@ -350,14 +323,8 @@ area from 0 to infinity.
 Call form: C<exp_sinh($f, $a, $b, $options)>. The single precision twin is C<exp_sinh_f32>. It
 rounds real inputs to C<f32>.
 
-C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one
-number. Limits: Must return finite numbers.
-
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Exactly one is infinite
 (C<HUGE_VAL> or C<-HUGE_VAL>).
-
-C<options>: hash reference or C<undef>. See L</NUMBER TYPES AND ACCURACY> for keys, limits and
-defaults.
 
 Returns: An Integral hash reference. Its fields are listed under L</FUNCTIONS>.
 
@@ -395,12 +362,6 @@ numbers.
 Call form: C<sinh_sinh($f, $options)>. The single precision twin is C<sinh_sinh_f32>. It takes the
 same arguments and rounds them to C<f32>.
 
-C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one
-number. Limits: Must return finite numbers.
-
-C<options>: hash reference or C<undef>. See L</NUMBER TYPES AND ACCURACY> for keys, limits and
-defaults.
-
 Returns: An Integral hash reference. Its fields are listed under L</FUNCTIONS>.
 
 Errors: Invalid options or limits throw C<InvalidInput>. Callback errors are listed under
@@ -435,14 +396,8 @@ at both ends and no sharp points.
 Call form: C<romberg($f, $a, $b, $options)>. The single precision twin is C<romberg_f32>. It rounds
 real inputs to C<f32>.
 
-C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one
-number. Limits: Must return finite numbers.
-
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is
 allowed and changes the sign.
-
-C<options>: hash reference or C<undef>. See L</NUMBER TYPES AND ACCURACY> for keys, limits and
-defaults.
 
 Returns: An Integral hash reference. Its fields are listed under L</FUNCTIONS>.
 
@@ -478,14 +433,8 @@ the curve is flat in some places and bumpy in others.
 Call form: C<adaptive_simpson($f, $a, $b, $options)>. The single precision twin is
 C<adaptive_simpson_f32>. It rounds real inputs to C<f32>.
 
-C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one
-number. Limits: Must return finite numbers.
-
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is
 allowed and changes the sign.
-
-C<options>: hash reference or C<undef>. See L</NUMBER TYPES AND ACCURACY> for keys, limits and
-defaults.
 
 Returns: An Integral hash reference. Its fields are listed under L</FUNCTIONS>.
 
@@ -523,9 +472,6 @@ you know how many points you want.
 Call form: C<gauss_legendre($f, $a, $b, $n)>. The single precision twin is C<gauss_legendre_f32>. It
 rounds real inputs to C<f32>.
 
-C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one
-number. Limits: Must return finite numbers.
-
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is
 allowed and changes the sign.
 
@@ -547,10 +493,8 @@ Example:
 
 Single precision form of C<gauss_legendre>. It rounds real inputs to C<f32>.
 
-Call form: C<gauss_legendre_f32($f, $a, $b, $n)>.
-
-Inputs, limits, return type and errors: see L</gauss_legendre>. Rounding and defaults: see L</NUMBER
-TYPES AND ACCURACY>.
+Call form: C<gauss_legendre_f32($f, $a, $b, $n)>. Inputs, limits, return type and errors: see
+L</gauss_legendre>. Rounding and defaults: see L</NUMBER TYPES AND ACCURACY>.
 
 Example:
 
@@ -565,9 +509,6 @@ it when you want one step and not a loop.
 
 Call form: C<gauss_kronrod($f, $a, $b, $pair)>. The single precision twin is C<gauss_kronrod_f32>.
 It rounds real inputs to C<f32>.
-
-C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one
-number. Limits: Must return finite numbers.
 
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is
 allowed and changes the sign.
@@ -591,12 +532,9 @@ Example:
 
 =head2 gauss_kronrod_f32
 
-Single precision form of C<gauss_kronrod>. It rounds real inputs to C<f32>.
-
-Call form: C<gauss_kronrod_f32($f, $a, $b, $pair)>.
-
-Inputs, limits, return type and errors: see L</gauss_kronrod>. Rounding and defaults: see L</NUMBER
-TYPES AND ACCURACY>.
+Single precision form of C<gauss_kronrod>. It rounds real inputs to C<f32>. Call form:
+C<gauss_kronrod_f32($f, $a, $b, $pair)>. Inputs, limits, return type and errors: see
+L</gauss_kronrod>. Rounding and defaults: see L</NUMBER TYPES AND ACCURACY>.
 
 Example:
 
@@ -628,9 +566,8 @@ Example:
 
 =head2 trapezoid_f32
 
-Single precision form of C<trapezoid>. It takes the same arguments and rounds them to C<f32>.
-
-Call form: C<trapezoid_f32($y, $dx)>.
+Single precision form of C<trapezoid>. It takes the same arguments and rounds them to C<f32>. Call
+form: C<trapezoid_f32($y, $dx)>.
 
 Inputs, domains, limits, return fields and errors are as in L</trapezoid>. The result uses single
 precision. See L</NUMBER TYPES AND ACCURACY> for rounding and default tolerances.
@@ -666,10 +603,8 @@ Example:
 
 Single precision form of C<trapezoid_x>. It rounds real inputs to C<f32>.
 
-Call form: C<trapezoid_x_f32($x, $y)>.
-
-Inputs, limits, return type and errors: see L</trapezoid_x>. Rounding and defaults: see L</NUMBER
-TYPES AND ACCURACY>.
+Call form: C<trapezoid_x_f32($x, $y)>. Inputs, limits, return type and errors: see L</trapezoid_x>.
+Rounding and defaults: see L</NUMBER TYPES AND ACCURACY>.
 
 Example:
 
