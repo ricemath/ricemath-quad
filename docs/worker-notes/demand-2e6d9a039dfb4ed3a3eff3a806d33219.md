@@ -28,3 +28,4 @@ Final gate rerun passed standard Rust tests with the archive fix in place. Waiti
 Final gate rerun passed no_std and SIMD stages and is finishing aarch64 tests; no new failures. The gate archive fix remains the only change outside the requested deliverables and worker notes.
 - 2026-12-15T04:18:03Z launcher: no commit for 60 s; 1280 s elapsed. Files changed so far: README.md, docs/matlab.md, docs/worker-notes/demand-2e6d9a039dfb4ed3a3eff3a806d33219.md, matlab/examples/example.m, matlab/pkg/DESCRIPTION, matlab/pkg/build_pkg.m, matlab/tests/test_docs.m, matlab/tests/test_pkg.m, tools/gate.sh.
 Standalone Go-module extraction/build/tests passed with the temporary archive fix. Gate has advanced to Python lint and binding tests; remaining Perl/Excel/XLL/MATLAB steps are pending.
+Gate passed Python ctypes tests (78 passed, 5 existing skips), wheel installation/replay and documentation output. It is compiling the separate pyo3 package checks before the remaining bindings.
