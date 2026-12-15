@@ -17,3 +17,4 @@ SIMD test compilation continues. The focused Ada suite, formatting, lint and SPA
 SIMD tests passed; aarch64 clippy and no_std build passed. The gate is building the emulator tests.
 Aarch64 emulator tests, C checks, wasm smoke and wasm fixture replay passed. The gate continues through binding checks.
 The gate stopped at Go staticcheck because its default home cache is read-only. Rerunning the unchanged gate with writable XDG and golangci-lint caches under target/.
+The cache-configured rerun passed workspace tests and continues through cached target and binding checks.
