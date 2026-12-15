@@ -8,3 +8,4 @@ Start: run gate to see why it exits 1 (Ada build/format/gnatcheck), then fix.
 - 2026-12-15T15:21:49Z launcher: no commit for 60 s; 454 s elapsed. Files changed so far: docs/worker-notes/demand-3abe99acdbe546b9a65f8fbbbd633def.md.
 - 2026-12-15T15:22:50Z launcher: no commit for 60 s; 514 s elapsed. Files changed so far: docs/worker-notes/demand-3abe99acdbe546b9a65f8fbbbd633def.md.
 - 2026-12-15T15:23:50Z launcher: no commit for 60 s; 575 s elapsed. Files changed so far: docs/worker-notes/demand-3abe99acdbe546b9a65f8fbbbd633def.md.
+- 2026-12-15T15:24:51Z launcher: no commit for 60 s; 635 s elapsed. Files changed so far: docs/worker-notes/demand-3abe99acdbe546b9a65f8fbbbd633def.md.
