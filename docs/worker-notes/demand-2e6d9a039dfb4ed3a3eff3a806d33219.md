@@ -16,3 +16,4 @@ Gate no-default-features build finished and its tests are passing; waiting for t
 Gate passed no-default-features tests, cargo doc and thumbv7em microcontroller build; now compiling SIMD tests. No further edits needed so far.
 Gate passed SIMD host tests and forced scalar fallback; progressing through aarch64 cross-target validation. Deliverables remain unchanged.
 Gate passed aarch64 emulated tests, C header/link/smoke checks, C documentation examples, and WebAssembly smoke/types. Binding fixture replay stages are running next.
+Gate reached Go lint after passing WebAssembly replay/examples, then staticcheck failed to write its default cache on the read-only filesystem. Rerunning the unchanged gate with XDG_CACHE_HOME under target/tool-cache so tools use writable caches.
