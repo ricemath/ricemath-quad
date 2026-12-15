@@ -32,7 +32,7 @@ Under construction. The package for Fortran will let you find integrals (areas u
 <a id="matlab"></a>
 ## MATLAB and Octave
 
-Under construction. The package for MATLAB and Octave will let you find integrals (areas under curves) from MATLAB and Octave code with the same functions as the Rust library. Until then, use the Python page. See the [function list](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/functions.md) for what each function does.
+The MATLAB and Octave binding is available from the source checkout. See the [MATLAB and Octave user page](https://github.com/ricemath/ricemath-quad/blob/main/docs/matlab.md) for installation and function examples.
 
 <a id="csharp"></a>
 ## C# and .NET

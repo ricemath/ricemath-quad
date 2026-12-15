@@ -24,6 +24,9 @@ LANGUAGES = "**Languages:** " + " | ".join(
      _wait("C# and .NET", "csharp"), _lang("Excel", "docs/excel.md"), _wait("PHP", "php"),
      _wait("Swift", "swift"), _wait("Visual Basic", "vb")]
 )  # fmt: skip
+MATLAB_LANGUAGES = LANGUAGES.replace(
+    _wait("MATLAB and Octave", "matlab"), _lang("MATLAB and Octave", "docs/matlab.md")
+)
 FOOTER = (
     "---\n"
     "**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
@@ -82,7 +85,8 @@ def check_page(name: str, text: str, funcs: list[str], ref: dict) -> list[str]:
     bad = [
         m
         for m, ok in (
-            ("the Languages line is missing", LANGUAGES in text),
+            ("the Languages line is missing",
+             LANGUAGES in text or MATLAB_LANGUAGES in text),
             ("the footer text is missing", FOOTER in text),
             ("## Release notes is missing", base in NO_NOTES or "## Release notes" in text),
         )
@@ -156,6 +160,7 @@ def self_test() -> int:
     cases = [  # (name, page, text edit, expect fault)
         ("functions.md", fpage, "", False),
         ("x.md", good, "", False),
+        ("matlab.md", good.replace(LANGUAGES, MATLAB_LANGUAGES), "", False),
         ("x.md", good, ("<!-- user-page -->", "fixture"), False),
         ("functions.md", fpage, ("### gamma", "### other"), True),
         ("functions.md", fpage, ("**In plain words:** Tells b.", ""), True),
