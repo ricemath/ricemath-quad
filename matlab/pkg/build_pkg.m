@@ -3,6 +3,8 @@ function archive = build_pkg(out_dir, mex_file)
     % Usage: archive = build_pkg(out_dir, mex_file); inputs: output folder and built MEX.
     % Output: absolute tar.gz path; errors: invalid paths, metadata or failed copy/archive.
     % Copyright (c) 2026 Kevin J. Rice
+    assert(ischar(out_dir) && isrow(out_dir) && ~isempty(out_dir), ...
+           'build_pkg requires a nonempty output path');
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
     repo = canonicalize_file_name(root);
     ancestor = make_absolute_filename(out_dir);

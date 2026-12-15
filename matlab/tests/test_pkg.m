@@ -87,3 +87,16 @@ end
 %! end
 %! assert(~isempty(strfind(message, 'outside the repository')));
 %! assert(exist(destination, 'dir') == 0);
+
+%!test
+%! % Given an empty output path, when building, then it fails before staging.
+%! saved_path = path();
+%! cleanup = onCleanup(@() path(saved_path));
+%! addpath(fullfile(pwd(), 'matlab/pkg'));
+%! message = '';
+%! try
+%!     build_pkg('', which('ricemath_quad_mex'));
+%! catch caught
+%!     message = caught.message;
+%! end
+%! assert(~isempty(strfind(message, 'nonempty output path')));
