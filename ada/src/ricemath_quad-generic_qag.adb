@@ -9,6 +9,7 @@ is
 
    type Segment_Array is array (Positive range <>) of Segment;
 
+   function Largest (S : Segment_Array; Len : Natural) return Natural;
    function Largest (S : Segment_Array; Len : Natural) return Natural is
       Best : Natural := 0;
    begin
@@ -39,6 +40,7 @@ is
       Fail                 : Types.Error (Invalid_Input);
       Failed               : Boolean := False;
 
+      function Apply (X, Y : Real) return Rule_Estimate;
       function Apply (X, Y : Real) return Rule_Estimate is
          E : constant Estimate_Result := Gauss_Kronrod (F, X, Y, P);
       begin
