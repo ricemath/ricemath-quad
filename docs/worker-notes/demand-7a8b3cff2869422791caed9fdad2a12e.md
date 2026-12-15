@@ -29,3 +29,4 @@ Python wheel replay and pyo3 clippy passed. Gate continues pyo3 builds/tests; MA
 Pyo3 wheel tests passed (62 tests). Perl syntax and lint passed; gate continues Perl, Excel/XLL and MATLAB checks.
 Perl tests and standalone distribution passed, Excel tests passed, and XLL cross build passed. Gate is checking XLL lint/runtime before the final MATLAB stage.
 XLL lint passed, but Wine runtime failed creating a server directory under read-only /run/user/1000 despite the gate runtime directory. Investigating a writable runtime environment setting; no repository source change indicated.
+Wine 10 still uses /run/user/1000/wine even with writable XDG_RUNTIME_DIR and WINE_SERVER_DIR; its binary exposes a fixed /run/user runtime path. Checking whether an isolated mount namespace is available for the runtime test; no changes to host services or protected paths.
