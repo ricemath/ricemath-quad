@@ -1,7 +1,7 @@
 // README test of @ricemath/quad: node --test wasm/tests/readme.mjs (under 1 minute).
 // Builds with wasm/build-npm.sh, copies the package files into a temporary node_modules,
-// runs the first "Example (Node)" code block of wasm/js/README.md and compares its output
-// with the expected output in the comments. Also checks the section order and the links.
+// runs every example block of wasm/js/README.md and compares its output with the text block
+// after it. Also checks the function sections, the section order and the links.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -27,45 +27,58 @@ before(() => {
 });
 after(() => rmSync(tmp, { recursive: true, force: true }));
 
-/** The code of the first js block under a heading. */
-function firstBlock(heading) {
-  const start = lines.indexOf(heading);
-  assert.ok(start >= 0, `${heading} missing`);
-  const open = lines.findIndex((line, i) => i > start && line === '```js');
-  assert.ok(open > start, `no js block under ${heading}`);
-  const close = lines.findIndex((line, i) => i > open && line === '```');
-  return lines.slice(open + 1, close);
+/** Every js block that a text block follows: the code and the output that the page shows. */
+function exampleBlocks() {
+  const blocks = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    if (lines[i] !== '```js') continue;
+    const close = lines.indexOf('```', i + 1);
+    let next = close + 1;
+    while (lines[next] === '') next += 1;
+    if (lines[next] !== '```text') continue;
+    const end = lines.indexOf('```', next + 1);
+    blocks.push({ code: lines.slice(i + 1, close), shown: lines.slice(next + 1, end), line: i + 1 });
+  }
+  return blocks;
 }
 
-test('the first Node example prints the output that its comments give', () => {
-  const code = firstBlock('## Example (Node)');
-  const expected = [];
-  for (let i = 0; i < code.length; i += 1) {
-    if (!code[i].startsWith('console.log(')) continue;
-    assert.ok(code[i + 1]?.startsWith('// '), `line ${code[i]} has no expected output comment`);
-    expected.push(code[i + 1].slice(3));
+test('every example block prints the output that the block after it shows', () => {
+  const blocks = exampleBlocks();
+  assert.ok(blocks.length >= 17, `only ${blocks.length} example blocks`);
+  for (const { code, shown, line } of blocks) {
+    const script = join(app, 'example.mjs');
+    writeFileSync(script, code.join('\n') + '\n');
+    const out = execFileSync(process.execPath, [script], { cwd: app, encoding: 'utf8' });
+    assert.deepEqual(out.trimEnd().split('\n'), shown, `block at line ${line}`);
   }
-  assert.ok(expected.length >= 2, 'the example needs at least two printed lines');
-  const script = join(app, 'example.mjs');
-  writeFileSync(script, code.join('\n') + '\n');
-  const out = execFileSync(process.execPath, [script], { cwd: app, encoding: 'utf8' });
-  assert.deepEqual(out.trimEnd().split('\n'), expected);
 });
 
-test('the sections are in the order of the task and every link starts with https://', () => {
-  const order = ['# @ricemath/quad', '## Install', '## Example (Node)', '## Example (browser)',
-    '## Functions', '## Errors', '## Numbers and accuracy', '## Documentation', '## Licence'];
+test('each function of the package has a section with the fixed labels', () => {
+  const names = ['qag', 'qags', 'qagi', 'tanhSinh', 'expSinh', 'sinhSinh', 'romberg', 'adaptiveSimpson',
+    'gaussLegendre', 'gaussKronrod', 'trapezoid', 'trapezoidX', 'simpson', 'epsilonLimit', 'defaults'];
+  for (const name of names) {
+    const at = lines.indexOf(`### \`${name}\``);
+    assert.ok(at >= 0, `section ${name} missing`);
+    const end = lines.findIndex((line, i) => i > at && line.startsWith('#'));
+    const body = lines.slice(at, end < 0 ? lines.length : end).join('\n');
+    for (const label of ['**In plain words:**', '**Call:**', '**Inputs:**', '**Result:**', '**Errors:**', '**Example:**', '**Method:**']) {
+      assert.ok(body.includes(label), `${name} lacks ${label}`);
+    }
+  }
+});
+
+test('the sections are in the order of the task and every link is absolute or inside the page', () => {
+  const order = ['# @ricemath/quad, for JavaScript and TypeScript', '## Install', '## Quick start',
+    '## Functions', '## Errors', '## Number types', '## Accuracy', '## Release notes', '## Help', '## Technical notes'];
   const found = lines.filter(line => /^#{1,2} /.test(line));
   assert.deepEqual(found, order);
   lines.forEach((line, i) => {
     for (const match of line.matchAll(/\]\(([^)]*)\)/g)) {
-      assert.ok(match[1].startsWith('https://'), `line ${i + 1}: link ${match[1]} does not start with https://`);
-    }
-    for (const match of line.matchAll(/<(?:a|img)\b[^>]*(?:href|src)="([^"]*)"/g)) {
-      assert.ok(match[1].startsWith('https://'), `line ${i + 1}: link ${match[1]} does not start with https://`);
+      assert.ok(match[1].startsWith('https://') || match[1].startsWith('#'), `line ${i + 1}: link ${match[1]} is not absolute`);
     }
   });
-  assert.ok(text.includes('https://github.com/ricemath/ricemath-quad/blob/HEAD/docs/wasm.md'));
+  assert.ok(text.includes('https://github.com/ricemath/ricemath-quad/blob/main/docs/wasm.md'));
+  assert.ok(text.includes('<!-- user-page -->'));
 });
 
 test('no line names ricemath-quad-rust', () => {

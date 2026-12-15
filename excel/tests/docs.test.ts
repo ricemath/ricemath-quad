@@ -7,6 +7,7 @@ import { test } from "node:test";
 const documentUrl = new URL("../../docs/excel.md", import.meta.url);
 const sourceUrl = new URL("../examples/example.ts", import.meta.url);
 const marker = "<!-- expected output of excel/examples/example.ts -->";
+const sourceMarker = "<!-- source of excel/examples/example.ts -->";
 
 function block(document: string, language: string, after = ""): string {
   const start = document.indexOf(after);
@@ -59,7 +60,7 @@ await test("Given changed output, when compared, then the document line is named
 
 await test("Given the source, when documented, then the ts block is identical", (): void => {
   assert.equal(
-    block(readFileSync(documentUrl, "utf8"), "ts", marker),
+    block(readFileSync(documentUrl, "utf8"), "ts", sourceMarker),
     readFileSync(sourceUrl, "utf8"),
   );
 });
@@ -71,16 +72,28 @@ await test("Given metadata, when documented, then every ID and section appears",
   ) as { functions: { id: string }[] };
   for (const { id } of metadata.functions) assert.ok(document.includes(`QUAD.${id}`), id);
   for (const section of [
-    "Status",
+    "Install",
+    "Quick start",
     "Functions",
     "Errors",
-    "How it works",
-    "Build and sideload",
-    "Lint and tests",
-    "Example",
+    "Number types",
+    "Accuracy",
+    "Release notes",
+    "Help",
+    "Technical notes",
   ]) {
     assert.ok(document.includes(`## ${section}\n`), section);
   }
   assert.match(document, /owner steps/i);
   assert.ok(!document.includes("TO" + "DO"));
+});
+
+await test("Given function examples, when read, then each is a real output line", (): void => {
+  const document = readFileSync(documentUrl, "utf8");
+  const real = new Set(exampleOutput().split("\n"));
+  const lines = [...document.matchAll(/- \*\*Example:\*\*\n\n```text\n([\s\S]*?)```/g)].flatMap(
+    (m): string[] => (m[1] ?? "").trim().split("\n"),
+  );
+  assert.ok(lines.length >= 5);
+  for (const line of lines) assert.ok(real.has(line), `example not in real output: ${line}`);
 });

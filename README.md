@@ -1,9 +1,8 @@
 # ricemath-quad
 
-`ricemath-quad` calculates one-dimensional integrals (quadrature) in Rust.
-It is for engineers and scientists who must integrate a function or sampled data.
-It uses Gauss-Legendre, Gauss-Kronrod, QUADPACK QAG/QAGS/QAGI, double exponential, Romberg, Simpson and trapezoid rules.
-Each routine gives a value and, where the method has one, an error estimate.
+**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#matlab) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
+
+Many problems ask for the area under a curve. For example, you know how fast water flows each second and you want the total water after one hour. That total is called an integral. Often you cannot find it with a pencil. This library finds it with a computer. You give it a function, or a list of measured values, and the two ends of the range. It gives you the number and tells you how sure it is. Engineers, scientists and programmers use it. It is written in Rust and it has pages for other languages.
 
 - `no_std` when you disable the default `std` feature.
 - No allocation: you supply the subdivision storage.
@@ -25,67 +24,1764 @@ ricemath-quad = "0.1"
 
 For `no_std` use, set `default-features = false` in the dependency entry.
 
-## Example
+Rust 1.85 or later is required. The crate uses Rust edition 2024.
+Use `use ricemath_quad::{Options, Workspace, qags};` to import the first example.
+The scalar code supports targets with `libm`, including `no_std` targets.
+Builds are checked for Linux x86-64 and aarch64, WebAssembly, and `thumbv7em-none-eabihf`.
 
-This example integrates x² from 0 to 1 with QUADPACK QAGS.
+## Quick start
+
+This program integrates power in watts over time in seconds. The result is energy in joules.
 Check convergence before you use the value. The absolute error is an estimate.
 
 ```rust
 use ricemath_quad::{Options, Workspace, qags};
-let options = Options::<f64>::default();
-let mut workspace = Workspace::<f64, 50>::new();
-let integral = qags(|x| x * x, 0.0, 1.0, &options, &mut workspace).unwrap();
-assert!(integral.is_converged());
-assert!((integral.value - 1.0 / 3.0).abs() <= integral.abserr);
-assert!(integral.abserr <= options.tolerance(integral.value));
-assert!(integral.evaluations <= options.max_evaluations);
-assert!(integral.steps > 0);
-assert_eq!(integral.status.ier(), 0);
+fn main() {
+    let options = Options::<f64>::default();
+    let mut workspace = Workspace::<f64, 50>::new();
+    let integral = qags(|x| x * x, 0.0, 1.0, &options, &mut workspace).unwrap();
+    assert!(integral.is_converged());
+    assert!((integral.value - 1.0 / 3.0).abs() <= integral.abserr);
+    assert!(integral.abserr <= options.tolerance(integral.value));
+    assert!(integral.evaluations <= options.max_evaluations);
+    assert!(integral.steps > 0);
+    assert_eq!(integral.status.ier(), 0);
+    println!("energy = {:.6} J; converged = {}", integral.value, integral.is_converged());
+}
 ```
 
-## What you can calculate
+```text
+energy = 0.333333 J; converged = true
+```
 
-The [guide index and “Which function do I need?” map](docs/guide/index.md)
-helps you find a function by task or by method name.
+This program handles an empty list of samples. Supply at least one finite sample to correct this error.
 
-- [Integrate a function over a finite interval](docs/guide/integrate-function-finite-interval.md): adaptive QUADPACK QAG/QAGS, tanh-sinh, Romberg and adaptive Simpson.
-- [Integrate over infinite intervals](docs/guide/integrate-function-infinite-interval.md): QUADPACK QAGI, exp-sinh and sinh-sinh.
-- [Apply fixed Gauss quadrature rules](docs/guide/gauss-legendre-gauss-kronrod-quadrature.md): Gauss-Legendre and Gauss-Kronrod.
-- [Integrate sampled data](docs/guide/integrate-sampled-data.md): uniform or uneven trapezoid rules and the uniform Simpson rule.
-- [Extrapolate a sequence limit](docs/guide/extrapolate-sequence-limit.md): Wynn's epsilon algorithm.
+```rust
+use ricemath_quad::{Error, trapezoid};
+fn main() {
+    match trapezoid::<f64>(&[], 1.0) {
+        Err(Error::InvalidInput { reason }) => println!("Check the samples: {reason}"),
+        other => panic!("expected an input error, got {other:?}"),
+    }
+}
+```
+
+```text
+Check the samples: at least one sample is required
+```
 
 ## Functions
 
-This index follows the re-exports in [src/lib.rs](src/lib.rs).
+#### Words to know
+
+- **Integral**: the area under a curve between two points.
+- **Integrand**: the function whose area you want.
+- **Interval**: the range between two ends, `a` and `b`.
+- **Tolerance**: the error that you accept. A smaller tolerance gives a better answer and needs more work.
+- **Absolute tolerance** (`epsabs`): the error that you accept, in the units of the integral.
+- **Relative tolerance** (`epsrel`): the error that you accept as a part of the answer. It has no unit.
+- **Error estimate**: the number that the library gives to say how far the answer may be from the true value.
+- **Status**: a word that says why the routine stopped. `Converged` means the answer meets your tolerance. Other words are `SubdivisionLimit`, `Roundoff`, `BadIntegrand`, `NoConvergence`, `Divergent` and `EvaluationLimit`.
+- **Adaptive**: a method that spends more work where the curve is hard.
+- **Workspace**: a block of memory that you own. The adaptive routines keep their steps in it.
+- **QUADPACK**: a well-known set of integration routines. This library follows its methods.
+- **Extrapolation**: a way to guess the limit of a series of numbers from its first terms.
+- **Gauss-Kronrod pair**: two rules on the same points. The gap between them gives the error estimate.
+- **Double exponential method**: a method that changes the variable so that the ends of the range matter very little.
+- **Singularity**: a point where the curve blows up or has a sharp corner.
+- **Sampled data**: a list of measured values instead of a function.
+
+#### What you can calculate
+
+The [guide index and “Which function do I need?” map](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/index.md)
+helps you find a function by task or by method name.
+
+- [Integrate a function over a finite interval](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/integrate-function-finite-interval.md): adaptive QUADPACK QAG/QAGS, tanh-sinh, Romberg and adaptive Simpson.
+- [Integrate over infinite intervals](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/integrate-function-infinite-interval.md): QUADPACK QAGI, exp-sinh and sinh-sinh.
+- [Apply fixed Gauss quadrature rules](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/gauss-legendre-gauss-kronrod-quadrature.md): Gauss-Legendre and Gauss-Kronrod.
+- [Integrate sampled data](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/integrate-sampled-data.md): uniform or uneven trapezoid rules and the uniform Simpson rule.
+- [Extrapolate a sequence limit](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/extrapolate-sequence-limit.md): Wynn's epsilon algorithm.
+
 The crate assigns no physical units. Let X mean coordinate units and Y mean integrand units.
 Then I = Y × X means integral units (for example, seconds, watts and joules).
 Limits, spacing and coordinates use X. Samples and closure outputs use Y.
 `abserr` and `epsabs` use I. `epsrel`, counts and rule orders have no dimension.
 
+`T` means either `f32` or `f64`. `F: FnMut(T) -> T` is a closure that can change its own state.
+The examples use `f64`. Use `Options::<f32>` and `f32` samples for single precision.
+NaN means “not a number”. Finite numbers exclude NaN and both infinities.
+Signatures below are declarations. Each Example is a complete program.
+
 | Function | Returns (units) | Main inputs (units) | Method and input note |
 | --- | --- | --- | --- |
-| `gauss_legendre` | `Result<T, Error<T>>`: value (I) | `f`: X → Y; `a`, `b` (X); `n` (count) | [Gauss-Legendre](spec/gauss_legendre.yaml); orders in `GAUSS_LEGENDRE_ORDERS`; no error estimate. |
-| `gauss_kronrod` | `Result<RuleEstimate<T>, Error<T>>`: `result`, `abserr`, `resabs`, `resasc` (I) | `f`: X → Y; `a`, `b` (X); `Pair` | [Gauss-Kronrod](spec/gauss_kronrod.yaml); six QUADPACK pairs, one interval. |
-| `qag` | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); pair, options, workspace | [QUADPACK QAG](spec/qag.yaml); adaptive subdivision with a pair that you choose. |
-| `qags` | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options, workspace | [QUADPACK QAGS](spec/qags.yaml); finite range with epsilon extrapolation. |
-| `qagi` | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options, workspace | [QUADPACK QAGI](spec/qagi.yaml); one or two infinite limits. |
-| `tanh_sinh` | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options | [Tanh-sinh](spec/tanh_sinh.yaml); finite range; endpoint singularities are permitted. |
-| `exp_sinh` | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options | [Exp-sinh](spec/exp_sinh.yaml); exactly one infinite limit. |
-| `sinh_sinh` | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; options | [Sinh-sinh](spec/sinh_sinh.yaml); whole real line, no limit arguments. |
-| `romberg` | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options | [Romberg](spec/romberg.yaml); trapezoid refinement and Richardson extrapolation. |
-| `adaptive_simpson` | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options | [Adaptive Simpson](spec/adaptive_simpson.yaml); finite range with error correction. |
-| `trapezoid` | `Result<T, Error<T>>`: value (I) | `y` (Y); `dx` (X) | [Composite trapezoid](spec/trapezoid.yaml); samples at equal spacing. |
-| `trapezoid_x` | `Result<T, Error<T>>`: value (I) | `x` (X); `y` (Y) | [Composite trapezoid](spec/trapezoid_x.yaml); uses the coordinates in the given order. |
-| `simpson` | `Result<T, Error<T>>`: value (I) | `y` (Y); `dx` (X) | [Composite Simpson](spec/simpson.yaml); scipy's Cartwright correction for even sample counts. |
-| `EpsilonTable::push` | `Extrapolation<T>`: `value`, `abserr` (sequence units) | next sequence value (sequence units) | [Wynn epsilon](spec/epsilon_table.yaml), QUADPACK `dqelg`; a method on the exported table type. |
+| [`gauss_legendre`](#gauss_legendre) | `Result<T, Error<T>>`: value (I) | `f`: X → Y; `a`, `b` (X); `n` (count) | [Gauss-Legendre](https://github.com/ricemath/ricemath-quad/blob/main/spec/gauss_legendre.yaml); orders in `GAUSS_LEGENDRE_ORDERS`; no error estimate. |
+| [`gauss_kronrod`](#gauss_kronrod) | `Result<RuleEstimate<T>, Error<T>>`: `result`, `abserr`, `resabs`, `resasc` (I) | `f`: X → Y; `a`, `b` (X); `Pair` | [Gauss-Kronrod](https://github.com/ricemath/ricemath-quad/blob/main/spec/gauss_kronrod.yaml); six QUADPACK pairs, one interval. |
+| [`qag`](#qag) | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); pair, options, workspace | [QUADPACK QAG](https://github.com/ricemath/ricemath-quad/blob/main/spec/qag.yaml); adaptive subdivision with a pair that you choose. |
+| [`qags`](#qags) | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options, workspace | [QUADPACK QAGS](https://github.com/ricemath/ricemath-quad/blob/main/spec/qags.yaml); finite range with epsilon extrapolation. |
+| [`qagi`](#qagi) | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options, workspace | [QUADPACK QAGI](https://github.com/ricemath/ricemath-quad/blob/main/spec/qagi.yaml); one or two infinite limits. |
+| [`tanh_sinh`](#tanh_sinh) | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options | [Tanh-sinh](https://github.com/ricemath/ricemath-quad/blob/main/spec/tanh_sinh.yaml); finite range; endpoint singularities are permitted. |
+| [`exp_sinh`](#exp_sinh) | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options | [Exp-sinh](https://github.com/ricemath/ricemath-quad/blob/main/spec/exp_sinh.yaml); exactly one infinite limit. |
+| [`sinh_sinh`](#sinh_sinh) | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; options | [Sinh-sinh](https://github.com/ricemath/ricemath-quad/blob/main/spec/sinh_sinh.yaml); whole real line, no limit arguments. |
+| [`romberg`](#romberg) | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options | [Romberg](https://github.com/ricemath/ricemath-quad/blob/main/spec/romberg.yaml); trapezoid refinement and Richardson extrapolation. |
+| [`adaptive_simpson`](#adaptive_simpson) | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options | [Adaptive Simpson](https://github.com/ricemath/ricemath-quad/blob/main/spec/adaptive_simpson.yaml); finite range with error correction. |
+| [`trapezoid`](#trapezoid) | `Result<T, Error<T>>`: value (I) | `y` (Y); `dx` (X) | [Composite trapezoid](https://github.com/ricemath/ricemath-quad/blob/main/spec/trapezoid.yaml); samples at equal spacing. |
+| [`trapezoid_x`](#trapezoid_x) | `Result<T, Error<T>>`: value (I) | `x` (X); `y` (Y) | [Composite trapezoid](https://github.com/ricemath/ricemath-quad/blob/main/spec/trapezoid_x.yaml); uses the coordinates in the given order. |
+| [`simpson`](#simpson) | `Result<T, Error<T>>`: value (I) | `y` (Y); `dx` (X) | [Composite Simpson](https://github.com/ricemath/ricemath-quad/blob/main/spec/simpson.yaml); scipy's Cartwright correction for even sample counts. |
+| [`EpsilonTable::push`](#epsilontablepush) | `Extrapolation<T>`: `value`, `abserr` (sequence units) | next sequence value (sequence units) | [Wynn epsilon](https://github.com/ricemath/ricemath-quad/blob/main/spec/epsilon_table.yaml), QUADPACK `dqelg`; a method on the exported table type. |
 
-`Integral` also records `evaluations`, `steps` and `status`.
-`Options::tolerance(value)` calculates the stop tolerance. `Options::validate()` checks the options.
-`Workspace::<T, N>::new()` gives subdivision storage that the caller owns.
-`Pair` identifies the Gauss-Kronrod pair. `VERSION` is the crate version.
-The [batch module](src/batch.rs) has more functions under `ricemath_quad::batch`.
+| More functions |
+| --- |
+| [`qagp`](#qagp) |
+| [`Options::validate`](#optionsvalidate) |
+| [`Options::tolerance`](#optionstolerance) |
+| [`EpsilonTable::new`](#epsilontablenew) |
+| [`EpsilonTable::len`](#epsilontablelen) |
+| [`EpsilonTable::is_empty`](#epsilontableis_empty) |
+| [`EpsilonTable::append`](#epsilontableappend) |
+| [`Workspace::new`](#workspacenew) |
+| [`Workspace::capacity`](#workspacecapacity) |
+| [`Workspace::len`](#workspacelen) |
+| [`Workspace::is_empty`](#workspaceis_empty) |
+| [`Workspace::clear`](#workspaceclear) |
+| [`Workspace::segments`](#workspacesegments) |
+| [`Workspace::largest_error`](#workspacelargest_error) |
+| [`Workspace::sums`](#workspacesums) |
+| [`Pair::key`](#pairkey) |
+| [`Pair::gauss_points`](#pairgauss_points) |
+| [`Pair::kronrod_points`](#pairkronrod_points) |
+| [`Pair::name`](#pairname) |
+| [`Integral::is_converged`](#integralis_converged) |
+| [`Status::ier`](#statusier) |
+| [`batch::gauss_legendre_batch`](#batchgauss_legendre_batch) |
+| [`batch::trapezoid_batch`](#batchtrapezoid_batch) |
+| [`batch::simpson_batch`](#batchsimpson_batch) |
+| [`batch::batch_kernel`](#batchbatch_kernel) |
 
-## Errors and inputs
+`VERSION` is the crate version. `GAUSS_LEGENDRE_ORDERS` lists the supported orders.
+
+### gauss_legendre
+
+**In plain words:** Adds up the area under a smooth curve with a fixed number of points. Use it when `f` is smooth and you know how many points you want.
+
+**Call:**
+
+```rust,ignore
+pub fn gauss_legendre<T: Float, F: FnMut(T) -> T>(
+    f: F,
+    a: T,
+    b: T,
+    n: u32,
+) -> Result<T, Error<T>>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
+| `a`, `b` | `T` | X | Ends of the interval | Finite; either order; equal ends give zero without calls. |
+| `n` | `u32` | count | Number of points | 1–20, 24, 32, 40, 48, 64, 96, or 128. |
+
+**Result:** `Result<T, Error<T>>`: the integral in I. There is no error estimate.
+
+`Error<T>` has two variants. `InvalidInput` has `reason: &'static str`, a message with no unit.
+`NonFiniteValue` has `x: T` in X and `value: T` in Y. They record the failed call.
+The enum is non-exhaustive. Include a fallback arm when you match it.
+
+**Errors:** `InvalidInput`: choose a listed order and finite limits. `NonFiniteValue`: correct the closure so that it returns finite values.
+
+**Example:**
+
+```rust
+use ricemath_quad::gauss_legendre;
+fn main() {
+    let energy = gauss_legendre(|t: f64| t * t, 0.0, 1.0, 8).unwrap();
+    println!("energy = {energy:.6} J");
+}
+```
+
+```text
+energy = 0.333333 J
+```
+
+**Method:** It sums `f` at the Gauss-Legendre points, each times its weight.
+
+### gauss_kronrod
+
+**In plain words:** Adds up the area under a curve with one rule, and also tells you how far off the answer may be. Use it when you want one step and not a loop.
+
+**Call:**
+
+```rust,ignore
+pub fn gauss_kronrod<T: Float, F: FnMut(T) -> T>(
+    f: F,
+    a: T,
+    b: T,
+    pair: Pair,
+) -> Result<RuleEstimate<T>, Error<T>>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
+| `a`, `b` | `T` | X | Ends of the interval | Finite; either order; equal ends give zero without calls. |
+| `pair` | `Pair` | none | Gauss-Kronrod rule | One of the six variants below. |
+
+**Result:** `Result<RuleEstimate<T>, Error<T>>`: one rule estimate with these fields.
+
+`Pair` has six variants: `Gk15`, `Gk21`, `Gk31`, `Gk41`, `Gk51`, and `Gk61`.
+Their Gauss/Kronrod point counts are 7/15, 10/21, 15/31, 20/41, 25/51, and 30/61.
+`Pair::ALL` lists them in this order. The counts have no unit.
+
+| Field of `RuleEstimate<T>` | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `result` | `T` | I | Kronrod integral estimate. |
+| `abserr` | `T` | I | Estimated absolute error. |
+| `resabs` | `T` | I | Estimate of the integral of the absolute curve value. |
+| `resasc` | `T` | I | Estimate of the integral of the absolute difference from the mean curve value. |
+| `evaluations` | `u32` | count | Calls of `f`; zero for equal ends. |
+
+**Errors:** `InvalidInput`: supply finite limits. `NonFiniteValue`: correct the closure so that it returns finite values.
+
+**Example:**
+
+```rust
+use ricemath_quad::{Pair, gauss_kronrod};
+fn main() {
+    let energy = gauss_kronrod(|t: f64| t * t, 0.0, 1.0, Pair::Gk21).unwrap();
+    println!("energy = {:.6} J; calls = {}", energy.result, energy.evaluations);
+}
+```
+
+```text
+energy = 0.333333 J; calls = 21
+```
+
+**Method:** It runs a Gauss rule and a Kronrod rule on the same points and compares them (QUADPACK `dqk15` to `dqk61`).
+
+### qag
+
+**In plain words:** Adds up the area under a curve between two points, and tells you how sure it is of the answer. Use it when the curve is smooth and you want to pick the size of the rule yourself.
+
+**Call:**
+
+```rust,ignore
+pub fn qag<T: Float, F: FnMut(T) -> T, const N: usize>(
+    f: F,
+    a: T,
+    b: T,
+    pair: Pair,
+    options: &Options<T>,
+    work: &mut Workspace<T, N>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
+| `a`, `b` | `T` | X | Ends of the interval | Finite; either order; equal ends give zero without calls. |
+| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
+| `work` | `&mut Workspace<T, N>` | count | Storage for at most `N` parts | Fixed capacity; no allocation. |
+| `pair` | `Pair` | none | Gauss-Kronrod rule | One of the six variants below. |
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+An adaptive method puts more work where the curve is hard. `Options<T>` has these public fields.
+Start with `Options::default()` and change the fields that you need. The struct is non-exhaustive.
+
+| Field | Type | Unit | Meaning and limits |
+| --- | --- | --- | --- |
+| `epsabs` | `T` | I | Accepted absolute error; finite and at least zero. |
+| `epsrel` | `T` | none | Accepted relative error; finite and at least zero. |
+| `max_evaluations` | `u32` | count | Largest number of calls; at least one. |
+
+`Integral<T>` has these fields.
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `value` | `T` | I | Best integral estimate. |
+| `abserr` | `T` | I | Estimated absolute error. |
+| `evaluations` | `u32` | count | Calls of the curve function. |
+| `steps` | `u32` | count | Final number of parts; refinement levels for Romberg and double exponential methods. |
+| `status` | `Status` | none | Reason the method stopped. |
+
+`Status` is non-exhaustive. Its variants are `Converged`, `SubdivisionLimit`, `Roundoff`,
+`BadIntegrand`, `NoConvergence`, `Divergent`, and `EvaluationLimit`.
+See [Errors](#errors) for their meanings and corrections.
+`Workspace<T, N>` has no public fields. It stores up to `N` parts, with a default of 50.
+A routine clears the workspace at the start. It leaves the final parts there for inspection.
+
+**Errors:** `InvalidInput { reason }`: correct non-finite limits or invalid options. `NonFiniteValue { x, value }`: change the closure or split the interval so that each returned value is finite. A nonconverged status still returns `Ok`; see [Errors](#errors).
+
+**Example:**
+
+```rust
+use ricemath_quad::{Options, Workspace, Pair, qag};
+fn main() {
+    let options = Options::<f64>::default();
+    let mut work = Workspace::<f64, 50>::new();
+    let area = qag(|t: f64| t * t, 0.0, 1.0, Pair::Gk21, &options, &mut work).unwrap();
+    assert!(area.is_converged());
+    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+}
+```
+
+```text
+area = 0.333333; converged = true
+```
+
+**Method:** It splits the interval in two where the error is largest, and repeats until the error is small enough (QUADPACK `dqag`).
+
+### qags
+
+**In plain words:** Adds up the area under a curve between two points, even when the curve jumps or blows up at one end. Use it when the curve is rough near an end or has a sharp point.
+
+**Call:**
+
+```rust,ignore
+pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(
+    f: F,
+    a: T,
+    b: T,
+    options: &Options<T>,
+    work: &mut Workspace<T, N>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
+| `a`, `b` | `T` | X | Ends of the interval | Finite; either order; equal ends give zero without calls. |
+| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
+| `work` | `&mut Workspace<T, N>` | count | Storage for at most `N` parts | Fixed capacity; no allocation. |
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput { reason }`: correct non-finite limits or invalid options. `NonFiniteValue { x, value }`: change the closure or split the interval so that each returned value is finite. A nonconverged status still returns `Ok`; see [Errors](#errors).
+
+**Example:**
+
+```rust
+use ricemath_quad::{Options, Workspace, qags};
+fn main() {
+    let options = Options::<f64>::default();
+    let mut work = Workspace::<f64, 50>::new();
+    let area = qags(|t: f64| t * t, 0.0, 1.0, &options, &mut work).unwrap();
+    assert!(area.is_converged());
+    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+}
+```
+
+```text
+area = 0.333333; converged = true
+```
+
+**Method:** It splits the interval and uses Wynn epsilon extrapolation to guess the limit of the sums (QUADPACK `dqags`).
+
+### qagp
+
+**In plain words:** Adds up the area under a curve when you know the points inside the interval where the curve is rough. It is in the module `qags`, not at the crate root.
+
+**Call:**
+
+```rust,ignore
+pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(
+    f: F,
+    a: T,
+    b: T,
+    points: &[T],
+    options: &Options<T>,
+    work: &mut Workspace<T, N>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
+| `a`, `b` | `T` | X | Ends of the interval | Finite; either order; equal ends give zero without calls. |
+| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
+| `work` | `&mut Workspace<T, N>` | count | Storage for at most `N` parts | Fixed capacity; no allocation. |
+| `points` | `&[T]` | X | Known rough points | Finite; strictly inside, in order from `a` to `b`; fewer than `N`. |
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput { reason }`: correct non-finite limits or invalid options. `NonFiniteValue { x, value }`: change the closure or split the interval so that each returned value is finite. A nonconverged status still returns `Ok`; see [Errors](#errors). `InvalidInput` also requires you to correct unordered, outside, or excess break points.
+
+**Example:**
+
+```rust
+use ricemath_quad::{Options, Workspace};
+fn main() {
+    let options = Options::<f64>::default();
+    let mut work = Workspace::<f64, 50>::new();
+    let area = ricemath_quad::qags::qagp(|t: f64| t * t, 0.0, 1.0, &[0.5], &options, &mut work).unwrap();
+    assert!(area.is_converged());
+    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+}
+```
+
+```text
+area = 0.333333; converged = true
+```
+
+**Method:** It starts with one piece for each gap between the points, then splits and extrapolates as `qags` does (QUADPACK `dqagp`).
+
+### qagi
+
+**In plain words:** Adds up the area under a curve that goes on for ever. Use it when one end or both ends are infinite and the curve falls to zero.
+
+**Call:**
+
+```rust,ignore
+pub fn qagi<T: Float, F: FnMut(T) -> T, const N: usize>(
+    f: F,
+    a: T,
+    b: T,
+    options: &Options<T>,
+    work: &mut Workspace<T, N>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
+| `a`, `b` | `T` | X | Ends of the interval | At least one infinite; distinct; no NaN; either order. |
+| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
+| `work` | `&mut Workspace<T, N>` | count | Storage for at most `N` parts | Fixed capacity; no allocation. |
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput`: correct options and limits to meet the input table. `NonFiniteValue`: make the closure finite at every point tried, including distant tail points. Check the returned status as well.
+
+**Example:**
+
+```rust
+use ricemath_quad::{Options, Workspace, qagi};
+fn main() {
+    let options = Options::<f64>::default();
+    let mut work = Workspace::<f64, 50>::new();
+    let area = qagi(|x: f64| 1.0 / (1.0 + x) / (1.0 + x), 0.0, f64::INFINITY, &options, &mut work).unwrap();
+    assert!(area.is_converged());
+    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+}
+```
+
+```text
+area = 1.000000; converged = true
+```
+
+**Method:** It maps the infinite range to a finite one, then works as `qags` does (QUADPACK `dqagi`).
+
+### tanh_sinh
+
+**In plain words:** Adds up the area under a curve when the curve is smooth inside but may blow up at an end. It never asks `f` for a value at the ends.
+
+**Call:**
+
+```rust,ignore
+pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
+    f: F,
+    a: T,
+    b: T,
+    options: &Options<T>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
+| `a`, `b` | `T` | X | Ends of the interval | Finite; either order; equal ends give zero without calls. |
+| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput { reason }`: correct non-finite limits or invalid options. `NonFiniteValue { x, value }`: change the closure or split the interval so that each returned value is finite. A nonconverged status still returns `Ok`; see [Errors](#errors).
+
+**Example:**
+
+```rust
+use ricemath_quad::{Options, tanh_sinh};
+fn main() {
+    let options = Options::<f64>::default();
+    let area = tanh_sinh(|t: f64| t * t, 0.0, 1.0, &options).unwrap();
+    assert!(area.is_converged());
+    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+}
+```
+
+```text
+area = 0.333333; converged = true
+```
+
+**Method:** It changes the variable with a double exponential map so that the ends have very little weight, then uses a trapezoid sum.
+
+### exp_sinh
+
+**In plain words:** Adds up the area under a curve that goes on for ever on one side only. Use it for a tail such as the area from 0 to infinity.
+
+**Call:**
+
+```rust,ignore
+pub fn exp_sinh<T: Float, F: FnMut(T) -> T>(
+    f: F,
+    a: T,
+    b: T,
+    options: &Options<T>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
+| `a`, `b` | `T` | X | Ends of the interval | Exactly one infinite; no NaN; either order. |
+| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput`: correct options and limits to meet the input table. `NonFiniteValue`: make the closure finite at every point tried, including distant tail points. Check the returned status as well.
+
+**Example:**
+
+```rust
+use ricemath_quad::{Options, exp_sinh};
+fn main() {
+    let options = Options::<f64>::default();
+    let area = exp_sinh(|x: f64| 1.0 / (1.0 + x) / (1.0 + x), 0.0, f64::INFINITY, &options).unwrap();
+    assert!(area.is_converged());
+    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+}
+```
+
+```text
+area = 1.000000; converged = true
+```
+
+**Method:** It changes the variable with a double exponential map and uses a trapezoid sum.
+
+### sinh_sinh
+
+**In plain words:** Adds up the area under a curve that goes on for ever on both sides. Use it for a bell curve over all numbers.
+
+**Call:**
+
+```rust,ignore
+pub fn sinh_sinh<T: Float, F: FnMut(T) -> T>(
+    f: F,
+    options: &Options<T>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
+| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput`: correct the options. `NonFiniteValue`: make the closure finite at all tried points, including zero and both tails. Check the returned status as well.
+
+**Example:**
+
+```rust
+use ricemath_quad::{Options, sinh_sinh};
+fn main() {
+    let options = Options::<f64>::default();
+    let area = sinh_sinh(|x: f64| 1.0 / (1.0 + x * x), &options).unwrap();
+    assert!(area.is_converged());
+    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+}
+```
+
+```text
+area = 3.141593; converged = true
+```
+
+**Method:** It changes the variable with a double exponential map and uses a trapezoid sum.
+
+### romberg
+
+**In plain words:** Adds up the area under a smooth curve with a few calls of `f`. Use it when `f` has a finite value at both ends and no sharp points.
+
+**Call:**
+
+```rust,ignore
+pub fn romberg<T: Float, F: FnMut(T) -> T>(
+    f: F,
+    a: T,
+    b: T,
+    options: &Options<T>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Finite at all tried points, including both ends. |
+| `a`, `b` | `T` | X | Ends of the interval | Finite; either order; equal ends give zero without calls. |
+| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+Romberg uses at most 20 refinement levels.
+
+**Errors:** `InvalidInput { reason }`: correct non-finite limits or invalid options. `NonFiniteValue { x, value }`: change the closure or split the interval so that each returned value is finite. A nonconverged status still returns `Ok`; see [Errors](#errors).
+
+**Example:**
+
+```rust
+use ricemath_quad::{Options, romberg};
+fn main() {
+    let options = Options::<f64>::default();
+    let area = romberg(|t: f64| t * t, 0.0, 1.0, &options).unwrap();
+    assert!(area.is_converged());
+    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+}
+```
+
+```text
+area = 0.333333; converged = true
+```
+
+**Method:** It builds trapezoid sums with more and more points and improves them by Richardson extrapolation.
+
+### adaptive_simpson
+
+**In plain words:** Adds up the area under a curve and spends more calls of `f` only where the curve bends. Use it when the curve is flat in some places and bumpy in others.
+
+**Call:**
+
+```rust,ignore
+pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(
+    f: F,
+    a: T,
+    b: T,
+    options: &Options<T>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Finite at all tried points, including both ends. |
+| `a`, `b` | `T` | X | Ends of the interval | Finite; either order; equal ends give zero without calls. |
+| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput { reason }`: correct non-finite limits or invalid options. `NonFiniteValue { x, value }`: change the closure or split the interval so that each returned value is finite. A nonconverged status still returns `Ok`; see [Errors](#errors).
+
+**Example:**
+
+```rust
+use ricemath_quad::{Options, adaptive_simpson};
+fn main() {
+    let options = Options::<f64>::default();
+    let area = adaptive_simpson(|t: f64| t * t, 0.0, 1.0, &options).unwrap();
+    assert!(area.is_converged());
+    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+}
+```
+
+```text
+area = 0.333333; converged = true
+```
+
+**Method:** It applies Simpson's rule to each part and splits the parts that are not accurate enough.
+
+### trapezoid
+
+**In plain words:** Adds up the area under a line of measured values that are the same distance apart. Use it for readings taken every second, for example.
+
+**Call:**
+
+```rust,ignore
+pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `y` | `&[T]` | Y | Measured values | At least one; all finite. |
+| `dx` | `T` | X | Space between samples | Finite; zero and negative values allowed. |
+
+**Result:** `Result<T, Error<T>>`: the area in I. One sample gives zero. There is no error estimate.
+
+**Errors:** `InvalidInput`: supply nonempty finite samples and finite spacing.
+
+**Example:**
+
+```rust
+use ricemath_quad::trapezoid;
+fn main() {
+    let power = [0.0_f64, 1.0, 2.0]; // watts, sampled in seconds
+    let energy = trapezoid(&power, 1.0).unwrap();
+    println!("energy = {energy:.6} J");
+}
+```
+
+```text
+energy = 2.000000 J
+```
+
+**Method:** It joins the values with straight lines and adds the areas of the strips.
+
+### trapezoid_x
+
+**In plain words:** Adds up the area under a line of measured values when the distance between values changes. Use it when each reading has its own time.
+
+**Call:**
+
+```rust,ignore
+pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `y` | `&[T]` | Y | Measured values | At least one; all finite. |
+| `x` | `&[T]` | X | Coordinates in supplied order | Finite; same length as `y`; repeats and decreasing values allowed. |
+
+**Result:** `Result<T, Error<T>>`: the area in I. One sample gives zero. There is no error estimate.
+
+**Errors:** `InvalidInput`: supply nonempty finite samples and finite spacing with equal list lengths.
+
+**Example:**
+
+```rust
+use ricemath_quad::trapezoid_x;
+fn main() {
+    let power = [0.0_f64, 1.0, 2.0]; // watts, sampled in seconds
+    let energy = trapezoid_x(&[0.0, 1.0, 2.0], &power).unwrap();
+    println!("energy = {energy:.6} J");
+}
+```
+
+```text
+energy = 2.000000 J
+```
+
+**Method:** It joins the values with straight lines and adds the areas of the strips.
+
+### simpson
+
+**In plain words:** Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than `trapezoid`. Use it when the data is smooth.
+
+**Call:**
+
+```rust,ignore
+pub fn simpson<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `y` | `&[T]` | Y | Measured values | At least one; all finite. |
+| `dx` | `T` | X | Space between samples | Finite; zero and negative values allowed. |
+
+**Result:** `Result<T, Error<T>>`: the area in I. One sample gives zero. There is no error estimate.
+
+Two samples use the trapezoid rule. Odd sample counts use Simpson panels. Even counts of at least four samples use the scipy Cartwright correction on the last interval.
+
+**Errors:** `InvalidInput`: supply nonempty finite samples and finite spacing.
+
+**Example:**
+
+```rust
+use ricemath_quad::simpson;
+fn main() {
+    let power = [0.0_f64, 1.0, 2.0]; // watts, sampled in seconds
+    let energy = simpson(&power, 1.0).unwrap();
+    println!("energy = {energy:.6} J");
+}
+```
+
+```text
+energy = 2.000000 J
+```
+
+**Method:** It fits a parabola through each group of three values and adds the areas.
+
+### EpsilonTable::push
+
+**In plain words:** Guesses the limit of a series of numbers that get closer and closer to it. Use it when each new term of a slow series is one more step toward the final value.
+
+**Call:**
+
+```rust,ignore
+pub fn push(&mut self, value: T) -> Extrapolation<T>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `&mut EpsilonTable<T>` | sequence | Table for one sequence | Use terms in order. |
+| `value` | `T` | sequence | Next term | Supply a finite term. |
+
+**Result:** `Extrapolation<T>`: `value: T` is the guessed limit; `abserr: T` is the estimated absolute error. Both use sequence units. `T::MAX` means unknown.
+
+`EpsilonTable<T>` has no public fields. The condensed table can shrink during extrapolation.
+
+**Errors:** No `Result` error. Non-finite terms are not rejected; use finite terms.
+
+**Example:**
+
+```rust
+use ricemath_quad::EpsilonTable;
+fn main() {
+    let mut table = EpsilonTable::<f64>::new();
+    table.push(1.5);
+    table.push(1.25);
+    let estimate = table.push(1.125);
+    println!("limit = {:.6}; error unknown = {}", estimate.value, estimate.abserr == f64::MAX);
+}
+```
+
+```text
+limit = 1.000000; error unknown = true
+```
+
+**Method:** It applies the Wynn epsilon algorithm (QUADPACK `dqelg`) to the terms so far.
+
+### Options::validate
+
+**In plain words:** Checks the accuracy settings before you use them. Use it when you build settings from user input.
+
+**Call:**
+
+```rust,ignore
+pub fn validate(&self) -> Result<(), Error<T>>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `&Options<T>` | mixed | Accuracy settings | See the fields under qag and the tolerance floor under Errors. |
+
+**Result:** `Result<(), Error<T>>`: `Ok(())` means valid; no unit.
+
+**Errors:** `InvalidInput { reason }`: correct negative or non-finite tolerances, a zero call budget, or relative tolerance below the floor when `epsabs` is zero.
+
+**Example:**
+
+```rust
+use ricemath_quad::Options;
+fn main() {
+    let options = Options::<f32>::default();
+    println!("valid = {}", options.validate().is_ok());
+}
+```
+
+```text
+valid = true
+```
+
+**Method:** It compares each field with its range.
+
+### Options::tolerance
+
+**In plain words:** Tells you the largest error that the settings accept for a given value. Use it to compare an error estimate with the goal.
+
+**Call:**
+
+```rust,ignore
+pub fn tolerance(&self, v: T) -> T;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `&Options<T>` | mixed | Accuracy settings | Validate first. |
+| `v` | `T` | I | Integral estimate | Finite. |
+
+**Result:** `T` in I: the larger of `epsabs` and `epsrel * abs(v)`.
+
+**Errors:** None. This method does not validate the settings.
+
+**Example:**
+
+```rust
+use ricemath_quad::Options;
+fn main() {
+    let options = Options::<f64>::default();
+    println!("tolerance = {:.10}", options.tolerance(2.0));
+}
+```
+
+```text
+tolerance = 0.0000000298
+```
+
+**Method:** It takes the larger of the absolute and the scaled relative tolerance.
+
+### EpsilonTable::new
+
+**In plain words:** Creates an empty table for one sequence.
+
+**Call:**
+
+```rust,ignore
+pub fn new() -> Self;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `T`, `N` (workspace only) | type, `usize` | none, count | Number type and fixed capacity | `T` is `f32` or `f64`; `N` can be zero. |
+
+**Result:** Self: an empty `EpsilonTable<T>` with no public fields.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::EpsilonTable;
+fn main() {
+    let table = EpsilonTable::<f64>::new();
+    println!("empty = {}", table.is_empty());
+}
+```
+
+```text
+empty = true
+```
+
+**Method:** It fills fixed storage with zero values.
+
+### EpsilonTable::len
+
+**In plain words:** Tells you how many entries are in the condensed sequence table.
+
+**Call:**
+
+```rust,ignore
+pub fn len(&self) -> usize;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `&Self` | none | Existing object | Any constructed object. |
+
+**Result:** `usize`, count: current table length; it can shrink after extrapolation.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::EpsilonTable;
+fn main() {
+    let mut table = EpsilonTable::<f64>::new();
+    table.append(1.5);
+    println!("entries = {}", table.len());
+}
+```
+
+```text
+entries = 1
+```
+
+**Method:** It reads the current table length.
+
+### EpsilonTable::is_empty
+
+**In plain words:** Tells you whether the sequence table has no entries.
+
+**Call:**
+
+```rust,ignore
+pub fn is_empty(&self) -> bool;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `&Self` | none | Existing object | Any constructed object. |
+
+**Result:** `bool`, no unit: true when the table length is zero.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::EpsilonTable;
+fn main() {
+    let table = EpsilonTable::<f32>::new();
+    println!("empty = {}", table.is_empty());
+}
+```
+
+```text
+empty = true
+```
+
+**Method:** It compares the table length with zero.
+
+### EpsilonTable::append
+
+**In plain words:** Stores the next sequence term without estimating the limit.
+
+**Call:**
+
+```rust,ignore
+pub fn append(&mut self, value: T);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `&mut Self` | none | Existing object | Any constructed object. |
+| `value` | `T` | sequence | Next term | Finite; supply in sequence order. |
+
+**Result:** `()`, no unit: updates the table without returning an estimate.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::EpsilonTable;
+fn main() {
+    let mut table = EpsilonTable::<f64>::new();
+    table.append(1.5);
+    println!("entries = {}", table.len());
+}
+```
+
+```text
+entries = 1
+```
+
+**Method:** It stores the term and discards the oldest two entries if the 50-entry limit is reached.
+
+### Workspace::new
+
+**In plain words:** Creates fixed storage for the parts of an interval.
+
+**Call:**
+
+```rust,ignore
+pub fn new() -> Self;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `T`, `N` (workspace only) | type, `usize` | none, count | Number type and fixed capacity | `T` is `f32` or `f64`; `N` can be zero. |
+
+**Result:** Self: an empty `Workspace<T, N>` with no public fields.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::Workspace;
+fn main() {
+    let work = Workspace::<f64, 50>::new();
+    println!("capacity = {}; used = {}", work.capacity(), work.len());
+}
+```
+
+```text
+capacity = 50; used = 0
+```
+
+**Method:** It initializes an array of `N` empty parts.
+
+### Workspace::capacity
+
+**In plain words:** Tells you the largest number of parts that the workspace can hold.
+
+**Call:**
+
+```rust,ignore
+pub fn capacity(&self) -> usize;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `&Self` | none | Existing object | Any constructed object. |
+
+**Result:** `usize`, count: `N`, unchanged by integration.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::Workspace;
+fn main() {
+    let work = Workspace::<f32, 50>::new();
+    println!("capacity = {}", work.capacity());
+}
+```
+
+```text
+capacity = 50
+```
+
+**Method:** It returns the fixed capacity `N`.
+
+### Workspace::len
+
+**In plain words:** Tells you the number of parts now stored in the workspace.
+
+**Call:**
+
+```rust,ignore
+pub fn len(&self) -> usize;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `&Self` | none | Existing object | Any constructed object. |
+
+**Result:** `usize`, count: from zero to `N`.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::Workspace;
+fn main() {
+    let work = Workspace::<f64, 50>::new();
+    println!("used = {}", work.len());
+}
+```
+
+```text
+used = 0
+```
+
+**Method:** It reads the stored part count.
+
+### Workspace::is_empty
+
+**In plain words:** Tells you whether the workspace has no stored parts.
+
+**Call:**
+
+```rust,ignore
+pub fn is_empty(&self) -> bool;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `&Self` | none | Existing object | Any constructed object. |
+
+**Result:** `bool`, no unit: true when the used part count is zero.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::Workspace;
+fn main() {
+    let work = Workspace::<f64, 50>::new();
+    println!("empty = {}", work.is_empty());
+}
+```
+
+```text
+empty = true
+```
+
+**Method:** It compares the used part count with zero.
+
+### Workspace::clear
+
+**In plain words:** Removes the stored parts so that you can reuse the workspace.
+
+**Call:**
+
+```rust,ignore
+pub fn clear(&mut self);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `&mut Self` | none | Existing object | Any constructed object. |
+
+**Result:** `()`, no unit: the used length becomes zero; capacity stays the same.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::{Options, Workspace, qags};
+fn main() {
+    let mut work = Workspace::<f64, 50>::new();
+    qags(|x| x * x, 0.0, 1.0, &Options::default(), &mut work).unwrap();
+    work.clear();
+    println!("used = {}; capacity = {}", work.len(), work.capacity());
+}
+```
+
+```text
+used = 0; capacity = 50
+```
+
+**Method:** It sets the used part count to zero.
+
+### Workspace::segments
+
+**In plain words:** Gives you the parts retained by the last integration.
+
+**Call:**
+
+```rust,ignore
+pub fn segments(&self) -> &[Segment<T>];
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `&Self` | none | Existing object | Any constructed object. |
+
+**Result:** `&[Segment<T>]`: borrowed stored parts; see their fields below.
+
+| Field of `Segment<T>` | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `a`, `b` | `T` | X | Ends of the part. |
+| `result` | `T` | I | Integral estimate for the part. |
+| `abserr` | `T` | I | Absolute error estimate for the part. |
+| `level` | `u32` | count | Number of splits that made the part. |
+
+For QAGI the parts use transformed coordinates, rather than the original infinite range.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::{Options, Workspace, qags};
+fn main() {
+    let mut work = Workspace::<f64, 50>::new();
+    qags(|x| x * x, 0.0, 1.0, &Options::default(), &mut work).unwrap();
+    println!("parts = {}", work.segments().len());
+}
+```
+
+```text
+parts = 1
+```
+
+**Method:** It borrows the used prefix of the storage array.
+
+### Workspace::largest_error
+
+**In plain words:** Finds the stored part with the largest estimated error.
+
+**Call:**
+
+```rust,ignore
+pub fn largest_error(&self) -> Option<usize>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `&Self` | none | Existing object | Any constructed object. |
+
+**Result:** `Option<usize>`, index: first largest error, or `None` for empty storage.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::{Options, Workspace, qags};
+fn main() {
+    let mut work = Workspace::<f64, 50>::new();
+    qags(|x| x * x, 0.0, 1.0, &Options::default(), &mut work).unwrap();
+    println!("largest error index = {:?}", work.largest_error());
+}
+```
+
+```text
+largest error index = Some(0)
+```
+
+**Method:** It compares the error estimates in index order.
+
+### Workspace::sums
+
+**In plain words:** Adds the stored integral values and their estimated errors.
+
+**Call:**
+
+```rust,ignore
+pub fn sums(&self) -> (T, T);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `&Self` | none | Existing object | Any constructed object. |
+
+**Result:** `(T, T)` in I: integral sum and absolute error sum; both zero when empty.
+
+QAGI applies reversed-limit signs only to the returned integral. Its stored sums can have a different sign.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::{Options, Workspace, qags};
+fn main() {
+    let mut work = Workspace::<f64, 50>::new();
+    qags(|x| x * x, 0.0, 1.0, &Options::default(), &mut work).unwrap();
+    println!("sum = {:.6}", work.sums().0);
+}
+```
+
+```text
+sum = 0.333333
+```
+
+**Method:** It adds both fields in index order; extrapolated QAGS or QAGI results can differ.
+
+### Pair::key
+
+**In plain words:** Gives the QUADPACK code for a Gauss-Kronrod pair.
+
+**Call:**
+
+```rust,ignore
+pub fn key(self) -> u32;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `Self` | none | Existing object | Any constructed object. |
+
+**Result:** `u32`, no unit: key from 1 to 6, in `Pair::ALL` order.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::Pair;
+fn main() {
+    println!("key = {}", Pair::Gk21.key());
+}
+```
+
+```text
+key = 2
+```
+
+**Method:** It maps the pair variant to its QUADPACK key.
+
+### Pair::gauss_points
+
+**In plain words:** Tells you the number of points in the smaller Gauss rule.
+
+**Call:**
+
+```rust,ignore
+pub fn gauss_points(self) -> u32;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `Self` | none | Existing object | Any constructed object. |
+
+**Result:** `u32`, count: 7, 10, 15, 20, 25, or 30.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::Pair;
+fn main() {
+    println!("Gauss points = {}", Pair::Gk21.gauss_points());
+}
+```
+
+```text
+Gauss points = 10
+```
+
+**Method:** It maps the pair to its Gauss point count.
+
+### Pair::kronrod_points
+
+**In plain words:** Tells you the number of points in the larger Kronrod rule.
+
+**Call:**
+
+```rust,ignore
+pub fn kronrod_points(self) -> u32;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `Self` | none | Existing object | Any constructed object. |
+
+**Result:** `u32`, count: 15, 21, 31, 41, 51, or 61.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::Pair;
+fn main() {
+    println!("Kronrod points = {}", Pair::Gk21.kronrod_points());
+}
+```
+
+```text
+Kronrod points = 21
+```
+
+**Method:** It calculates twice the Gauss point count plus one.
+
+### Pair::name
+
+**In plain words:** Gives a short name for the Gauss-Kronrod pair.
+
+**Call:**
+
+```rust,ignore
+pub fn name(self) -> &'static str;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `Self` | none | Existing object | Any constructed object. |
+
+**Result:** `&'static str`, no unit: the pair label.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::Pair;
+fn main() {
+    println!("pair = {}", Pair::Gk21.name());
+}
+```
+
+```text
+pair = gk21
+```
+
+**Method:** It maps the pair variant to a fixed text label.
+
+### Integral::is_converged
+
+**In plain words:** Tells you whether the integral result met the requested tolerance.
+
+**Call:**
+
+```rust,ignore
+pub fn is_converged(&self) -> bool;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `&Self` | none | Existing object | Any constructed object. |
+
+**Result:** `bool`, no unit: true only for `Status::Converged`.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::{Options, Workspace, qags};
+fn main() {
+    let area = qags(|x: f64| x * x, 0.0, 1.0, &Options::default(), &mut Workspace::<_, 50>::new()).unwrap();
+    println!("converged = {}", area.is_converged());
+}
+```
+
+```text
+converged = true
+```
+
+**Method:** It compares the stored status with `Converged`; it does not recompute the error.
+
+### Status::ier
+
+**In plain words:** Gives the QUADPACK code for the reason that integration stopped.
+
+**Call:**
+
+```rust,ignore
+pub fn ier(self) -> u32;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `self` | `Self` | none | Existing object | Any constructed object. |
+
+**Result:** `u32`, no unit: codes 0–5; both subdivision and evaluation limits map to 1.
+
+**Errors:** None. The method returns no `Result` error.
+
+**Example:**
+
+```rust
+use ricemath_quad::Status;
+fn main() {
+    println!("converged code = {}; budget code = {}", Status::Converged.ier(), Status::EvaluationLimit.ier());
+}
+```
+
+```text
+converged code = 0; budget code = 1
+```
+
+**Method:** It maps each status to the closest QUADPACK code.
+
+### batch::gauss_legendre_batch
+
+**In plain words:** Applies one Gauss-Legendre rule to many intervals in one call.
+
+**Call:**
+
+```rust,ignore
+pub fn gauss_legendre_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
+    f: F,
+    a: &[T],
+    b: &[T],
+    n: u32,
+    out: &mut [Result<T, Error<T>>],
+) -> Result<(), BatchError>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `out` | `&mut [Result<T, Error<T>>]` | I | One output per interval or series | Must match the number of lanes. |
+| `f` | `F: FnMut(usize, &[T], &mut [T])` | X → Y | Writes values for the supplied points | Equal slice lengths, at most 64; use `first + i` for lane parameters. |
+| `a`, `b` | `&[T]` | X | One pair of ends per lane | Equal lengths; finite limits per lane. |
+| `n` | `u32` | count | One order for all lanes | A supported Gauss-Legendre order. |
+
+**Result:** `Result<(), BatchError>`, no unit: writes one `Result<T, Error<T>>` per lane to `out`; each successful value uses I.
+
+`BatchError` is non-exhaustive. `LengthMismatch` has `argument: &'static str`, `expected: usize`,
+and `found: usize`. They name the wrong argument and the required and supplied counts.
+`SampleLayout` has `len: usize` and `series: usize`. They give the sample count and requested series count.
+All these fields have no physical unit. Shape errors are detected before any lane is calculated.
+`Ok(())` means that the shape was valid. Check each `out[k]` for a lane error.
+
+**Errors:** `BatchError::LengthMismatch`: make `b` and `out` as long as `a`. Each `out[k]` can also hold `InvalidInput` for an unsupported order or non-finite limits, or `NonFiniteValue` for a non-finite callback value. Correct that lane and check every output.
+
+**Example:**
+
+```rust
+fn main() {
+    let mut out = [Ok(0.0_f64); 2];
+    ricemath_quad::batch::gauss_legendre_batch(
+        |_, times, values| { for (t, p) in times.iter().zip(values) { *p = t * t; } },
+        &[0.0, 0.0], &[1.0, 2.0], 8, &mut out,
+    ).unwrap();
+    println!("energy = {:.6}, {:.6} J", out[0].unwrap(), out[1].unwrap());
+}
+```
+
+```text
+energy = 0.333333, 2.666667 J
+```
+
+**Method:** It applies the scalar Gauss-Legendre operation order to each lane.
+
+### batch::trapezoid_batch
+
+**In plain words:** Applies the trapezoid rule to many equally spaced series in one call.
+
+**Call:**
+
+```rust,ignore
+pub fn trapezoid_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>])
+    -> Result<(), BatchError>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `out` | `&mut [Result<T, Error<T>>]` | I | One output per interval or series | Must match the number of lanes. |
+| `y` | `&[T]` | Y | All series at sample 0, then all at sample 1, and so on | Length divisible by `series`; finite samples per lane. |
+| `series` | `usize` | count | Number of series | Zero only with empty samples and outputs. |
+| `dx` | `&[T]` | X | One sample spacing per series | Length equals `series`; each spacing finite. |
+
+**Result:** `Result<(), BatchError>`, no unit: writes one `Result<T, Error<T>>` per lane to `out`; each successful value uses I.
+
+**Errors:** `BatchError::SampleLayout`: make the sample count divisible by `series`; zero series requires empty data. `BatchError::LengthMismatch`: give one spacing and output per series. Each lane can hold `InvalidInput` for no samples, non-finite samples, or non-finite spacing. Correct the named input and check every output.
+
+**Example:**
+
+```rust
+fn main() {
+    let mut out = [Ok(0.0_f64); 2];
+    // Two power series: [0, 1, 2] W and [0, 2, 4] W.
+    ricemath_quad::batch::trapezoid_batch(&[0.0, 0.0, 1.0, 2.0, 2.0, 4.0], 2, &[1.0, 1.0], &mut out).unwrap();
+    println!("energy = {:.6}, {:.6} J", out[0].unwrap(), out[1].unwrap());
+}
+```
+
+```text
+energy = 2.000000, 4.000000 J
+```
+
+**Method:** It applies the scalar trapezoid rule to each series in the same arithmetic order.
+
+### batch::simpson_batch
+
+**In plain words:** Applies the simpson rule to many equally spaced series in one call.
+
+**Call:**
+
+```rust,ignore
+pub fn simpson_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>])
+    -> Result<(), BatchError>;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `out` | `&mut [Result<T, Error<T>>]` | I | One output per interval or series | Must match the number of lanes. |
+| `y` | `&[T]` | Y | All series at sample 0, then all at sample 1, and so on | Length divisible by `series`; finite samples per lane. |
+| `series` | `usize` | count | Number of series | Zero only with empty samples and outputs. |
+| `dx` | `&[T]` | X | One sample spacing per series | Length equals `series`; each spacing finite. |
+
+**Result:** `Result<(), BatchError>`, no unit: writes one `Result<T, Error<T>>` per lane to `out`; each successful value uses I.
+
+**Errors:** `BatchError::SampleLayout`: make the sample count divisible by `series`; zero series requires empty data. `BatchError::LengthMismatch`: give one spacing and output per series. Each lane can hold `InvalidInput` for no samples, non-finite samples, or non-finite spacing. Correct the named input and check every output.
+
+**Example:**
+
+```rust
+fn main() {
+    let mut out = [Ok(0.0_f64); 2];
+    // Two power series: [0, 1, 2] W and [0, 2, 4] W.
+    ricemath_quad::batch::simpson_batch(&[0.0, 0.0, 1.0, 2.0, 2.0, 4.0], 2, &[1.0, 1.0], &mut out).unwrap();
+    println!("energy = {:.6}, {:.6} J", out[0].unwrap(), out[1].unwrap());
+}
+```
+
+```text
+energy = 2.000000, 4.000000 J
+```
+
+**Method:** It applies the scalar simpson rule to each series in the same arithmetic order.
+
+### batch::batch_kernel
+
+**In plain words:** Tells you which arithmetic kernel the batch functions use.
+
+**Call:**
+
+```rust,ignore
+pub fn batch_kernel() -> &'static str;
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| — | — | — | No arguments | — |
+
+**Result:** `&'static str`, no unit: `scalar`, `x86-64-v3 avx2`, or `aarch64 neon`.
+
+**Errors:** None.
+
+**Example:**
+
+```rust
+fn main() {
+    println!("known kernel = {}", matches!(ricemath_quad::batch::batch_kernel(), "scalar" | "x86-64-v3 avx2" | "aarch64 neon"));
+}
+```
+
+```text
+known kernel = true
+```
+
+**Method:** It reports the selected batch kernel.
+
+#### Batch API and SIMD
+
+The batch kernels are scalar by default. To use SIMD, run `cargo add ricemath-quad --features simd`.
+Only the opt-in `simd` feature compiles the unsafe architecture kernels.
+
+- `gauss_legendre_batch` applies one rule to many intervals. The callback calculates up to 64 lanes at once.
+- `trapezoid_batch` and `simpson_batch` integrate many series of equal length in sample-major layout.
+- Shape errors are the typed `BatchError`. The crate finds them before it calculates a lane.
+- The results have the same bits as the scalar rules.
+- Kernels: x86-64-v3 AVX2 (selected at run time), aarch64 NEON, and scalar on other targets. Set `RICEMATH_QUAD_BATCH_KERNEL=scalar` to force the scalar kernel.
+- The measured speed-ups are in [docs/benchmarks.md](https://github.com/ricemath/ricemath-quad/blob/main/docs/benchmarks.md).
+
+## Errors
 
 The integration functions return `Result<_, Error<T>>`. `EpsilonTable::push` returns an estimate directly.
 
@@ -103,85 +1799,87 @@ Tolerances must be finite and not negative. `max_evaluations` must be positive.
 When `epsabs` is zero, `epsrel` must be at least `max(50 * T::EPSILON, 0.5e-28)`.
 The stop rule is `abserr <= max(epsabs, epsrel * abs(value))`.
 The defaults are `epsabs = epsrel = 1.49e-8` for `f64` and `3.45e-4` for `f32`, and `max_evaluations = 100_000`.
-See [Options](src/options.rs).
+See [Options](https://github.com/ricemath/ricemath-quad/blob/main/src/options.rs).
 A full workspace returns `SubdivisionLimit`. Set its capacity with `Workspace::<T, N>`.
+
+| Status | Meaning | What to try |
+| --- | --- | --- |
+| `Converged` | The estimate meets the tolerance. | Use the result after checking that the method fits the problem. |
+| `SubdivisionLimit` | The workspace is full. | Use a larger workspace or split at known rough points. |
+| `Roundoff` | Rounding prevents the requested accuracy. | Relax the tolerance or use `f64`. |
+| `BadIntegrand` | The curve is too difficult at some points. | Split the range or use a method suited to its singularities. |
+| `NoConvergence` | Extrapolation did not converge. | Split the range or try another method. |
+| `Divergent` | The integral may diverge or converge too slowly. | Check that a finite integral exists and handle tails separately. |
+| `EvaluationLimit` | The next step exceeds the call budget. | Increase `max_evaluations` or split the problem. |
 
 ## Number types
 
 All scalar routines support `f32` and `f64` through the sealed `Float` trait.
+A sealed trait prevents other crates from adding number types.
 Set the type on the closure, the samples or the options.
 For `no_std` use, disable the default `std` feature with `default-features = false`.
 The crate allocates nothing and forbids unsafe code in the default build. Transcendental math uses `libm`.
 
-## Accuracy and validation
+Arithmetic uses the caller type throughout. An `f32` integration is not calculated in `f64` and cast at the end.
+Tables start as `f64` constants and convert once to the caller type.
+The double exponential pi constants also convert before use.
+Your closure has its own rounding error. Attainable accuracy depends on the number type.
 
-- Route O uses mpmath at 60 digits. For adaptive routines it gives the exact integral. For fixed and sampled rules it gives the exact rule at the float nodes or samples. Thus it does not guarantee the error of a fixed rule against the integral.
-- Route X uses independent references: scipy for adaptive and sampled routines, Gauss checks for fixed rules, and mpmath Shanks for sequences. The [specs](spec/) define each route.
-- Route P checks counts, limits, reversed intervals, additivity and error estimates where the spec says so. These are tested properties, not universal guarantees.
-- The [validation report](docs/validation-report.json) records each type separately: 58 rows per fixed rule and per QAG/QAGS/tanh-sinh, 24 QAGI, 19 exp-sinh, 5 sinh-sinh, 48 Romberg/adaptive Simpson, 64 trapezoid/Simpson, 40 uneven trapezoid and 7 sequences.
-- For example, QAGS converges on 57/58 rows for each type: f64 has 57 required and 0 extra; f32 has 28 required and 29 extra. `max_o_ratio` is the error divided by the route tolerance on the rows that the route checks. It is not a relative error and not a promised accuracy.
+## Accuracy
 
-## Batch API and SIMD
+- The high-precision comparison uses mpmath at 60 digits. For adaptive routines it gives a high-precision reference for the integral. For fixed and sampled rules it gives a high-precision value of the rule at the float nodes or samples. Thus it does not guarantee the error of a fixed rule against the integral.
+- A second comparison uses separate references: scipy for adaptive and sampled routines, Gauss rule comparisons for fixed rules, and mpmath Shanks for sequences. The [specs](https://github.com/ricemath/ricemath-quad/blob/main/spec/) define each route.
+- The property checks cover counts, limits, reversed intervals, additivity and error estimates where the spec says so. These are tested properties, not universal guarantees.
+- The [validation report](https://github.com/ricemath/ricemath-quad/blob/main/docs/validation-report.json) records each type separately: 58 rows per fixed rule and per QAG/QAGS/tanh-sinh, 24 QAGI, 19 exp-sinh, 5 sinh-sinh, 48 Romberg/adaptive Simpson, 64 trapezoid/Simpson, 40 uneven trapezoid and 7 sequences.
+- For example, QAGS converges on 57/58 rows for each type: f64 has 57 required and 0 extra; f32 has 28 required and 29 extra. `max_o_ratio` is the error divided by the comparison tolerance on the rows that the comparison checks. It is not a relative error and not a promised accuracy.
 
-The batch kernels are scalar by default. To use SIMD, run `cargo add ricemath-quad --features simd`.
-Only the opt-in `simd` feature compiles the unsafe architecture kernels.
+The largest recorded error divided by its comparison tolerance is 0.4628 for `f64` (`gl1`), and 0.495 for `f32` (`gl1`).
+These are scaled errors, not absolute errors or relative errors against every true integral.
+Fixed-rule comparisons measure rounding at the rule nodes. They do not bound the error of the rule against the integral.
 
-- `gauss_legendre_batch` applies one rule to many intervals. The callback calculates up to 64 lanes at once.
-- `trapezoid_batch` and `simpson_batch` integrate many series of equal length in sample-major layout.
-- Shape errors are the typed `BatchError`. The crate finds them before it calculates a lane.
-- The results have the same bits as the scalar rules.
-- Kernels: x86-64-v3 AVX2 (selected at run time), aarch64 NEON, and scalar on other targets. Set `RICEMATH_QUAD_BATCH_KERNEL=scalar` to force the scalar kernel.
-- The measured speed-ups are in [docs/benchmarks.md](docs/benchmarks.md).
+## Sources
 
-## Other languages
+QAG, QAGS, QAGP, and QAGI follow the public-domain QUADPACK Fortran routines.
+The fixed rules use Gauss-Legendre points and the six QUADPACK Gauss-Kronrod pairs.
+The double exponential methods change the variable before a trapezoid sum.
+Romberg uses Richardson extrapolation; the sequence table uses Wynn epsilon extrapolation.
+The sampled Simpson method follows scipy 1.16.3, including its Cartwright end correction.
+The sampled trapezoid method joins each pair of values with a straight line.
 
-### Python
+See [PROVENANCE.md](https://github.com/ricemath/ricemath-quad/blob/main/PROVENANCE.md) for authors, licences, locators, and source-reading states.
+The QUADPACK book and the cited papers were not read for the original implementation.
+The source-reading record distinguishes direct reading, reading through another source, and no reading.
+Full source notices are in [NOTICE](https://github.com/ricemath/ricemath-quad/blob/main/NOTICE).
 
-The repository of this crate also contains a binding over the C library for Python: the package `pyrmathquad` in `python/` (ctypes and pyo3, f64 and f32).
-Status: partial. It does not expose `qagp`. See [docs/python.md](docs/python.md).
+## Release notes
 
-### C
+### 0.1.2 (2026-12-14)
 
-The repository of this crate also contains a C library for C: static and shared libraries in `capi/`, a thin layer over this crate.
-Status: complete, not yet published. See [docs/c-api.md](docs/c-api.md).
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
 
-### WebAssembly and JavaScript
+### 0.1.1 (2026-12-08)
 
-The repository of this crate also contains a binding over the C library for WebAssembly and JavaScript: a module, a wrapper and TypeScript declarations in `wasm/`.
-Install from npm: `npm install @ricemath/quad`.
-Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
+The crate version is 0.1.1. The functions are the same as in 0.1.0.
 
-### Go
+### 0.1.0 (2026-12-08)
 
-The repository of this crate also contains a port for Go: a standard-library port for `float32` and `float64` in `go/`.
-Status: partial. It does not include `qagp`. See [docs/go.md](docs/go.md).
+- First Rust release. Shared types support `f32` and `f64` without allocation.
+- Fixed Gauss-Legendre rules with 27 orders and six Gauss-Kronrod pairs.
+- Adaptive QAG, QAGS, and QAGI methods, with epsilon extrapolation.
+- Tanh-sinh, exp-sinh, and sinh-sinh methods.
+- Romberg, adaptive Simpson, and sampled trapezoid and Simpson methods.
+- Results checked against independent high-precision references.
 
-Install: `go get ricemath.com/quad@latest`. Documentation: https://pkg.go.dev/ricemath.com/quad
+See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-quad/blob/main/CHANGELOG.md).
 
-### Perl
+## Help
 
-The repository of this crate also contains a binding over the C library for Perl: `Math::RiceMath::Quad` in `perl/` with FFI::Platypus.
-Status: complete, not yet published. See [docs/perl.md](docs/perl.md).
+Report a problem or ask a question on the [issues page](https://github.com/ricemath/ricemath-quad/issues).
 
-### Excel (Office add-in)
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
-The repository of this crate also contains a binding over the C library for Excel: Office.js custom functions over the WebAssembly wrapper.
-Status: partial. It has only the sampled rules, the defaults and the epsilon limit, in `f64`. See [docs/excel.md](docs/excel.md).
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-quad/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-quad/blob/main/LICENSE-APACHE), at your option.
 
-## Citations and licence
-
-The read states below are the states that [spec/](spec/) and [PROVENANCE.md](PROVENANCE.md) record.
-They do not claim that this document consulted the papers. The full notices are in [NOTICE](NOTICE).
-
-- QUADPACK, Robert Piessens, Elise de Doncker-Kapenga, Christoph W. Ueberhuber, and David K. Kahaner: [netlib Fortran routines](https://netlib.org/quadpack/), public domain; `read: direct`. Locators: the named subroutines' prologues and code, plus the rule data statements, as listed per spec.
-- Piessens et al. (1983), *QUADPACK: A Subroutine Package for Automatic Integration*: `read: none`; locator: missing.
-- Gauss (1814 and later texts), Gauss-Legendre rule: `read: none`; locator: missing. Repository table generator: `read: direct`; locators: `gauss_legendre`, `check_degree`, and `kronrod` in `tools/oracle/rules.py`.
-- H. Takahasi and M. Mori (1974), *Double exponential formulas for numerical integration*: `read: none`; locator: missing. The exp-sinh and sinh-sinh specs also cite later double exponential papers with locator missing.
-- P. Wynn (1956), *On a device for computing the e_m(S_n) transformation*: `read: none`; locator: missing.
-- Classical Romberg, Simpson, and trapezoid methods: paper locators missing; `read: none` where the specs record a classical-method citation.
-- scipy 1.16.3, BSD-3-Clause: Simpson source `read: direct`, locator: `simpson` and `_basic_simpson` in `scipy/integrate/_quadrature.py`. The reference-only `quad`, `tanhsinh`, and `trapezoid` citations record `read: none` (behaviour only, or numpy's trapezoid).
-- K. V. Cartwright (2017), *Simpson's Rule Cumulative Integration with MS Excel and Irregularly-spaced Data*: `read: via` scipy's `simpson` references; paper not read; locator: missing.
-- mpmath 1.3.0 and numpy 2.3.5, BSD-3-Clause: documentation permitted for oracle generation; provenance records their use, without a separate `read` field. `libm`, MIT OR Apache-2.0, is the Rust dependency.
-
-Licence: **MIT OR Apache-2.0**, as declared in [Cargo.toml](Cargo.toml).
-See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
+<!-- user-page -->

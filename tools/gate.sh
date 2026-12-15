@@ -286,6 +286,10 @@ python3 -I tools/check_fixtures.py
 step "each public function has a spec, each spec names a function module (standard-library check)"
 python3 -I tools/check_specs.py
 
+step "user pages: plain words, footer and banned text (standard-library check)"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
+
 step "every public function keeps its Usage, Examples, See also (and Errors) rustdoc sections"
 python3 -I tools/lint/check_fn_docs.py
 
@@ -384,6 +388,9 @@ LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-
 diff -u target/capi/example.expected target/capi/example.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
 
+step "C library: every example block of docs/c-api.md runs and prints what the page shows"
+node capi/tests/readme.mjs
+
 step "WebAssembly: module builds; wrapper smoke test and types check under Node"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-quad-wasm
 mkdir -p target/wasm
@@ -470,7 +477,7 @@ if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
   WHEELS=$(find target/wheels -name '*.whl')
   test "$(printf '%s\n' "$WHEELS" | wc -l)" -eq 1 || fail "expected exactly one wheel: $WHEELS"
   case "$WHEELS" in
-    target/wheels/pyrmathquad-0.1.1-cp311-abi3-*.whl) ;;
+    target/wheels/pyrmathquad-0.1.2-cp311-abi3-*.whl) ;;
     *) fail "unexpected wheel name: $WHEELS" ;;
   esac
   python3 -I -m zipfile -l "$WHEELS" | grep -q 'pyrmathquad/_native_pyo3' || fail "wheel has no pyrmathquad/_native_pyo3 module"
@@ -542,6 +549,14 @@ mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results -- --perl-replay > target/perl/fixture_results.tsv
 RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" RICEMATH_QUAD_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
+step "Perl: standalone tarball test outside the repository"
+PERL_SRC_TMP=$(mktemp -d)
+PERL_UNPACK_TMP=$(mktemp -d)
+cp -R perl/. "$PERL_SRC_TMP/"
+(cd "$PERL_SRC_TMP" && perl Makefile.PL && make distcheck && make dist)
+tar -xzf "$PERL_SRC_TMP/Math-RiceMath-Quad-v0.1.2.tar.gz" -C "$PERL_UNPACK_TMP"
+(cd "$PERL_UNPACK_TMP/Math-RiceMath-Quad-v0.1.2" && perl Makefile.PL && RICEMATH_QUAD_LIB="$OLDPWD/target/release/libricemath_quad_capi.so" make test)
+
 
 step "Excel: functions.json matches the JSDoc"
 if [ -f excel/tools/addin.mjs ]; then
@@ -585,5 +600,68 @@ if [ -f excel/tools/addin.mjs ]; then
 else
   echo "SKIPPED: excel/tools/addin.mjs does not exist yet; add-in build"
 fi
+
+XLL_CC=x86_64-w64-mingw32-gcc
+XLL_TARGET=x86_64-pc-windows-gnu
+xll_require() { require_tool "$XLL_CC"; require_target "$XLL_TARGET"; }
+XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
+step "XLL: capi static library (windows-gnu)"
+XLL_SECONDS=$SECONDS
+xll_require
+cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-quad-capi
+printf "XLL static library: %s seconds\n" "$((SECONDS - XLL_SECONDS))"
+step "XLL: cross build with -Werror"
+XLL_SECONDS=$SECONDS
+xll_require
+mkdir -p target/xll
+NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-quad-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
+NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
+XLL_LIB="target/$XLL_TARGET/release/libricemath_quad_capi.a"
+$XLL_CC $XLL_FLAGS -shared -static-libgcc excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_quad.xll
+$XLL_CC $XLL_FLAGS -static-libgcc excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
+printf "XLL cross build: %s seconds\n" "$((SECONDS - XLL_SECONDS))"
+step "XLL: clang-tidy and cppcheck"
+XLL_SECONDS=$SECONDS
+require_tool clang-tidy; require_tool cppcheck
+XLL_INCLUDE=$($XLL_CC -print-sysroot)/include
+[ -d "$XLL_INCLUDE/windows" ] || XLL_INCLUDE=/usr/x86_64-w64-mingw32/include
+clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- -std=c11 --target=x86_64-w64-mingw32 -isystem "$XLL_INCLUDE" -Icapi/include -Iexcel-xll/src
+cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
+printf "XLL lint: %s seconds\n" "$((SECONDS - XLL_SECONDS))"
+step "XLL: UDF harness under wine"
+XLL_SECONDS=$SECONDS
+require_tool wine
+cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results > target/xll/fixture_results.tsv
+mkdir -p target/xll/runtime target/xll/tmp
+chmod 700 target/xll/runtime
+WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" XDG_RUNTIME_DIR="$PWD/target/xll/runtime" TMPDIR="$PWD/target/xll/tmp" TMP="$PWD/target/xll/tmp" TEMP="$PWD/target/xll/tmp" wine target/xll/harness.exe target/xll/ricemath_quad.xll target/xll/fixture_results.tsv tests/fixtures
+
+printf "XLL Wine harness: %s seconds\n" "$((SECONDS - XLL_SECONDS))"
+
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+for tool in mh_style mh_lint mh_metric octave mkoctfile gcc clang-tidy cppcheck; do
+  command -v "$tool" >/dev/null 2>&1 || fail "MATLAB: missing required tool $tool"
+done
+if grep -rnE 'mh:ignore_style|pragma Justify' matlab --include='*.m' | grep -vE 'mh:ignore_style -- [^[:space:]]|pragma Justify\(mh_metric, "[^"]+", "[^"[:space:]][^"]*"\);'; then
+  fail "MATLAB: lint exception needs a reason"
+fi
+for tool in mh_style mh_lint mh_metric; do
+  if "$tool" --help | grep -q -- --ci; then "$tool" --ci matlab
+  else "$tool" --brief matlab; fi
+done
+step "MATLAB: MEX gateway C lint"
+MATLAB_INC="-Icapi/include -Imatlab/src -Imatlab/generated"
+MATLAB_SYSTEM=$(mkoctfile -p OCTINCLUDEDIR)
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $MATLAB_INC -isystem "$MATLAB_SYSTEM" -c matlab/src/mex_core.c -o /dev/null
+clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $MATLAB_INC -isystem "$MATLAB_SYSTEM"
+cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $MATLAB_INC -I"$MATLAB_SYSTEM" -i"$MATLAB_SYSTEM" matlab/src/mex_core.c
+step "MATLAB: mkoctfile --mex build and Octave tests"
+cargo build --offline --locked $J --release -p ricemath-quad-capi
+mkdir -p target/matlab
+CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex $MATLAB_INC matlab/src/mex_core.c target/release/libricemath_quad_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_quad_mex.mex
+cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --example catalog_results --features catalog > target/matlab/fixture_results.tsv
+RICEMATH_QUAD_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 
 printf '\nGATE GREEN\n'

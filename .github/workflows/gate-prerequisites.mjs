@@ -351,7 +351,7 @@ test("Given a cargo that exits 1, when checked, then it fails", () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /failed with exit 1/);
 });
-test("Given release.yml, when read, then it publishes from a tag with trusted publishing only", () => {
+test("Given release.yml, when read, then it publishes from a tag with the organization token only", () => {
   const workflow = readFileSync(
     new URL("./release.yml", import.meta.url),
     "utf8",
@@ -371,26 +371,23 @@ test("Given release.yml, when read, then it publishes from a tag with trusted pu
     workflow.indexOf("  publish-crate:"),
   );
   const publish = workflow.slice(workflow.indexOf("  publish-crate:"));
-  assert.doesNotMatch(check, /id-token/);
-  assert.equal(workflow.match(/id-token: write/g).length, 1);
+  assert.doesNotMatch(check, /secrets\./);
+  assert.doesNotMatch(workflow, /id-token/);
   assert.match(publish, /needs: check/);
   assert.match(publish, /environment: crates-io/);
-  assert.match(publish, /permissions:\n      contents: read\n      id-token: write/);
+  assert.match(publish, /permissions:\n      contents: read\n/);
   assert.match(check, /run: nice -n 10 tools\/gate\.sh/);
   assert.match(check, /test "\$\{GITHUB_REF_NAME\}" = "v\$\{v\}"/);
   assert.match(check, /run: cargo publish --dry-run --locked/);
   assert.match(publish, /id: exists/);
+  assert.doesNotMatch(workflow, /crates-io-auth-action/);
   assert.match(
     publish,
-    /uses: rust-lang\/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1\.0\.6\n\s+id: auth\n\s+if: steps\.exists\.outputs\.found == 'false'/,
+    /if: steps\.exists\.outputs\.found == 'false'\n\s+run: cargo publish --locked\n\s+env:\n\s+CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}/,
   );
-  assert.match(
-    publish,
-    /if: steps\.exists\.outputs\.found == 'false'\n\s+run: cargo publish --locked\n\s+env:\n\s+CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/,
-  );
-  assert.doesNotMatch(workflow, /secrets\./);
+  assert.deepEqual(workflow.match(/secrets\.\w+/g), ["secrets.CARGO_REGISTRY_TOKEN"]);
   const uses = workflow.split("\n").filter((line) => line.includes("uses:"));
-  assert.equal(uses.length, 7);
+  assert.equal(uses.length, 6);
   for (const line of uses)
     assert.match(line, /uses: [\w/-]+@[0-9a-f]{40} # \S+/);
 });
@@ -419,4 +416,34 @@ test("Given ci.yml, when read, then both events run one pinned gate job", () => 
   assert.equal(uses.length, 4);
   for (const line of uses)
     assert.match(line, /uses: [\w/-]+@[0-9a-f]{40} # \S+/);
+});
+
+const setup = readFileSync(new URL("gate-setup.sh", import.meta.url), "utf8");
+const fromImage = new Set(
+  "bash cargo cc c++ g++ gcc go node perl prove python3 rustup".split(" "),
+);
+const providers = {
+  "aarch64-linux-gnu-gcc": /gcc-aarch64-linux-gnu/,
+  "clang-tidy": /clang-tidy/,
+  cppcheck: /cppcheck/,
+  gofumpt: /mvdan\.cc\/gofumpt@v\d/,
+  goimports: /x\/tools\/cmd\/goimports@v\d/,
+  "golangci-lint": /golangci-lint\/v2\/cmd\/golangci-lint@v\d/,
+  maturin: /maturin==\d/,
+  perlcritic: /libperl-critic-perl/,
+  perltidy: /Perl::Tidy@\d{8}/,
+  "qemu-aarch64": /qemu-user/,
+  ruff: /ruff==\d/,
+  staticcheck: /honnef\.co\/go\/tools\/cmd\/staticcheck@v\d/,
+  tsc: /typescript@\d/,
+  eslint: /eslint@\d/,
+  prettier: /prettier@\d/,
+};
+test("the setup installs every tool that the gate uses", () => {
+  for (const name of tools) {
+    if (fromImage.has(name)) continue;
+    assert.ok(providers[name], `no setup rule for tool ${name}`);
+    assert.match(setup, providers[name], `setup does not install ${name}`);
+  }
+  assert.doesNotMatch(setup, /\bperltidy\b/, "perltidy needs a fixed version");
 });

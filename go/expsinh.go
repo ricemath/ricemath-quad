@@ -1,6 +1,9 @@
 package quad
 
-import "math"
+import (
+	"errors"
+	"math"
+)
 
 type expSinhNodes[T Float] struct{ endpoint, direction T }
 
@@ -12,8 +15,8 @@ func (n expSinhNodes[T]) at(t T) (x, weight T, ok bool) {
 	return x, weight, x != n.endpoint && finite(x) && finite(weight)
 }
 
-// walk visits the nodes of a level, centre first on the first level; visit returns false to end a side.
-func (n expSinhNodes[T]) walk(h T, stride uint32, first bool, visit func(x, w T, centre bool) (bool, error)) error {
+// walk visits the nodes of a level, center first on the first level; visit returns false to end a side.
+func (n expSinhNodes[T]) walk(h T, stride uint32, first bool, visit func(x, w T, center bool) (bool, error)) error {
 	if x, w, ok := n.at(0); first && ok {
 		if _, err := visit(x, w, true); err != nil {
 			return err
@@ -62,16 +65,14 @@ func ExpSinh[T Float](f func(T) T, a, b T, opts Options[T]) (Integral[T], error)
 		if first {
 			stride = 1
 		}
-		needed := uint32(0)
-		_ = nodes.walk(h, stride, first, func(_, _ T, _ bool) (bool, error) { needed++; return needed <= left, nil })
-		if needed > left {
-			return r, nil
+		if err := nodes.count(h, stride, first, left); err != nil {
+			return r, budgetErr(err)
 		}
 		sum, calls, bad := sign*r.Value*T(0.5), uint32(0), false
 		if first {
 			sum = 0
 		}
-		err := nodes.walk(h, stride, first, func(x, w T, centre bool) (bool, error) {
+		err := nodes.walk(h, stride, first, func(x, w T, center bool) (bool, error) {
 			if bad {
 				return false, nil
 			}
@@ -81,7 +82,7 @@ func ExpSinh[T Float](f func(T) T, a, b T, opts Options[T]) (Integral[T], error)
 			}
 			term := w * v
 			calls++
-			if centre {
+			if center {
 				sum = term
 				return true, nil
 			}
@@ -109,4 +110,24 @@ func ExpSinh[T Float](f func(T) T, a, b T, opts Options[T]) (Integral[T], error)
 		}
 		h *= T(0.5)
 	}
+}
+
+// count walks a level and returns errOverBudget once the nodes pass left.
+func (n expSinhNodes[T]) count(h T, stride uint32, first bool, left uint32) error {
+	needed := uint32(0)
+	err := n.walk(h, stride, first, func(_, _ T, _ bool) (bool, error) { needed++; return needed <= left, nil })
+	if err == nil && needed > left {
+		return errOverBudget
+	}
+	return err
+}
+
+var errOverBudget = errors.New("quad: evaluation budget reached")
+
+// budgetErr turns the over-budget marker into a nil error: the caller returns the result so far.
+func budgetErr(err error) error {
+	if errors.Is(err, errOverBudget) {
+		return nil
+	}
+	return err
 }

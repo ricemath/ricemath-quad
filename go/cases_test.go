@@ -28,8 +28,8 @@ func replayRoutine[T Float](t *testing.T, routine string, run func(p catalog.Pro
 		problems[p.ID] = p
 	}
 	table, err := fixture.Read("testdata/fixtures/cases" + suffix + ".tsv")
-	if err := errors.Join(problemErr, err); err != nil {
-		t.Fatal(err)
+	if joined := errors.Join(problemErr, err); joined != nil {
+		t.Fatal(joined)
 	}
 	report, failures := caseReport{}, []string(nil)
 	for _, row := range table.Rows {
@@ -58,7 +58,7 @@ func replayRoutine[T Float](t *testing.T, routine string, run func(p catalog.Pro
 			continue
 		}
 		report.convergedRows++
-		checkCase(check, row, p, r, o, ruleNumber(t, row[4]), t)
+		checkCase(check, row, &p, r, o, ruleNumber(t, row[4]), t)
 	}
 	if len(failures) != 0 {
 		t.Errorf("%s replay failures:\n%s", routine, strings.Join(failures, "\n"))
@@ -66,7 +66,7 @@ func replayRoutine[T Float](t *testing.T, routine string, run func(p catalog.Pro
 	return report
 }
 
-func checkCase[T Float](check func(bool, string), row []string, p catalog.Problem, r Integral[T], o Options[T], tol float64, t *testing.T) {
+func checkCase[T Float](check func(bool, string), row []string, p *catalog.Problem, r Integral[T], o Options[T], tol float64, t *testing.T) {
 	v := float64(r.Value)
 	check(r.IsConverged(), "status: "+r.Status.String())
 	check(math.Abs(v-p.O) <= tol, fmt.Sprintf("O: value %g, want %g, tolerance %g", v, p.O, tol))
