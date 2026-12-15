@@ -471,12 +471,6 @@ ada_step() {
     printf '%s: %s\n' SKIPPED "$tool"
   fi
 }
-ada_step gprbuild nice -n 10 gprbuild -p -j2 -P ada/ricemath_quad.gpr
-ada_step gnatformat gnatformat --check ada/src/*.ad? ada/tests/*.ad?
-ada_step gnatcheck nice -n 10 gnatcheck -P ada/ricemath_quad.gpr -U \
-  -o="$RICEMATH_ADA_BUILD/gnatcheck.out" -rules -from=ada/gnatcheck.rules
-ada_step gnatprove nice -n 10 gnatprove -P ada/ricemath_quad.gpr -j2 \
-  --level=2 --mode=silver --checks-as-errors=on --warnings=error -u ricemath_quad.ads
 ada_tests() {
   if command -v gprbuild >/dev/null 2>&1 && gprls -Pada/tests/tests.gpr >/dev/null 2>&1; then
     nice -n 10 gprbuild -p -j2 -P ada/tests/tests.gpr
@@ -485,26 +479,21 @@ ada_tests() {
     printf '%s: %s\n' SKIPPED AUnit
   fi
 }
-step "Ada: AUnit tests for Float and Long_Float"
-ada_tests
-
+ada_gate() {
+ada_step gprbuild nice -n 10 gprbuild -p -j2 -P ada/ricemath_quad.gpr
+ada_step gnatformat gnatformat --check ada/src/*.ad? ada/tests/*.ad?
+ada_step gnatcheck nice -n 10 gnatcheck -P ada/ricemath_quad.gpr -U \
+  -o="$RICEMATH_ADA_BUILD/gnatcheck.out" -rules -from=ada/gnatcheck.rules
+ada_step gnatprove nice -n 10 gnatprove -P ada/ricemath_quad.gpr -j2 \
+  --level=2 --mode=silver --checks-as-errors=on --warnings=error -u ricemath_quad.ads
+  step "Ada: AUnit tests for Float and Long_Float"
+  ada_tests
+}
+ada_gate
 step "Ada: missing tools and clean build regression"
-python3 - <<'ADA_GATE_TESTS'
-from pathlib import Path
-import subprocess
-import tempfile
-
-gate = Path("tools/gate.sh").read_text()
-block = gate[gate.index('export RICEMATH_ADA_BUILD='):gate.index('step "Ada: missing tools')]
-with tempfile.TemporaryDirectory() as empty:
-    result = subprocess.run(["/bin/bash", "-ec", "step() { :; }; " + block],
-                            env={"PATH": empty}, capture_output=True, text=True,
-                            timeout=10, check=True)
-assert result.stdout.splitlines() == [": ".join(("SKIPPED", tool)) for tool in
-    ("gprbuild", "gnatformat", "gnatcheck", "gnatprove", "AUnit")]
-assert subprocess.run(["git", "ls-files", "--others", "--exclude-standard", "ada/"],
-                      capture_output=True, text=True, check=True).stdout == ""
-ADA_GATE_TESTS
+ada_missing=$(step() { :; }; PATH=/nonexistent ada_gate)
+[[ "$ada_missing" = "$(printf '%s: %s\n' SKIPPED gprbuild SKIPPED gnatformat SKIPPED gnatcheck SKIPPED gnatprove SKIPPED AUnit)" ]]
+[[ -z "$(git ls-files --others --exclude-standard ada/)" ]]
 
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python; ruff format --config tools/lint/ruff.toml --check python

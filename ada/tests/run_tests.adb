@@ -30,11 +30,27 @@ procedure Run_Tests with SPARK_Mode => Off is
          use type Interfaces.Unsigned_32;
          function To_Float is new
            Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float);
-         Opt : constant Options := Default_Options;
-         C64 : constant Long_Float :=
+         Opt      : constant Options := Default_Options;
+         C64      : constant Long_Float :=
            (if Real'Machine_Mantissa = 53 then 1.49E-8 else 3.45E-4);
-         function Same (Left, Right : Real) return Boolean
-         is (Left = Right);
+         Actual   : constant Real_Array :=
+           [Zero,
+            One,
+            Half,
+            Epsilon,
+            Min_Positive,
+            Max,
+            Opt.Epsabs,
+            Opt.Epsrel];
+         Expected : constant Real_Array :=
+           [0.0,
+            1.0,
+            0.5,
+            2.0**(1 - Real'Machine_Mantissa),
+            2.0**(Real'Machine_Emin - 1),
+            Real'Last,
+            Real (C64),
+            Real (C64)];
          procedure Text (X, Value : Real; Expected : String);
          procedure Text (X, Value : Real; Expected : String) is
          begin
@@ -59,21 +75,11 @@ procedure Run_Tests with SPARK_Mode => Off is
          Text (-1.25, Infinity, "inf at x = -1.25");
          Text (0.00001, Infinity, "inf at x = 0.00001");
          Text (1.0E20, Infinity, "inf at x = 100000000000000000000");
+         Assert (Actual = Expected, "Rust float constants and defaults");
          Assert
-           (Same (Zero, 0.0)
-            and Same (One, 1.0)
-            and Same (Half, 0.5)
-            and Epsilon = 2.0**(1 - Real'Machine_Mantissa)
-            and Min_Positive = 2.0**(Real'Machine_Emin - 1)
-            and Max = Real'Last
-            and Infinity > Max
-            and Mantissa_Digits = Real'Machine_Mantissa,
-            "Rust float constants");
-         Assert
-           (Opt.Epsabs = Real (C64)
-            and Opt.Epsrel = Real (C64)
-            and Opt.Max_Evaluations = 100_000,
-            "Rust defaults");
+           (Infinity > Max and Opt.Max_Evaluations = 100_000,
+            "infinity and budget");
+         Assert (Mantissa_Digits = Real'Machine_Mantissa, "mantissa");
          for S in Status loop
             Assert
               (K.Ier (S)
