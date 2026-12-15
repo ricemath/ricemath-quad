@@ -19,3 +19,5 @@ Gate rerun is proceeding with the callback lint exception removed. Retained test
 Full gate rerun passed lint baseline and standard/no_std Rust tests again. Continuing cached SIMD and binding checks with writable tool caches.
 Rerun passed ARM and C stages and reached wasm validation. Waiting for Go and remaining bindings before final MATLAB checks.
 Writable caches resolved the sandbox fault: Go staticcheck and golangci-lint passed with zero issues. Gate now runs Go race tests and benchmarks.
+Go race tests and benchmark runs passed. Gate continues through cross builds and the remaining language surfaces; no new findings.
+Gate passed Go race tests and cross builds, then the launcher Git shim corrupted the tar archive stream used by the standalone Go-module check. Verified system Git produces a valid archive; rerun uses system Git for read-only commands via target/gate-bin, plus writable caches. No repository gate change.
