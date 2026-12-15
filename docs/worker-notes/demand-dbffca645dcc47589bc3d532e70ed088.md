@@ -23,3 +23,4 @@ Writable cache settings resolved Go lint; staticcheck and golangci-lint pass wit
 Go race tests and benchmark checks passed. Cross builds are running before the gate reaches Ada.
 All Ada gate stages passed: strict build, format, lint, SPARK and AUnit. Remaining gate stages cover Python and other bindings.
 Python ctypes tests (78 passed) and wheel replay (7 passed) succeeded. Pyo3 package checks are running.
+Pyo3 lint and release build passed. The gate is completing the extension wheel and test stages.
