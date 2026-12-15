@@ -11,6 +11,8 @@ Code sources an agent may read for this repository. Add a row here first, after 
 | numpy | 2.3.5 | BSD-3-Clause | documentation | float64 and float32 arithmetic in the generator |
 | Piessens et al. 1983 (the QUADPACK book); Takahasi and Mori 1974; Wynn 1956; Cartwright 2017 | as published | not code | text | none of them was read for the seed (`read: none`, or `read: via` scipy) |
 
+| Microsoft Excel C API reference (public documentation on Microsoft Learn) | public reference | interoperability facts only; owner-approved 2026-12-04 | no SDK files | XLOPER12 type layout, xltype* and xlf*/xlc* constants, Excel12/Excel12v and xlAutoOpen/xlAutoClose/xlAutoFree12 signatures, calling convention. No documentation text, SDK header (xlcall.h) or sample code is copied; the Excel XLL SDK files are not used. |
+
 The Rust code is written new from the algorithm of each spec and the QUADPACK file it names.
 
 Do not read (owner rule, see `AGENTS.md`): Numerical Recipes (any edition, also its code), GSL and
