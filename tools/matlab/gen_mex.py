@@ -25,6 +25,19 @@ def wrapper(name: str, arity: int) -> str:
     )
 
 
+# C type -> (setup line or "", call expression, consumes a user argument).
+ARGUMENTS = {
+    "rm_quad_fn": ("cb.handle = callback_arg({item});", "trampoline", True),
+    "double": ("", "real_arg({item})", True),
+    "uint32_t": ("", "u32_arg({item})", True),
+    "const rm_quad_options *": ("rm_quad_options opt = options_arg({item});", "&opt", True),
+    "const double *": ("const Slice s{slice} = slice_arg({item});", "s{slice}.data", True),
+    "size_t": ("", "s0.length", False),
+    "void *": ("", "&cb", False),
+    "rm_quad_error_detail *": ("", "&detail", False),
+}
+
+
 def wide_adapter(name: str, symbol: str, arguments: str) -> tuple[str, int]:
     """Return a C adapter for slice, options and callback arguments, and its arity."""
     lines = [
@@ -34,36 +47,17 @@ def wide_adapter(name: str, symbol: str, arguments: str) -> tuple[str, int]:
     ]
     call, slices, user, kind = [], 0, 0, "double"
     for parameter in arguments.replace("\n", " ").split(","):
-        match = re.match(r"\s*(.+?)\s*(\w+)$", parameter)
-        ctype, pname = match.group(1), match.group(2)
-        item = f"a[{user}]"
-        if ctype == "rm_quad_fn":
-            lines.append(f"cb.handle = callback_arg({item});")
-            call.append("trampoline")
-        elif ctype == "double":
-            call.append(f"real_arg({item})")
-        elif ctype == "uint32_t":
-            call.append(f"u32_arg({item})")
-        elif ctype == "const rm_quad_options *":
-            lines.append(f"rm_quad_options opt = options_arg({item});")
-            call.append("&opt")
-        elif ctype == "const double *":
-            lines.append(f"const Slice s{slices} = slice_arg({item});")
-            call.append(f"s{slices}.data")
-            slices += 1
-        else:
-            if ctype == "size_t":
-                lines.extend(f"same_length(s0, s{k});" for k in range(1, slices))
-                call.append("s0.length")
-            elif ctype == "void *":
-                call.append("&cb")
-            elif ctype == "rm_quad_error_detail *":
-                call.append("&detail")
-            else:
-                kind = ctype.removesuffix(" *")
-                call.append("&out")
-            continue
-        user += 1
+        ctype = re.match(r"\s*(.+?)\s*\w+$", parameter).group(1)
+        setup, expression, consumes = ARGUMENTS.get(ctype, ("", "&out", False))
+        if ctype not in ARGUMENTS:
+            kind = ctype.removesuffix(" *")
+        if ctype == "size_t":
+            lines.extend(f"same_length(s0, s{k});" for k in range(1, slices))
+        values = {"item": f"a[{user}]", "slice": slices}
+        lines.extend([setup.format(**values)] if setup else [])
+        call.append(expression.format(**values))
+        slices += ctype == "const double *"
+        user += consumes
     if kind == "double":
         lines.append("double out = 0.0;")
     else:
