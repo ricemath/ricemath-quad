@@ -12,6 +12,7 @@ with Ricemath_Quad.Generic_Gauss;
 with Ricemath_Quad.Generic_Kronrod;
 with Ricemath_Quad.Generic_Qag;
 with Ricemath_Quad.Generic_Romberg;
+with Ricemath_Quad.Generic_Sinh_Sinh;
 with Ricemath_Quad.Generic_Types;
 with Ricemath_Quad.Long_Float_Helpers;
 with Ricemath_Quad.Long_Float_Types;
@@ -201,6 +202,8 @@ package body Quad_Tests is
         Ricemath_Quad.Generic_Qag (Real, Types, Floats, Gauss, Kronrod);
       package Romberg_Pkg is new
         Ricemath_Quad.Generic_Romberg (Real, Types, Floats);
+      package Sinh_Pkg is new
+        Ricemath_Quad.Generic_Sinh_Sinh (Real, Types, Floats);
       use Types;
       Opts  : Options := Default_Options;
       Calls : Natural := 0;
@@ -283,6 +286,9 @@ package body Quad_Tests is
                     Real_Of (Cur.A),
                     Real_Of (Cur.B),
                     Opt)
+               elsif Routine = "sinh_sinh"
+               then
+                 Sinh_Pkg.Sinh_Sinh (Integrand'Unrestricted_Access, Opt)
                elsif Routine = "exp_sinh"
                then
                  Exp_Sinh.Exp_Sinh
@@ -548,8 +554,10 @@ package body Quad_Tests is
       Replay_Routine ("qag", 58, Converged_Qag);
       Replay_Routine ("romberg", 48, Converged_Romberg);
       Replay_Routine ("exp_sinh", 19, Converged_Exp_Sinh);
+      Replay_Routine ("sinh_sinh", 5, 5);
       Replay_Rules (27 * 58, 6 * 58);
       Check_Ports;
+      Check_Sinh_Sinh;
       --  Given x^3 on [0, 2], then the answer is exact in five calls.
       Out_1 :=
         Simpson.Adaptive_Simpson
