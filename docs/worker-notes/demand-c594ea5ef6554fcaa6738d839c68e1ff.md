@@ -32,3 +32,4 @@ The gate stopped at Go staticcheck because its default cache directory is read-o
 Full-gate rerun is in progress with temporary lint caches. This rerun reuses compiled targets and keeps tools/gate.sh unchanged.
 The cache-adjusted gate rerun is progressing quickly through cached Rust checks and tests. No source edits were needed for the read-only-cache failure.
 The rerun passed default and no_std Rust tests again and reached SIMD execution. Writable lint caches remain set for the upcoming Go checks.
+The rerun passed SIMD and ARM64 QEMU tests again and reached C examples. All requested Perl work remains validated independently.
