@@ -115,29 +115,15 @@ Call form: C<qag($f, $a, $b, $pair, $options, $work)>. The single precision twin
 
 Inputs:
 
-=over 4
-
-=item *
-
 C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
-
-=item *
 
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is allowed and changes the sign.
 
-=item *
-
 C<pair>: integer. Unit: none. The rule size: 1, 2, 3, 4, 5 or 6 select GK15, GK21, GK31, GK41, GK51 or GK61. Limits: A bigger rule uses more points in each step.
-
-=item *
 
 C<options>: hash reference or C<undef>. Unit: X × Y, none, count. Keys C<epsabs>, C<epsrel> and C<max_evaluations>. A missing key, C<undef> or C<{}> gives the default. Limits: Tolerances finite and at least 0. C<max_evaluations> at least 1.
 
-=item *
-
 C<work>: integer. Unit: count. The step capacity of the workspace. Limits: Exactly 50, 200 or 1000.
-
-=back
 
 Returns: A hash reference. C<value> (number, X × Y) is the estimate. C<abserr> (number, X × Y) is the error estimate, not a bound. C<evaluations> (integer) counts the calls of C<f>. C<steps> (integer) counts the steps. C<status> (integer) says why it stopped: 0 means success. Read a field as C<< $r->{value} >>.
 
@@ -171,25 +157,13 @@ Call form: C<qags($f, $a, $b, $options, $work)>. The single precision twin is C<
 
 Inputs:
 
-=over 4
-
-=item *
-
 C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
-
-=item *
 
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is allowed and changes the sign.
 
-=item *
-
 C<options>: hash reference or C<undef>. Unit: X × Y, none, count. Keys C<epsabs>, C<epsrel> and C<max_evaluations>. A missing key, C<undef> or C<{}> gives the default. Limits: Tolerances finite and at least 0. C<max_evaluations> at least 1.
 
-=item *
-
 C<work>: integer. Unit: count. The step capacity of the workspace. Limits: Exactly 50, 200 or 1000.
-
-=back
 
 Returns: A hash reference. C<value> (number, X × Y) is the estimate. C<abserr> (number, X × Y) is the error estimate, not a bound. C<evaluations> (integer) counts the calls of C<f>. C<steps> (integer) counts the steps. C<status> (integer) says why it stopped: 0 means success. Read a field as C<< $r->{value} >>.
 
@@ -223,29 +197,15 @@ Call form: C<qagp($f, $a, $b, $points, $options, $work)>. The single precision t
 
 Inputs:
 
-=over 4
-
-=item *
-
 C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
-
-=item *
 
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is allowed and changes the sign.
 
-=item *
-
 C<points>: array reference. Unit: X. The rough points inside the interval. Limits: Finite, strictly increasing, strictly inside the interval.
-
-=item *
 
 C<options>: hash reference or C<undef>. Unit: X × Y, none, count. Keys C<epsabs>, C<epsrel> and C<max_evaluations>. A missing key, C<undef> or C<{}> gives the default. Limits: Tolerances finite and at least 0. C<max_evaluations> at least 1.
 
-=item *
-
 C<work>: integer. Unit: count. The step capacity of the workspace. Limits: Exactly 50, 200 or 1000.
-
-=back
 
 Returns: A hash reference. C<value> (number, X × Y) is the estimate. C<abserr> (number, X × Y) is the error estimate, not a bound. C<evaluations> (integer) counts the calls of C<f>. C<steps> (integer) counts the steps. C<status> (integer) says why it stopped: 0 means success. Read a field as C<< $r->{value} >>.
 
@@ -279,25 +239,13 @@ Call form: C<qagi($f, $a, $b, $options, $work)>. The single precision twin is C<
 
 Inputs:
 
-=over 4
-
-=item *
-
 C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
-
-=item *
 
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: At least one is infinite (C<HUGE_VAL> or C<-HUGE_VAL>).
 
-=item *
-
 C<options>: hash reference or C<undef>. Unit: X × Y, none, count. Keys C<epsabs>, C<epsrel> and C<max_evaluations>. A missing key, C<undef> or C<{}> gives the default. Limits: Tolerances finite and at least 0. C<max_evaluations> at least 1.
 
-=item *
-
 C<work>: integer. Unit: count. The step capacity of the workspace. Limits: Exactly 50, 200 or 1000.
-
-=back
 
 Returns: A hash reference. C<value> (number, X × Y) is the estimate. C<abserr> (number, X × Y) is the error estimate, not a bound. C<evaluations> (integer) counts the calls of C<f>. C<steps> (integer) counts the steps. C<status> (integer) says why it stopped: 0 means success. Read a field as C<< $r->{value} >>.
 
@@ -332,21 +280,11 @@ Call form: C<tanh_sinh($f, $a, $b, $options)>. The single precision twin is C<ta
 
 Inputs:
 
-=over 4
-
-=item *
-
 C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
-
-=item *
 
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is allowed and changes the sign.
 
-=item *
-
 C<options>: hash reference or C<undef>. Unit: X × Y, none, count. Keys C<epsabs>, C<epsrel> and C<max_evaluations>. A missing key, C<undef> or C<{}> gives the default. Limits: Tolerances finite and at least 0. C<max_evaluations> at least 1.
-
-=back
 
 Returns: A hash reference. C<value> (number, X × Y) is the estimate. C<abserr> (number, X × Y) is the error estimate, not a bound. C<evaluations> (integer) counts the calls of C<f>. C<steps> (integer) counts the steps. C<status> (integer) says why it stopped: 0 means success. Read a field as C<< $r->{value} >>.
 
@@ -380,21 +318,11 @@ Call form: C<exp_sinh($f, $a, $b, $options)>. The single precision twin is C<exp
 
 Inputs:
 
-=over 4
-
-=item *
-
 C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
-
-=item *
 
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Exactly one is infinite (C<HUGE_VAL> or C<-HUGE_VAL>).
 
-=item *
-
 C<options>: hash reference or C<undef>. Unit: X × Y, none, count. Keys C<epsabs>, C<epsrel> and C<max_evaluations>. A missing key, C<undef> or C<{}> gives the default. Limits: Tolerances finite and at least 0. C<max_evaluations> at least 1.
-
-=back
 
 Returns: A hash reference. C<value> (number, X × Y) is the estimate. C<abserr> (number, X × Y) is the error estimate, not a bound. C<evaluations> (integer) counts the calls of C<f>. C<steps> (integer) counts the steps. C<status> (integer) says why it stopped: 0 means success. Read a field as C<< $r->{value} >>.
 
@@ -429,17 +357,9 @@ Call form: C<sinh_sinh($f, $options)>. The single precision twin is C<sinh_sinh_
 
 Inputs:
 
-=over 4
-
-=item *
-
 C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
 
-=item *
-
 C<options>: hash reference or C<undef>. Unit: X × Y, none, count. Keys C<epsabs>, C<epsrel> and C<max_evaluations>. A missing key, C<undef> or C<{}> gives the default. Limits: Tolerances finite and at least 0. C<max_evaluations> at least 1.
-
-=back
 
 Returns: A hash reference. C<value> (number, X × Y) is the estimate. C<abserr> (number, X × Y) is the error estimate, not a bound. C<evaluations> (integer) counts the calls of C<f>. C<steps> (integer) counts the steps. C<status> (integer) says why it stopped: 0 means success. Read a field as C<< $r->{value} >>.
 
@@ -473,21 +393,11 @@ Call form: C<romberg($f, $a, $b, $options)>. The single precision twin is C<romb
 
 Inputs:
 
-=over 4
-
-=item *
-
 C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
-
-=item *
 
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is allowed and changes the sign.
 
-=item *
-
 C<options>: hash reference or C<undef>. Unit: X × Y, none, count. Keys C<epsabs>, C<epsrel> and C<max_evaluations>. A missing key, C<undef> or C<{}> gives the default. Limits: Tolerances finite and at least 0. C<max_evaluations> at least 1.
-
-=back
 
 Returns: A hash reference. C<value> (number, X × Y) is the estimate. C<abserr> (number, X × Y) is the error estimate, not a bound. C<evaluations> (integer) counts the calls of C<f>. C<steps> (integer) counts the steps. C<status> (integer) says why it stopped: 0 means success. Read a field as C<< $r->{value} >>.
 
@@ -521,21 +431,11 @@ Call form: C<adaptive_simpson($f, $a, $b, $options)>. The single precision twin 
 
 Inputs:
 
-=over 4
-
-=item *
-
 C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
-
-=item *
 
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is allowed and changes the sign.
 
-=item *
-
 C<options>: hash reference or C<undef>. Unit: X × Y, none, count. Keys C<epsabs>, C<epsrel> and C<max_evaluations>. A missing key, C<undef> or C<{}> gives the default. Limits: Tolerances finite and at least 0. C<max_evaluations> at least 1.
-
-=back
 
 Returns: A hash reference. C<value> (number, X × Y) is the estimate. C<abserr> (number, X × Y) is the error estimate, not a bound. C<evaluations> (integer) counts the calls of C<f>. C<steps> (integer) counts the steps. C<status> (integer) says why it stopped: 0 means success. Read a field as C<< $r->{value} >>.
 
@@ -570,21 +470,11 @@ Call form: C<gauss_legendre($f, $a, $b, $n)>. The single precision twin is C<gau
 
 Inputs:
 
-=over 4
-
-=item *
-
 C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
-
-=item *
 
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is allowed and changes the sign.
 
-=item *
-
 C<n>: integer. Unit: count. The number of points of the rule. Limits: One of 1 to 20, 24, 32, 40, 48, 64, 96, 128.
-
-=back
 
 Returns: A number (X × Y). It is an ordinary Perl number.
 
@@ -618,21 +508,11 @@ Call form: C<gauss_kronrod($f, $a, $b, $pair)>. The single precision twin is C<g
 
 Inputs:
 
-=over 4
-
-=item *
-
 C<f>: code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
-
-=item *
 
 C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is allowed and changes the sign.
 
-=item *
-
 C<pair>: integer. Unit: none. The rule size: 1, 2, 3, 4, 5 or 6 select GK15, GK21, GK31, GK41, GK51 or GK61. Limits: A bigger rule uses more points in each step.
-
-=back
 
 Returns: A hash reference. C<result> (number, X × Y) is the estimate. C<abserr> (number, X × Y) is the error estimate, not a bound. C<resabs> (number, X × Y) estimates the integral of C<abs(f)>. C<resasc> (number, X × Y) estimates the mean absolute deviation of C<f>. C<evaluations> (integer) counts the calls of C<f>.
 
@@ -666,17 +546,9 @@ Call form: C<trapezoid($y, $dx)>. The single precision twin is C<trapezoid_f32>.
 
 Inputs:
 
-=over 4
-
-=item *
-
 C<y>: array reference. Unit: Y. The measured values. Limits: Finite and not empty.
 
-=item *
-
 C<dx>: number. Unit: X. The distance between two values. Limits: Finite. It can be negative or 0.
-
-=back
 
 Returns: A number (X × Y). It is an ordinary Perl number.
 
@@ -709,17 +581,9 @@ Call form: C<trapezoid_x($x, $y)>. The single precision twin is C<trapezoid_x_f3
 
 Inputs:
 
-=over 4
-
-=item *
-
 C<x>: array reference. Unit: X. The positions of the values. Limits: Finite. Same length as C<y>.
 
-=item *
-
 C<y>: array reference. Unit: Y. The measured values. Limits: Finite. Same length as C<x>.
-
-=back
 
 Returns: A number (X × Y). It is an ordinary Perl number.
 
@@ -752,17 +616,9 @@ Call form: C<simpson($y, $dx)>. The single precision twin is C<simpson_f32>. It 
 
 Inputs:
 
-=over 4
-
-=item *
-
 C<y>: array reference. Unit: Y. The measured values. Limits: Finite and not empty.
 
-=item *
-
 C<dx>: number. Unit: X. The distance between two values. Limits: Finite. It can be negative or 0.
-
-=back
 
 Returns: A number (X × Y). It is an ordinary Perl number.
 
