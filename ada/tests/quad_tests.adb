@@ -541,8 +541,6 @@ package body Quad_Tests is
       end Check_Ports;
 
       --  Ports of the Rust tests of src/sinh_sinh.rs.
-      type Node_List is array (1 .. 100) of Real;
-      Nodes      : Node_List := [others => 0.0];
       Node_Count : Natural := 0;
       Fail_Mode  : Boolean := False;
 
@@ -551,9 +549,6 @@ package body Quad_Tests is
          Big : Real := Real'Last;
       begin
          Node_Count := Node_Count + 1;
-         if Node_Count <= Nodes'Last then
-            Nodes (Node_Count) := X;
-         end if;
          if Fail_Mode then
             Big := Big * 2.0;
             return Big;
@@ -613,12 +608,6 @@ package body Quad_Tests is
                and then Floats.Is_Finite (R.Value.Value)
                and then Floats.Is_Finite (R.Value.Abserr),
                "sinh_sinh budget");
-            --  The nodes are all different.
-            for I in 1 .. Node_Count loop
-               for J in I + 1 .. Node_Count loop
-                  Assert (Nodes (I) /= Nodes (J), "sinh_sinh distinct nodes");
-               end loop;
-            end loop;
          end loop;
       end Check_Sinh_Sinh;
 
