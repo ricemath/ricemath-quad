@@ -267,6 +267,25 @@ is
            (if First then Sum else Result.Value * Sign * 0.5 + Step * Sum);
       end Level;
 
+      procedure Init_Anchors;
+      procedure Init_Anchors is
+      begin
+         for S in 0 .. 1 loop
+            declare
+               Dir       : constant Real := (if S = 0 then 1.0 else -1.0);
+               End_Point : constant Real := (if S = 0 then Lo else Hi);
+               X         : constant Real := End_Point + Dir * Radius;
+               Y         : constant Real := End_Point + Dir * Radius * 2.0;
+            begin
+               Anchor (S) :=
+                 (X => X, Y => Y, Z => End_Point + (Y - End_Point) * 2.0);
+            end;
+            if Usable (S) then
+               Probes := Probes + 3;
+            end if;
+         end loop;
+      end Init_Anchors;
+
       Value, Abserr : Real;
       Calls, Needed : Natural;
       Over          : Boolean;
@@ -287,20 +306,7 @@ is
          Result.Result_Status := Converged;
          return (Ok => True, Value => Result);
       end if;
-      for S in 0 .. 1 loop
-         declare
-            Dir       : constant Real := (if S = 0 then 1.0 else -1.0);
-            End_Point : constant Real := (if S = 0 then Lo else Hi);
-            X         : constant Real := End_Point + Dir * Radius;
-            Y         : constant Real := End_Point + Dir * Radius * 2.0;
-         begin
-            Anchor (S) :=
-              (X => X, Y => Y, Z => End_Point + (Y - End_Point) * 2.0);
-         end;
-         if Usable (S) then
-            Probes := Probes + 3;
-         end if;
-      end loop;
+      Init_Anchors;
       loop
          First := Result.Steps = 0;
          Stride := (if First then 1 else 2);
