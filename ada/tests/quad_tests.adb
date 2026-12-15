@@ -13,6 +13,7 @@ with Ricemath_Quad.Generic_Kronrod;
 with Ricemath_Quad.Generic_Qag;
 with Ricemath_Quad.Generic_Romberg;
 with Ricemath_Quad.Generic_Sinh_Sinh;
+with Ricemath_Quad.Generic_Tanh_Sinh;
 with Ricemath_Quad.Generic_Types;
 with Ricemath_Quad.Long_Float_Helpers;
 with Ricemath_Quad.Long_Float_Types;
