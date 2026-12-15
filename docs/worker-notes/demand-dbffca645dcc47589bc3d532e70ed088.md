@@ -14,3 +14,4 @@ No-default-features compilation continues without a reported failure. Kept the r
 No-default-features tests passed; documentation and target checks are next in the unchanged gate.
 Documentation, thumbv7em no_std build and SIMD clippy passed. The gate is compiling SIMD tests.
 SIMD test compilation continues. The focused Ada suite, formatting, lint and SPARK checks have passed.
+SIMD tests passed; aarch64 clippy and no_std build passed. The gate is building the emulator tests.
