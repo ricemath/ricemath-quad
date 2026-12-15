@@ -1070,92 +1070,37 @@ is
       14 => 0.10285265289355884];
 
    function Gauss_Legendre (N : Natural) return Rule is
+      Rules : constant array (0 .. 128) of Rule :=
+        [1      => (True, Gl1_X'Access, Gl1_W'Access),
+         2      => (True, Gl2_X'Access, Gl2_W'Access),
+         3      => (True, Gl3_X'Access, Gl3_W'Access),
+         4      => (True, Gl4_X'Access, Gl4_W'Access),
+         5      => (True, Gl5_X'Access, Gl5_W'Access),
+         6      => (True, Gl6_X'Access, Gl6_W'Access),
+         7      => (True, Gl7_X'Access, Gl7_W'Access),
+         8      => (True, Gl8_X'Access, Gl8_W'Access),
+         9      => (True, Gl9_X'Access, Gl9_W'Access),
+         10     => (True, Gl10_X'Access, Gl10_W'Access),
+         11     => (True, Gl11_X'Access, Gl11_W'Access),
+         12     => (True, Gl12_X'Access, Gl12_W'Access),
+         13     => (True, Gl13_X'Access, Gl13_W'Access),
+         14     => (True, Gl14_X'Access, Gl14_W'Access),
+         15     => (True, Gl15_X'Access, Gl15_W'Access),
+         16     => (True, Gl16_X'Access, Gl16_W'Access),
+         17     => (True, Gl17_X'Access, Gl17_W'Access),
+         18     => (True, Gl18_X'Access, Gl18_W'Access),
+         19     => (True, Gl19_X'Access, Gl19_W'Access),
+         20     => (True, Gl20_X'Access, Gl20_W'Access),
+         24     => (True, Gl24_X'Access, Gl24_W'Access),
+         32     => (True, Gl32_X'Access, Gl32_W'Access),
+         40     => (True, Gl40_X'Access, Gl40_W'Access),
+         48     => (True, Gl48_X'Access, Gl48_W'Access),
+         64     => (True, Gl64_X'Access, Gl64_W'Access),
+         96     => (True, Gl96_X'Access, Gl96_W'Access),
+         128    => (True, Gl128_X'Access, Gl128_W'Access),
+         others => (False, null, null)];
    begin
-      case N is
-         when 1      =>
-            return (True, Gl1_X'Access, Gl1_W'Access);
-
-         when 2      =>
-            return (True, Gl2_X'Access, Gl2_W'Access);
-
-         when 3      =>
-            return (True, Gl3_X'Access, Gl3_W'Access);
-
-         when 4      =>
-            return (True, Gl4_X'Access, Gl4_W'Access);
-
-         when 5      =>
-            return (True, Gl5_X'Access, Gl5_W'Access);
-
-         when 6      =>
-            return (True, Gl6_X'Access, Gl6_W'Access);
-
-         when 7      =>
-            return (True, Gl7_X'Access, Gl7_W'Access);
-
-         when 8      =>
-            return (True, Gl8_X'Access, Gl8_W'Access);
-
-         when 9      =>
-            return (True, Gl9_X'Access, Gl9_W'Access);
-
-         when 10     =>
-            return (True, Gl10_X'Access, Gl10_W'Access);
-
-         when 11     =>
-            return (True, Gl11_X'Access, Gl11_W'Access);
-
-         when 12     =>
-            return (True, Gl12_X'Access, Gl12_W'Access);
-
-         when 13     =>
-            return (True, Gl13_X'Access, Gl13_W'Access);
-
-         when 14     =>
-            return (True, Gl14_X'Access, Gl14_W'Access);
-
-         when 15     =>
-            return (True, Gl15_X'Access, Gl15_W'Access);
-
-         when 16     =>
-            return (True, Gl16_X'Access, Gl16_W'Access);
-
-         when 17     =>
-            return (True, Gl17_X'Access, Gl17_W'Access);
-
-         when 18     =>
-            return (True, Gl18_X'Access, Gl18_W'Access);
-
-         when 19     =>
-            return (True, Gl19_X'Access, Gl19_W'Access);
-
-         when 20     =>
-            return (True, Gl20_X'Access, Gl20_W'Access);
-
-         when 24     =>
-            return (True, Gl24_X'Access, Gl24_W'Access);
-
-         when 32     =>
-            return (True, Gl32_X'Access, Gl32_W'Access);
-
-         when 40     =>
-            return (True, Gl40_X'Access, Gl40_W'Access);
-
-         when 48     =>
-            return (True, Gl48_X'Access, Gl48_W'Access);
-
-         when 64     =>
-            return (True, Gl64_X'Access, Gl64_W'Access);
-
-         when 96     =>
-            return (True, Gl96_X'Access, Gl96_W'Access);
-
-         when 128    =>
-            return (True, Gl128_X'Access, Gl128_W'Access);
-
-         when others =>
-            return (False, null, null);
-      end case;
+      return (if N in Rules'Range then Rules (N) else (False, null, null));
    end Gauss_Legendre;
 
    function Gauss_Kronrod (Id : Pair_Id) return Pair is

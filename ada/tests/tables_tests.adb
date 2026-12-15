@@ -142,13 +142,23 @@ package body Tables_Tests is
      (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
+      procedure Check (Values : Real_Array_Access) is
+      begin
+         for V of Values.all loop
+            Assert
+              (abs (Long_Float (Float (V)) - V) <= abs V * 6.0e-8,
+               "f32 node or weight bound");
+         end loop;
+      end Check;
    begin
       for N of Gl_Orders loop
-         for V of Gauss_Legendre (N).W.all loop
-            Assert
-              (abs (Long_Float (Float (V)) - V) <= V * 6.0e-8,
-               "f32 weight bound");
-         end loop;
+         Check (Gauss_Legendre (N).X);
+         Check (Gauss_Legendre (N).W);
+      end loop;
+      for Id in Pair_Id loop
+         Check (Gauss_Kronrod (Id).Xgk);
+         Check (Gauss_Kronrod (Id).Wgk);
+         Check (Gauss_Kronrod (Id).Wg);
       end loop;
    end Test_Single_Precision;
 
