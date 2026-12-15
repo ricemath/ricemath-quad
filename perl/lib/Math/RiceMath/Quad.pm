@@ -144,11 +144,11 @@ Example:
 
 =head2 qag_f32
 
-Single precision form of C<qag>. It takes the same arguments and rounds them to C<f32>. Call form:
-C<qag_f32($f, $a, $b, $pair, $options, $work)>.
+Single precision form of L</qag>.
 
-Inputs, domains, limits, return fields and errors are as in L</qag>. The result uses single
-precision. See L</NUMBER TYPES AND ACCURACY> for rounding and default tolerances.
+Call form: C<qag_f32($f, $a, $b, $pair, $options, $work)>.
+
+Inputs, limits, return type and errors: see L</qag>. Real values use C<f32>.
 
 Example:
 
@@ -182,12 +182,11 @@ Example:
 
 =head2 qags_f32
 
-Single precision form of C<qags>. It takes the same arguments and rounds them to C<f32>.
+Single precision form of L</qags>.
 
 Call form: C<qags_f32($f, $a, $b, $options, $work)>.
 
-Inputs, domains, limits, return fields and errors are as in L</qags>. The result uses single
-precision. See L</NUMBER TYPES AND ACCURACY> for rounding and default tolerances.
+Inputs, limits, return type and errors: see L</qags>. Real values use C<f32>.
 
 Example:
 
@@ -224,12 +223,11 @@ Example:
 
 =head2 qagp_f32
 
-Single precision form of C<qagp>. It takes the same arguments and rounds them to C<f32>.
+Single precision form of L</qagp>.
 
 Call form: C<qagp_f32($f, $a, $b, $points, $options, $work)>.
 
-Inputs, domains, limits, return fields and errors are as in L</qagp>. The result uses single
-precision. See L</NUMBER TYPES AND ACCURACY> for rounding and default tolerances.
+Inputs, limits, return type and errors: see L</qagp>. Real values use C<f32>.
 
 Example:
 
@@ -264,12 +262,11 @@ Example:
 
 =head2 qagi_f32
 
-Single precision form of C<qagi>. It takes the same arguments and rounds them to C<f32>.
+Single precision form of L</qagi>.
 
 Call form: C<qagi_f32($f, $a, $b, $options, $work)>.
 
-Inputs, domains, limits, return fields and errors are as in L</qagi>. The result uses single
-precision. See L</NUMBER TYPES AND ACCURACY> for rounding and default tolerances.
+Inputs, limits, return type and errors: see L</qagi>. Real values use C<f32>.
 
 Example:
 
@@ -302,12 +299,11 @@ Example:
 
 =head2 tanh_sinh_f32
 
-Single precision form of C<tanh_sinh>. It takes the same arguments and rounds them to C<f32>.
+Single precision form of L</tanh_sinh>.
 
 Call form: C<tanh_sinh_f32($f, $a, $b, $options)>.
 
-Inputs, domains, limits, return fields and errors are as in L</tanh_sinh>. The result uses single
-precision. See L</NUMBER TYPES AND ACCURACY> for rounding and default tolerances.
+Inputs, limits, return type and errors: see L</tanh_sinh>. Real values use C<f32>.
 
 Example:
 
@@ -340,12 +336,11 @@ Example:
 
 =head2 exp_sinh_f32
 
-Single precision form of C<exp_sinh>. It takes the same arguments and rounds them to C<f32>.
+Single precision form of L</exp_sinh>.
 
 Call form: C<exp_sinh_f32($f, $a, $b, $options)>.
 
-Inputs, domains, limits, return fields and errors are as in L</exp_sinh>. The result uses single
-precision. See L</NUMBER TYPES AND ACCURACY> for rounding and default tolerances.
+Inputs, limits, return type and errors: see L</exp_sinh>. Real values use C<f32>.
 
 Example:
 
@@ -375,12 +370,11 @@ Example:
 
 =head2 sinh_sinh_f32
 
-Single precision form of C<sinh_sinh>. It takes the same arguments and rounds them to C<f32>.
+Single precision form of L</sinh_sinh>.
 
 Call form: C<sinh_sinh_f32($f, $options)>.
 
-Inputs, domains, limits, return fields and errors are as in L</sinh_sinh>. The result uses single
-precision. See L</NUMBER TYPES AND ACCURACY> for rounding and default tolerances.
+Inputs, limits, return type and errors: see L</sinh_sinh>. Real values use C<f32>.
 
 Example:
 
@@ -412,12 +406,11 @@ Example:
 
 =head2 romberg_f32
 
-Single precision form of C<romberg>. It takes the same arguments and rounds them to C<f32>.
+Single precision form of L</romberg>.
 
 Call form: C<romberg_f32($f, $a, $b, $options)>.
 
-Inputs, domains, limits, return fields and errors are as in L</romberg>. The result uses single
-precision. See L</NUMBER TYPES AND ACCURACY> for rounding and default tolerances.
+Inputs, limits, return type and errors: see L</romberg>. Real values use C<f32>.
 
 Example:
 
@@ -450,12 +443,11 @@ Example:
 
 =head2 adaptive_simpson_f32
 
-Single precision form of C<adaptive_simpson>. It rounds real inputs to C<f32>.
+Single precision form of L</adaptive_simpson>.
 
 Call form: C<adaptive_simpson_f32($f, $a, $b, $options)>.
 
-Inputs, domains, limits, return fields and errors are as in L</adaptive_simpson>. The result uses
-single precision. See L</NUMBER TYPES AND ACCURACY> for rounding and default tolerances.
+Inputs, limits, return type and errors: see L</adaptive_simpson>. Real values use C<f32>.
 
 Example:
 
@@ -491,10 +483,11 @@ Example:
 
 =head2 gauss_legendre_f32
 
-Single precision form of C<gauss_legendre>. It rounds real inputs to C<f32>.
+Single precision form of L</gauss_legendre>.
 
-Call form: C<gauss_legendre_f32($f, $a, $b, $n)>. Inputs, limits, return type and errors: see
-L</gauss_legendre>. Rounding and defaults: see L</NUMBER TYPES AND ACCURACY>.
+Call form: C<gauss_legendre_f32($f, $a, $b, $n)>.
+
+Inputs, limits, return type and errors: see L</gauss_legendre>. Real values use C<f32>.
 
 Example:
 
@@ -532,9 +525,11 @@ Example:
 
 =head2 gauss_kronrod_f32
 
-Single precision form of C<gauss_kronrod>. It rounds real inputs to C<f32>. Call form:
-C<gauss_kronrod_f32($f, $a, $b, $pair)>. Inputs, limits, return type and errors: see
-L</gauss_kronrod>. Rounding and defaults: see L</NUMBER TYPES AND ACCURACY>.
+Single precision form of L</gauss_kronrod>.
+
+Call form: C<gauss_kronrod_f32($f, $a, $b, $pair)>.
+
+Inputs, limits, return type and errors: see L</gauss_kronrod>. Real values use C<f32>.
 
 Example:
 
@@ -566,11 +561,11 @@ Example:
 
 =head2 trapezoid_f32
 
-Single precision form of C<trapezoid>. It takes the same arguments and rounds them to C<f32>. Call
-form: C<trapezoid_f32($y, $dx)>.
+Single precision form of L</trapezoid>.
 
-Inputs, domains, limits, return fields and errors are as in L</trapezoid>. The result uses single
-precision. See L</NUMBER TYPES AND ACCURACY> for rounding and default tolerances.
+Call form: C<trapezoid_f32($y, $dx)>.
+
+Inputs, limits, return type and errors: see L</trapezoid>. Real values use C<f32>.
 
 Example:
 
@@ -601,10 +596,11 @@ Example:
 
 =head2 trapezoid_x_f32
 
-Single precision form of C<trapezoid_x>. It rounds real inputs to C<f32>.
+Single precision form of L</trapezoid_x>.
 
-Call form: C<trapezoid_x_f32($x, $y)>. Inputs, limits, return type and errors: see L</trapezoid_x>.
-Rounding and defaults: see L</NUMBER TYPES AND ACCURACY>.
+Call form: C<trapezoid_x_f32($x, $y)>.
+
+Inputs, limits, return type and errors: see L</trapezoid_x>. Real values use C<f32>.
 
 Example:
 
@@ -635,12 +631,11 @@ Example:
 
 =head2 simpson_f32
 
-Single precision form of C<simpson>. It takes the same arguments and rounds them to C<f32>.
+Single precision form of L</simpson>.
 
 Call form: C<simpson_f32($y, $dx)>.
 
-Inputs, domains, limits, return fields and errors are as in L</simpson>. The result uses single
-precision. See L</NUMBER TYPES AND ACCURACY> for rounding and default tolerances.
+Inputs, limits, return type and errors: see L</simpson>. Real values use C<f32>.
 
 Example:
 
@@ -703,43 +698,10 @@ print the object, you get C<reason>, or C<kind_name> when there is no reason.
 If your callback C<f> dies, the module waits until the C code returns. Then it throws your exception
 again, unchanged.
 
-The integral C<status> codes are:
-
-=over 4
-
-=item C<0>
-
-The error estimate meets the tolerance.
-
-=item C<1>
-
-The subdivision limit. Use a bigger C<work>.
-
-=item C<2>
-
-Roundoff error prevents convergence.
-
-=item C<3>
-
-The function behaves badly.
-
-=item C<4>
-
-No convergence.
-
-=item C<5>
-
-The integral is probably divergent.
-
-=item C<6>
-
-The limit of evaluations.
-
-=item C<7>
-
-Unknown.
-
-=back
+The integral C<status> codes are: 0, the error estimate meets the tolerance;
+1, subdivision limit (use a bigger C<work>); 2, roundoff prevents convergence;
+3, bad integrand behavior; 4, no convergence; 5, probable divergence;
+6, evaluation limit; and 7, unknown.
 
 =head1 NUMBER TYPES AND ACCURACY
 
