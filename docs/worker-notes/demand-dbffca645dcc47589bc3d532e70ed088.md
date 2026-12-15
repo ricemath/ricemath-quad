@@ -20,3 +20,4 @@ The gate stopped at Go staticcheck because its default home cache is read-only. 
 The cache-configured rerun passed workspace tests and continues through cached target and binding checks.
 The rerun passed no_std and SIMD again and reached aarch64 emulator checks. No implementation change was needed.
 Writable cache settings resolved Go lint; staticcheck and golangci-lint pass with zero issues. Go race tests are running.
+Go race tests and benchmark checks passed. Cross builds are running before the gate reaches Ada.
