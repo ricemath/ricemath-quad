@@ -1,19 +1,28 @@
-function test_pkg()
+function test_pkg(root, mex_file)
     % TEST_PKG Build, install and load an isolated Octave package.
     % Usage: test_pkg(); inputs: none; output: none; errors: assertion failure.
     % Copyright (c) 2026 Kevin J. Rice
-    root = tempname();
-    mkdir(root);
-    saved_path = path();
-    entries = strsplit(saved_path, pathsep());
-    path(strjoin(cellfun(@make_absolute_filename, entries, 'UniformOutput', false), pathsep()));
-    [prefix, archprefix] = pkg('prefix');
-    local_list = pkg('local_list');
-    global_list = pkg('global_list');
-    cleanup = onCleanup(@() restore_package(root, saved_path, prefix, archprefix, ...
-                                            local_list, global_list));
-    addpath(fullfile(pwd(), 'matlab/pkg'));
-    mex_file = which('ricemath_quad_mex');
+    if nargin == 0
+        root = tempname();
+        mkdir(root);
+        cleanup = onCleanup(@() rmdir(root, 's'));
+        quote = @(s) [''' strrep(s, ''', ''"'"'') '''];
+        escape = @(s) strrep(s, ''', '''');
+        code = sprintf('addpath(''%s''); test_pkg(''%s'', ''%s'');', ...
+                       escape(fullfile(pwd(), 'matlab/tests')), escape(root), ...
+                       escape(which('ricemath_quad_mex')));
+        command = ['XDG_CONFIG_HOME=' quote(root) ...
+                   ' octave --no-gui --no-window-system --norc --quiet --eval ' quote(code)];
+        [status, output] = system(command);
+        assert(status == 0, output);
+        return
+    end
+    addpath(fullfile(pwd(), 'matlab/pkg'), fullfile(pwd(), 'matlab/src'), ...
+            fullfile(pwd(), 'matlab/generated'), fileparts(mex_file));
+    pkg('prefix', fullfile(root, 'installed'), fullfile(root, 'arch'));
+    pkg('local_list', fullfile(root, 'local_packages'));
+    pkg('global_list', fullfile(root, 'global_packages'));
+    cleanup = onCleanup(@uninstall_package);
     archive = build_pkg(fullfile(root, 'build'), mex_file);
     assert(exist(archive, 'file') == 2);
     unpacked = fullfile(root, 'unpacked');
@@ -32,9 +41,6 @@ function test_pkg()
     for name = ricemath_quad_mex('functions')
         assert(~isempty(strfind(index, [' ricemath.quad.' name{1}])));
     end
-    pkg('prefix', fullfile(root, 'installed'), fullfile(root, 'arch'));
-    pkg('local_list', fullfile(root, 'local_packages'));
-    pkg('global_list', fullfile(root, 'global_packages'));
     pkg('install', '-local', archive);
     rmpath(fullfile(pwd(), 'matlab/src'), fullfile(pwd(), 'matlab/generated'), ...
            fileparts(mex_file));
@@ -45,27 +51,14 @@ function test_pkg()
     assert(ricemath.quad.trapezoid([1, 2, 3], 0.5), 2);
 end
 
-function restore_package(root, saved_path, prefix, archprefix, local_list, global_list)
-    % RESTORE_PACKAGE Restore package settings and remove temporary artifacts on any exit.
-    if strcmp(pkg('local_list'), fullfile(root, 'local_packages'))
-        installed = pkg('list');
-        for k = 1:numel(installed)
-            if strcmp(installed{k}.name, 'ricemath-quad')
-                pkg('uninstall', '-local', 'ricemath-quad');
-            end
+function uninstall_package()
+    % UNINSTALL_PACKAGE Remove the child process's isolated package on any exit.
+    installed = pkg('list');
+    for k = 1:numel(installed)
+        if strcmp(installed{k}.name, 'ricemath-quad')
+            pkg('uninstall', '-local', 'ricemath-quad');
         end
     end
-    if ~strcmp(pkg('prefix'), prefix)
-        pkg('prefix', prefix, archprefix);
-    end
-    if ~strcmp(pkg('local_list'), local_list)
-        pkg('local_list', local_list);
-    end
-    if ~strcmp(pkg('global_list'), global_list)
-        pkg('global_list', global_list);
-    end
-    path(saved_path);
-    rmdir(root, 's');
 end
 
 %!test

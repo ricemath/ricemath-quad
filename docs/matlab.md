@@ -177,7 +177,8 @@ compares this example and each output line with the script, checks all wrapper
 names, and detects a changed output line. `test_pkg.m` builds and installs into
 a temporary prefix with temporary package list files, loads the installed
 package with checkout bindings removed from the path, makes a call, uninstalls,
-and restores package settings and removes temporary files with `onCleanup`.
+and isolates package settings in a child Octave process and removes temporary files
+with `onCleanup`.
 
 ## Example
 
