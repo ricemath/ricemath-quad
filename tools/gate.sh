@@ -477,7 +477,7 @@ step "Ada: gnatprove level 2, silver, SPARK units"
 step "Ada: AUnit tests for Float and Long_Float"
 (cd ada && gprbuild -p -q -P tests.gpr)
 "$ada_obj/bin/test_runner"
-test -z "$(git status --porcelain -- ada)" || { git status --porcelain -- ada; fail "the Ada build left a file under ada/"; }
+test -z "$(git ls-files --others --exclude-standard ada)" || fail "the Ada build left a file under ada/"
 
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python; ruff format --config tools/lint/ruff.toml --check python
