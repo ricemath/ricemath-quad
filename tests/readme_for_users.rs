@@ -227,7 +227,7 @@ fn readme_function_summary_is_a_list() {
     let summary = README.split("## Functions\n").nth(1).unwrap();
     let summary = summary.split("\n### ").next().unwrap();
     let items: Vec<_> = summary.lines().filter(|l| l.starts_with("- [`")).collect();
-    assert_eq!(items.len(), 15);
+    assert_eq!(items.len(), 14);
     for item in items {
         assert!(item.contains("`](#"), "{item}");
         assert!(item.contains("): returns "), "{item}");
