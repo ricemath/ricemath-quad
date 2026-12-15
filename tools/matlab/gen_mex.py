@@ -47,7 +47,8 @@ def wide_adapter(name: str, symbol: str, arguments: str) -> tuple[str, int]:
     ]
     call, slices, user, kind = [], 0, 0, "double"
     for parameter in arguments.replace("\n", " ").split(","):
-        ctype = re.match(r"\s*(.+?)\s*\w+$", parameter).group(1)
+        found = re.match(r"\s*(.+?)\s*\w+$", parameter)
+        ctype = found.group(1) if found else ""
         setup, expression, consumes = ARGUMENTS.get(ctype, ("", "&out", False))
         if ctype not in ARGUMENTS:
             kind = ctype.removesuffix(" *")
@@ -62,11 +63,13 @@ def wide_adapter(name: str, symbol: str, arguments: str) -> tuple[str, int]:
         lines.append("double out = 0.0;")
     else:
         lines.extend([f"{kind} out;", "(void)memset(&out, 0, sizeof(out));"])
-    lines.append(f"const int32_t code = {symbol}({', '.join(call)});")
-    lines.append("release_callback(&cb);")
-    lines.append("check_detail(code, &detail);")
-    lines.append(
-        "return number_array(out, false);" if kind == "double" else f"return out_{kind}(&out);"
+    lines.extend(
+        (
+            f"const int32_t code = {symbol}({', '.join(call)});",
+            "release_callback(&cb);",
+            "check_detail(code, &detail);",
+            "return number_array(out, false);" if kind == "double" else f"return out_{kind}(&out);",
+        )
     )
     body = "\n".join("    " + line for line in lines)
     return f"static mxArray *call_{name}(const mxArray *const *a)\n{{\n{body}\n}}\n", user
