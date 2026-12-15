@@ -95,6 +95,7 @@ static void replay_one(HMODULE library, ReplayCounts *counts, int number, const 
 static size_t split_fields(char *line, char **fields) {
     line[strcspn(line, "\r\n")] = '\0';
     size_t count = 0; char *position = line;
+    for (size_t i = 0; i < REPLAY_MAX_FIELDS; ++i) { fields[i] = line + strlen(line); }
     while (count < REPLAY_MAX_FIELDS) {
         fields[count++] = position;
         char *tab = strchr(position, '\t');
