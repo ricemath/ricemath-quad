@@ -30,3 +30,4 @@ SIMD and forced-scalar batch tests passed. The gate moved to ARM64 NEON lint/bui
 ARM64 NEON tests under QEMU passed. C header/link and 204 smoke checks passed; gate continues through C documentation examples.
 The gate stopped at Go staticcheck because its default cache directory is read-only. All preceding Rust, C, and WebAssembly checks passed. Rerunning the unchanged gate with writable temporary staticcheck and golangci-lint caches.
 Full-gate rerun is in progress with temporary lint caches. This rerun reuses compiled targets and keeps tools/gate.sh unchanged.
+The cache-adjusted gate rerun is progressing quickly through cached Rust checks and tests. No source edits were needed for the read-only-cache failure.
