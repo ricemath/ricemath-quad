@@ -12,3 +12,4 @@ Start: run gate to see why it exits 1 (Ada build/format/gnatcheck), then fix.
 - 2026-12-15T15:25:51Z launcher: no commit for 60 s; 696 s elapsed. Files changed so far: docs/worker-notes/demand-3abe99acdbe546b9a65f8fbbbd633def.md.
 - 2026-12-15T15:26:51Z launcher: no commit for 60 s; 756 s elapsed. Files changed so far: docs/worker-notes/demand-3abe99acdbe546b9a65f8fbbbd633def.md.
 Fixed gnatcheck complexity (32>20) by splitting Qag into helpers; rerun gate.
+- 2026-12-15T15:28:52Z launcher: no commit for 60 s; 877 s elapsed. Files changed so far: ada/src/ricemath_quad-generic_qag.adb, docs/worker-notes/demand-3abe99acdbe546b9a65f8fbbbd633def.md.
