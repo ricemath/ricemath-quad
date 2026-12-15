@@ -11,3 +11,4 @@ The new ln_1p(infinity) test failed as intended; the native-log fast path fixes 
 The full gate has not advanced beyond cargo test yet. Continuation needs rule replay (o_rule, resabs/resasc and error bounds), adaptive case/problem joins and status/count/reversal/additivity/honesty P checks; preserve existing row tolerances and test each adapter.
 Workspace Rust tests and doctests passed; the gate moved to no-default-features tests. The Ada portion is ready for the gate checks.
 No-default-features compilation continues without a reported failure. Kept the row at its shared-helper boundary rather than exceed the 400-line limit with incomplete P adapters.
+No-default-features tests passed; documentation and target checks are next in the unchanged gate.
