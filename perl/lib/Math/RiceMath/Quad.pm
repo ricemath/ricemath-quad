@@ -691,6 +691,9 @@ C<f> returns to C<f32>. It does the sums in C<f32>. Your own code in C<f> still 
 The argument C<options> is a hash reference with C<epsabs> (absolute tolerance, X × Y), C<epsrel>
 (relative tolerance, no unit) and C<max_evaluations> (count). A missing key, C<undef> or C<{}> gives
 the default. Tolerances must be finite and nonnegative.
+If C<epsabs = 0>, C<epsrel> must be at least C<max(50 * EPSILON, 0.5e-28)>.
+C<EPSILON> is the machine epsilon of C<f64>, or C<f32> for an C<_f32> function.
+An option below this floor throws C<Math::RiceMath::Quad::Error::InvalidInput>.
 C<max_evaluations> must be at least 1. The defaults are C<epsabs = epsrel = 1.49e-8> for C<f64>, or C<3.45e-4> for C<f32>, and
 C<max_evaluations = 100000>. The stop test is C<abserr E<lt>= max(epsabs, epsrel * abs(value))>. The
 absolute error is an estimate. It is not a guaranteed bound.
