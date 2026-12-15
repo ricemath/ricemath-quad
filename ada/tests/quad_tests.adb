@@ -255,7 +255,15 @@ package body Quad_Tests is
                V : constant Long_Float := Long_Float (R.Value.Value);
             begin
                Assert (R.Value.Result_Status = Converged, Id & ": status");
-               Assert (Within (V, Cur.O, Tol), Id & ": value vs oracle");
+               Assert
+                 (Within (V, Cur.O, Tol),
+                  Id
+                  & ": value vs oracle"
+                  & V'Image
+                  & Cur.O'Image
+                  & Tol'Image
+                  & Cur.Family
+                  & Cur.A'Image & Cur.B'Image & Calls'Image);
                Assert
                  (R.Value.Abserr <= Tolerance (Opt, R.Value.Value),
                   Id & ": error estimate");
