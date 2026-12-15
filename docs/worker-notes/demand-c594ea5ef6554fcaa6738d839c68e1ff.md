@@ -9,3 +9,4 @@ The full gate passed Rust clippy, C lint, JavaScript lint, Python lint, and shel
 Rust test compilation is still running. All focused Perl checks remain green; waiting for the mandatory gate to reach its execution stages.
 No new gate output during this minute; Rust test compilation remains in progress. No source changes are needed while validation runs.
 The gate is still building Rust tests without new output. Checking compiler activity while preserving the gate's CPU limit.
+The gate remains silent in the Rust test build. Inspecting process names and CPU use to distinguish compilation/linking from an idle wait.
