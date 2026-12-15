@@ -66,30 +66,12 @@ end
 %! test_pkg();
 
 %!test
-%! % Given an output inside the checkout, when building, then rejection precedes any write.
+%! % Given invalid output paths, when building, then rejection precedes any write.
 %! saved_path = path();
 %! cleanup = onCleanup(@() path(saved_path));
 %! addpath(fullfile(pwd(), 'matlab/pkg'));
 %! destination = fullfile(pwd(), 'matlab/pkg/forbidden-staging');
 %! assert(exist(destination, 'dir') == 0);
-%! message = '';
-%! try
-%!     build_pkg(destination, which('ricemath_quad_mex'));
-%! catch caught
-%!     message = caught.message;
-%! end
-%! assert(~isempty(strfind(message, 'outside the repository')));
+%! fail('build_pkg(destination, which("ricemath_quad_mex"))', 'outside the repository');
 %! assert(exist(destination, 'dir') == 0);
-
-%!test
-%! % Given an empty output path, when building, then it fails before staging.
-%! saved_path = path();
-%! cleanup = onCleanup(@() path(saved_path));
-%! addpath(fullfile(pwd(), 'matlab/pkg'));
-%! message = '';
-%! try
-%!     build_pkg('', which('ricemath_quad_mex'));
-%! catch caught
-%!     message = caught.message;
-%! end
-%! assert(~isempty(strfind(message, 'nonempty output path')));
+%! fail('build_pkg("", which("ricemath_quad_mex"))', 'nonempty output path');
