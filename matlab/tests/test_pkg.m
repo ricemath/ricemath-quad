@@ -9,7 +9,7 @@ function test_pkg()
     local_list = pkg('local_list');
     global_list = pkg('global_list');
     cleanup = onCleanup(@() restore_package(root, saved_path, prefix, archprefix, ...
-                                           local_list, global_list));
+                                            local_list, global_list));
     addpath(fullfile(pwd(), 'matlab/pkg'));
     mex_file = which('ricemath_quad_mex');
     archive = build_pkg(fullfile(root, 'build'), mex_file);

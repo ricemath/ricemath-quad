@@ -5,14 +5,19 @@ function archive = build_pkg(out_dir, mex_file)
     % Copyright (c) 2026 Kevin J. Rice
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
     repo = canonicalize_file_name(root);
-    if exist(out_dir, 'dir') ~= 7
-        [ok, message] = mkdir(out_dir);
-        assert(ok, message);
+    ancestor = make_absolute_filename(out_dir);
+    suffix = '';
+    while exist(ancestor, 'dir') ~= 7
+        [parent, leaf] = fileparts(ancestor);
+        suffix = fullfile(leaf, suffix);
+        ancestor = parent;
     end
-    out_dir = canonicalize_file_name(out_dir);
+    out_dir = fullfile(canonicalize_file_name(ancestor), suffix);
     assert(~strcmp(out_dir, repo) && ...
            ~strncmp(out_dir, [repo filesep()], numel(repo) + 1), ...
            'build_pkg output must be outside the repository');
+    [ok, message] = mkdir(out_dir);
+    assert(ok, message);
     assert(exist(mex_file, 'file') == 3 || exist(mex_file, 'file') == 2, ...
            'build_pkg requires an existing MEX file');
     description = fileread(fullfile(root, 'matlab/pkg/DESCRIPTION'));

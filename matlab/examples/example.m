@@ -1,7 +1,7 @@
 % Example calls through the C library gateway.
 % Copyright (c) 2026 Kevin J. Rice
 options = ricemath.quad.options_default();
-value = ricemath.quad.gauss_legendre(@(x) x .^ 2, 0, 1, 5);
+value = ricemath.quad.gauss_legendre(@(x) x.^2, 0, 1, 5);
 fprintf('Gauss-Legendre: %.12g\n', value);
 result = ricemath.quad.qags(@(x) sqrt(x), 0, 1, 50, options);
 fprintf('QAGS: %.12g (status %.12g)\n', result.value, result.status);
