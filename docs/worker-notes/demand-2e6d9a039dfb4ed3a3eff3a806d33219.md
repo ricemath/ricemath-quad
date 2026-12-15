@@ -31,3 +31,4 @@ Standalone Go-module extraction/build/tests passed with the temporary archive fi
 Gate passed Python ctypes tests (78 passed, 5 existing skips), wheel installation/replay and documentation output. It is compiling the separate pyo3 package checks before the remaining bindings.
 Separate pyo3 lint/build/wheel steps passed; its test suite is running. Waiting on the remaining gate stages without further code changes.
 Gate passed pyo3 (62 tests), Perl (357 tests and standalone package), Excel lint/tests/replay/build. XLL cross-build/lint is running; MATLAB is the final stage.
+XLL build/lint passed; Wine failed creating its server under read-only /run/user/1000. Set a private writable XDG_RUNTIME_DIR under target/tool-runtime for the next gate run; no source fix needed for this environment restriction.
