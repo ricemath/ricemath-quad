@@ -1,0 +1,2 @@
+Task QUAD-README-SUMMARY-TABLES-AS-LISTS.
+Plan: turn >=4-column README tables into lists, wrap Rust code lines >72, update README-reading tests.
