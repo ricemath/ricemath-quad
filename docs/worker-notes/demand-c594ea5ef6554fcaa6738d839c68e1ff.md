@@ -26,3 +26,4 @@ Microcontroller no_std build passed. The full gate has entered SIMD feature lint
 SIMD clippy passed. SIMD tests are compiling; the full gate continues without failures.
 SIMD test compilation remains the last reported gate stage. No new failures or changes this minute.
 The full gate is still compiling the SIMD tests. The required Perl docs, native example, and standalone distribution tests have passed.
+SIMD and forced-scalar batch tests passed. The gate moved to ARM64 NEON lint/build validation; no failures so far.
