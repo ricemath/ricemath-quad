@@ -68,7 +68,8 @@ package body Sampled_Tests is
             Y   : constant Real_Array := List (Field (Columns, Data, "ys"));
             X   : constant Real_Array := List (Field (Columns, Data, "xs"));
             Dx  : constant Real :=
-              (if Rule = "trapezoid_x" then 0.0
+              (if Rule = "trapezoid_x"
+               then 0.0
                else Real (Num (Field (Columns, Data, "dx"))));
             O   : constant Long_Float := Num (Field (Columns, Data, "o"));
             Tol : constant Long_Float := Num (Field (Columns, Data, "tol"));
@@ -79,17 +80,23 @@ package body Sampled_Tests is
             end if;
             Rows := Rows + 1;
             R :=
-              (if Rule = "trapezoid" then Trapezoid (Y, Dx)
-               elsif Rule = "trapezoid_x" then Trapezoid_X (X, Y)
+              (if Rule = "trapezoid"
+               then Trapezoid (Y, Dx)
+               elsif Rule = "trapezoid_x"
+               then Trapezoid_X (X, Y)
                else Simpson (Y, Dx));
-            Assert (R.Ok, Rule & " " & Field (Columns, Data, "id") & ": error");
+            Assert
+              (R.Ok, Rule & " " & Field (Columns, Data, "id") & ": error");
             Assert
               (Within (Long_Float (R.Value), O, Tol),
                Rule & " " & Field (Columns, Data, "id") & ": value");
          end Visit;
       begin
          Rows := 0;
-         Assert (Read ("tests/fixtures/samples" & Suffix & ".tsv", Visit'Access) > 0, "rows");
+         Assert
+           (Read ("tests/fixtures/samples" & Suffix & ".tsv", Visit'Access)
+            > 0,
+            "rows");
          Assert (Rows = Want, Rule & ": row counts");
       end Replay_Rule;
 
@@ -114,8 +121,10 @@ package body Sampled_Tests is
          Assert (Reason (Trapezoid ([Bad], One)) = Why, "single");
          Assert (Reason (Simpson ([One, Bad], One)) = Why, "simpson");
          Assert (Reason (Trapezoid_X ([Zero], [Bad])) = Why, "x single y");
-         Assert (Reason (Trapezoid_X ([Zero, Bad], [One, One])) = Why, "x last");
-         Assert (Reason (Trapezoid_X ([Bad, One], [One, One])) = Why, "x first");
+         Assert
+           (Reason (Trapezoid_X ([Zero, Bad], [One, One])) = Why, "x last");
+         Assert
+           (Reason (Trapezoid_X ([Bad, One], [One, One])) = Why, "x first");
          Assert (Reason (Trapezoid ([One], Bad)) = Why, "dx");
       end Check_Bad;
    begin
@@ -128,7 +137,8 @@ package body Sampled_Tests is
         (Reason (Trapezoid (Empty, One)) = "at least one sample is required",
          "empty text");
       Assert
-        (Reason (Trapezoid_X (Empty, Empty)) = "at least one sample is required",
+        (Reason (Trapezoid_X (Empty, Empty))
+         = "at least one sample is required",
          "empty x");
       --  Given a length mismatch and a bad value, then the length is first.
       Assert
@@ -152,11 +162,15 @@ package body Sampled_Tests is
 
    procedure Check_Double is new
      Check_All
-       (Long_Float, Ricemath_Quad.Long_Float_Types,
-        Ricemath_Quad.Long_Float_Helpers, "");
+       (Long_Float,
+        Ricemath_Quad.Long_Float_Types,
+        Ricemath_Quad.Long_Float_Helpers,
+        "");
    procedure Check_Single is new
      Check_All
-       (Float, Ricemath_Quad.Float_Types, Ricemath_Quad.Float_Helpers,
+       (Float,
+        Ricemath_Quad.Float_Types,
+        Ricemath_Quad.Float_Helpers,
         "_f32");
 
    procedure Test_Double (T : in out AUnit.Test_Cases.Test_Case'Class) is

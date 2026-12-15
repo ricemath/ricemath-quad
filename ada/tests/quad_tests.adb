@@ -287,8 +287,7 @@ package body Quad_Tests is
                     Real_Of (Cur.B),
                     Opt)
                elsif Routine = "sinh_sinh"
-               then
-                 Sinh_Pkg.Sinh_Sinh (Integrand'Unrestricted_Access, Opt)
+               then Sinh_Pkg.Sinh_Sinh (Integrand'Unrestricted_Access, Opt)
                elsif Routine = "exp_sinh"
                then
                  Exp_Sinh.Exp_Sinh
