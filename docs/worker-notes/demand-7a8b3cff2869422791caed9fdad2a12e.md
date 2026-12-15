@@ -18,3 +18,4 @@ The full gate rejected the new lint exception because it was not in the baseline
 Gate rerun is proceeding with the callback lint exception removed. Retained test inputs and expected bits are unchanged; waiting for the remaining full-gate evidence.
 Full gate rerun passed lint baseline and standard/no_std Rust tests again. Continuing cached SIMD and binding checks with writable tool caches.
 Rerun passed ARM and C stages and reached wasm validation. Waiting for Go and remaining bindings before final MATLAB checks.
+Writable caches resolved the sandbox fault: Go staticcheck and golangci-lint passed with zero issues. Gate now runs Go race tests and benchmarks.
