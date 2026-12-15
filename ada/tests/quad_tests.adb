@@ -42,7 +42,15 @@ package body Quad_Tests is
    function Tail (Family : String; P0, X : Long_Float) return Long_Float;
    function Tail (Family : String; P0, X : Long_Float) return Long_Float is
    begin
-      if Family = "gammaint" then
+      if Family = "xlog" then
+         return Pow (X, P0) * H.Ln (X);
+      elsif Family = "chebw" then
+         return 1.0 / H.Sqrt ((1.0 - X) * (1.0 + X));
+      elsif Family = "sqrtends" then
+         return H.Sqrt (X * (1.0 - X));
+      elsif Family = "logratio" then
+         return H.Ln (X) / (1.0 + X);
+      elsif Family = "gammaint" then
          return Pow (X, P0) * H.Exp (-X);
       elsif Family = "invsqrt1px" then
          return 1.0 / ((1.0 + X) * H.Sqrt (X));
