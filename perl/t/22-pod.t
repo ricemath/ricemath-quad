@@ -52,11 +52,19 @@ sub check_sections {
     my @found = $pod =~ m{^=head1[ ]+([^\n]+)$}gmsx;
     is( \@found, \@required, 'The 13 =head1 sections exist in order' );
     like( $pod, qr{https://justanyone[.]com}msx, 'POD links to justanyone.com' );
-    like( $pod, qr{C<ricemath-quad-capi>}msx, 'POD names the native library correctly' );
-    like( $pod, qr{Tolerances[ ]must[ ]be[ ]finite[ ]and[ ]nonnegative}msx,
-        'POD gives the tolerance domain' );
-    like( $pod, qr{C<max_evaluations>[ ]must[ ]be[ ]at[ ]least[ ]1}msx,
-        'POD gives the evaluation budget domain' );
+    my ($description) = $pod =~ m{^=head1[ ]DESCRIPTION\n(.*?)^=head1[ ]}msx;
+    like( $description, qr{C<ricemath-quad-capi>}msx,
+        'DESCRIPTION names the native library correctly' );
+    like(
+        $pod,
+        qr{Tolerances[ ]must[ ]be[ ]finite[ ]and[ ]nonnegative}msx,
+        'POD gives the tolerance domain'
+    );
+    like(
+        $pod,
+        qr{C<max_evaluations>[ ]must[ ]be[ ]at[ ]least[ ]1}msx,
+        'POD gives the evaluation budget domain'
+    );
     my ($functions) = $pod =~ m{^=head1[ ]FUNCTIONS\n(.*?)^=head1[ ]}msx;
     my %body = ( $functions // q{} ) =~ m{^=head2[ ]+(\w+)\n(.*?)(?=^=head2|\z)}gmsx;
     ok( scalar @Math::RiceMath::Quad::EXPORT_OK, 'EXPORT_OK is not empty' );
@@ -80,7 +88,14 @@ sub run_example {
     open my $child, '-|', $^X, '-I', $lib, $script or croak "run synopsis: $!";
     my $output = do { local $/ = undef; <$child> };
     ok( close($child), 'The extracted SYNOPSIS exits 0' );
-    like( $output, qr{\S}msx, 'The SYNOPSIS prints non-empty output' );
+    like( $output, qr{\S}msx,                         'The SYNOPSIS prints non-empty output' );
+    like( $output, qr{^qags:[ ]0[.]333333333333$}msx, 'SYNOPSIS prints the adaptive result' );
+    like(
+        $output,
+        qr{^gauss_legendre:[ ]0[.]333333333333$}msx,
+        'SYNOPSIS prints the fixed rule result'
+    );
+    like( $output, qr{^trapezoid:[ ]22$}msx, 'SYNOPSIS prints the sampled result' );
     return;
 }
 
@@ -100,7 +115,7 @@ sub check_synopsis {
     my $found = eval { Math::RiceMath::Quad::FFI::find_library() };
     my $error = $@;
 SKIP: {
-        skip( 'native library not present on this machine', 2 )
+        skip( 'native library not present on this machine', 5 )
             if !$found
             && !defined $ENV{RICEMATH_QUAD_LIB}
             && ref($error)

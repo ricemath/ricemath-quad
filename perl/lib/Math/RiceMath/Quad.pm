@@ -71,7 +71,7 @@ Math::RiceMath::Quad adds up the area under a curve. This is numerical integrati
 quadrature. The module gives you adaptive, fixed point, infinite range and sampled data rules. Each
 rule has a single precision twin with the suffix C<_f32>.
 
-The module does no sums in Perl. It calls the verified Rust core through the C<ricemath- quad-capi>
+The module does no sums in Perl. It calls the verified Rust core through the C<ricemath-quad-capi>
 C shared library. It uses L<FFI::Platypus> to do this. Prebuilt binaries are at
 L<https://github.com/ricemath/ricemath-quad/releases>. You can also set the environment variable
 C<RICEMATH_QUAD_LIB> to the absolute path of the shared library.
@@ -491,7 +491,8 @@ or GK61. Limits: A bigger rule uses more points in each step.
 
 Returns: A hash reference. C<result> (number, X × Y) is the estimate. C<abserr> (number, X × Y) is
 the error estimate, not a bound. C<resabs> (number, X × Y) estimates the integral of C<abs(f)>.
-C<resasc> (number, X × Y) estimates the mean absolute deviation of C<f>. C<evaluations> (integer)
+C<resasc> (number, X × Y) estimates the integral of the absolute deviation
+of C<f> from its mean. C<evaluations> (integer)
 counts the calls of C<f>.
 
 Errors: Invalid limits or rule sizes throw C<InvalidInput>. Callback errors are listed under
@@ -529,8 +530,8 @@ C<dx>: number. Unit: X. The distance between two values. Limits: Finite. It can 
 
 Returns: A number (X × Y). It is an ordinary Perl number.
 
-Errors: C<Math::RiceMath::Quad::Error::InvalidInput> when an array is empty, the two arrays differ
-in length or a value is not finite: correct the data.
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> when C<y> is empty, a sample
+is not finite or C<dx> is not finite. Correct the data.
 
 Example:
 
@@ -558,7 +559,8 @@ same arguments and rounds them to C<f32>.
 
 C<x>: array reference. Unit: X. The positions of the values. Limits: Finite. Same length as C<y>.
 
-C<y>: array reference. Unit: Y. The measured values. Limits: Finite. Same length as C<x>.
+C<y>: array reference. Unit: Y. The measured values. Limits: Finite and not empty.
+Same length as C<x>. Coordinates are used in the supplied order. They need not increase.
 
 Returns: A number (X × Y). It is an ordinary Perl number.
 
@@ -595,8 +597,8 @@ C<dx>: number. Unit: X. The distance between two values. Limits: Finite. It can 
 
 Returns: A number (X × Y). It is an ordinary Perl number.
 
-Errors: C<Math::RiceMath::Quad::Error::InvalidInput> when an array is empty, the two arrays differ
-in length or a value is not finite: correct the data.
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> when C<y> is empty, a sample
+is not finite or C<dx> is not finite. Correct the data.
 
 Example:
 
@@ -688,7 +690,8 @@ C<f> returns to C<f32>. It does the sums in C<f32>. Your own code in C<f> still 
 
 The argument C<options> is a hash reference with C<epsabs> (absolute tolerance, X × Y), C<epsrel>
 (relative tolerance, no unit) and C<max_evaluations> (count). A missing key, C<undef> or C<{}> gives
-the default. The defaults are C<epsabs = epsrel = 1.49e-8> for C<f64>, or C<3.45e-4> for C<f32>, and
+the default. Tolerances must be finite and nonnegative.
+C<max_evaluations> must be at least 1. The defaults are C<epsabs = epsrel = 1.49e-8> for C<f64>, or C<3.45e-4> for C<f32>, and
 C<max_evaluations = 100000>. The stop test is C<abserr E<lt>= max(epsabs, epsrel * abs(value))>. The
 absolute error is an estimate. It is not a guaranteed bound.
 

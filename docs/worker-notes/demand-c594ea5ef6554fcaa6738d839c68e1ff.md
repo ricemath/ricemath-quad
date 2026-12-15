@@ -2,3 +2,5 @@ Read the project plan and Perl documentation to establish the public API contrac
 Add a standalone POD test first and show its failure against the current documentation.
 Expand POD without changing executable Perl code, then run focused tests and the project gate.
 Keep changes within the task file set and record validation results here.
+The merged baseline already supplies the requested POD test and MANIFEST entry. New domain assertions failed as expected; corrected missing option domains, the native-library typo, and sampled-function notes. Added checks for concrete SYNOPSIS results.
+Focused t/22-pod.t passes in under one second. The full project gate is running; finishing perltidy and perlcritic checks before its Perl stage.
