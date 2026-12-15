@@ -25,3 +25,4 @@ Default and no_std tests and doctests passed. Rust documentation passed with war
 Microcontroller no_std build passed. The full gate has entered SIMD feature lint and test checks; all preceding checks passed.
 SIMD clippy passed. SIMD tests are compiling; the full gate continues without failures.
 SIMD test compilation remains the last reported gate stage. No new failures or changes this minute.
+The full gate is still compiling the SIMD tests. The required Perl docs, native example, and standalone distribution tests have passed.
