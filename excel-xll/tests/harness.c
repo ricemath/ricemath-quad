@@ -143,6 +143,7 @@ int main(int argc, char **argv) {
     coerce_failure = 1; answer = trapezoid(&input, 1);
     check(answer->xltype == xltypeErr && answer->val.err == xlerrValue, "coerce failure");
     check(frees == 6, "free module name and each coerced array");
+    coerce_failure = 0;
     check_coverage(library);
     check_new_udfs(library);
     check(argc >= 3, "results file path required");
