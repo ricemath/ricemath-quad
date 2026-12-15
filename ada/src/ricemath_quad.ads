@@ -97,6 +97,8 @@ is
          N, Nres : Natural := 0;
       end record;
    private
+      C64      : constant Long_Float :=
+        (if Mantissa_Digits = 53 then 1.49E-8 else 3.45E-4);
       function To_Float is new
         Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float);
       Infinity : constant Real := Real (To_Float (16#7F80_0000#));

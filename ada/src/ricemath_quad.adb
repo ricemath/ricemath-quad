@@ -8,12 +8,8 @@ is
      with SPARK_Mode => Off
    is
       --  Float formatting uses arithmetic and IEEE special values.
-      function Default_Options return Options is
-         C64 : constant Long_Float :=
-           (if Mantissa_Digits = 53 then 1.49E-8 else 3.45E-4);
-      begin
-         return (Real (C64), Real (C64), 100_000);
-      end Default_Options;
+      function Default_Options return Options
+      is ((Real (C64), Real (C64), 100_000));
       function Expand
         (Text     : String;
          Length   : Natural;
