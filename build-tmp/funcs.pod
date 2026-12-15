@@ -12,7 +12,7 @@ Inputs:
 
 code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
 
-=item C<a`, `b>
+=item C<a> and C<b>
 
 number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is allowed and changes the sign.
 
@@ -68,7 +68,7 @@ Inputs:
 
 code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
 
-=item C<a`, `b>
+=item C<a> and C<b>
 
 number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is allowed and changes the sign.
 
@@ -120,7 +120,7 @@ Inputs:
 
 code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
 
-=item C<a`, `b>
+=item C<a> and C<b>
 
 number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is allowed and changes the sign.
 
@@ -176,7 +176,7 @@ Inputs:
 
 code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
 
-=item C<a`, `b>
+=item C<a> and C<b>
 
 number. Unit: X. The two ends of the interval. Limits: At least one is infinite (C<HUGE_VAL> or C<-HUGE_VAL>).
 
@@ -229,7 +229,7 @@ Inputs:
 
 code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
 
-=item C<a`, `b>
+=item C<a> and C<b>
 
 number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is allowed and changes the sign.
 
@@ -277,7 +277,7 @@ Inputs:
 
 code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
 
-=item C<a`, `b>
+=item C<a> and C<b>
 
 number. Unit: X. The two ends of the interval. Limits: Exactly one is infinite (C<HUGE_VAL> or C<-HUGE_VAL>).
 
@@ -370,7 +370,7 @@ Inputs:
 
 code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
 
-=item C<a`, `b>
+=item C<a> and C<b>
 
 number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is allowed and changes the sign.
 
@@ -418,7 +418,7 @@ Inputs:
 
 code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
 
-=item C<a`, `b>
+=item C<a> and C<b>
 
 number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is allowed and changes the sign.
 
@@ -467,7 +467,7 @@ Inputs:
 
 code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
 
-=item C<a`, `b>
+=item C<a> and C<b>
 
 number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is allowed and changes the sign.
 
@@ -515,7 +515,7 @@ Inputs:
 
 code reference. Unit: in X, out Y. The function to add up. It takes one number and returns one number. Limits: Must return finite numbers.
 
-=item C<a`, `b>
+=item C<a> and C<b>
 
 number. Unit: X. The two ends of the interval. Limits: Finite. Reverse order is allowed and changes the sign.
 
