@@ -52,6 +52,11 @@ sub check_sections {
     my @found = $pod =~ m{^=head1[ ]+([^\n]+)$}gmsx;
     is( \@found, \@required, 'The 13 =head1 sections exist in order' );
     like( $pod, qr{https://justanyone[.]com}msx, 'POD links to justanyone.com' );
+    like( $pod, qr{C<ricemath-quad-capi>}msx, 'POD names the native library correctly' );
+    like( $pod, qr{Tolerances[ ]must[ ]be[ ]finite[ ]and[ ]nonnegative}msx,
+        'POD gives the tolerance domain' );
+    like( $pod, qr{C<max_evaluations>[ ]must[ ]be[ ]at[ ]least[ ]1}msx,
+        'POD gives the evaluation budget domain' );
     my ($functions) = $pod =~ m{^=head1[ ]FUNCTIONS\n(.*?)^=head1[ ]}msx;
     my %body = ( $functions // q{} ) =~ m{^=head2[ ]+(\w+)\n(.*?)(?=^=head2|\z)}gmsx;
     ok( scalar @Math::RiceMath::Quad::EXPORT_OK, 'EXPORT_OK is not empty' );
