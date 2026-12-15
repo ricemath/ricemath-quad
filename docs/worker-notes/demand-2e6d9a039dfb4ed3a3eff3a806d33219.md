@@ -14,3 +14,4 @@ Gate rerun advanced through Rust and C checks to the Python bindings with no rep
 Gate is rebuilding the Python extension with the redirected caches; MATLAB checks remain complete and no source edits are pending.
 Writable-cache gate rerun passed Go and progressed through Perl to the Excel checks without failure.
 Gate rerun stopped at Wine: wineserver cannot create /run/user/1000/wine/server-* in this sandbox; running the remaining MATLAB gate checks directly.
+Finished: reduced task content below 400 lines; all MATLAB gate steps and 19 Octave blocks pass. Full gate is blocked only by the sandbox Wine runtime path; no git writes performed.
