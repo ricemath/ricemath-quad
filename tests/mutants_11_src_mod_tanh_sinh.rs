@@ -43,7 +43,10 @@ fn converged_diagonal_error_is_the_public_roundoff_floor() {
         let last = f64::from_bits(value.to_bits() + 1);
         let result = table.push(last);
         assert_eq!(result.value.to_bits(), last.to_bits());
-        assert_eq!(result.abserr.to_bits(), (5.0 * f64::EPSILON * last).to_bits());
+        assert_eq!(
+            result.abserr.to_bits(),
+            (5.0 * f64::EPSILON * last).to_bits()
+        );
         assert_eq!(table.len(), 1);
     }
 }
