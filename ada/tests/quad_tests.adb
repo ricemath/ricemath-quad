@@ -670,6 +670,7 @@ package body Quad_Tests is
          Half        : constant Real := Floats.Sqrt (0.5);
          O           : Options := Default_Options;
          R           : Outcome;
+         Big         : Real := Real'Last;
          Ratio       : Real;
          Y           : Real;
          T           : Tanh_Pkg.Tail;
@@ -778,9 +779,8 @@ package body Quad_Tests is
             "tanh_sinh equal limits");
          --  Given a non-finite limit or a zero budget, then Invalid_Input
          --  and f is not called.
-         R :=
-           Tanh_Pkg.Tanh_Sinh
-             (Gaussian'Unrestricted_Access, 0.0, Real'Last * 2.0, O);
+         Big := Big * 2.0;
+         R := Tanh_Pkg.Tanh_Sinh (Gaussian'Unrestricted_Access, 0.0, Big, O);
          Assert
            (not R.Ok
             and then R.Failure.Kind = Invalid_Input
