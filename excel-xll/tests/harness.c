@@ -27,7 +27,7 @@ static int text_is(const XLOPER12 *value, const wchar_t *text) {
            value->val.str[0] == length &&
            memcmp(value->val.str + 1, text, length * sizeof(XCHAR)) == 0;
 }
-#include "replay.c"
+#include "replay.c" // NOLINT(bugprone-suspicious-include): replay.c is part of this harness unit
 #define HARNESS_TYPES_sampled L"QQB$"
 #define HARNESS_TYPES_sampled_x L"QQQ$"
 typedef struct Expected { const wchar_t *name; const wchar_t *id; const wchar_t *types; const wchar_t *help; } Expected;
