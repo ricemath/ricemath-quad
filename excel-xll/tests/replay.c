@@ -59,16 +59,15 @@ static int outcome_matches(const XLOPER12 *answer, const char *code, const char 
     return answer->xltype == xltypeErr && answer->val.err == expected;
 }
 static XLOPER12 *call_udf(FARPROC address, int shape, const ReplayLine *line) {
-    size_t x_count = 0; size_t y_count = 0;
     static XLOPER12 x_range; static XLOPER12 y_range;
+    size_t y_count = parse_list(line->y, replay_y);
     if (shape == SHAPE_ID_sampled_x) {
-        x_count = parse_list(line->x, replay_x); y_count = parse_list(line->y, replay_y);
+        size_t x_count = parse_list(line->x, replay_x);
         if (x_count == SIZE_MAX || y_count == SIZE_MAX) { return NULL; }
         make_range(&x_range, replay_x_cells, replay_x, x_count); make_range(&y_range, replay_y_cells, replay_y, y_count);
         ReplaySampledX function = NULL; memcpy((void *)&function, (const void *)&address, sizeof function);
         return function(&x_range, &y_range);
     }
-    y_count = parse_list(line->y, replay_y);
     if (y_count == SIZE_MAX) { return NULL; }
     make_range(&y_range, replay_y_cells, replay_y, y_count);
     ReplaySampled function = NULL; memcpy((void *)&function, (const void *)&address, sizeof function);
@@ -89,7 +88,7 @@ static void replay_one(HMODULE library, ReplayCounts *counts, int number, const 
     char symbol[96];
     if (snprintf(symbol, sizeof symbol, "xll_%s", line->name) <= 0) { return; }
     FARPROC address = GetProcAddress(library, symbol);
-    XLOPER12 *answer = address == NULL ? NULL : call_udf(address, row->shape, line);
+    const XLOPER12 *answer = address == NULL ? NULL : call_udf(address, row->shape, line);
     if (answer == NULL || !outcome_matches(answer, line->code, line->value)) { replay_difference(counts, number, line); return; }
     ++counts->replayed;
 }
