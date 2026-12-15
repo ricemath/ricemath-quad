@@ -14,6 +14,53 @@ typedef struct {
     bool signed_input;
     mxArray *(*call)(double value, bool narrow);
 } Entry;
+static bool soft_errors = false;
+static mxArray *soft_error = NULL;
+static mxArray *empty_array(void)
+{
+    return mxCreateDoubleMatrix(0, 0, mxREAL);
+}
+static mxArray *u64_array(uint64_t value)
+{
+    mxArray *out = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+    uint64_t *data = mxGetData(out);
+    *data = value;
+    return out;
+}
+static mxArray *set_u64(uint32_t set, uint32_t bit, uint64_t value)
+{
+    return (set & bit) != 0U ? u64_array(value) : empty_array();
+}
+static mxArray *set_real(uint32_t set, uint32_t bit, double value)
+{
+    return (set & bit) != 0U ? mxCreateDoubleScalar(value) : empty_array();
+}
+static void keep_error(int32_t code, const rm_quad_error_detail *d)
+{
+    const char *fields[] = {"status", "kind_name", "message", "expected", "found", "index",
+                            "expected_value", "found_value", "field", "reason"};
+    char message[256];
+    rm_quad_error_detail none;
+    (void)memset(&none, 0, sizeof(none));
+    if (d == NULL) {
+        d = &none;
+    }
+    soft_error = mxCreateStructMatrix(1, 1, 10, fields);
+    (void)snprintf(message, sizeof(message), "C status %d: %s", (int)code,
+                   rm_quad_error_kind_name(code));
+    mxSetField(soft_error, 0, "status", mxCreateDoubleScalar((double)code));
+    mxSetField(soft_error, 0, "kind_name", mxCreateString(rm_quad_error_kind_name(code)));
+    mxSetField(soft_error, 0, "message", mxCreateString(message));
+    mxSetField(soft_error, 0, "expected", set_u64(d->set, RM_QUAD_DETAIL_EXPECTED, d->expected));
+    mxSetField(soft_error, 0, "found", set_u64(d->set, RM_QUAD_DETAIL_FOUND, d->found));
+    mxSetField(soft_error, 0, "index", set_u64(d->set, RM_QUAD_DETAIL_INDEX, d->index));
+    mxSetField(soft_error, 0, "expected_value",
+               set_real(d->set, RM_QUAD_DETAIL_EXPECTED_VALUE, d->expected_value));
+    mxSetField(soft_error, 0, "found_value",
+               set_real(d->set, RM_QUAD_DETAIL_FOUND_VALUE, d->found_value));
+    mxSetField(soft_error, 0, "field", mxCreateString(d->field));
+    mxSetField(soft_error, 0, "reason", mxCreateString(d->reason));
+}
 static void invalid(const char *reason)
 {
     mexErrMsgIdAndTxt("ricemath:quad:invalid_input", "%s", reason);
@@ -21,7 +68,9 @@ static void invalid(const char *reason)
 }
 static void check_code(int32_t code)
 {
-    if (code != 0) {
+    if (code != 0 && soft_errors) {
+        keep_error(code, NULL);
+    } else if (code != 0) {
         char identifier[96];
         (void)snprintf(identifier, sizeof(identifier), "ricemath:quad:%s",
                       rm_quad_error_kind_name(code));
@@ -79,9 +128,12 @@ static double input_value(const mxArray *input, mwIndex k, bool signed_input)
 }
 static void check_detail(int32_t code, rm_quad_error_detail *detail)
 {
-    if (code != 0) {
+    detail->field[sizeof(detail->field) - 1U] = '\0';
+    detail->reason[sizeof(detail->reason) - 1U] = '\0';
+    if (code != 0 && soft_errors) {
+        keep_error(code, detail);
+    } else if (code != 0) {
         char identifier[96];
-        detail->reason[sizeof(detail->reason) - 1U] = '\0';
         (void)snprintf(identifier, sizeof(identifier), "ricemath:quad:%s",
                       rm_quad_error_kind_name(code));
         mexErrMsgIdAndTxt(identifier, "C status %d: %s: %s", (int)code,
@@ -271,40 +323,63 @@ static const Wide *find_wide(const char *name)
     return NULL;
 }
 
+static mxArray *list_functions(void)
+{
+    const size_t count = sizeof(entries) / sizeof(entries[0]);
+    const size_t total = count + sizeof(wide_entries) / sizeof(wide_entries[0]);
+    mxArray *out = mxCreateCellMatrix(1, (mwSize)total);
+    for (size_t k = 0; k < total; ++k) {
+        const char *label = k < count ? entries[k].name : wide_entries[k - count].name;
+        mxSetCell(out, (mwIndex)k, mxCreateString(label));
+    }
+    return out;
+}
+
+static mxArray *run_command(const char *command, int nrhs, const mxArray *prhs[])
+{
+    const Wide *wide = find_wide(command);
+    if (strcmp(command, "functions") == 0 && nrhs == 1) {
+        return list_functions();
+    }
+    if (wide != NULL) {
+        if (nrhs != wide->arity + 1) {
+            invalid("incorrect number of arguments");
+        }
+        return wide->call(&prhs[1]);
+    }
+    const Entry *entry = lookup(prhs[0]);
+    if (nrhs != entry->arity + 1) {
+        invalid("incorrect number of arguments");
+    }
+    return entry->arity == 0 ? entry->call(0, false) : evaluate(entry, prhs[1]);
+}
+
+static void store_outputs(int nlhs, mxArray *plhs[], mxArray *out)
+{
+    if (nlhs == 0) {
+        mxDestroyArray(out);
+        return;
+    }
+    if (soft_error != NULL) {
+        mxDestroyArray(out);
+        plhs[0] = empty_array();
+        plhs[1] = soft_error;
+        return;
+    }
+    plhs[0] = out;
+    if (nlhs == 2) {
+        plhs[1] = empty_array();
+    }
+}
+
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char command[96];
-    mxArray *out;
-    const Wide *wide;
-    if (nrhs < 1 || nlhs > 1 || !mxIsChar(prhs[0]) ||
+    soft_errors = nlhs == 2;
+    soft_error = NULL;
+    if (nrhs < 1 || nlhs > 2 || !mxIsChar(prhs[0]) ||
         mxGetString(prhs[0], command, sizeof(command)) != 0) {
         invalid("expected a command and at most one output");
     }
-    wide = find_wide(command);
-    if (strcmp(command, "functions") == 0 && nrhs == 1) {
-        const size_t count = sizeof(entries) / sizeof(entries[0]);
-        const size_t total = count + sizeof(wide_entries) / sizeof(wide_entries[0]);
-        out = mxCreateCellMatrix(1, (mwSize)total);
-        for (size_t k = 0; k < total; ++k) {
-            const char *label = k < count ? entries[k].name : wide_entries[k - count].name;
-            mxSetCell(out, (mwIndex)k, mxCreateString(label));
-        }
-    } else if (wide != NULL) {
-        const Wide *entry = wide;
-        if (nrhs != entry->arity + 1) {
-            invalid("incorrect number of arguments");
-        }
-        out = entry->call(&prhs[1]);
-    } else {
-        const Entry *entry = lookup(prhs[0]);
-        if (nrhs != entry->arity + 1) {
-            invalid("incorrect number of arguments");
-        }
-        out = entry->arity == 0 ? entry->call(0, false) : evaluate(entry, prhs[1]);
-    }
-    if (nlhs == 0) {
-        mxDestroyArray(out);
-    } else {
-        plhs[0] = out;
-    }
+    store_outputs(nlhs, plhs, run_command(command, nrhs, prhs));
 }
