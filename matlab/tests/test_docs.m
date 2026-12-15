@@ -21,6 +21,8 @@ function test_docs(document)
     end
     quick = regexp(document, '## Quick start\n(.*?)\n## Functions', 'tokens', 'once');
     check_examples(quick{1}, 'quick start', 2);
+    errors = regexp(document, '## Errors\n(.*?)\n## Number types', 'tokens', 'once');
+    check_examples(errors{1}, 'two-output error form', 1);
 end
 
 function check_structure(document)
