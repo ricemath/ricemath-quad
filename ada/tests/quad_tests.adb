@@ -701,7 +701,8 @@ package body Quad_Tests is
                   [2.0, 3.0, 5.0]];
             begin
                Assert
-                 (Tanh_Pkg.Anchor_Usable (P (K, 1), P (K, 2), P (K, 3), 1.0, 1.0, 5.0)
+                 (Tanh_Pkg.Anchor_Usable
+                    (P (K, 1), P (K, 2), P (K, 3), 1.0, 1.0, 5.0)
                   = (K = 0),
                   "anchor");
             end;
