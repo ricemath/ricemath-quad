@@ -14,6 +14,53 @@ typedef struct {
     bool signed_input;
     mxArray *(*call)(double value, bool narrow);
 } Entry;
+static bool soft_errors = false;
+static mxArray *soft_error = NULL;
+static mxArray *empty_array(void)
+{
+    return mxCreateDoubleMatrix(0, 0, mxREAL);
+}
+static mxArray *u64_array(uint64_t value)
+{
+    mxArray *out = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+    uint64_t *data = mxGetData(out);
+    *data = value;
+    return out;
+}
+static mxArray *set_u64(uint32_t set, uint32_t bit, uint64_t value)
+{
+    return (set & bit) != 0U ? u64_array(value) : empty_array();
+}
+static mxArray *set_real(uint32_t set, uint32_t bit, double value)
+{
+    return (set & bit) != 0U ? mxCreateDoubleScalar(value) : empty_array();
+}
+static void keep_error(int32_t code, const rm_quad_error_detail *d)
+{
+    const char *fields[] = {"status", "kind_name", "message", "expected", "found", "index",
+                            "expected_value", "found_value", "field", "reason"};
+    char message[256];
+    rm_quad_error_detail none;
+    (void)memset(&none, 0, sizeof(none));
+    if (d == NULL) {
+        d = &none;
+    }
+    soft_error = mxCreateStructMatrix(1, 1, 10, fields);
+    (void)snprintf(message, sizeof(message), "C status %d: %s", (int)code,
+                   rm_quad_error_kind_name(code));
+    mxSetField(soft_error, 0, "status", mxCreateDoubleScalar((double)code));
+    mxSetField(soft_error, 0, "kind_name", mxCreateString(rm_quad_error_kind_name(code)));
+    mxSetField(soft_error, 0, "message", mxCreateString(message));
+    mxSetField(soft_error, 0, "expected", set_u64(d->set, RM_QUAD_DETAIL_EXPECTED, d->expected));
+    mxSetField(soft_error, 0, "found", set_u64(d->set, RM_QUAD_DETAIL_FOUND, d->found));
+    mxSetField(soft_error, 0, "index", set_u64(d->set, RM_QUAD_DETAIL_INDEX, d->index));
+    mxSetField(soft_error, 0, "expected_value",
+               set_real(d->set, RM_QUAD_DETAIL_EXPECTED_VALUE, d->expected_value));
+    mxSetField(soft_error, 0, "found_value",
+               set_real(d->set, RM_QUAD_DETAIL_FOUND_VALUE, d->found_value));
+    mxSetField(soft_error, 0, "field", mxCreateString(d->field));
+    mxSetField(soft_error, 0, "reason", mxCreateString(d->reason));
+}
 static void invalid(const char *reason)
 {
     mexErrMsgIdAndTxt("ricemath:quad:invalid_input", "%s", reason);
@@ -21,7 +68,9 @@ static void invalid(const char *reason)
 }
 static void check_code(int32_t code)
 {
-    if (code != 0) {
+    if (code != 0 && soft_errors) {
+        keep_error(code, NULL);
+    } else if (code != 0) {
         char identifier[96];
         (void)snprintf(identifier, sizeof(identifier), "ricemath:quad:%s",
                       rm_quad_error_kind_name(code));
@@ -79,9 +128,12 @@ static double input_value(const mxArray *input, mwIndex k, bool signed_input)
 }
 static void check_detail(int32_t code, rm_quad_error_detail *detail)
 {
-    if (code != 0) {
+    detail->field[sizeof(detail->field) - 1U] = '\0';
+    detail->reason[sizeof(detail->reason) - 1U] = '\0';
+    if (code != 0 && soft_errors) {
+        keep_error(code, detail);
+    } else if (code != 0) {
         char identifier[96];
-        detail->reason[sizeof(detail->reason) - 1U] = '\0';
         (void)snprintf(identifier, sizeof(identifier), "ricemath:quad:%s",
                       rm_quad_error_kind_name(code));
         mexErrMsgIdAndTxt(identifier, "C status %d: %s: %s", (int)code,
@@ -276,7 +328,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     char command[96];
     mxArray *out;
     const Wide *wide;
-    if (nrhs < 1 || nlhs > 1 || !mxIsChar(prhs[0]) ||
+    soft_errors = nlhs == 2;
+    soft_error = NULL;
+    if (nrhs < 1 || nlhs > 2 || !mxIsChar(prhs[0]) ||
         mxGetString(prhs[0], command, sizeof(command)) != 0) {
         invalid("expected a command and at most one output");
     }
@@ -304,7 +358,14 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     if (nlhs == 0) {
         mxDestroyArray(out);
+    } else if (soft_error != NULL) {
+        mxDestroyArray(out);
+        plhs[0] = empty_array();
+        plhs[1] = soft_error;
     } else {
         plhs[0] = out;
+        if (nlhs == 2) {
+            plhs[1] = empty_array();
+        }
     }
 }
