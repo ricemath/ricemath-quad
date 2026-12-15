@@ -3,8 +3,6 @@ with Ricemath_Quad.Generated_Tables;
 package body Ricemath_Quad.Generic_Gauss
   with SPARK_Mode => Off --  Float arithmetic is not proved in SPARK.
 is
-   use Types;
-
    Limits_Reason : aliased constant String := "the limits must be finite";
    Order_Reason  : aliased constant String :=
      "no Gauss-Legendre rule of this order (see GAUSS_LEGENDRE_ORDERS)";

@@ -6,7 +6,10 @@ with Ricemath_Quad.Float_Helpers;
 with Ricemath_Quad.Float_Types;
 with Ricemath_Quad.Generic_Adaptive_Simpson;
 with Ricemath_Quad.Generic_Exp_Sinh;
+with Ricemath_Quad.Generated_Tables;
 with Ricemath_Quad.Generic_Floats;
+with Ricemath_Quad.Generic_Gauss;
+with Ricemath_Quad.Generic_Kronrod;
 with Ricemath_Quad.Generic_Types;
 with Ricemath_Quad.Long_Float_Helpers;
 with Ricemath_Quad.Long_Float_Types;
@@ -179,6 +182,10 @@ package body Quad_Tests is
         Ricemath_Quad.Generic_Adaptive_Simpson (Real, Types, Floats);
       package Exp_Sinh is new
         Ricemath_Quad.Generic_Exp_Sinh (Real, Types, Floats);
+      package Gauss is new
+        Ricemath_Quad.Generic_Gauss (Real, Types, Floats);
+      package Kronrod is new
+        Ricemath_Quad.Generic_Kronrod (Real, Types, Floats, Gauss);
       use Types;
       Opts  : Options := Default_Options;
       Calls : Natural := 0;
@@ -418,24 +425,29 @@ package body Quad_Tests is
       --  Ports of the Rust tests of gauss.rs and kronrod.rs.
       procedure Check_Ports;
       procedure Check_Ports is
-         use type Generated_Tables.Pair_Id;
+         Huge_R       : constant Real := Real'Last;
+         Inf          : Real;
+         Not_A_Number : Real;
          function Recip (X : Real) return Real
          is (1.0 / X);
          function Id_Fn (X : Real) return Real
          is (X);
          function Half_Nan (X : Real) return Real
-         is (if X = 0.5 then Inf - Inf else X);
-         R1  : Gauss.Value_Result;
-         R2  : Kronrod.Estimate_Result;
-         Not_A_Number : constant Real := Inf - Inf;
-         type Facts is array (Kronrod.Pair_Id) of Natural;
+         is (if X = 0.5 then Not_A_Number else X);
+         R1 : Gauss.Value_Result;
+         R2 : Kronrod.Estimate_Result;
       begin
+         Inf := Huge_R * 2.0;
+         Not_A_Number := Inf - Inf;
          --  Given the six pairs, then key, Gauss and Kronrod points agree.
          for P in Kronrod.Pair_Id loop
             Assert
               (Kronrod.Key (P) = Kronrod.Pair_Id'Pos (P) + 1
-               and Kronrod.Name (P) = "gk" & Kronrod.Kronrod_Points (P)'Image
-                    (2 .. Kronrod.Kronrod_Points (P)'Image'Last),
+               and Kronrod.Name (P)
+                 = "gk"
+                   & Ada.Strings.Fixed.Trim
+                       (Natural'Image (Kronrod.Kronrod_Points (P)),
+                        Ada.Strings.Left),
                "pair facts");
          end loop;
          Assert
@@ -503,6 +515,8 @@ package body Quad_Tests is
       Inf := Inf * 2.0;
       Replay_Routine ("adaptive_simpson", 48, 22);
       Replay_Routine ("exp_sinh", 19, Converged_Exp_Sinh);
+      Replay_Rules (27 * 58, 6 * 58);
+      Check_Ports;
       --  Given x^3 on [0, 2], then the answer is exact in five calls.
       Out_1 :=
         Simpson.Adaptive_Simpson
