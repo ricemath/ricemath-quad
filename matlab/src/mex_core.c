@@ -323,49 +323,63 @@ static const Wide *find_wide(const char *name)
     return NULL;
 }
 
+static mxArray *list_functions(void)
+{
+    const size_t count = sizeof(entries) / sizeof(entries[0]);
+    const size_t total = count + sizeof(wide_entries) / sizeof(wide_entries[0]);
+    mxArray *out = mxCreateCellMatrix(1, (mwSize)total);
+    for (size_t k = 0; k < total; ++k) {
+        const char *label = k < count ? entries[k].name : wide_entries[k - count].name;
+        mxSetCell(out, (mwIndex)k, mxCreateString(label));
+    }
+    return out;
+}
+
+static mxArray *run_command(const char *command, int nrhs, const mxArray *prhs[])
+{
+    const Wide *wide = find_wide(command);
+    if (strcmp(command, "functions") == 0 && nrhs == 1) {
+        return list_functions();
+    }
+    if (wide != NULL) {
+        if (nrhs != wide->arity + 1) {
+            invalid("incorrect number of arguments");
+        }
+        return wide->call(&prhs[1]);
+    }
+    const Entry *entry = lookup(prhs[0]);
+    if (nrhs != entry->arity + 1) {
+        invalid("incorrect number of arguments");
+    }
+    return entry->arity == 0 ? entry->call(0, false) : evaluate(entry, prhs[1]);
+}
+
+static void store_outputs(int nlhs, mxArray *plhs[], mxArray *out)
+{
+    if (nlhs == 0) {
+        mxDestroyArray(out);
+        return;
+    }
+    if (soft_error != NULL) {
+        mxDestroyArray(out);
+        plhs[0] = empty_array();
+        plhs[1] = soft_error;
+        return;
+    }
+    plhs[0] = out;
+    if (nlhs == 2) {
+        plhs[1] = empty_array();
+    }
+}
+
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char command[96];
-    mxArray *out;
-    const Wide *wide;
     soft_errors = nlhs == 2;
     soft_error = NULL;
     if (nrhs < 1 || nlhs > 2 || !mxIsChar(prhs[0]) ||
         mxGetString(prhs[0], command, sizeof(command)) != 0) {
         invalid("expected a command and at most one output");
     }
-    wide = find_wide(command);
-    if (strcmp(command, "functions") == 0 && nrhs == 1) {
-        const size_t count = sizeof(entries) / sizeof(entries[0]);
-        const size_t total = count + sizeof(wide_entries) / sizeof(wide_entries[0]);
-        out = mxCreateCellMatrix(1, (mwSize)total);
-        for (size_t k = 0; k < total; ++k) {
-            const char *label = k < count ? entries[k].name : wide_entries[k - count].name;
-            mxSetCell(out, (mwIndex)k, mxCreateString(label));
-        }
-    } else if (wide != NULL) {
-        const Wide *entry = wide;
-        if (nrhs != entry->arity + 1) {
-            invalid("incorrect number of arguments");
-        }
-        out = entry->call(&prhs[1]);
-    } else {
-        const Entry *entry = lookup(prhs[0]);
-        if (nrhs != entry->arity + 1) {
-            invalid("incorrect number of arguments");
-        }
-        out = entry->arity == 0 ? entry->call(0, false) : evaluate(entry, prhs[1]);
-    }
-    if (nlhs == 0) {
-        mxDestroyArray(out);
-    } else if (soft_error != NULL) {
-        mxDestroyArray(out);
-        plhs[0] = empty_array();
-        plhs[1] = soft_error;
-    } else {
-        plhs[0] = out;
-        if (nlhs == 2) {
-            plhs[1] = empty_array();
-        }
-    }
+    store_outputs(nlhs, plhs, run_command(command, nrhs, prhs));
 }
