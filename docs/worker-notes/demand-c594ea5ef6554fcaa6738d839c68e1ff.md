@@ -27,3 +27,5 @@ SIMD clippy passed. SIMD tests are compiling; the full gate continues without fa
 SIMD test compilation remains the last reported gate stage. No new failures or changes this minute.
 The full gate is still compiling the SIMD tests. The required Perl docs, native example, and standalone distribution tests have passed.
 SIMD and forced-scalar batch tests passed. The gate moved to ARM64 NEON lint/build validation; no failures so far.
+ARM64 NEON tests under QEMU passed. C header/link and 204 smoke checks passed; gate continues through C documentation examples.
+The gate stopped at Go staticcheck because its default cache directory is read-only. All preceding Rust, C, and WebAssembly checks passed. Rerunning the unchanged gate with writable temporary staticcheck and golangci-lint caches.
