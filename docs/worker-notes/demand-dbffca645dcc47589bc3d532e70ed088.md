@@ -24,3 +24,4 @@ Go race tests and benchmark checks passed. Cross builds are running before the g
 All Ada gate stages passed: strict build, format, lint, SPARK and AUnit. Remaining gate stages cover Python and other bindings.
 Python ctypes tests (78 passed) and wheel replay (7 passed) succeeded. Pyo3 package checks are running.
 Pyo3 lint and release build passed. The gate is completing the extension wheel and test stages.
+Pyo3 tests (62) and Perl tests (357) passed, including the standalone Perl package. Excel checks are next.
