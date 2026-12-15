@@ -11,3 +11,4 @@ The no_std tests, documentation and microcontroller build passed; full gate move
 SIMD clippy passed; SIMD test compilation is still in progress. No new failure or source edit; next evidence remains full-gate binding tests.
 Host SIMD tests passed; ARM emulated SIMD and batch tests are running successfully so far. Continuing the required gate with no additional source changes.
 First gate stopped at Go staticcheck: default cache under the home directory is read-only. Rust, ARM, C and wasm checks passed. Run MATLAB gate steps directly, then rerun the full gate with writable tool-cache environment paths; no gate source change needed.
+Direct MATLAB style/lint/metrics passed. A sed-based extraction of the gate section was truncated by the command-output helper, so reran the exact section via Python file reading instead.

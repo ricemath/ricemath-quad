@@ -275,10 +275,12 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char command[96];
     mxArray *out;
+    const Wide *wide;
     if (nrhs < 1 || nlhs > 1 || !mxIsChar(prhs[0]) ||
         mxGetString(prhs[0], command, sizeof(command)) != 0) {
         invalid("expected a command and at most one output");
     }
+    wide = find_wide(command);
     if (strcmp(command, "functions") == 0 && nrhs == 1) {
         const size_t count = sizeof(entries) / sizeof(entries[0]);
         const size_t total = count + sizeof(wide_entries) / sizeof(wide_entries[0]);
@@ -287,8 +289,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             const char *label = k < count ? entries[k].name : wide_entries[k - count].name;
             mxSetCell(out, (mwIndex)k, mxCreateString(label));
         }
-    } else if (find_wide(command) != NULL) {
-        const Wide *entry = find_wide(command);
+    } else if (wide != NULL) {
+        const Wide *entry = wide;
         if (nrhs != entry->arity + 1) {
             invalid("incorrect number of arguments");
         }
