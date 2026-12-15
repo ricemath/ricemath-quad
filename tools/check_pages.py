@@ -85,10 +85,15 @@ def check_page(name: str, text: str, funcs: list[str], ref: dict) -> list[str]:
     bad = [
         m
         for m, ok in (
-            ("the Languages line is missing",
-             LANGUAGES in text or MATLAB_LANGUAGES in text),
+            (
+                "the Languages line is missing",
+                LANGUAGES in text or MATLAB_LANGUAGES in text,
+            ),
             ("the footer text is missing", FOOTER in text),
-            ("## Release notes is missing", base in NO_NOTES or "## Release notes" in text),
+            (
+                "## Release notes is missing",
+                base in NO_NOTES or "## Release notes" in text,
+            ),
         )
         if not ok
     ]
@@ -171,7 +176,12 @@ def self_test() -> int:
         ("x.md", good, ("\nx\n", "\nsee PLAN.md\n"), True),
         ("x.md", good + "\n## Technical notes\nmutants\n", "", False),
         ("x.md", good, ("NewGamma", "Q"), True),
-        ("x.md", good.replace("NewGamma", "Q") + "\nNot in this language: gamma", "", False),
+        (
+            "x.md",
+            good.replace("NewGamma", "Q") + "\nNot in this language: gamma",
+            "",
+            False,
+        ),
     ]
     bad = [
         i

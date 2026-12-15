@@ -83,8 +83,10 @@ end
 %!test
 %! % Given a damaged page, when checked, then missing fields and wrong output fail.
 %! document = fileread('docs/matlab.md');
-%! changes = {'### `qag`', '**Inputs:**', '<!-- user-page -->', ...
-%!            'Water: 36.00 L', '## Accuracy'};
+%! changes = {'### `qag`', '**In plain words:**', '**Call:**', '**Inputs:**', ...
+%!            '**Result:**', '**Errors:**', '**Example:**', '**Method:**', ...
+%!            '| Name | Type | Unit | Meaning | Limits |', '[`qag`](#qag)', ...
+%!            '<!-- user-page -->', 'Water: 36.00 L', '## Accuracy'};
 %! for k = 1:numel(changes)
 %!     damaged = strrep(document, changes{k}, 'BROKEN');
 %!     caught_error = false;
@@ -101,7 +103,7 @@ end
 %! document = fileread('docs/matlab.md');
 %! caught_error = false;
 %! try
-%!     test_docs(strrep(document, '## Technical notes', '## Technical notes\nfixture'));
+%!     test_docs(strrep(document, '## Technical notes', sprintf('## Technical notes\nfixture')));
 %! catch
 %!     caught_error = true;
 %! end
