@@ -78,6 +78,7 @@ package body Test_Support is
         (F.Fmin (Nan, 2.0) = 2.0 and F.Fmax (2.0, Nan) = 2.0,
          "Go NaN min/max");
       Assert (not Within (Nan, 0.0, 1.0), "NaN replay fails");
+      Assert (F.Ln_1p (Inf) = Inf, "log1p infinity");
       Rows ("problems", 82);
       Rows ("rules", 1914);
       Rows ("cases", 318);

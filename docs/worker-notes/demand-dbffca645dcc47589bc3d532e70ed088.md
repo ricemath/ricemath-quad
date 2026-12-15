@@ -6,3 +6,4 @@ Read the TSV contracts and Go counts; added AUnit tests first. The test build fa
 Implemented TSV streaming, named fields, tagged special numbers, O/X comparison support and generic native math helpers. Focused builds now check strict Ada style; fixing declarations and formatter setup next.
 The expanded AUnit tests exercise O/X replay against real sequence fixtures and CRLF/trailing empty fields. Strict compilation exposed constant-condition warnings; comparisons now use a non-inlined assertion helper. Full gate is running.
 Added Float and Long_Float library instances and IEEE edge tests. O/X sequence replay is covered; full rule-specific and routine-specific P replay adapters exceed the shared implementation scope and may require continuation within the 400-line cap.
+Native math lint and SPARK checks pass. Added an infinity case for ln_1p before correcting its compensation formula; the full gate is still in the existing Rust test step.
