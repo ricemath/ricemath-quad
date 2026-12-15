@@ -25,7 +25,7 @@ procedure Run_Tests with SPARK_Mode => Off is
       procedure Check_Type;
       procedure Check_Type is
          use Quad;
-         package K renames Ricemath_Quad.Ricemath_Quad_Kinds;
+         package K renames Ricemath_Quad;
          use type Status;
          use AUnit.Assertions;
          use type Interfaces.Unsigned_32;
@@ -36,11 +36,8 @@ procedure Run_Tests with SPARK_Mode => Off is
            (if Real'Machine_Mantissa = 53 then 1.49E-8 else 3.45E-4);
          File  : Ada.Text_IO.File_Type;
          Found : Boolean := False;
-         procedure Equal (Actual, Expected : Real; Message : String);
-         procedure Equal (Actual, Expected : Real; Message : String) is
-         begin
-            Assert (Actual = Expected, Message);
-         end Equal;
+         function Same (Left, Right : Real) return Boolean
+         is (Left = Right);
          procedure Text (X, Value : Real; Expected : String);
          procedure Text (X, Value : Real; Expected : String) is
          begin
@@ -71,17 +68,21 @@ procedure Run_Tests with SPARK_Mode => Off is
          Text (-1.25, Infinity, "inf at x = -1.25");
          Text (0.00001, Infinity, "inf at x = 0.00001");
          Text (1.0E20, Infinity, "inf at x = 100000000000000000000");
-         Equal (Zero, 0.0, "zero");
-         Equal (One, 1.0, "one");
-         Equal (Half, 0.5, "half");
-         Equal (Epsilon, 2.0**(1 - Real'Machine_Mantissa), "epsilon");
-         Equal (Min_Positive, 2.0**(Real'Machine_Emin - 1), "normal min");
-         Equal (Max, Real'Last, "max");
-         Assert (Infinity > Max, "infinity");
-         Assert (Mantissa_Digits = Real'Machine_Mantissa, "mantissa");
-         Equal (Opt.Epsabs, Real (C64), "absolute tolerance");
-         Equal (Opt.Epsrel, Real (C64), "relative tolerance");
-         Assert (Opt.Max_Evaluations = 100_000, "evaluation budget");
+         Assert
+           (Same (Zero, 0.0)
+            and Same (One, 1.0)
+            and Same (Half, 0.5)
+            and Epsilon = 2.0**(1 - Real'Machine_Mantissa)
+            and Min_Positive = 2.0**(Real'Machine_Emin - 1)
+            and Max = Real'Last
+            and Infinity > Max
+            and Mantissa_Digits = Real'Machine_Mantissa,
+            "Rust float constants");
+         Assert
+           (Opt.Epsabs = Real (C64)
+            and Opt.Epsrel = Real (C64)
+            and Opt.Max_Evaluations = 100_000,
+            "Rust defaults");
          for S in Status loop
             Assert
               (Ier (S)

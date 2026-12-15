@@ -5,44 +5,37 @@ package Ricemath_Quad
   with SPARK_Mode => On
 is
    Version : constant String := "0.1.1";
-   package Ricemath_Quad_Kinds
-     with SPARK_Mode => On
-   is
-      type Status is
-        (Converged,
-         Subdivision_Limit,
-         Roundoff,
-         Bad_Integrand,
-         No_Convergence,
-         Divergent,
-         Evaluation_Limit);
-      type Pair is (Gk15, Gk21, Gk31, Gk41, Gk51, Gk61);
-      function Ier (Value : Status) return Natural
-      is (if Value = Evaluation_Limit then 1 else Status'Pos (Value));
-      function Key (Value : Pair) return Positive
-      is (Pair'Pos (Value) + 1);
-      function Gauss_Points (Value : Pair) return Positive
-      is (5 * Key (Value) + (if Value = Gk15 then 2 else 0));
-      function Kronrod_Points (Value : Pair) return Positive
-      is (2 * Gauss_Points (Value) + 1);
-   end Ricemath_Quad_Kinds;
+   type Status is
+     (Converged,
+      Subdivision_Limit,
+      Roundoff,
+      Bad_Integrand,
+      No_Convergence,
+      Divergent,
+      Evaluation_Limit);
+   type Pair is (Gk15, Gk21, Gk31, Gk41, Gk51, Gk61);
+   function Ier (Value : Status) return Natural
+   is (if Value = Evaluation_Limit then 1 else Status'Pos (Value));
+   function Key (Value : Pair) return Positive
+   is (Pair'Pos (Value) + 1);
+   function Gauss_Points (Value : Pair) return Positive
+   is (5 * Key (Value) + (if Value = Gk15 then 2 else 0));
+   function Kronrod_Points (Value : Pair) return Positive
+   is (2 * Gauss_Points (Value) + 1);
    generic
       type Real is digits <>;
    package Numerics with SPARK_Mode => Off is
       --  Float types and IEEE special values are outside SPARK proof.
       Version               : constant String := Ricemath_Quad.Version;
       subtype Count is Interfaces.Unsigned_32;
-      subtype Status is Ricemath_Quad_Kinds.Status;
-      use type Ricemath_Quad_Kinds.Status;
-      subtype Pair is Ricemath_Quad_Kinds.Pair;
-      function Ier (Value : Status) return Natural
-      renames Ricemath_Quad_Kinds.Ier;
-      function Key (Value : Pair) return Positive
-      renames Ricemath_Quad_Kinds.Key;
+      subtype Status is Ricemath_Quad.Status;
+      subtype Pair is Ricemath_Quad.Pair;
+      function Ier (Value : Status) return Natural renames Ricemath_Quad.Ier;
+      function Key (Value : Pair) return Positive renames Ricemath_Quad.Key;
       function Gauss_Points (Value : Pair) return Positive
-      renames Ricemath_Quad_Kinds.Gauss_Points;
+      renames Ricemath_Quad.Gauss_Points;
       function Kronrod_Points (Value : Pair) return Positive
-      renames Ricemath_Quad_Kinds.Kronrod_Points;
+      renames Ricemath_Quad.Kronrod_Points;
       type Pair_Array is array (Pair) of Pair;
       All_Pairs             : constant Pair_Array := [for P in Pair => P];
       type Order_Array is array (Positive range <>) of Positive;
@@ -87,7 +80,7 @@ is
          Stop_Status        : Status;
       end record;
       function Is_Converged (Value : Integral) return Boolean
-      is (Value.Stop_Status = Ricemath_Quad_Kinds.Converged);
+      is (Value.Stop_Status = Ricemath_Quad.Converged);
       type Rule_Estimate is record
          Result, Abserr, Resabs, Resasc : Real;
          Evaluations                    : Count;

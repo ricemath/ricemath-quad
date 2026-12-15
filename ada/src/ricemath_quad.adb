@@ -16,7 +16,6 @@ is
          return (Real (C64), Real (C64), 100_000);
       end Default_Options;
 
-      function One_Digit (Buffer : String; Value : Real) return String;
       function One_Digit (Buffer : String; Value : Real) return String is
          Position : constant Natural := Ada.Strings.Fixed.Index (Buffer, "E");
          Power    : constant Integer :=
@@ -35,32 +34,22 @@ is
         (Digits_Text : Decimal_Digits;
          Length      : Natural;
          Exponent    : Integer;
-         Negative    : Boolean) return String;
-      function Expand
-        (Digits_Text : Decimal_Digits;
-         Length      : Natural;
-         Exponent    : Integer;
          Negative    : Boolean) return String
       is
          Point : constant Integer := Exponent + 1;
-         Sign  : constant String := (if Negative then "-" else "");
       begin
-         if Point <= 0 then
-            return
-              Sign & "0." & [1 .. -Point => '0'] & Digits_Text (1 .. Length);
-         elsif Point >= Length then
-            return
-              Sign & Digits_Text (1 .. Length) & [1 .. Point - Length => '0'];
-         else
-            return
-              Sign
-              & Digits_Text (1 .. Point)
-              & "."
-              & Digits_Text (Point + 1 .. Length);
-         end if;
+         return
+           (if Negative then "-" else "")
+           & (if Point <= 0
+              then "0." & [1 .. -Point => '0'] & Digits_Text (1 .. Length)
+              elsif Point >= Length
+              then Digits_Text (1 .. Length) & [1 .. Point - Length => '0']
+              else
+                Digits_Text (1 .. Point)
+                & "."
+                & Digits_Text (Point + 1 .. Length));
       end Expand;
 
-      function Round_Trips (Text : String; Value : Real) return Boolean;
       function Round_Trips (Text : String; Value : Real) return Boolean is
       begin
          return Real'Value (Text) = abs Value;
@@ -69,7 +58,6 @@ is
             return False;
       end Round_Trips;
 
-      function Image (Value : Real) return String;
       function Image (Value : Real) return String is
          package IO is new Ada.Text_IO.Float_IO (Long_Long_Float);
          Buffer      : String (1 .. 64);
