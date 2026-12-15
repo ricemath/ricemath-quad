@@ -27,3 +27,5 @@ Rerun passed Rust/ARM/C checks and wasm fixture replay; now continues into Go. A
 System Git resolved standalone Go archive validation; Go and Python ctypes tests passed. Gate is building the Python wheel and continues through remaining bindings.
 Python wheel replay and pyo3 clippy passed. Gate continues pyo3 builds/tests; MATLAB source and tests are ready for the final gate stage.
 Pyo3 wheel tests passed (62 tests). Perl syntax and lint passed; gate continues Perl, Excel/XLL and MATLAB checks.
+Perl tests and standalone distribution passed, Excel tests passed, and XLL cross build passed. Gate is checking XLL lint/runtime before the final MATLAB stage.
+XLL lint passed, but Wine runtime failed creating a server directory under read-only /run/user/1000 despite the gate runtime directory. Investigating a writable runtime environment setting; no repository source change indicated.
