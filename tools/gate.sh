@@ -215,6 +215,7 @@ PYTHON
 
 step "crates.io package: file list and size"
 python3 -I - <<'PYTHON'
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -480,11 +481,11 @@ ada_tests() {
   fi
 }
 ada_gate() {
-ada_step gprbuild nice -n 10 gprbuild -p -j2 -P ada/ricemath_quad.gpr
-ada_step gnatformat gnatformat --check ada/src/*.ad? ada/tests/*.ad?
-ada_step gnatcheck nice -n 10 gnatcheck -P ada/ricemath_quad.gpr -U \
+  ada_step gprbuild nice -n 10 gprbuild -p -j2 -P ada/ricemath_quad.gpr
+  ada_step gnatformat gnatformat --check ada/src/*.ad? ada/tests/*.ad?
+  ada_step gnatcheck nice -n 10 gnatcheck -P ada/ricemath_quad.gpr -U \
   -o="$RICEMATH_ADA_BUILD/gnatcheck.out" -rules -from=ada/gnatcheck.rules
-ada_step gnatprove nice -n 10 gnatprove -P ada/ricemath_quad.gpr -j2 \
+  ada_step gnatprove nice -n 10 gnatprove -P ada/ricemath_quad.gpr -j2 \
   --level=2 --mode=silver --checks-as-errors=on --warnings=error -u ricemath_quad.ads
   step "Ada: AUnit tests for Float and Long_Float"
   ada_tests

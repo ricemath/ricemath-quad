@@ -14,7 +14,6 @@ is
       begin
          return (Real (C64), Real (C64), 100_000);
       end Default_Options;
-
       function Expand
         (Text     : String;
          Length   : Natural;
@@ -32,7 +31,6 @@ is
                  Text (Text'First .. Point)
                  & "."
                  & Text (Point + 1 .. Length)));
-
       function Round_Trips (Text : String; Value : Real) return Boolean;
       function Round_Trips (Text : String; Value : Real) return Boolean is
       begin
@@ -41,7 +39,6 @@ is
          when Constraint_Error =>
             return False;
       end Round_Trips;
-
       function Image (Value : Real) return String;
       function Image (Value : Real) return String is
          package IO is new Ada.Text_IO.Float_IO (Long_Long_Float);
@@ -99,7 +96,6 @@ is
          end loop;
          return Expand (Digits_Text, Length, Exponent, Negative);
       end Image;
-
       function Display (Value : Error) return String
       is (if Value.Kind = Invalid_Input
           then "invalid input: " & Value.Reason

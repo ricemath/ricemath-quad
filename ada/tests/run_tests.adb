@@ -87,7 +87,6 @@ procedure Run_Tests with SPARK_Mode => Off is
                "pair points");
          end loop;
       end Check_Type;
-
       procedure Check_API (Test : in out Fixture) is
          pragma Unreferenced (Test);
          procedure Check_Float is new Check_Type (Float, Single);
