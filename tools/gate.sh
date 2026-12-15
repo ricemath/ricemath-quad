@@ -463,6 +463,7 @@ tar -xf "$go_tmp/go.tar" -C "$go_tmp"
 rm -rf "$go_tmp"
 
 export RICEMATH_ADA_BUILD="$PWD/target/ada"
+ada_before=$(git status --porcelain --untracked-files=all -- ada/)
 ada_step() {
   local tool="$1"; shift
   step "Ada: $tool"
@@ -494,8 +495,7 @@ ada_gate
 step "Ada: missing tools and clean build regression"
 ada_missing=$(step() { :; }; PATH=/nonexistent ada_gate)
 [[ "$ada_missing" = "$(printf '%s: %s\n' SKIPPED gprbuild SKIPPED gnatformat SKIPPED gnatcheck SKIPPED gnatprove SKIPPED AUnit)" ]]
-[[ -z "$(git ls-files --others --exclude-standard ada/)" ]]
-
+[[ "$(git status --porcelain --untracked-files=all -- ada/)" = "$ada_before" ]]
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python; ruff format --config tools/lint/ruff.toml --check python
 step "Python: package tests under pytest (ctypes over the C library)"
