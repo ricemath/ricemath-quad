@@ -719,6 +719,7 @@ package body Quad_Tests is
             "tanh_sinh square");
          --  Given a zero budget, then Invalid_Input and no call.
          O.Max_Evaluations := 0;
+         Node_Count := 0;
          R := Tanh_Pkg.Tanh_Sinh (Gaussian'Unrestricted_Access, 0.0, 1.0, O);
          Assert
            (not R.Ok
