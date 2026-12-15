@@ -32,3 +32,4 @@ Gate passed Python ctypes tests (78 passed, 5 existing skips), wheel installatio
 Separate pyo3 lint/build/wheel steps passed; its test suite is running. Waiting on the remaining gate stages without further code changes.
 Gate passed pyo3 (62 tests), Perl (357 tests and standalone package), Excel lint/tests/replay/build. XLL cross-build/lint is running; MATLAB is the final stage.
 XLL build/lint passed; Wine failed creating its server under read-only /run/user/1000. Set a private writable XDG_RUNTIME_DIR under target/tool-runtime for the next gate run; no source fix needed for this environment restriction.
+- 2026-12-15T04:23:07Z launcher: no commit for 60 s; 1583 s elapsed. Files changed so far: README.md, docs/matlab.md, docs/worker-notes/demand-2e6d9a039dfb4ed3a3eff3a806d33219.md, matlab/examples/example.m, matlab/pkg/DESCRIPTION, matlab/pkg/build_pkg.m, matlab/tests/test_docs.m, matlab/tests/test_pkg.m, tools/gate.sh.
