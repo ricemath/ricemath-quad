@@ -913,6 +913,23 @@ With two outputs, a C error returns `result = []` and an `err` struct.
 On success, `err = []`. Input class, shape and argument count errors always throw.
 Callback errors also throw in both forms.
 
+Use two outputs when you want to inspect a C error without an exception.
+This example requests an unsupported rule size for a pump-flow calculation:
+
+```matlab
+[water, err] = ricemath.quad.gauss_legendre(@(t) 3 + 0.12*t, 0, 10, 0);
+if ~isempty(err)
+    fprintf('Error: %s; no result: %d\n', err.kind_name, isempty(water));
+end
+```
+
+```text
+Error: invalid_input; no result: 1
+```
+
+Use `try` and `catch` as well if you need to handle input-shape or callback errors.
+The [quick start](#quick-start) shows this form.
+
 | Identifier suffix | Cause | Action |
 | --- | --- | --- |
 | `invalid_input` | Invalid inputs or options | Correct the input limits in the function table. |
