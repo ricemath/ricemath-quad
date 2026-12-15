@@ -28,17 +28,19 @@ is
    function Covers (T : Tail; Distance : Real) return Boolean
    is (Distance < T.Radius);
 
-   function Anchor_Usable
-     (X, Y, Z, Endpoint, Lo, Hi : Real) return Boolean
+   function Anchor_Usable (X, Y, Z, Endpoint, Lo, Hi : Real) return Boolean
    is (Endpoint /= 0.0
-       and then X > Lo and then X < Hi
-       and then Y > Lo and then Y < Hi
-       and then Z > Lo and then Z < Hi
+       and then X > Lo
+       and then X < Hi
+       and then Y > Lo
+       and then Y < Hi
+       and then Z > Lo
+       and then Z < Hi
        and then X /= Y);
 
    function Node
-     (Lo, Hi, Half, Pi, T : Real;
-      Left, Right, Weight, Distance : out Real) return Boolean
+     (Lo, Hi, Half, Pi, T : Real; Left, Right, Weight, Distance : out Real)
+      return Boolean
    is
       --  exp (-2u) form: avoids the overflow of exp (u) * cosh (u).
       Q           : constant Real := Floats.Exp (-Pi * Floats.Sinh (T));
@@ -46,8 +48,7 @@ is
    begin
       Distance := Half * ((Q + Q) / Denominator);
       Weight :=
-        Half
-        * ((Pi + Pi) * Floats.Cosh (T) * Q / (Denominator * Denominator));
+        Half * ((Pi + Pi) * Floats.Cosh (T) * Q / (Denominator * Denominator));
       Left := Lo + Distance;
       Right := Hi - Distance;
       return not (Distance = 0.0 or else Weight < Floats.Min_Positive);
@@ -61,7 +62,8 @@ is
       Bad_X, Bad_V      : out Real)
    is
       Value, Outer, Far, Radius, Ratio, Power, Outer_Power : Real;
-      Root_Eps : constant Real := Floats.Sqrt (Floats.Epsilon);
+      Root_Eps                                             : constant Real :=
+        Floats.Sqrt (Floats.Epsilon);
 
       procedure Call (At_X : Real; V : out Real);
       procedure Call (At_X : Real; V : out Real) is
@@ -178,8 +180,7 @@ is
          V          : Real;
       begin
          while not Failed
-           and then Node
-                      (Lo, Hi, Half, Pi_Real, Real (J) * Step, L, R, W, D)
+           and then Node (Lo, Hi, Half, Pi_Real, Real (J) * Step, L, R, W, D)
          loop
             for S in 0 .. 1 loop
                declare
@@ -192,7 +193,8 @@ is
                        Sum
                        + T.Value
                          * Floats.Exp
-                             (T.Power * (Safe_Ln (D) - Safe_Ln (T.Radius))
+                             (T.Power
+                              * (Safe_Ln (D) - Safe_Ln (T.Radius))
                               + Safe_Ln (W));
                   elsif X > Lo and then X < Hi then
                      Eval (X, V);
@@ -239,8 +241,7 @@ is
 
       --  One level: Value is the new signed value, Calls the calls made.
       procedure Level (First : Boolean; Value : out Real; Calls : out Natural);
-      procedure Level
-        (First : Boolean; Value : out Real; Calls : out Natural)
+      procedure Level (First : Boolean; Value : out Real; Calls : out Natural)
       is
          Sum : Real := 0.0;
          V   : Real;
@@ -266,10 +267,10 @@ is
            (if First then Sum else Result.Value * Sign * 0.5 + Step * Sum);
       end Level;
 
-      Value, Abserr  : Real;
-      Calls, Needed  : Natural;
-      Over           : Boolean;
-      First          : Boolean;
+      Value, Abserr : Real;
+      Calls, Needed : Natural;
+      Over          : Boolean;
+      First         : Boolean;
    begin
       if Bad /= null then
          return (Ok => False, Failure => (Invalid_Input, Bad));

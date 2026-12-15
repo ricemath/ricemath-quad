@@ -24,8 +24,7 @@ is
 
    --  True when the three probe points are strictly inside (Lo, Hi) and the
    --  fit applies. Units: the argument units of f.
-   function Anchor_Usable
-     (X, Y, Z, Endpoint, Lo, Hi : Real) return Boolean;
+   function Anchor_Usable (X, Y, Z, Endpoint, Lo, Hi : Real) return Boolean;
 
    --  Node of the trapezoid at parameter T: both node positions, the weight
    --  and the distance from the limit. False when the distance is zero or
@@ -33,8 +32,8 @@ is
    --  Formula: q = exp (-pi sinh t), distance = half * 2q / (1 + q),
    --  weight = half * 2 pi cosh t * q / (1 + q)**2.
    function Node
-     (Lo, Hi, Half, Pi, T : Real;
-      Left, Right, Weight, Distance : out Real) return Boolean;
+     (Lo, Hi, Half, Pi, T : Real; Left, Right, Weight, Distance : out Real)
+      return Boolean;
 
    --  Fits a tail from f at X, Y, Z (three calls). Failed is True when f
    --  returned NaN or infinity; Bad_X and Bad_V then hold the call.
