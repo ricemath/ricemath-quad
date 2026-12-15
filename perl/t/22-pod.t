@@ -6,10 +6,13 @@ use Carp qw(croak);
 use Cwd  qw(abs_path);
 use File::Find;
 use File::Spec;
+use File::Temp;
 use FindBin qw($Bin);
+use lib "$Bin/../lib";
+use Math::RiceMath::Quad;
 use Pod::Checker;
 
-# Paths are relative to this test file, so the test runs in the repository and in an unpacked tarball.
+# Resolve paths from the test, including in an unpacked distribution outside the repository.
 my $root = abs_path( File::Spec->catdir( $Bin, File::Spec->updir ) );
 my $lib  = File::Spec->catdir( $root, 'lib' );
 my $main = File::Spec->catfile( $lib, qw(Math RiceMath Quad.pm) );
@@ -22,74 +25,102 @@ sub read_text {
     return $text;
 }
 
-# Given every module file, when Pod::Checker runs, then there are 0 errors and 0 warnings.
-my @modules;
-File::Find::find( { wanted => sub { push @modules, $_ if m{\.pm\z}msx }, no_chdir => 1 }, $lib );
-ok( scalar @modules, 'Given lib/, at least one .pm file exists' );
-for my $file ( sort @modules ) {
-    my $checker = Pod::Checker->new( -warnings => 2 );
-    open my $null, '>', File::Spec->devnull or croak "devnull: $!";
-    $checker->parse_from_file( $file, $null );
-    close $null or croak "close devnull: $!";
-    is( $checker->num_errors,   0, "$file has 0 POD errors" );
-    is( $checker->num_warnings, 0, "$file has 0 POD warnings" );
+sub check_modules {
+    my @modules;
+    File::Find::find( { wanted => sub { push @modules, $_ if m{[.]pm\z}msx }, no_chdir => 1 },
+        $lib );
+    ok( scalar @modules, 'lib/ contains modules' );
+    for my $file ( sort @modules ) {
+        my $checker = Pod::Checker->new( -warnings => 2 );
+        open my $null, '>', File::Spec->devnull or croak "devnull: $!";
+        $checker->parse_from_file( $file, $null );
+        close $null or croak "close devnull: $!";
+        is( $checker->num_errors,   0, "$file has 0 POD errors" );
+        is( $checker->num_warnings, 0, "$file has 0 POD warnings" );
+    }
+    return;
 }
 
-# Given the main module, when its POD is read, then all 13 sections exist in order.
-my $text     = read_text($main);
-my @required = (
-    'NAME',         'VERSION',                   'SYNOPSIS', 'DESCRIPTION', 'INSTALLATION',
-    'EXPORTS',      'FUNCTIONS',                 'ERRORS',   'NUMBER TYPES AND ACCURACY',
-    'SEE ALSO',     'SUPPORT',                   'AUTHOR',   'COPYRIGHT AND LICENSE',
-);
-my @found = $text =~ m{^=head1\s+(.+?)\s*$}gmsx;
-is( \@found, \@required, 'The 13 =head1 sections exist in order' );
-like( $text, qr{https://justanyone\.com}msx, 'The license section links to justanyone.com' );
+sub check_sections {
+    my ($pod) = @_;
+    my @required = (
+        'NAME',                      'VERSION',  'SYNOPSIS',  'DESCRIPTION',
+        'INSTALLATION',              'EXPORTS',  'FUNCTIONS', 'ERRORS',
+        'NUMBER TYPES AND ACCURACY', 'SEE ALSO', 'SUPPORT',   'AUTHOR',
+        'COPYRIGHT AND LICENSE',
+    );
+    my @found = $pod =~ m{^=head1[ ]+([^\n]+)$}gmsx;
+    is( \@found, \@required, 'The 13 =head1 sections exist in order' );
+    like( $pod, qr{https://justanyone[.]com}msx, 'POD links to justanyone.com' );
+    my ($functions) = $pod =~ m{^=head1[ ]FUNCTIONS\n(.*?)^=head1[ ]}msx;
+    my %body = ( $functions // q{} ) =~ m{^=head2[ ]+(\w+)\n(.*?)(?=^=head2|\z)}gmsx;
+    ok( scalar @Math::RiceMath::Quad::EXPORT_OK, 'EXPORT_OK is not empty' );
 
-# Given the export list, when the POD is read, then each export has a documented =head2 entry.
-my @exports;
-if ( eval { require Math::RiceMath::Quad; 1 } ) { @exports = @Math::RiceMath::Quad::EXPORT_OK; }
-else {    # no FFI::Platypus on this machine: read the names from the function table
-    @exports = map { ( $_, "${_}_f32" ) } $text =~ m{^\s+\[\s*'(\w+)',\s*'rm_quad_}gmsx;
-}
-my %body;
-my $current;
-for my $line ( split /\n/msx, $text ) {
-    if ( $line =~ m{^=head2\s+(\w+)\s*$}msx ) { $current = $1; $body{$current} = q{}; next; }
-    if ( $line =~ m{^=head1}msx ) { undef $current; next; }
-    $body{$current} .= $line if defined $current;
-}
-ok( scalar @exports, 'EXPORT_OK is not empty' );
-for my $name (@exports) {
-    ok( defined $body{$name} && $body{$name} =~ m{\w}msx, "=head2 $name has documentation" );
+    for my $name (@Math::RiceMath::Quad::EXPORT_OK) {
+        my $section = $body{$name} // q{};
+        like( $section, qr{\w}msx,               "=head2 $name has documentation" );
+        like( $section, qr{Call[ ]form:}msx,     "$name has a call form" );
+        like( $section, qr{Example:\s+use\b}msx, "$name has a usage example" );
+    }
+    return;
 }
 
-# Given the SYNOPSIS code block, when it runs with this perl, then it exits 0 and prints output.
-my ($synopsis) = $text =~ m{^=head1\ SYNOPSIS\n\n(.*?)^=head1\ }msx;
-my @code = grep { m{\A\s}msx || $_ eq q{} } split /\n/msx, $synopsis // q{};
-my $code = join "\n", map { s{\A\ {4}}{}msx; $_ } @code;
-ok( length $code, 'The SYNOPSIS has a code block' );
-unlike( $code, qr{\A\s*print\s+\$(?:Math::RiceMath::Quad::)?VERSION}msx, 'The SYNOPSIS does not only print VERSION' );
-like( $code, qr{\bqags\b}msx, 'The SYNOPSIS calls a function' );
-SKIP: {
-    my $script = File::Spec->catfile( File::Spec->tmpdir, "ricemath-synopsis-$$.pl" );
+sub run_example {
+    my ($code) = @_;
+    my $dir    = File::Temp->newdir;
+    my $script = File::Spec->catfile( $dir->dirname, 'synopsis.pl' );
     open my $out, '>', $script or croak "$script: $!";
-    print {$out} $code, "\n" or croak "write: $!";
-    close $out or croak "close: $!";
-    my $output = qx{"$^X" "-I$lib" "$script" 2>&1};    ## no critic (InputOutput::ProhibitBacktickOperators) -- run the extracted example
-    my $status = $?;
-    unlink $script;
-    skip( 'native library not present', 2 )
-        if $status != 0 && !defined $ENV{RICEMATH_QUAD_LIB} && $output =~ m{LibraryNotFound|library|locate FFI/Platypus}imsx;
-    is( $status, 0, 'The SYNOPSIS exits 0' );
+    print {$out} $code, "\n" or croak "write $script: $!";
+    close $out or croak "close $script: $!";
+    open my $child, '-|', $^X, '-I', $lib, $script or croak "run synopsis: $!";
+    my $output = do { local $/ = undef; <$child> };
+    ok( close($child), 'The extracted SYNOPSIS exits 0' );
     like( $output, qr{\S}msx, 'The SYNOPSIS prints non-empty output' );
+    return;
 }
 
-# Given Changes, when it is read, then it mentions the current version.
+sub check_synopsis {
+    my ($pod)      = @_;
+    my ($synopsis) = $pod =~ m{^=head1[ ]SYNOPSIS\n(.*?)^=head1[ ]}msx;
+    my $code       = $synopsis // q{};
+    $code =~ s{^[ ]{4}}{}gmsx;
+    like( $code, qr{^use[ ]strict;}msx,   'SYNOPSIS enables strict' );
+    like( $code, qr{^use[ ]warnings;}msx, 'SYNOPSIS enables warnings' );
+    unlike(
+        $code,
+        qr{\$ (?:Math::RiceMath::Quad::)? VERSION\b}msx,
+        'SYNOPSIS does not just print VERSION'
+    );
+    like( $code, qr{\bqags\s*\(}msx, 'SYNOPSIS calls an integration function' );
+    my $found = eval { Math::RiceMath::Quad::FFI::find_library() };
+    my $error = $@;
+SKIP: {
+        skip( 'native library not present on this machine', 2 )
+            if !$found
+            && !defined $ENV{RICEMATH_QUAD_LIB}
+            && ref($error)
+            && $error->isa('Math::RiceMath::Quad::Error::LibraryNotFound');
+        run_example($code);
+    }
+    return;
+}
+
+# Given all lib/ modules, when Pod::Checker runs, then errors and warnings are zero.
+subtest 'Module POD syntax' => \&check_modules;
+my $text = read_text($main);
+my ( undef, $pod ) = split /^__END__\n/msx, $text, 2;
+
+# Given the POD and EXPORT_OK, when inspected, then sections and function notes are complete.
+subtest 'CPAN sections and export coverage' => sub { check_sections($pod); };
+
+# Given the actual SYNOPSIS, when run with this Perl and native library, then it prints results.
+subtest 'Runnable SYNOPSIS' => sub { check_synopsis($pod); };
+
+# Given Changes, when inspected, then it names the current module version.
 my $changes = File::Spec->catfile( $root, 'Changes' );
 ok( -f $changes, 'Changes exists' );
-( my $version ) = $text =~ m{\$VERSION\s*=\s*'([^']+)'}msx;
-$version =~ s{\Av}{}msx;
-like( -f $changes ? read_text($changes) : q{}, qr{\bv?\Q$version\E\b}msx, "Changes mentions $version" );
-
+( my $version = $Math::RiceMath::Quad::VERSION ) =~ s{\Av}{}msx;
+like( -f $changes ? read_text($changes) : q{},
+    qr{\bv?\Q$version\E\b}msx, "Changes mentions $version" );
 done_testing;
+1;
