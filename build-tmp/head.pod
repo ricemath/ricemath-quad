@@ -1,0 +1,65 @@
+=encoding utf8
+
+=head1 NAME
+
+Math::RiceMath::Quad - Numerical integration (quadrature) for Perl, on top of a verified Rust core
+
+=head1 VERSION
+
+This document describes version v0.1.1 of Math::RiceMath::Quad.
+
+=head1 SYNOPSIS
+
+    use strict;
+    use warnings;
+    use Math::RiceMath::Quad qw(qags gauss_legendre trapezoid);
+
+    my $square = sub { my ($x) = @_; return $x * $x; };
+
+    my $r = qags( $square, 0, 1, undef, 50 );
+    printf "qags: %.12g\n", $r->{value};
+    printf "gauss_legendre: %.12g\n", gauss_legendre( $square, 0, 1, 8 );
+    printf "trapezoid: %.12g\n", trapezoid( [ 0, 1, 4, 9, 16 ], 1 );
+
+=head1 DESCRIPTION
+
+Math::RiceMath::Quad adds up the area under a curve. This is numerical
+integration, also called quadrature. The module gives you adaptive, fixed
+point, infinite range and sampled data rules. Each rule has a single
+precision twin with the suffix C<_f32>.
+
+The module does no sums in Perl. It calls the verified Rust core through the
+C<ricemath-quad-capi> C shared library. It uses L<FFI::Platypus> to do this.
+Prebuilt binaries are at L<https://github.com/ricemath/ricemath-quad/releases>.
+You can also set the environment variable C<RICEMATH_QUAD_LIB> to the absolute
+path of the shared library.
+
+=head1 INSTALLATION
+
+First install the prebuilt C<ricemath-quad-capi> shared library from
+L<https://github.com/ricemath/ricemath-quad/releases>. Or set
+C<RICEMATH_QUAD_LIB> to the absolute path of the library.
+
+Then install the module:
+
+    cpanm Math::RiceMath::Quad
+
+The module needs Perl 5.20 or newer and L<FFI::Platypus> 2.00 or newer.
+
+=head1 EXPORTS
+
+The module exports nothing by default. Name each function that you need in
+the C<use> line. Every name in C<@Math::RiceMath::Quad::EXPORT_OK> is a
+public function:
+
+    use Math::RiceMath::Quad qw(qags simpson_f32);
+
+=head1 FUNCTIONS
+
+In the notes below, X is the unit of the coordinate. Y is the unit of the
+values of C<f>. The result of an integral has the unit X × Y.
+
+Integral rules return a hash reference. The field C<status> says why the rule
+stopped. A C<status> of 0 means success. A nonzero C<status> is not an
+exception. Read C<status> before you use C<value>.
+
