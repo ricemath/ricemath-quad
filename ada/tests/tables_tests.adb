@@ -66,8 +66,7 @@ package body Tables_Tests is
          declare
             L : constant String := Ada.Text_IO.Get_Line (File);
          begin
-            if L'Length > 8 and then L (L'First .. L'First + 5) = "const "
-            then
+            if L'Length > 8 and then L (L'First .. L'First + 5) = "const " then
                Table :=
                  Lookup
                    (L (L'First + 6 .. Ada.Strings.Fixed.Index (L, ":") - 1));
@@ -129,8 +128,7 @@ package body Tables_Tests is
          begin
             Sum := 0.0;
             for I in P.Wgk'Range loop
-               Sum :=
-                 Sum + (if P.Xgk (I) = 0.0 then 1.0 else 2.0) * P.Wgk (I);
+               Sum := Sum + (if P.Xgk (I) = 0.0 then 1.0 else 2.0) * P.Wgk (I);
             end loop;
             Assert (abs (Sum - 2.0) < 1.0e-13, "Kronrod weight sum");
             Assert (P.Xgk (P.Xgk'Last) = 0.0, "center node last");
