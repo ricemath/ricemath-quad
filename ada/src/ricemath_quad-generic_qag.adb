@@ -23,7 +23,7 @@ is
    end Largest;
 
    type State (Cap : Natural) is record
-      Segs                 : Segment_Array (1 .. Cap + 1);
+      Segs                 : Segment_Array (1 .. Cap);
       Len, Iroff1, Iroff2  : Natural := 0;
       Res                  : Integral := Blank;
       Stat                 : Ricemath_Quad.Status := Converged;
@@ -47,7 +47,7 @@ is
       then
          S.Stat := Roundoff;
       end if;
-      if S.Cap = 1 then
+      if S.Cap = 2 then
          S.Stat := Subdivision_Limit;
       end if;
    end Start;
@@ -84,7 +84,7 @@ is
          if S.Iroff1 >= 6 or else S.Iroff2 >= 20 then
             S.Stat := Roundoff;
          end if;
-         if S.Len = S.Cap then
+         if S.Len + 1 = S.Cap then
             S.Stat := Subdivision_Limit;
          end if;
          if Floats.Fmax (abs Old.A, abs Old.B)
@@ -157,7 +157,7 @@ is
    is
       Bad    : constant String_Access := Invalid_Options (Opts);
       Points : constant Natural := Kronrod_Points (P);
-      S      : State (Capacity);
+      S      : State (Capacity + 1);
       Ok     : Boolean;
       Fail   : Types.Error;
    begin
