@@ -87,8 +87,7 @@ is
          return (Ok => False, Failure => (Invalid_Input, Bad));
       elsif not Floats.Is_Finite (A) or else not Floats.Is_Finite (B) then
          return
-           (Ok      => False,
-            Failure => (Invalid_Input, Limits_Reason'Access));
+           (Ok => False, Failure => (Invalid_Input, Limits_Reason'Access));
       elsif A = B then
          return (Ok => True, Value => Result);
       end if;
@@ -111,15 +110,14 @@ is
       Result.Evaluations := 2;
       Result.Steps := 1;
       for K in 1 .. 19 loop
-         Points := 2 ** (K - 1);
+         Points := 2**(K - 1);
          if Points > Opts.Max_Evaluations - Result.Evaluations then
             return (Ok => True, Value => Result);
          end if;
-         H := Width / Real (2 ** K);
+         H := Width / Real (2**K);
          Midpoints (F, A, H, Points, Sum, Fail, Bad_X, Bad_V);
          if Fail then
-            return
-              (Ok => False, Failure => (Non_Finite_Value, Bad_X, Bad_V));
+            return (Ok => False, Failure => (Non_Finite_Value, Bad_X, Bad_V));
          end if;
          Extrapolate (T, K, Sum, H, Newest);
          Result.Abserr := abs (Newest - Result.Value);
