@@ -16,3 +16,4 @@ MATLAB GCC analysis found a possible null dereference from repeating find_wide a
 MATLAB C lint passed after documenting the callback ABI const-parameter exception. Octave exposed a malformed length-error directive and a stale part1 skipped-export expectation; fixed both. Octave now passes test_part1 3/3 and test_shapes 5/5. Full gate rerun uses writable XDG and golangci-lint caches under target/.
 The full gate rejected the new lint exception because it was not in the baseline. Removed the exception and used a mutable Callback pointer matching the C callback context ABI; cppcheck passes without exceptions. Restarting the gate with writable caches.
 Gate rerun is proceeding with the callback lint exception removed. Retained test inputs and expected bits are unchanged; waiting for the remaining full-gate evidence.
+Full gate rerun passed lint baseline and standard/no_std Rust tests again. Continuing cached SIMD and binding checks with writable tool caches.
