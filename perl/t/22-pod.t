@@ -59,7 +59,7 @@ sub check_sections {
     for my $name (@Math::RiceMath::Quad::EXPORT_OK) {
         my $section = $body{$name} // q{};
         like( $section, qr{\w}msx,               "=head2 $name has documentation" );
-        like( $section, qr{Call[ ]form:}msx,     "$name has a call form" );
+        like( $section, qr{Call\s+form:}msx,     "$name has a call form" );
         like( $section, qr{Example:\s+use\b}msx, "$name has a usage example" );
     }
     return;
