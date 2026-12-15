@@ -6,7 +6,10 @@ with Ricemath_Quad.Float_Helpers;
 with Ricemath_Quad.Float_Types;
 with Ricemath_Quad.Generic_Adaptive_Simpson;
 with Ricemath_Quad.Generic_Exp_Sinh;
+with Ricemath_Quad.Generated_Tables;
 with Ricemath_Quad.Generic_Floats;
+with Ricemath_Quad.Generic_Gauss;
+with Ricemath_Quad.Generic_Kronrod;
 with Ricemath_Quad.Generic_Types;
 with Ricemath_Quad.Long_Float_Helpers;
 with Ricemath_Quad.Long_Float_Types;
@@ -39,7 +42,15 @@ package body Quad_Tests is
    function Tail (Family : String; P0, X : Long_Float) return Long_Float;
    function Tail (Family : String; P0, X : Long_Float) return Long_Float is
    begin
-      if Family = "gammaint" then
+      if Family = "xlog" then
+         return Pow (X, P0) * H.Ln (X);
+      elsif Family = "chebw" then
+         return 1.0 / H.Sqrt ((1.0 - X) * (1.0 + X));
+      elsif Family = "sqrtends" then
+         return H.Sqrt (X * (1.0 - X));
+      elsif Family = "logratio" then
+         return H.Ln (X) / (1.0 + X);
+      elsif Family = "gammaint" then
          return Pow (X, P0) * H.Exp (-X);
       elsif Family = "invsqrt1px" then
          return 1.0 / ((1.0 + X) * H.Sqrt (X));
@@ -179,6 +190,9 @@ package body Quad_Tests is
         Ricemath_Quad.Generic_Adaptive_Simpson (Real, Types, Floats);
       package Exp_Sinh is new
         Ricemath_Quad.Generic_Exp_Sinh (Real, Types, Floats);
+      package Gauss is new Ricemath_Quad.Generic_Gauss (Real, Types, Floats);
+      package Kronrod is new
+        Ricemath_Quad.Generic_Kronrod (Real, Types, Floats, Gauss);
       use Types;
       Opts  : Options := Default_Options;
       Calls : Natural := 0;
@@ -305,6 +319,198 @@ package body Quad_Tests is
          Assert (Rows = Want and Conv = Want_Conv, Routine & ": row counts");
       end Replay_Routine;
 
+      --  The replay of rules.tsv: Gauss-Legendre (gl) and Gauss-Kronrod (gk).
+      procedure Replay_Rules (Want_Gl, Want_Gk : Natural);
+      procedure Replay_Rules (Want_Gl, Want_Gk : Natural) is
+         Eps    : constant Long_Float := Long_Float (Floats.Epsilon);
+         Gl, Gk : Natural := 0;
+         procedure Visit (Columns, Data : Row; Line : Positive);
+         procedure Visit (Columns, Data : Row; Line : Positive) is
+            pragma Unreferenced (Line);
+            Name  : constant String := Field (Columns, Data, "rule");
+            Id    : constant String := Field (Columns, Data, "id");
+            Want  : constant Long_Float :=
+              Num (Field (Columns, Data, "o_rule"));
+            Tol   : constant Long_Float := Num (Field (Columns, Data, "tol"));
+            Found : Boolean := False;
+            Fa    : Real;
+            Fb    : Real;
+         begin
+            for P of Problems (1 .. Count) loop
+               if P.Id = Pad (Id, 24) then
+                  Cur := P;
+                  Found := True;
+               end if;
+            end loop;
+            if not Found or else Name'Length < 3 then
+               return;
+            end if;
+            Fa := Real_Of (Cur.A);
+            Fb := Real_Of (Cur.B);
+            Calls := 0;
+            if Name (Name'First .. Name'First + 1) = "gl" then
+               declare
+                  N : constant Natural :=
+                    Natural'Value (Name (Name'First + 2 .. Name'Last));
+                  R : constant Gauss.Value_Result :=
+                    Gauss.Gauss_Legendre
+                      (Integrand'Unrestricted_Access, Fa, Fb, N);
+                  S : constant Gauss.Value_Result :=
+                    Gauss.Gauss_Legendre
+                      (Integrand'Unrestricted_Access, Fb, Fa, N);
+               begin
+                  Gl := Gl + 1;
+                  Assert (R.Ok and S.Ok, Name & " " & Id & ": ok");
+                  Assert (Calls = 2 * N, Name & " " & Id & ": calls");
+                  Assert
+                    (Within (Long_Float (R.Value), Want, Tol),
+                     Name & " " & Id & ": value vs o_rule");
+                  Assert (S.Value = -R.Value, Name & " " & Id & ": reversed");
+               end;
+            elsif Name (Name'First .. Name'First + 1) = "gk" then
+               declare
+                  P    : constant Kronrod.Pair_Id :=
+                    Kronrod.Pair_Id'Value (Name);
+                  R    : constant Kronrod.Estimate_Result :=
+                    Kronrod.Gauss_Kronrod
+                      (Integrand'Unrestricted_Access, Fa, Fb, P);
+                  N    : constant Natural := Calls;
+                  S    : constant Kronrod.Estimate_Result :=
+                    Kronrod.Gauss_Kronrod
+                      (Integrand'Unrestricted_Access, Fb, Fa, P);
+                  Asc  : constant Long_Float :=
+                    Num (Field (Columns, Data, "resasc"));
+                  Lo   : constant Long_Float :=
+                    Num (Field (Columns, Data, "abserr_lo"));
+                  Hi   : constant Long_Float :=
+                    Num (Field (Columns, Data, "abserr_hi"));
+                  Roab : constant Long_Float :=
+                    Num (Field (Columns, Data, "resabs"));
+               begin
+                  Gk := Gk + 1;
+                  Assert (R.Ok and S.Ok, Name & " " & Id & ": ok");
+                  Assert
+                    (N = Kronrod.Kronrod_Points (P)
+                     and R.Value.Evaluations = N,
+                     Name & " " & Id & ": calls");
+                  Assert
+                    (Within (Long_Float (R.Value.Result), Want, Tol),
+                     Name & " " & Id & ": result");
+                  Assert
+                    (Within (Long_Float (R.Value.Resabs), Roab, Tol),
+                     Name & " " & Id & ": resabs");
+                  Assert
+                    (Within
+                       (Long_Float (R.Value.Resasc),
+                        Asc,
+                        3.0 * Tol + 256.0 * Eps * Asc),
+                     Name & " " & Id & ": resasc");
+                  Assert
+                    (Lo <= Long_Float (R.Value.Abserr)
+                     and Long_Float (R.Value.Abserr) <= Hi,
+                     Name & " " & Id & ": abserr range");
+                  Assert
+                    (Field (Columns, Data, "est_ok") /= "1"
+                     or else abs (Long_Float (R.Value.Result) - Cur.O)
+                             <= Long_Float (R.Value.Abserr) + Tol,
+                     Name & " " & Id & ": error estimate holds");
+                  Assert
+                    (S.Value.Result = -R.Value.Result
+                     and S.Value.Abserr = R.Value.Abserr
+                     and S.Value.Resabs = R.Value.Resabs
+                     and S.Value.Resasc = R.Value.Resasc,
+                     Name & " " & Id & ": reversed");
+               end;
+            end if;
+         end Visit;
+      begin
+         Assert
+           (Read ("tests/fixtures/rules" & Suffix & ".tsv", Visit'Access) > 0,
+            "rules");
+         Assert (Gl = Want_Gl and Gk = Want_Gk, "rules: row counts");
+      end Replay_Rules;
+
+      --  Ports of the Rust tests of gauss.rs and kronrod.rs.
+      procedure Check_Ports;
+      procedure Check_Ports is
+         Inf          : Real := Real'Last;
+         Not_A_Number : Real;
+         function Recip (X : Real) return Real
+         is (1.0 / X);
+         function Id_Fn (X : Real) return Real
+         is (X);
+         function Half_Nan (X : Real) return Real
+         is (if X = 0.5 then Not_A_Number else X);
+         R1           : Gauss.Value_Result;
+         R2           : Kronrod.Estimate_Result;
+      begin
+         Inf := Inf * 2.0;
+         Not_A_Number := Inf - Inf;
+         --  Given the six pairs, then key, Gauss and Kronrod points agree.
+         for P in Kronrod.Pair_Id loop
+            Assert
+              (Kronrod.Key (P) = Kronrod.Pair_Id'Pos (P) + 1
+               and Kronrod.Name (P)
+                   = "gk"
+                     & Ada.Strings.Fixed.Trim
+                         (Natural'Image (Kronrod.Kronrod_Points (P)),
+                          Ada.Strings.Left),
+               "pair facts");
+         end loop;
+         Assert
+           (Kronrod.Gauss_Points (Generated_Tables.Gk15) = 7
+            and Kronrod.Kronrod_Points (Generated_Tables.Gk61) = 61,
+            "pair counts");
+         --  Given a bad order or limit, then Invalid_Input.
+         for Bad in 1 .. 5 loop
+            R1 :=
+              Gauss.Gauss_Legendre
+                (Id_Fn'Unrestricted_Access,
+                 (if Bad = 3 then Not_A_Number else 0.0),
+                 (if Bad = 4 then Inf else 1.0),
+                 (if Bad = 1 then 0 elsif Bad = 2 then 21 else 5));
+            Assert
+              (Bad = 5
+               xor (not R1.Ok and then R1.Failure.Kind = Invalid_Input),
+               "gl invalid input");
+         end loop;
+         --  Given a = b, then 0 and no call of f.
+         R1 := Gauss.Gauss_Legendre (Boom'Unrestricted_Access, 1.0, 1.0, 5);
+         Assert (R1.Ok and then R1.Value = 0.0, "gl a = b");
+         R2 :=
+           Kronrod.Gauss_Kronrod
+             (Boom'Unrestricted_Access, 2.0, 2.0, Generated_Tables.Gk61);
+         Assert
+           (R2.Ok
+            and then R2.Value.Result = 0.0
+            and then R2.Value.Evaluations = 0,
+            "gk a = b");
+         --  Given 1 / x, then a node at 0 is an error and none is fine.
+         R1 := Gauss.Gauss_Legendre (Recip'Unrestricted_Access, 0.0, 1.0, 3);
+         Assert (R1.Ok and then Floats.Is_Finite (R1.Value), "gl 1/x [0,1]");
+         R1 := Gauss.Gauss_Legendre (Recip'Unrestricted_Access, -1.0, 1.0, 3);
+         Assert
+           (not R1.Ok
+            and then R1.Failure.Kind = Non_Finite_Value
+            and then R1.Failure.X = 0.0,
+            "gl 1/x [-1,1]");
+         --  Given f NaN at 0.5, then the error carries x = 0.5.
+         R2 :=
+           Kronrod.Gauss_Kronrod
+             (Half_Nan'Unrestricted_Access, 0.0, 1.0, Generated_Tables.Gk21);
+         Assert
+           (not R2.Ok
+            and then R2.Failure.Kind = Non_Finite_Value
+            and then R2.Failure.X = 0.5,
+            "gk nan at 0.5");
+         R2 :=
+           Kronrod.Gauss_Kronrod
+             (Id_Fn'Unrestricted_Access, 0.0, -Inf, Generated_Tables.Gk15);
+         Assert
+           (not R2.Ok and then R2.Failure.Kind = Invalid_Input,
+            "gk infinite limit");
+      end Check_Ports;
+
       type Budget_List is array (1 .. 4) of Natural;
       Budgets      : constant Budget_List := [1, 13, 30, 60];
       Inf          : Real := Real'Last;
@@ -317,6 +523,8 @@ package body Quad_Tests is
       Inf := Inf * 2.0;
       Replay_Routine ("adaptive_simpson", 48, 22);
       Replay_Routine ("exp_sinh", 19, Converged_Exp_Sinh);
+      Replay_Rules (27 * 58, 6 * 58);
+      Check_Ports;
       --  Given x^3 on [0, 2], then the answer is exact in five calls.
       Out_1 :=
         Simpson.Adaptive_Simpson
