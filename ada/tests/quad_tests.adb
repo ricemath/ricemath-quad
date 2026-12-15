@@ -540,6 +540,81 @@ package body Quad_Tests is
             "gk infinite limit");
       end Check_Ports;
 
+      --  Ports of the Rust tests of src/sinh_sinh.rs.
+      type Node_List is array (1 .. 100) of Real;
+      Nodes      : Node_List := [others => 0.0];
+      Node_Count : Natural := 0;
+      Fail_Mode  : Boolean := False;
+
+      function Gaussian (X : Real) return Real;
+      function Gaussian (X : Real) return Real is
+         Big : Real := Real'Last;
+      begin
+         Node_Count := Node_Count + 1;
+         Nodes (Node_Count) := X;
+         if Fail_Mode then
+            Big := Big * 2.0;
+            return Big;
+         end if;
+         return Floats.Exp (-X * X);
+      end Gaussian;
+
+      procedure Check_Sinh_Sinh;
+      procedure Check_Sinh_Sinh is
+         Sqrt_Pi_64 : constant Long_Float := 1.7724538509055160;
+         O          : Options := Default_Options;
+         R          : Outcome;
+      begin
+         --  Given exp (-x^2), then the value is sqrt (pi) within tolerance.
+         R := Sinh_Pkg.Sinh_Sinh (Gaussian'Unrestricted_Access, O);
+         Assert
+           (R.Ok
+            and then abs (R.Value.Value - Real (Sqrt_Pi_64))
+                     <= Tolerance (O, R.Value.Value),
+            "sinh_sinh gaussian");
+         --  Given a zero budget, then the options are invalid and f is not called.
+         O.Max_Evaluations := 0;
+         Node_Count := 0;
+         R := Sinh_Pkg.Sinh_Sinh (Gaussian'Unrestricted_Access, O);
+         Assert
+           (not R.Ok
+            and then R.Failure.Kind = Invalid_Input
+            and then Node_Count = 0,
+            "sinh_sinh invalid options");
+         --  Given an infinite integrand, then the error names x = 0.
+         O.Max_Evaluations := 100;
+         Fail_Mode := True;
+         R := Sinh_Pkg.Sinh_Sinh (Gaussian'Unrestricted_Access, O);
+         Fail_Mode := False;
+         Assert
+           (not R.Ok
+            and then R.Failure.Kind = Non_Finite_Value
+            and then R.Failure.X = 0.0,
+            "sinh_sinh non-finite");
+         --  Given small budgets, then the status is the evaluation limit.
+         O.Epsabs := 1.0e-30;
+         O.Epsrel := 0.0;
+         for Budget of [1, 13, 30, 60] loop
+            O.Max_Evaluations := Budget;
+            Node_Count := 0;
+            R := Sinh_Pkg.Sinh_Sinh (Gaussian'Unrestricted_Access, O);
+            Assert
+              (R.Ok
+               and then R.Value.Result_Status = Evaluation_Limit
+               and then R.Value.Evaluations = Node_Count
+               and then Node_Count <= Budget
+               and then Floats.Is_Finite (R.Value.Value)
+               and then Floats.Is_Finite (R.Value.Abserr),
+               "sinh_sinh budget");
+            --  The nodes are all different.
+            for I in 1 .. Node_Count loop
+               for J in I + 1 .. Node_Count loop
+                  Assert (Nodes (I) /= Nodes (J), "sinh_sinh distinct nodes");
+               end loop;
+            end loop;
+         end loop;
+      end Check_Sinh_Sinh;
+
       type Budget_List is array (1 .. 4) of Natural;
       Budgets      : constant Budget_List := [1, 13, 30, 60];
       Inf          : Real := Real'Last;
