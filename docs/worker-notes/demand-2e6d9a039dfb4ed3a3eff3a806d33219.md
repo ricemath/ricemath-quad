@@ -37,3 +37,4 @@ Gate rerun with both writable cache and private runtime directories is progressi
 Current gate run passed Rust/cross-target/C/WebAssembly stages and Go lint; racing Go tests now. No additional failures or source changes.
 Current run passed Go race/cross-build/standalone checks and Python ctypes/wheel replay. Separate pyo3 build is completing; final bindings pending.
 - 2026-12-15T04:26:40Z launcher: no commit for 61 s; 1797 s elapsed. Files changed so far: README.md, docs/matlab.md, docs/worker-notes/demand-2e6d9a039dfb4ed3a3eff3a806d33219.md, matlab/examples/example.m, matlab/pkg/DESCRIPTION, matlab/pkg/build_pkg.m, matlab/tests/test_docs.m, matlab/tests/test_pkg.m, tools/gate.sh.
+Current gate run passed pyo3 and both repository/standalone Perl tests; Excel checks are running, followed by XLL Wine and MATLAB. No new code changes.
