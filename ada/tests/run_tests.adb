@@ -84,7 +84,8 @@ procedure Run_Tests with SPARK_Mode => Off is
          Assert (Opt.Max_Evaluations = 100_000, "evaluation budget");
          for S in Status loop
             Assert
-              (Ier (S) = (if S = K.Evaluation_Limit then 1 else Status'Pos (S)),
+              (Ier (S)
+               = (if S = K.Evaluation_Limit then 1 else Status'Pos (S)),
                "status code");
          end loop;
          for P of All_Pairs loop
