@@ -142,6 +142,7 @@ package body Tables_Tests is
      (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
+      procedure Check (Values : Real_Array_Access);
       procedure Check (Values : Real_Array_Access) is
       begin
          for V of Values.all loop
