@@ -45,7 +45,13 @@ end
 %!     assert(cases{k, 1}.evaluations, uint32(cases{k, 4}));
 %! end
 
-%!error id=ricemath:quad:invalid_inputricemath.quad.trapezoid_x([0, 1], [1, 2, 3])
+%!test
+%! try
+%!     ricemath.quad.trapezoid_x([0, 1], [1, 2, 3]);
+%!     error('test:missing', 'expected a length error');
+%! catch err
+%!     assert(err.identifier, 'ricemath:quad:invalid_input');
+%! end
 
 %!test
 %! try
