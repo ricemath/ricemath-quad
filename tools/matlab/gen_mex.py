@@ -14,14 +14,18 @@ def wrapper(name: str, arity: int) -> str:
     """Return the text of one namespace wrapper."""
     inputs = "value" if arity == 1 else ", ".join(f"arg{k + 1}" for k in range(arity))
     return (
-        f"function result = {name}(varargin)\n"
+        f"function [result, err] = {name}(varargin)\n"
         f"% {name.upper()} Call the C library {name} function.\n"
         f"% Usage: result = ricemath.quad.{name}({inputs});\n"
         "% Inputs: real double values or vectors, options structs, function handles.\n"
         "% Outputs: C result, with C struct field names and input shape.\n"
-        "% Errors: ricemath:quad:<C kind name> with C error detail text.\n"
+        "% Errors: ricemath:quad:<C kind name>; [result, err] returns err instead.\n"
         f"% {COPYRIGHT}\n"
-        f"    result = ricemath_quad_call('{name}', varargin{{:}});\nend\n"
+        "    if nargout > 1\n"
+        f"        [result, err] = ricemath_quad_call('{name}', varargin{{:}});\n"
+        "    else\n"
+        f"        result = ricemath_quad_call('{name}', varargin{{:}});\n"
+        "    end\nend\n"
     )
 
 
