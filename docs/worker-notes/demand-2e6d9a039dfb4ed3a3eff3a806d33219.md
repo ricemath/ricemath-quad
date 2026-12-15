@@ -10,3 +10,4 @@ Full gate passed the core suites and C smoke checks and reached the remaining bi
 Gate stopped at staticcheck because its home cache is read-only; rerunning with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under /tmp.
 Gate rerun with writable caches is progressing through the Rust tests; focused checks remain green and total tracked task content is below 400 lines.
 The cache-configured gate is still running Rust suites without reported failures; no code changes since focused validation.
+Gate rerun advanced through Rust and C checks to the Python bindings with no reported failure.
