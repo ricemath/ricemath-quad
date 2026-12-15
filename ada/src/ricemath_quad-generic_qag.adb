@@ -2,6 +2,7 @@ package body Ricemath_Quad.Generic_Qag
   with SPARK_Mode => Off --  Float arithmetic is not proved in SPARK.
 is
    use Types;
+   use Kronrod;
 
    type Segment is record
       A, B, Result, Abserr : Real;
@@ -21,6 +22,132 @@ is
       return Best;
    end Largest;
 
+   type State (Cap : Natural) is record
+      Segs                 : Segment_Array (1 .. Cap + 1);
+      Len, Iroff1, Iroff2  : Natural := 0;
+      Res                  : Integral := Blank;
+      Stat                 : Ricemath_Quad.Status := Converged;
+      Area, Errsum, Errbnd : Real := 0.0;
+   end record;
+
+   procedure Start
+     (S : in out State; V : Rule_Estimate; A, B : Real; Opts : Types.Options);
+   procedure Start
+     (S : in out State; V : Rule_Estimate; A, B : Real; Opts : Types.Options)
+   is
+   begin
+      S.Res.Evaluations := V.Evaluations;
+      S.Segs (1) := (A, B, V.Result, V.Abserr);
+      S.Len := 1;
+      S.Area := V.Result;
+      S.Errsum := V.Abserr;
+      S.Errbnd := Tolerance (Opts, S.Area);
+      if V.Abserr <= 50.0 * Floats.Epsilon * V.Resabs
+        and then V.Abserr > S.Errbnd
+      then
+         S.Stat := Roundoff;
+      end if;
+      if S.Cap = 1 then
+         S.Stat := Subdivision_Limit;
+      end if;
+   end Start;
+
+   function First_Done (S : State; V : Rule_Estimate) return Boolean;
+   function First_Done (S : State; V : Rule_Estimate) return Boolean
+   is (S.Stat /= Converged
+       or else (V.Abserr <= S.Errbnd and then V.Abserr /= V.Resasc)
+       or else V.Abserr = 0.0);
+
+   procedure Count_Roundoff
+     (S : in out State; Old : Segment; L, R : Rule_Estimate; Area12 : Real);
+   procedure Count_Roundoff
+     (S : in out State; Old : Segment; L, R : Rule_Estimate; Area12 : Real)
+   is
+      Erro12 : constant Real := L.Abserr + R.Abserr;
+   begin
+      if L.Resasc /= L.Abserr and then R.Resasc /= R.Abserr then
+         if abs (Old.Result - Area12) <= 1.0e-5 * abs Area12
+           and then Erro12 >= 0.99 * Old.Abserr
+         then
+            S.Iroff1 := S.Iroff1 + 1;
+         end if;
+         if S.Len + 1 > 10 and then Erro12 > Old.Abserr then
+            S.Iroff2 := S.Iroff2 + 1;
+         end if;
+      end if;
+   end Count_Roundoff;
+
+   procedure Check_Limits (S : in out State; Old : Segment; Mid : Real);
+   procedure Check_Limits (S : in out State; Old : Segment; Mid : Real) is
+   begin
+      if S.Errsum > S.Errbnd then
+         if S.Iroff1 >= 6 or else S.Iroff2 >= 20 then
+            S.Stat := Roundoff;
+         end if;
+         if S.Len = S.Cap then
+            S.Stat := Subdivision_Limit;
+         end if;
+         if Floats.Fmax (abs Old.A, abs Old.B)
+           <= (1.0 + 100.0 * Floats.Epsilon)
+              * (abs Mid + 1000.0 * Floats.Min_Positive)
+         then
+            S.Stat := Bad_Integrand;
+         end if;
+      end if;
+   end Check_Limits;
+
+   procedure Bisect
+     (F       : Gauss.Integrand;
+      P       : Kronrod.Pair_Id;
+      Opts    : Types.Options;
+      S       : in out State;
+      Ok      : out Boolean;
+      Failure : out Types.Error);
+   procedure Bisect
+     (F       : Gauss.Integrand;
+      P       : Kronrod.Pair_Id;
+      Opts    : Types.Options;
+      S       : in out State;
+      Ok      : out Boolean;
+      Failure : out Types.Error)
+   is
+      I      : constant Natural := Largest (S.Segs, S.Len);
+      Old    : constant Segment := S.Segs (I);
+      Mid    : constant Real := (Old.A + Old.B) * 0.5;
+      L      : constant Estimate_Result :=
+        Kronrod.Gauss_Kronrod (F, Old.A, Mid, P);
+      R      : constant Estimate_Result :=
+        Kronrod.Gauss_Kronrod (F, Mid, Old.B, P);
+      Area12 : Real;
+   begin
+      Ok := False;
+      Failure := Gauss.Limits_Error;
+      if not L.Ok then
+         Failure := L.Failure;
+         return;
+      elsif not R.Ok then
+         Failure := R.Failure;
+         return;
+      end if;
+      Ok := True;
+      S.Res.Evaluations :=
+        S.Res.Evaluations + L.Value.Evaluations + R.Value.Evaluations;
+      Area12 := L.Value.Result + R.Value.Result;
+      S.Errsum := S.Errsum + ((L.Value.Abserr + R.Value.Abserr) - Old.Abserr);
+      S.Area := S.Area + (Area12 - Old.Result);
+      Count_Roundoff (S, Old, L.Value, R.Value, Area12);
+      if R.Value.Abserr > L.Value.Abserr then
+         S.Segs (I) := (Mid, Old.B, R.Value.Result, R.Value.Abserr);
+         S.Segs (S.Len + 1) := (Old.A, Mid, L.Value.Result, L.Value.Abserr);
+      else
+         S.Segs (I) := (Old.A, Mid, L.Value.Result, L.Value.Abserr);
+         S.Segs (S.Len + 1) := (Mid, Old.B, R.Value.Result, R.Value.Abserr);
+      end if;
+      S.Len := S.Len + 1;
+      S.Errbnd := Tolerance (Opts, S.Area);
+      Check_Limits (S, Old, Mid);
+   end Bisect;
+
    function Qag
      (F        : Gauss.Integrand;
       A, B     : Real;
@@ -28,41 +155,23 @@ is
       Opts     : Types.Options;
       Capacity : Natural := Default_Capacity) return Types.Outcome
    is
-      use Kronrod;
-      Bad                  : constant String_Access := Invalid_Options (Opts);
-      Points               : constant Natural := Kronrod_Points (P);
-      Segs                 : Segment_Array (1 .. Capacity + 1);
-      Len                  : Natural := 0;
-      Res                  : Integral := Blank;
-      Status               : Ricemath_Quad.Status := Converged;
-      Area, Errsum, Errbnd : Real;
-      Iroff1, Iroff2       : Natural := 0;
-      Fail                 : Types.Error;
-      Failed               : Boolean := False;
-
-      function Apply (X, Y : Real) return Rule_Estimate;
-      function Apply (X, Y : Real) return Rule_Estimate is
-         E : constant Estimate_Result := Gauss_Kronrod (F, X, Y, P);
-      begin
-         if E.Ok then
-            return E.Value;
-         end if;
-         Failed := True;
-         Fail := E.Failure;
-         return (0.0, 0.0, 0.0, 0.0, 0);
-      end Apply;
+      Bad    : constant String_Access := Invalid_Options (Opts);
+      Points : constant Natural := Kronrod_Points (P);
+      S      : State (Capacity);
+      Ok     : Boolean;
+      Fail   : Types.Error;
    begin
       if Bad /= null then
          return (Ok => False, Failure => (Invalid_Input, Bad));
       elsif not Floats.Is_Finite (A) or else not Floats.Is_Finite (B) then
          return (Ok => False, Failure => Gauss.Limits_Error);
       elsif A = B then
-         return (Ok => True, Value => Res);
+         return (Ok => True, Value => Blank);
       elsif Capacity = 0 or else Points > Opts.Max_Evaluations then
-         Res.Abserr := Floats.Max_Value;
-         Res.Result_Status :=
+         S.Res.Abserr := Floats.Max_Value;
+         S.Res.Result_Status :=
            (if Capacity = 0 then Subdivision_Limit else Evaluation_Limit);
-         return (Ok => True, Value => Res);
+         return (Ok => True, Value => S.Res);
       end if;
       declare
          First : constant Estimate_Result := Gauss_Kronrod (F, A, B, P);
@@ -71,94 +180,28 @@ is
          if not First.Ok then
             return (Ok => False, Failure => First.Failure);
          end if;
-         Res.Evaluations := First.Value.Evaluations;
-         Segs (1) := (A, B, First.Value.Result, First.Value.Abserr);
-         Len := 1;
-         Area := First.Value.Result;
-         Errsum := First.Value.Abserr;
-         Errbnd := Tolerance (Opts, Area);
-         if First.Value.Abserr <= 50.0 * Floats.Epsilon * First.Value.Resabs
-           and then First.Value.Abserr > Errbnd
-         then
-            Status := Roundoff;
-         end if;
-         if Capacity = 1 then
-            Status := Subdivision_Limit;
-         end if;
-         Done :=
-           Status /= Converged
-           or else (First.Value.Abserr <= Errbnd
-                    and then First.Value.Abserr /= First.Value.Resasc)
-           or else First.Value.Abserr = 0.0;
+         Start (S, First.Value, A, B, Opts);
+         Done := First_Done (S, First.Value);
          while not Done loop
-            if 2 * Points > Opts.Max_Evaluations - Res.Evaluations then
-               Status := Evaluation_Limit;
+            if 2 * Points > Opts.Max_Evaluations - S.Res.Evaluations then
+               S.Stat := Evaluation_Limit;
                exit;
             end if;
-            declare
-               I              : constant Natural := Largest (Segs, Len);
-               Old            : constant Segment := Segs (I);
-               Mid            : constant Real := (Old.A + Old.B) * 0.5;
-               Left           : constant Rule_Estimate := Apply (Old.A, Mid);
-               Right          : constant Rule_Estimate := Apply (Mid, Old.B);
-               Area12, Erro12 : Real;
-            begin
-               if Failed then
-                  return (Ok => False, Failure => Fail);
-               end if;
-               Res.Evaluations :=
-                 Res.Evaluations + Left.Evaluations + Right.Evaluations;
-               Area12 := Left.Result + Right.Result;
-               Erro12 := Left.Abserr + Right.Abserr;
-               Errsum := Errsum + (Erro12 - Old.Abserr);
-               Area := Area + (Area12 - Old.Result);
-               if Left.Resasc /= Left.Abserr
-                 and then Right.Resasc /= Right.Abserr
-               then
-                  if abs (Old.Result - Area12) <= 1.0e-5 * abs Area12
-                    and then Erro12 >= 0.99 * Old.Abserr
-                  then
-                     Iroff1 := Iroff1 + 1;
-                  end if;
-                  if Len + 1 > 10 and then Erro12 > Old.Abserr then
-                     Iroff2 := Iroff2 + 1;
-                  end if;
-               end if;
-               if Right.Abserr > Left.Abserr then
-                  Segs (I) := (Mid, Old.B, Right.Result, Right.Abserr);
-                  Segs (Len + 1) := (Old.A, Mid, Left.Result, Left.Abserr);
-               else
-                  Segs (I) := (Old.A, Mid, Left.Result, Left.Abserr);
-                  Segs (Len + 1) := (Mid, Old.B, Right.Result, Right.Abserr);
-               end if;
-               Len := Len + 1;
-               Errbnd := Tolerance (Opts, Area);
-               if Errsum > Errbnd then
-                  if Iroff1 >= 6 or else Iroff2 >= 20 then
-                     Status := Roundoff;
-                  end if;
-                  if Len = Capacity then
-                     Status := Subdivision_Limit;
-                  end if;
-                  if Floats.Fmax (abs Old.A, abs Old.B)
-                    <= (1.0 + 100.0 * Floats.Epsilon)
-                       * (abs Mid + 1000.0 * Floats.Min_Positive)
-                  then
-                     Status := Bad_Integrand;
-                  end if;
-               end if;
-               Done := Status /= Converged or else Errsum <= Errbnd;
-            end;
+            Bisect (F, P, Opts, S, Ok, Fail);
+            if not Ok then
+               return (Ok => False, Failure => Fail);
+            end if;
+            Done := S.Stat /= Converged or else S.Errsum <= S.Errbnd;
          end loop;
       end;
-      Res.Value := 0.0;
-      Res.Abserr := 0.0;
-      for I in 1 .. Len loop
-         Res.Value := Res.Value + Segs (I).Result;
-         Res.Abserr := Res.Abserr + Segs (I).Abserr;
+      S.Res.Value := 0.0;
+      S.Res.Abserr := 0.0;
+      for I in 1 .. S.Len loop
+         S.Res.Value := S.Res.Value + S.Segs (I).Result;
+         S.Res.Abserr := S.Res.Abserr + S.Segs (I).Abserr;
       end loop;
-      Res.Steps := Len;
-      Res.Result_Status := Status;
-      return (Ok => True, Value => Res);
+      S.Res.Steps := S.Len;
+      S.Res.Result_Status := S.Stat;
+      return (Ok => True, Value => S.Res);
    end Qag;
 end Ricemath_Quad.Generic_Qag;
