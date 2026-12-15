@@ -19,3 +19,4 @@ Aarch64 emulator tests, C checks, wasm smoke and wasm fixture replay passed. The
 The gate stopped at Go staticcheck because its default home cache is read-only. Rerunning the unchanged gate with writable XDG and golangci-lint caches under target/.
 The cache-configured rerun passed workspace tests and continues through cached target and binding checks.
 The rerun passed no_std and SIMD again and reached aarch64 emulator checks. No implementation change was needed.
+Writable cache settings resolved Go lint; staticcheck and golangci-lint pass with zero issues. Go race tests are running.
