@@ -13,3 +13,4 @@ The cache-configured gate is still running Rust suites without reported failures
 Gate rerun advanced through Rust and C checks to the Python bindings with no reported failure.
 Gate is rebuilding the Python extension with the redirected caches; MATLAB checks remain complete and no source edits are pending.
 Writable-cache gate rerun passed Go and progressed through Perl to the Excel checks without failure.
+Gate rerun stopped at Wine: wineserver cannot create /run/user/1000/wine/server-* in this sandbox; running the remaining MATLAB gate checks directly.
