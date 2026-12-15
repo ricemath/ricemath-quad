@@ -131,6 +131,7 @@ int main(int argc, char **argv) {
     check(answer->xltype == xltypeErr && answer->val.err == xlerrValue, "coerce failure");
     check(frees == 6, "free module name and each coerced array");
     check(close_addin() == 1, "close");
+    coerce_failure = 0;
     check_new_udfs(library);
     if (argc >= 3) { replay_file(library, argv[2]); } else { check(0, "results file path required"); }
     replay_exports("capi/include/ricemath_quad.h");
