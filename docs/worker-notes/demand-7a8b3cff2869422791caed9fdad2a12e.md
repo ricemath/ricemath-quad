@@ -26,3 +26,4 @@ The full gate is progressing through cached Rust/SIMD checks using system Git; n
 Rerun passed Rust/ARM/C checks and wasm fixture replay; now continues into Go. Awaiting the previously blocked standalone module step with system Git selected.
 System Git resolved standalone Go archive validation; Go and Python ctypes tests passed. Gate is building the Python wheel and continues through remaining bindings.
 Python wheel replay and pyo3 clippy passed. Gate continues pyo3 builds/tests; MATLAB source and tests are ready for the final gate stage.
+Pyo3 wheel tests passed (62 tests). Perl syntax and lint passed; gate continues Perl, Excel/XLL and MATLAB checks.
