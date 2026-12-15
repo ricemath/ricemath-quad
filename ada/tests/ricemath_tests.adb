@@ -4,6 +4,7 @@ with Ricemath_Quad;
 with Ricemath_Quad.Float_Types;
 with Ricemath_Quad.Long_Float_Types;
 with Ada.Text_IO;
+with Tables_Tests;
 with Test_Support;
 
 package body Ricemath_Tests is
@@ -150,6 +151,7 @@ package body Ricemath_Tests is
       pragma Warnings (Off, "anonymous access type allocator");
    begin
       S.Add_Test (new Case_Type);
+      S.Add_Test (new Tables_Tests.Case_Type);
       return S;
    end Suite;
 end Ricemath_Tests;
