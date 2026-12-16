@@ -38,3 +38,5 @@ for `integral f(x) sin(wx)` or `cos(wx)` over `[a, inf)`.
   papers added to `PROVENANCE.md` and read first.
 - Then the module, its spec and its test file in the crate conventions (`Float`, `no_std`,
   `libm`, `Options`, `Outcome`).
+
+C and wasm/TypeScript: nothing built in the Rust part, so no C ABI (capi/) or wasm/TypeScript export is added for this part.
