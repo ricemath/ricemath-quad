@@ -403,8 +403,8 @@ mod tests {
                     p.wrapping_add(i * 8).cast_const(),
                     bytes.as_mut_ptr(),
                     8,
-                )
-            };
+                );
+            }
             assert_eq!(
                 f64::from_ne_bytes(bytes),
                 f64::from(u8::try_from(i).unwrap())
