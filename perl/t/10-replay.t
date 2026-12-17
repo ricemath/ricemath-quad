@@ -18,6 +18,8 @@ use Symbol     qw(gensym);
 BEGIN {
     plan( skip_all => 'RICEMATH_QUAD_RESULTS must name an existing fixture_results.tsv' )
         if !$ENV{RICEMATH_QUAD_RESULTS} || !-f $ENV{RICEMATH_QUAD_RESULTS};
+    my $why = RiceMathProbe::missing_library();
+    plan( skip_all => $why ) if $why;
 }
 
 # Given the Rust reference, public Perl calls preserve every result and detail field.
