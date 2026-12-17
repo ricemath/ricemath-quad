@@ -1,5 +1,5 @@
 //! Replay and input-contract tests.
-mod common;
+pub mod common;
 
 use ricemath_quad::{Error, Options, Status, adaptive_simpson::adaptive_simpson};
 

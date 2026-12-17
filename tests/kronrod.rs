@@ -1,7 +1,7 @@
 //! `gauss_kronrod` against every fixture row (routes O and P of `tests/common/replay.rs`), and
 //! the exactness of each Kronrod rule for polynomials (route P).
 
-mod common;
+pub mod common;
 
 use common::replay::replay_kronrod;
 use ricemath_quad::{Pair, gauss_kronrod};

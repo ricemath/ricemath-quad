@@ -1,7 +1,7 @@
 //! `gauss_legendre` against every fixture row (routes O and P of `tests/common/replay.rs`), and
 //! the exactness of each rule for polynomials (route P).
 
-mod common;
+pub mod common;
 
 use common::replay::replay_gauss_legendre;
 use ricemath_quad::{GAUSS_LEGENDRE_ORDERS, gauss_legendre};

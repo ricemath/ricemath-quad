@@ -1,7 +1,7 @@
 //! Checks of the shared test catalog itself: it matches the problem fixtures, and each
 //! function gives the probe values of the fixture.
 
-mod common;
+pub mod common;
 
 use common::catalog::{Class, PROBLEMS};
 use common::replay::read_problems;

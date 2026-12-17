@@ -1,5 +1,5 @@
 //! Bitwise scalar equivalence and batch layout contracts.
-mod common;
+pub mod common;
 #[rustfmt::skip]
 mod cases {
     use super::common;
