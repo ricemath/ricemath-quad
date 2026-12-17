@@ -1,2 +1,0 @@
-Plan: fortran/ with fpm.toml, src/ (raw bind(c) module generated from the header, friendly wrapper module), test/ (replays the R lines of catalog_results --perl-replay for sampled rules bit for bit, callback checks against closed forms, error-status checks), README.md user page.
-Gate: add gfortran/fpm to tool list, PATH with $HOME/.local/rlang/bin, a Fortran step; update check_pages.py, Languages lines, under-construction.md.
