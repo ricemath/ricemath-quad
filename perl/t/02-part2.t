@@ -2,10 +2,17 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
-use POSIX qw(HUGE_VAL nan);
-use Math::RiceMath::Quad;
+use POSIX   qw(HUGE_VAL nan);
 use FindBin qw($Bin);
-use Carp    qw(croak);
+use lib "$Bin/lib";
+use RiceMathProbe;
+use Carp qw(croak);
+BEGIN { my $why = RiceMathProbe::missing_platypus(); plan( skip_all => $why ) if $why; }
+use Math::RiceMath::Quad;
+
+# Given no native library, every test here needs one: skip the file with the reason.
+my $found = eval { Math::RiceMath::Quad::FFI::find_library() };
+skip_all('native library not present: build it or set RICEMATH_QUAD_LIB') if !$found;
 {
     local $ENV{RICEMATH_QUAD_LIB} = "$Bin/no-library";
     my $missing = dies {
@@ -77,24 +84,28 @@ for my $row ( split /;\s*/msx, $reference ) {
 }
 
 # Given invalid C checks and core inputs, expose the matching class and detail.
-for my $small ( q{}, '_f32' ) {
-    for my $case (
-        [ qag            => [ sub {1}, 0, 1, 0, {}, 50 ], 1283, 'pair' ],
-        [ qags           => [ sub {1}, 0, 1, {}, 3 ],     1283, 'limit' ],
-        [ gauss_legendre => [ sub {1}, 0, 1, 0 ],         3,    q{} ],
-        [ trapezoid      => [ [], 1 ],                    3,    q{} ],
-        [ trapezoid_x    => [ [], [] ],                   3,    q{} ],
-        [ simpson        => [ [], 1 ],                    3,    q{} ]
-        )
-    {
-        my ( $name, $args, $code, $field ) = @{$case};
-        my $fn = Math::RiceMath::Quad->can( $name . $small );
-        my $e  = dies { $fn->( @{$args} ) };
-        isa_ok( $e, ['Math::RiceMath::Quad::Error::InvalidInput'] );
-        is( [ $e->status, $e->field ], [ $code, $field ], "$name invalid detail" );
-        ok( length $e->reason, 'reason supplied' );
+sub check_invalid_inputs {
+    for my $small ( q{}, '_f32' ) {
+        for my $case (
+            [ qag            => [ sub {1}, 0, 1, 0, {}, 50 ], 1283, 'pair' ],
+            [ qags           => [ sub {1}, 0, 1, {}, 3 ],     1283, 'limit' ],
+            [ gauss_legendre => [ sub {1}, 0, 1, 0 ],         3,    q{} ],
+            [ trapezoid      => [ [], 1 ],                    3,    q{} ],
+            [ trapezoid_x    => [ [], [] ],                   3,    q{} ],
+            [ simpson        => [ [], 1 ],                    3,    q{} ]
+            )
+        {
+            my ( $name, $args, $code, $field ) = @{$case};
+            my $fn = Math::RiceMath::Quad->can( $name . $small );
+            my $e  = dies { $fn->( @{$args} ) };
+            isa_ok( $e, ['Math::RiceMath::Quad::Error::InvalidInput'] );
+            is( [ $e->status, $e->field ], [ $code, $field ], "$name invalid detail" );
+            ok( length $e->reason, 'reason supplied' );
+        }
     }
+    return;
 }
+check_invalid_inputs();
 isa_ok( dies { Math::RiceMath::Quad::trapezoid_x( [0], [ 0, 1 ] ) },
     ['Math::RiceMath::Quad::Error::InvalidInput'] );
 my $e = dies { Math::RiceMath::Quad::gauss_legendre( undef, 0, 1, 8 ) };

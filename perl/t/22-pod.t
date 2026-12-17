@@ -9,6 +9,13 @@ use File::Spec;
 use File::Temp;
 use FindBin qw($Bin);
 use lib "$Bin/../lib";
+use lib "$Bin/lib";
+use RiceMathProbe;
+
+BEGIN {
+    my $why = RiceMathProbe::missing_platypus();
+    plan( skip_all => $why ) if $why;
+}
 use Math::RiceMath::Quad;
 use Pod::Checker;
 
@@ -118,13 +125,8 @@ sub check_synopsis {
     );
     like( $code, qr{\bqags\s*\(}msx, 'SYNOPSIS calls an integration function' );
     my $found = eval { Math::RiceMath::Quad::FFI::find_library() };
-    my $error = $@;
 SKIP: {
-        skip( 'native library not present on this machine', 5 )
-            if !$found
-            && !defined $ENV{RICEMATH_QUAD_LIB}
-            && ref($error)
-            && $error->isa('Math::RiceMath::Quad::Error::LibraryNotFound');
+        skip( 'native library not present: build it or set RICEMATH_QUAD_LIB', 5 ) if !$found;
         run_example($code);
     }
     return;
