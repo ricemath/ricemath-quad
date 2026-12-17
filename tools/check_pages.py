@@ -19,7 +19,7 @@ def _wait(name: str, key: str) -> str:
 LANGUAGES = "**Languages:** " + " | ".join(
     [_lang("Rust", "README.md"), _lang("Go", "go/README.md"), _lang("Python", "python/README.md"),
      _lang("JavaScript and TypeScript", "wasm/js/README.md"), _lang("C", "docs/c-api.md"),
-     _wait("R", "r"), _lang("Perl", "docs/perl.md"), _wait("Java", "java"),
+     _wait("R", "r"), _lang("Perl", "docs/perl.md"), _lang("COBOL", "cobol/README.md"), _wait("Java", "java"),
      _lang("Ada", "docs/ada.md"), _wait("Kotlin", "kotlin"), _wait("Fortran", "fortran"),
      _wait("MATLAB and Octave", "matlab"),
      _wait("C# and .NET", "csharp"), _lang("Excel", "docs/excel.md"), _wait("PHP", "php"),
@@ -40,7 +40,7 @@ FOOTER = (
 BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture",
           "route O", "route X", "not yet published", "names no overlap"]  # fmt: skip
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md",
-         "docs/*.md", "docs/pages/*.md"]  # fmt: skip
+         "cobol/README.md", "docs/*.md", "docs/pages/*.md"]  # fmt: skip
 NO_NOTES = ("functions.md", "under-construction.md")
 LABELS = ["**Inputs:**", "**Result:**", "**It fails when:**", "**Method:**"]
 PLAIN = re.compile(
