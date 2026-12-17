@@ -5,7 +5,7 @@
 set -euo pipefail
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ] && PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
-export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$PATH"
+export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin:$PATH"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
@@ -28,13 +28,14 @@ $1
   esac
 }
 
-for tool in aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild maturin node perl perlcritic perltidy prove python3 qemu-aarch64 ruff rustup staticcheck tsc; do
+for tool in aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild maturin node perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 [ -f /usr/share/gpr/aunit.gpr ] || fail "required tool AUnit is not installed"
 for target in aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown; do
   require_target "$target"
 done
+Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is missing"
 perl -MFFI::Platypus -e1 >/dev/null 2>&1 || fail "required Perl module FFI::Platypus is missing"
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
 PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])') || fail "required Python header Python.h is missing"
@@ -577,6 +578,14 @@ cp -R perl/. "$PERL_SRC_TMP/"
 tar -xzf "$PERL_SRC_TMP/Math-RiceMath-Quad-v0.1.1.tar.gz" -C "$PERL_UNPACK_TMP"
 (cd "$PERL_UNPACK_TMP/Math-RiceMath-Quad-v0.1.1" && perl Makefile.PL && RICEMATH_QUAD_LIB="$OLDPWD/target/release/libricemath_quad_capi.so" make test)
 
+
+step "R: install the package from a copy and run testthat (r/)"
+R_SRC_TMP=$(mktemp -d)
+R_LIB_TMP=$(mktemp -d)
+cp -R r/. "$R_SRC_TMP/"
+RICEMATH_QUAD_INCLUDE="$PWD/capi/include" RICEMATH_QUAD_LIBDIR="$PWD/target/release" R CMD INSTALL --library="$R_LIB_TMP" "$R_SRC_TMP"
+R_LIBS="$R_LIB_TMP" Rscript -e 'library(testthat); library(ricemathquad); test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)' > target/r-testthat.out 2>&1 || { cat target/r-testthat.out; fail "R tests failed"; }
+cat target/r-testthat.out
 
 step "Excel: functions.json matches the JSDoc"
 if [ -f excel/tools/addin.mjs ]; then
