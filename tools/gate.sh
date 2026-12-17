@@ -4,6 +4,7 @@
 # "GATE GREEN".
 set -euo pipefail
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
+[ -d "$HOME/.local/opt/gnatcheck/gate-bin" ] && PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
 export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$PATH"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "$(dirname "$0")/.."
@@ -27,9 +28,10 @@ $1
   esac
 }
 
-for tool in aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint maturin node perl perlcritic perltidy prove python3 qemu-aarch64 ruff rustup staticcheck tsc; do
+for tool in aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild maturin node perl perlcritic perltidy prove python3 qemu-aarch64 ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
+[ -f /usr/share/gpr/aunit.gpr ] || fail "required tool AUnit is not installed"
 for target in aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown; do
   require_target "$target"
 done
@@ -448,7 +450,8 @@ done
 (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 step "Go: the module alone (a copy of go/ outside the repository)"
 go_tmp=$(mktemp -d)
-git archive --format=tar HEAD go | tar -xf - -C "$go_tmp"
+git archive --format=tar HEAD go > "$go_tmp/source.tar"
+tar -xf "$go_tmp/source.tar" -C "$go_tmp"
 (
   cd "$go_tmp/go"
   unset RICEMATH_REPO_TESTS
@@ -460,6 +463,21 @@ git archive --format=tar HEAD go | tar -xf - -C "$go_tmp"
   go mod tidy -diff
 )
 rm -rf "$go_tmp"
+
+step "Ada: build with warnings as errors (ada/)"
+ada_obj="$PWD/target/ada"
+export RICEMATH_ADA_OBJ="$ada_obj" GPR_PROJECT_PATH="/usr/share/gpr${GPR_PROJECT_PATH:+:$GPR_PROJECT_PATH}"
+(cd ada && gprbuild -p -q -P ricemath_quad.gpr)
+step "Ada: gnatformat --check"
+(cd ada && gnatformat --check -P ricemath_quad.gpr && gnatformat --check -P tests.gpr)
+step "Ada: gnatcheck"
+(cd ada && gnatcheck -q -P ricemath_quad.gpr -rules -from=gnatcheck.rules >/dev/null)
+step "Ada: gnatprove level 2, silver, SPARK units"
+(cd ada && gnatprove -P ricemath_quad.gpr --level=2 --mode=silver --quiet --warnings=error)
+step "Ada: AUnit tests for Float and Long_Float"
+(cd ada && gprbuild -p -q -P tests.gpr)
+"$ada_obj/bin/test_runner"
+test -z "$(git ls-files --others --exclude-standard ada)" || fail "the Ada build left a file under ada/"
 
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python; ruff format --config tools/lint/ruff.toml --check python
@@ -547,7 +565,9 @@ step "Perl: tests under prove"
 cargo build --offline --locked $J --release -p ricemath-quad-capi --features catalog
 mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results -- --perl-replay > target/perl/fixture_results.tsv
-RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" RICEMATH_QUAD_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" RICEMATH_QUAD_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r -v perl/t > target/perl/prove.out 2>&1 || { cat target/perl/prove.out; fail "Perl tests failed"; }
+cat target/perl/prove.out
+if grep -qi '# skip' target/perl/prove.out; then fail "Perl tests skipped in the gate: the library and results must be present"; fi
 
 step "Perl: standalone tarball test outside the repository"
 PERL_SRC_TMP=$(mktemp -d)
@@ -661,7 +681,7 @@ step "MATLAB: mkoctfile --mex build and Octave tests"
 cargo build --offline --locked $J --release -p ricemath-quad-capi
 mkdir -p target/matlab
 CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex $MATLAB_INC matlab/src/mex_core.c target/release/libricemath_quad_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_quad_mex.mex
-cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --example catalog_results --features catalog > target/matlab/fixture_results.tsv
+cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --example catalog_results --features catalog -- --perl-replay > target/matlab/fixture_results.tsv
 RICEMATH_QUAD_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 
 printf '\nGATE GREEN\n'

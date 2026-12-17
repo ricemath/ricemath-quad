@@ -2,6 +2,209 @@
 static mxArray *call_options_default(double value, bool narrow) {
     (void)value; (void)narrow; rm_quad_options out; check_code(rm_quad_options_default(&out)); return options_array(out.epsabs, out.epsrel, out.max_evaluations, false);
 }
+static mxArray *call_gauss_legendre(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    cb.handle = callback_arg(a[0]);
+    double out = 0.0;
+    const int32_t code = rm_quad_gauss_legendre(trampoline, &cb, real_arg(a[1]), real_arg(a[2]), u32_arg(a[3]), &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return number_array(out, false);
+}
+static mxArray *call_gauss_kronrod(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    cb.handle = callback_arg(a[0]);
+    rm_quad_rule out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_gauss_kronrod(trampoline, &cb, real_arg(a[1]), real_arg(a[2]), u32_arg(a[3]), &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_rule(&out);
+}
+static mxArray *call_qag(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    cb.handle = callback_arg(a[0]);
+    rm_quad_options opt = options_arg(a[5]);
+    rm_quad_integral out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_qag(trampoline, &cb, real_arg(a[1]), real_arg(a[2]), u32_arg(a[3]), u32_arg(a[4]), &opt, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_integral(&out);
+}
+static mxArray *call_qags(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    cb.handle = callback_arg(a[0]);
+    rm_quad_options opt = options_arg(a[4]);
+    rm_quad_integral out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_qags(trampoline, &cb, real_arg(a[1]), real_arg(a[2]), u32_arg(a[3]), &opt, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_integral(&out);
+}
+static mxArray *call_qagi(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    cb.handle = callback_arg(a[0]);
+    rm_quad_options opt = options_arg(a[4]);
+    rm_quad_integral out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_qagi(trampoline, &cb, real_arg(a[1]), real_arg(a[2]), u32_arg(a[3]), &opt, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_integral(&out);
+}
+static mxArray *call_qagp(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    cb.handle = callback_arg(a[0]);
+    const Slice s0 = slice_arg(a[3]);
+    rm_quad_options opt = options_arg(a[5]);
+    rm_quad_integral out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_qagp(trampoline, &cb, real_arg(a[1]), real_arg(a[2]), s0.data, s0.length, u32_arg(a[4]), &opt, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_integral(&out);
+}
+static mxArray *call_tanh_sinh(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    cb.handle = callback_arg(a[0]);
+    rm_quad_options opt = options_arg(a[3]);
+    rm_quad_integral out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_tanh_sinh(trampoline, &cb, real_arg(a[1]), real_arg(a[2]), &opt, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_integral(&out);
+}
+static mxArray *call_exp_sinh(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    cb.handle = callback_arg(a[0]);
+    rm_quad_options opt = options_arg(a[3]);
+    rm_quad_integral out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_exp_sinh(trampoline, &cb, real_arg(a[1]), real_arg(a[2]), &opt, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_integral(&out);
+}
+static mxArray *call_sinh_sinh(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    cb.handle = callback_arg(a[0]);
+    rm_quad_options opt = options_arg(a[1]);
+    rm_quad_integral out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_sinh_sinh(trampoline, &cb, &opt, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_integral(&out);
+}
+static mxArray *call_romberg(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    cb.handle = callback_arg(a[0]);
+    rm_quad_options opt = options_arg(a[3]);
+    rm_quad_integral out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_romberg(trampoline, &cb, real_arg(a[1]), real_arg(a[2]), &opt, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_integral(&out);
+}
+static mxArray *call_adaptive_simpson(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    cb.handle = callback_arg(a[0]);
+    rm_quad_options opt = options_arg(a[3]);
+    rm_quad_integral out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_adaptive_simpson(trampoline, &cb, real_arg(a[1]), real_arg(a[2]), &opt, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_integral(&out);
+}
+static mxArray *call_trapezoid(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    double out = 0.0;
+    const int32_t code = rm_quad_trapezoid(s0.data, s0.length, real_arg(a[1]), &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return number_array(out, false);
+}
+static mxArray *call_trapezoid_x(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    const Slice s1 = slice_arg(a[1]);
+    same_length(s0, s1);
+    double out = 0.0;
+    const int32_t code = rm_quad_trapezoid_x(s0.data, s1.data, s0.length, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return number_array(out, false);
+}
+static mxArray *call_simpson(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    double out = 0.0;
+    const int32_t code = rm_quad_simpson(s0.data, s0.length, real_arg(a[1]), &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return number_array(out, false);
+}
+static mxArray *call_epsilon_limit(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    rm_quad_extrapolation out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_epsilon_limit(s0.data, s0.length, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_extrapolation(&out);
+}
 static mxArray *call_options_default_f32(double value, bool narrow) {
     (void)value; (void)narrow; rm_quad_options_f32 out; check_code(rm_quad_options_default_f32(&out)); return options_array(out.epsabs, out.epsrel, out.max_evaluations, true);
 }
@@ -40,4 +243,21 @@ static const Entry entries[] = {
     {"error_kind_name", 1, true, call_error_kind_name},
     {"status_name", 1, true, call_status_name},
     {"version", 0, false, call_version},
+};
+static const Wide wide_entries[] = {
+    {"gauss_legendre", 4, call_gauss_legendre},
+    {"gauss_kronrod", 4, call_gauss_kronrod},
+    {"qag", 6, call_qag},
+    {"qags", 5, call_qags},
+    {"qagi", 5, call_qagi},
+    {"qagp", 6, call_qagp},
+    {"tanh_sinh", 4, call_tanh_sinh},
+    {"exp_sinh", 4, call_exp_sinh},
+    {"sinh_sinh", 2, call_sinh_sinh},
+    {"romberg", 4, call_romberg},
+    {"adaptive_simpson", 4, call_adaptive_simpson},
+    {"trapezoid", 2, call_trapezoid},
+    {"trapezoid_x", 2, call_trapezoid_x},
+    {"simpson", 2, call_simpson},
+    {"epsilon_limit", 1, call_epsilon_limit},
 };

@@ -17,7 +17,7 @@ const gate = readFileSync(
   "utf8",
 );
 const tools =
-  "aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint maturin node perl perlcritic perltidy prove python3 qemu-aarch64 ruff rustup staticcheck tsc eslint prettier".split(
+  "aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild maturin node perl perlcritic perltidy prove python3 qemu-aarch64 ruff rustup staticcheck tsc eslint prettier".split(
     " ",
   );
 const targets = [
@@ -351,11 +351,11 @@ test("Given a cargo that exits 1, when checked, then it fails", () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /failed with exit 1/);
 });
-test("Given release.yml, when read, then it publishes from a tag with the organization token only", () => {
-  const workflow = readFileSync(
-    new URL("./release.yml", import.meta.url),
-    "utf8",
-  );
+const releaseWorkflow = readFileSync(
+  new URL("./release.yml", import.meta.url),
+  "utf8",
+);
+function checkReleaseWorkflow(workflow) {
   assert.match(workflow, /^name: release$/m);
   assert.match(workflow, /^on:\n  push:\n    tags: \["v\*"\]\n\npermissions:/m);
   assert.doesNotMatch(workflow, /pull_request|workflow_dispatch|schedule|branches/);
@@ -371,26 +371,51 @@ test("Given release.yml, when read, then it publishes from a tag with the organi
     workflow.indexOf("  publish-crate:"),
   );
   const publish = workflow.slice(workflow.indexOf("  publish-crate:"));
-  assert.doesNotMatch(check, /secrets\./);
-  assert.doesNotMatch(workflow, /id-token/);
+  assert.doesNotMatch(workflow, /id-token|crates-io-auth-action/);
   assert.match(publish, /needs: check/);
   assert.match(publish, /environment: crates-io/);
-  assert.match(publish, /permissions:\n      contents: read\n/);
+  assert.match(publish, /^    permissions:\n      contents: read$/m);
   assert.match(check, /run: nice -n 10 tools\/gate\.sh/);
   assert.match(check, /test "\$\{GITHUB_REF_NAME\}" = "v\$\{v\}"/);
   assert.match(check, /run: cargo publish --dry-run --locked/);
   assert.match(publish, /id: exists/);
-  assert.doesNotMatch(workflow, /crates-io-auth-action/);
-  assert.match(
-    publish,
-    /if: steps\.exists\.outputs\.found == 'false'\n\s+run: cargo publish --locked\n\s+env:\n\s+CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}/,
+  assert.equal((workflow.match(/secrets\./g) ?? []).length, 1);
+  const publishSteps = publish.split(/^      - /m).slice(1);
+  const cargoSteps = publishSteps.filter((step) =>
+    /^        run: cargo publish --locked$/m.test(step),
   );
-  assert.deepEqual(workflow.match(/secrets\.\w+/g), ["secrets.CARGO_REGISTRY_TOKEN"]);
+  assert.equal(cargoSteps.length, 1);
+  assert.match(
+    cargoSteps[0],
+    /^if: steps\.exists\.outputs\.found == 'false'\n        run: cargo publish --locked\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}\n?$/,
+  );
   const uses = workflow.split("\n").filter((line) => line.includes("uses:"));
   assert.equal(uses.length, 6);
   for (const line of uses)
     assert.match(line, /uses: [\w/-]+@[0-9a-f]{40} # \S+/);
+}
+
+test("Given release.yml, when checked, then only the conditional publish step uses the organization secret", () => {
+  checkReleaseWorkflow(releaseWorkflow);
 });
+
+for (const location of ["job", "second step"])
+  test(`Given the release token moved to the ${location}, when checked, then it fails`, () => {
+    const tokenEnv =
+      "        env:\n          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n";
+    let workflow = releaseWorkflow.replace(tokenEnv, "");
+    assert.notEqual(workflow, releaseWorkflow);
+    if (location === "job") {
+      workflow = workflow.replace(
+        "  publish-crate:\n",
+        "  publish-crate:\n    env:\n      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n",
+      );
+    } else {
+      workflow += "      - run: echo ready\n" + tokenEnv;
+    }
+    assert.equal((workflow.match(/secrets\./g) ?? []).length, 1);
+    assert.throws(() => checkReleaseWorkflow(workflow), assert.AssertionError);
+  });
 
 test("Given ci.yml, when read, then both events run one pinned gate job", () => {
   const workflow = readFileSync(new URL("./ci.yml", import.meta.url), "utf8");
@@ -424,6 +449,11 @@ const fromImage = new Set(
 );
 const providers = {
   "aarch64-linux-gnu-gcc": /gcc-aarch64-linux-gnu/,
+  gnat: /gnat/,
+  gnatcheck: /gnatcheck/,
+  gnatformat: /gnatformat/,
+  gnatprove: /gnatprove/,
+  gprbuild: /gprbuild/,
   "clang-tidy": /clang-tidy/,
   cppcheck: /cppcheck/,
   gofumpt: /mvdan\.cc\/gofumpt@v\d/,

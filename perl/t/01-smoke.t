@@ -3,6 +3,10 @@ use strict;
 use warnings;
 use Test2::V0;
 use version 0.9913;
+use FindBin qw($Bin);
+use lib "$Bin/lib";
+use RiceMathProbe;
+BEGIN { my $why = RiceMathProbe::missing_platypus(); plan( skip_all => $why ) if $why; }
 use Math::RiceMath::Quad qw(gauss_legendre trapezoid simpson);
 use Math::RiceMath::Quad::FFI;
 
@@ -36,10 +40,8 @@ ok( version::is_strict($Math::RiceMath::Quad::VERSION), 'VERSION is strict' );
 
 # Given a found library, core functions return correct numbers.
 my $found = eval { Math::RiceMath::Quad::FFI::find_library() };
-if ( !$found ) {
-    diag('No native library found; live FFI calls skipped');
-}
-else {
+SKIP: {
+    skip( 'native library not present: build it or set RICEMATH_QUAD_LIB', 3 ) if !$found;
     is( trapezoid( [ 0, 1, 2 ], 1 ), 2, 'trapezoid' );
     ok( abs( gauss_legendre( sub { $_[0]**2 }, 0, 1, 8 ) - 1 / 3 ) < 1e-12, 'gauss_legendre' );
     ok( abs( simpson( [ 0, 1, 4 ], 1 ) - 8 / 3 ) < 1e-12,                   'simpson' );

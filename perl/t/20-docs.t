@@ -9,10 +9,21 @@ use Cwd     qw(abs_path);
 use FindBin qw($Bin);
 
 BEGIN {
-    plan( skip_all => 'repository checkout required' )
-        if !-e File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir, '.git' );
+    plan( skip_all => 'docs/perl.md (outside perl/) not present: repository checkout required' )
+        if !-f File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir, qw(docs perl.md) );
+}
+use lib "$Bin/lib";
+use RiceMathProbe;
+
+BEGIN {
+    my $why = RiceMathProbe::missing_platypus();
+    plan( skip_all => $why ) if $why;
 }
 use Math::RiceMath::Quad;
+
+# Given no native library, the examples cannot run: skip the file with the reason.
+my $native = eval { Math::RiceMath::Quad::FFI::find_library() };
+skip_all('native library not present: build it or set RICEMATH_QUAD_LIB') if !$native;
 
 sub read_text {
     my ($path) = @_;

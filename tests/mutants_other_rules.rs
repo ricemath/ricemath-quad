@@ -1,8 +1,3 @@
-#![expect(
-    clippy::float_cmp,
-    clippy::unreadable_literal,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Boundary and observable-state checks for mutation survivors.
 use ricemath_quad::{Options, Pair, Status, Workspace, gauss_kronrod};
 use ricemath_quad::{adaptive_simpson::adaptive_simpson, exp_sinh::exp_sinh};
@@ -36,7 +31,7 @@ fn minimum_budgets_and_partial_simpson_partition() {
 #[test]
 fn simpson_refinement_and_error_are_additive() {
     let mut o = options(10000);
-    o.epsabs = 1.0 / 1048576.0;
+    o.epsabs = 1.0 / 1_048_576.0;
     let full = adaptive_simpson(|x: f64| x.powi(4), 0.0, 1.0, &o).unwrap();
     o.epsabs *= 0.5;
     let left = adaptive_simpson(|x: f64| x.powi(4), 0.0, 0.5, &o).unwrap();
@@ -132,7 +127,7 @@ fn infinite_zero_levels_at_exact_budget() {
             assert_eq!(r.abserr, if steps == 1 { f64::MAX } else { 0.0 });
             assert!(nodes[1] < nodes[0] && nodes[2] > nodes[0]);
             nodes.sort_by(f64::total_cmp);
-            assert!(nodes.windows(2).all(|w| w[0] != w[1]));
+            assert!(nodes.windows(2).all(|w| w[0] < w[1]));
         }
     }
 }
@@ -158,7 +153,7 @@ fn kronrod_subnormal_error_is_not_rounded_up() {
 }
 #[test]
 fn epsilon_equal_neighbors_compact_and_large_errors_stay_finite() {
-    for terms in [[1.0, 1.0, 2.0], [1.0, 2.0, 2.0], [2.0, 2.0, 2.0]] {
+    for terms in [[1.0_f64, 1.0, 2.0], [1.0, 2.0, 2.0], [2.0, 2.0, 2.0]] {
         let mut t = EpsilonTable::new();
         let mut last = None;
         for v in terms {
@@ -166,7 +161,7 @@ fn epsilon_equal_neighbors_compact_and_large_errors_stay_finite() {
         }
         assert_eq!(t.len(), 1);
         assert!(!t.is_empty());
-        if terms[0] != terms[2] {
+        if terms[0].to_bits() != terms[2].to_bits() {
             assert_eq!(last.unwrap().abserr, f64::MAX);
         }
     }
@@ -252,7 +247,7 @@ fn kronrod_error_floor_excludes_its_exact_underflow_boundary() {
     ] {
         for bits in boundary.to_bits() - 16..=boundary.to_bits() + 16 {
             let r = gauss_kronrod(|_| f64::from_bits(bits), 0.0, 1.0, pair).unwrap();
-            if r.resabs == boundary {
+            if r.resabs.to_bits() == boundary.to_bits() {
                 hits += 1;
                 assert!(r.abserr < f64::MIN_POSITIVE, "{pair:?}: {r:?}");
             }
@@ -293,7 +288,7 @@ fn epsilon_candidate_selection_respects_binary_scaling() {
                 let b = scaled.push(factor * term);
                 assert_eq!(a.value * factor, b.value, "{ratio} {coefficient} {k}");
                 assert_eq!(table.len(), scaled.len());
-                if a.abserr != f64::MAX {
+                if a.abserr.to_bits() != f64::MAX.to_bits() {
                     assert_eq!(a.abserr * factor, b.abserr);
                 }
             }

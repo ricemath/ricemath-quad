@@ -1,6 +1,10 @@
 # ricemath-quad
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#matlab) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#matlab) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
+
+**Perl:** install the module with `cpanm Math::RiceMath::Quad`. See [docs/perl.md](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md#install).
+
+**Ada:** add the crate with `alr with ricemath_quad`. See [docs/ada.md](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md#install).
 
 Many problems ask for the area under a curve. For example, you know how fast water flows each second and you want the total water after one hour. That total is called an integral. Often you cannot find it with a pencil. This library finds it with a computer. You give it a function, or a list of measured values, and the two ends of the range. It gives you the number and tells you how sure it is. Engineers, scientists and programmers use it. It is written in Rust and it has pages for other languages.
 
@@ -35,18 +39,23 @@ This program integrates power in watts over time in seconds. The result is energ
 Check convergence before you use the value. The absolute error is an estimate.
 
 ```rust
-use ricemath_quad::{Options, Workspace, qags};
+use ricemath_quad::{qags, Options, Workspace};
 fn main() {
     let options = Options::<f64>::default();
     let mut workspace = Workspace::<f64, 50>::new();
-    let integral = qags(|x| x * x, 0.0, 1.0, &options, &mut workspace).unwrap();
+    let integral =
+        qags(|x| x * x, 0.0, 1.0, &options, &mut workspace).unwrap();
     assert!(integral.is_converged());
     assert!((integral.value - 1.0 / 3.0).abs() <= integral.abserr);
     assert!(integral.abserr <= options.tolerance(integral.value));
     assert!(integral.evaluations <= options.max_evaluations);
     assert!(integral.steps > 0);
     assert_eq!(integral.status.ier(), 0);
-    println!("energy = {:.6} J; converged = {}", integral.value, integral.is_converged());
+    println!(
+        "energy = {:.6} J; converged = {}",
+        integral.value,
+        integral.is_converged()
+    );
 }
 ```
 
@@ -57,10 +66,12 @@ energy = 0.333333 J; converged = true
 This program handles an empty list of samples. Supply at least one finite sample to correct this error.
 
 ```rust
-use ricemath_quad::{Error, trapezoid};
+use ricemath_quad::{trapezoid, Error};
 fn main() {
     match trapezoid::<f64>(&[], 1.0) {
-        Err(Error::InvalidInput { reason }) => println!("Check the samples: {reason}"),
+        Err(Error::InvalidInput { reason }) => {
+            println!("Check the samples: {reason}")
+        }
         other => panic!("expected an input error, got {other:?}"),
     }
 }
@@ -100,6 +111,8 @@ helps you find a function by task or by method name.
 - [Integrate over infinite intervals](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/integrate-function-infinite-interval.md): QUADPACK QAGI, exp-sinh and sinh-sinh.
 - [Apply fixed Gauss quadrature rules](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/gauss-legendre-gauss-kronrod-quadrature.md): Gauss-Legendre and Gauss-Kronrod.
 - [Integrate sampled data](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/integrate-sampled-data.md): uniform or uneven trapezoid rules and the uniform Simpson rule.
+- [Excel XLL](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel-xll.md)
+- MATLAB/Octave functions: [docs/matlab.md](https://github.com/ricemath/ricemath-quad/blob/main/docs/matlab.md)
 - [Extrapolate a sequence limit](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/extrapolate-sequence-limit.md): Wynn's epsilon algorithm.
 
 The crate assigns no physical units. Let X mean coordinate units and Y mean integrand units.
@@ -112,22 +125,20 @@ The examples use `f64`. Use `Options::<f32>` and `f32` samples for single precis
 NaN means “not a number”. Finite numbers exclude NaN and both infinities.
 Signatures below are declarations. Each Example is a complete program.
 
-| Function | Returns (units) | Main inputs (units) | Method and input note |
-| --- | --- | --- | --- |
-| [`gauss_legendre`](#gauss_legendre) | `Result<T, Error<T>>`: value (I) | `f`: X → Y; `a`, `b` (X); `n` (count) | [Gauss-Legendre](https://github.com/ricemath/ricemath-quad/blob/main/spec/gauss_legendre.yaml); orders in `GAUSS_LEGENDRE_ORDERS`; no error estimate. |
-| [`gauss_kronrod`](#gauss_kronrod) | `Result<RuleEstimate<T>, Error<T>>`: `result`, `abserr`, `resabs`, `resasc` (I) | `f`: X → Y; `a`, `b` (X); `Pair` | [Gauss-Kronrod](https://github.com/ricemath/ricemath-quad/blob/main/spec/gauss_kronrod.yaml); six QUADPACK pairs, one interval. |
-| [`qag`](#qag) | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); pair, options, workspace | [QUADPACK QAG](https://github.com/ricemath/ricemath-quad/blob/main/spec/qag.yaml); adaptive subdivision with a pair that you choose. |
-| [`qags`](#qags) | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options, workspace | [QUADPACK QAGS](https://github.com/ricemath/ricemath-quad/blob/main/spec/qags.yaml); finite range with epsilon extrapolation. |
-| [`qagi`](#qagi) | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options, workspace | [QUADPACK QAGI](https://github.com/ricemath/ricemath-quad/blob/main/spec/qagi.yaml); one or two infinite limits. |
-| [`tanh_sinh`](#tanh_sinh) | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options | [Tanh-sinh](https://github.com/ricemath/ricemath-quad/blob/main/spec/tanh_sinh.yaml); finite range; endpoint singularities are permitted. |
-| [`exp_sinh`](#exp_sinh) | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options | [Exp-sinh](https://github.com/ricemath/ricemath-quad/blob/main/spec/exp_sinh.yaml); exactly one infinite limit. |
-| [`sinh_sinh`](#sinh_sinh) | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; options | [Sinh-sinh](https://github.com/ricemath/ricemath-quad/blob/main/spec/sinh_sinh.yaml); whole real line, no limit arguments. |
-| [`romberg`](#romberg) | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options | [Romberg](https://github.com/ricemath/ricemath-quad/blob/main/spec/romberg.yaml); trapezoid refinement and Richardson extrapolation. |
-| [`adaptive_simpson`](#adaptive_simpson) | `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I) | `f`: X → Y; `a`, `b` (X); options | [Adaptive Simpson](https://github.com/ricemath/ricemath-quad/blob/main/spec/adaptive_simpson.yaml); finite range with error correction. |
-| [`trapezoid`](#trapezoid) | `Result<T, Error<T>>`: value (I) | `y` (Y); `dx` (X) | [Composite trapezoid](https://github.com/ricemath/ricemath-quad/blob/main/spec/trapezoid.yaml); samples at equal spacing. |
-| [`trapezoid_x`](#trapezoid_x) | `Result<T, Error<T>>`: value (I) | `x` (X); `y` (Y) | [Composite trapezoid](https://github.com/ricemath/ricemath-quad/blob/main/spec/trapezoid_x.yaml); uses the coordinates in the given order. |
-| [`simpson`](#simpson) | `Result<T, Error<T>>`: value (I) | `y` (Y); `dx` (X) | [Composite Simpson](https://github.com/ricemath/ricemath-quad/blob/main/spec/simpson.yaml); scipy's Cartwright correction for even sample counts. |
-| [`EpsilonTable::push`](#epsilontablepush) | `Extrapolation<T>`: `value`, `abserr` (sequence units) | next sequence value (sequence units) | [Wynn epsilon](https://github.com/ricemath/ricemath-quad/blob/main/spec/epsilon_table.yaml), QUADPACK `dqelg`; a method on the exported table type. |
+- [`gauss_legendre`](#gauss_legendre): returns `Result<T, Error<T>>`: value (I); inputs `f`: X → Y; `a`, `b` (X); `n` (count). [Gauss-Legendre](https://github.com/ricemath/ricemath-quad/blob/main/spec/gauss_legendre.yaml); orders in `GAUSS_LEGENDRE_ORDERS`; no error estimate.
+- [`gauss_kronrod`](#gauss_kronrod): returns `Result<RuleEstimate<T>, Error<T>>`: `result`, `abserr`, `resabs`, `resasc` (I); inputs `f`: X → Y; `a`, `b` (X); `Pair`. [Gauss-Kronrod](https://github.com/ricemath/ricemath-quad/blob/main/spec/gauss_kronrod.yaml); six QUADPACK pairs, one interval.
+- [`qag`](#qag): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); pair, options, workspace. [QUADPACK QAG](https://github.com/ricemath/ricemath-quad/blob/main/spec/qag.yaml); adaptive subdivision with a pair that you choose.
+- [`qags`](#qags): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); options, workspace. [QUADPACK QAGS](https://github.com/ricemath/ricemath-quad/blob/main/spec/qags.yaml); finite range with epsilon extrapolation.
+- [`qagi`](#qagi): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); options, workspace. [QUADPACK QAGI](https://github.com/ricemath/ricemath-quad/blob/main/spec/qagi.yaml); one or two infinite limits.
+- [`tanh_sinh`](#tanh_sinh): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); options. [Tanh-sinh](https://github.com/ricemath/ricemath-quad/blob/main/spec/tanh_sinh.yaml); finite range; endpoint singularities are permitted.
+- [`exp_sinh`](#exp_sinh): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); options. [Exp-sinh](https://github.com/ricemath/ricemath-quad/blob/main/spec/exp_sinh.yaml); exactly one infinite limit.
+- [`sinh_sinh`](#sinh_sinh): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; options. [Sinh-sinh](https://github.com/ricemath/ricemath-quad/blob/main/spec/sinh_sinh.yaml); whole real line, no limit arguments.
+- [`romberg`](#romberg): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); options. [Romberg](https://github.com/ricemath/ricemath-quad/blob/main/spec/romberg.yaml); trapezoid refinement and Richardson extrapolation.
+- [`adaptive_simpson`](#adaptive_simpson): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); options. [Adaptive Simpson](https://github.com/ricemath/ricemath-quad/blob/main/spec/adaptive_simpson.yaml); finite range with error correction.
+- [`trapezoid`](#trapezoid): returns `Result<T, Error<T>>`: value (I); inputs `y` (Y); `dx` (X). [Composite trapezoid](https://github.com/ricemath/ricemath-quad/blob/main/spec/trapezoid.yaml); samples at equal spacing.
+- [`trapezoid_x`](#trapezoid_x): returns `Result<T, Error<T>>`: value (I); inputs `x` (X); `y` (Y). [Composite trapezoid](https://github.com/ricemath/ricemath-quad/blob/main/spec/trapezoid_x.yaml); uses the coordinates in the given order.
+- [`simpson`](#simpson): returns `Result<T, Error<T>>`: value (I); inputs `y` (Y); `dx` (X). [Composite Simpson](https://github.com/ricemath/ricemath-quad/blob/main/spec/simpson.yaml); scipy's Cartwright correction for even sample counts.
+- [`EpsilonTable::push`](#epsilontablepush): returns `Extrapolation<T>`: `value`, `abserr` (sequence units); inputs next sequence value (sequence units). [Wynn epsilon](https://github.com/ricemath/ricemath-quad/blob/main/spec/epsilon_table.yaml), QUADPACK `dqelg`; a method on the exported table type.
 
 | More functions |
 | --- |
@@ -176,11 +187,9 @@ pub fn gauss_legendre<T: Float, F: FnMut(T) -> T>(
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
-| `a`, `b` | `T` | X | Ends of the interval | Finite; either order; equal ends give zero without calls. |
-| `n` | `u32` | count | Number of points | 1–20, 24, 32, 40, 48, 64, 96, or 128. |
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Curve to integrate. Return finite values at each point tried.
+- `a`, `b`: type `T`; unit X. Ends of the interval. Finite; either order; equal ends give zero without calls.
+- `n`: type `u32`; unit count. Number of points. 1–20, 24, 32, 40, 48, 64, 96, or 128.
 
 **Result:** `Result<T, Error<T>>`: the integral in I. There is no error estimate.
 
@@ -223,11 +232,9 @@ pub fn gauss_kronrod<T: Float, F: FnMut(T) -> T>(
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
-| `a`, `b` | `T` | X | Ends of the interval | Finite; either order; equal ends give zero without calls. |
-| `pair` | `Pair` | none | Gauss-Kronrod rule | One of the six variants below. |
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Curve to integrate. Return finite values at each point tried.
+- `a`, `b`: type `T`; unit X. Ends of the interval. Finite; either order; equal ends give zero without calls.
+- `pair`: type `Pair`; unit none. Gauss-Kronrod rule. One of the six variants below.
 
 **Result:** `Result<RuleEstimate<T>, Error<T>>`: one rule estimate with these fields.
 
@@ -235,23 +242,27 @@ pub fn gauss_kronrod<T: Float, F: FnMut(T) -> T>(
 Their Gauss/Kronrod point counts are 7/15, 10/21, 15/31, 20/41, 25/51, and 30/61.
 `Pair::ALL` lists them in this order. The counts have no unit.
 
-| Field of `RuleEstimate<T>` | Type | Unit | Meaning |
-| --- | --- | --- | --- |
-| `result` | `T` | I | Kronrod integral estimate. |
-| `abserr` | `T` | I | Estimated absolute error. |
-| `resabs` | `T` | I | Estimate of the integral of the absolute curve value. |
-| `resasc` | `T` | I | Estimate of the integral of the absolute difference from the mean curve value. |
-| `evaluations` | `u32` | count | Calls of `f`; zero for equal ends. |
+Field of `RuleEstimate<T>`:
+
+- `result`: type `T`; unit I. Kronrod integral estimate.
+- `abserr`: type `T`; unit I. Estimated absolute error.
+- `resabs`: type `T`; unit I. Estimate of the integral of the absolute curve value.
+- `resasc`: type `T`; unit I. Estimate of the integral of the absolute difference from the mean curve value.
+- `evaluations`: type `u32`; unit count. Calls of `f`; zero for equal ends.
 
 **Errors:** `InvalidInput`: supply finite limits. `NonFiniteValue`: correct the closure so that it returns finite values.
 
 **Example:**
 
 ```rust
-use ricemath_quad::{Pair, gauss_kronrod};
+use ricemath_quad::{gauss_kronrod, Pair};
 fn main() {
-    let energy = gauss_kronrod(|t: f64| t * t, 0.0, 1.0, Pair::Gk21).unwrap();
-    println!("energy = {:.6} J; calls = {}", energy.result, energy.evaluations);
+    let energy =
+        gauss_kronrod(|t: f64| t * t, 0.0, 1.0, Pair::Gk21).unwrap();
+    println!(
+        "energy = {:.6} J; calls = {}",
+        energy.result, energy.evaluations
+    );
 }
 ```
 
@@ -280,34 +291,28 @@ pub fn qag<T: Float, F: FnMut(T) -> T, const N: usize>(
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
-| `a`, `b` | `T` | X | Ends of the interval | Finite; either order; equal ends give zero without calls. |
-| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
-| `work` | `&mut Workspace<T, N>` | count | Storage for at most `N` parts | Fixed capacity; no allocation. |
-| `pair` | `Pair` | none | Gauss-Kronrod rule | One of the six variants below. |
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Curve to integrate. Return finite values at each point tried.
+- `a`, `b`: type `T`; unit X. Ends of the interval. Finite; either order; equal ends give zero without calls.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget. Valid fields as described below.
+- `work`: type `&mut Workspace<T, N>`; unit count. Storage for at most `N` parts. Fixed capacity; no allocation.
+- `pair`: type `Pair`; unit none. Gauss-Kronrod rule. One of the six variants below.
 
 **Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
 
 An adaptive method puts more work where the curve is hard. `Options<T>` has these public fields.
 Start with `Options::default()` and change the fields that you need. The struct is non-exhaustive.
 
-| Field | Type | Unit | Meaning and limits |
-| --- | --- | --- | --- |
-| `epsabs` | `T` | I | Accepted absolute error; finite and at least zero. |
-| `epsrel` | `T` | none | Accepted relative error; finite and at least zero. |
-| `max_evaluations` | `u32` | count | Largest number of calls; at least one. |
+- `epsabs`: type `T`; unit I. Accepted absolute error; finite and at least zero.
+- `epsrel`: type `T`; unit none. Accepted relative error; finite and at least zero.
+- `max_evaluations`: type `u32`; unit count. Largest number of calls; at least one.
 
 `Integral<T>` has these fields.
 
-| Field | Type | Unit | Meaning |
-| --- | --- | --- | --- |
-| `value` | `T` | I | Best integral estimate. |
-| `abserr` | `T` | I | Estimated absolute error. |
-| `evaluations` | `u32` | count | Calls of the curve function. |
-| `steps` | `u32` | count | Final number of parts; refinement levels for Romberg and double exponential methods. |
-| `status` | `Status` | none | Reason the method stopped. |
+- `value`: type `T`; unit I. Best integral estimate.
+- `abserr`: type `T`; unit I. Estimated absolute error.
+- `evaluations`: type `u32`; unit count. Calls of the curve function.
+- `steps`: type `u32`; unit count. Final number of parts; refinement levels for Romberg and double exponential methods.
+- `status`: type `Status`; unit none. Reason the method stopped.
 
 `Status` is non-exhaustive. Its variants are `Converged`, `SubdivisionLimit`, `Roundoff`,
 `BadIntegrand`, `NoConvergence`, `Divergent`, and `EvaluationLimit`.
@@ -320,13 +325,19 @@ A routine clears the workspace at the start. It leaves the final parts there for
 **Example:**
 
 ```rust
-use ricemath_quad::{Options, Workspace, Pair, qag};
+use ricemath_quad::{qag, Options, Pair, Workspace};
 fn main() {
     let options = Options::<f64>::default();
     let mut work = Workspace::<f64, 50>::new();
-    let area = qag(|t: f64| t * t, 0.0, 1.0, Pair::Gk21, &options, &mut work).unwrap();
+    let area =
+        qag(|t: f64| t * t, 0.0, 1.0, Pair::Gk21, &options, &mut work)
+            .unwrap();
     assert!(area.is_converged());
-    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+    println!(
+        "area = {:.6}; converged = {}",
+        area.value,
+        area.is_converged()
+    );
 }
 ```
 
@@ -354,12 +365,10 @@ pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
-| `a`, `b` | `T` | X | Ends of the interval | Finite; either order; equal ends give zero without calls. |
-| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
-| `work` | `&mut Workspace<T, N>` | count | Storage for at most `N` parts | Fixed capacity; no allocation. |
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Curve to integrate. Return finite values at each point tried.
+- `a`, `b`: type `T`; unit X. Ends of the interval. Finite; either order; equal ends give zero without calls.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget. Valid fields as described below.
+- `work`: type `&mut Workspace<T, N>`; unit count. Storage for at most `N` parts. Fixed capacity; no allocation.
 
 **Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
 
@@ -368,13 +377,18 @@ pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(
 **Example:**
 
 ```rust
-use ricemath_quad::{Options, Workspace, qags};
+use ricemath_quad::{qags, Options, Workspace};
 fn main() {
     let options = Options::<f64>::default();
     let mut work = Workspace::<f64, 50>::new();
-    let area = qags(|t: f64| t * t, 0.0, 1.0, &options, &mut work).unwrap();
+    let area =
+        qags(|t: f64| t * t, 0.0, 1.0, &options, &mut work).unwrap();
     assert!(area.is_converged());
-    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+    println!(
+        "area = {:.6}; converged = {}",
+        area.value,
+        area.is_converged()
+    );
 }
 ```
 
@@ -403,13 +417,11 @@ pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
-| `a`, `b` | `T` | X | Ends of the interval | Finite; either order; equal ends give zero without calls. |
-| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
-| `work` | `&mut Workspace<T, N>` | count | Storage for at most `N` parts | Fixed capacity; no allocation. |
-| `points` | `&[T]` | X | Known rough points | Finite; strictly inside, in order from `a` to `b`; fewer than `N`. |
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Curve to integrate. Return finite values at each point tried.
+- `a`, `b`: type `T`; unit X. Ends of the interval. Finite; either order; equal ends give zero without calls.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget. Valid fields as described below.
+- `work`: type `&mut Workspace<T, N>`; unit count. Storage for at most `N` parts. Fixed capacity; no allocation.
+- `points`: type `&[T]`; unit X. Known rough points. Finite; strictly inside, in order from `a` to `b`; fewer than `N`.
 
 **Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
 
@@ -422,9 +434,21 @@ use ricemath_quad::{Options, Workspace};
 fn main() {
     let options = Options::<f64>::default();
     let mut work = Workspace::<f64, 50>::new();
-    let area = ricemath_quad::qags::qagp(|t: f64| t * t, 0.0, 1.0, &[0.5], &options, &mut work).unwrap();
+    let area = ricemath_quad::qags::qagp(
+        |t: f64| t * t,
+        0.0,
+        1.0,
+        &[0.5],
+        &options,
+        &mut work,
+    )
+    .unwrap();
     assert!(area.is_converged());
-    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+    println!(
+        "area = {:.6}; converged = {}",
+        area.value,
+        area.is_converged()
+    );
 }
 ```
 
@@ -452,12 +476,10 @@ pub fn qagi<T: Float, F: FnMut(T) -> T, const N: usize>(
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
-| `a`, `b` | `T` | X | Ends of the interval | At least one infinite; distinct; no NaN; either order. |
-| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
-| `work` | `&mut Workspace<T, N>` | count | Storage for at most `N` parts | Fixed capacity; no allocation. |
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Curve to integrate. Return finite values at each point tried.
+- `a`, `b`: type `T`; unit X. Ends of the interval. At least one infinite; distinct; no NaN; either order.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget. Valid fields as described below.
+- `work`: type `&mut Workspace<T, N>`; unit count. Storage for at most `N` parts. Fixed capacity; no allocation.
 
 **Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
 
@@ -466,13 +488,24 @@ pub fn qagi<T: Float, F: FnMut(T) -> T, const N: usize>(
 **Example:**
 
 ```rust
-use ricemath_quad::{Options, Workspace, qagi};
+use ricemath_quad::{qagi, Options, Workspace};
 fn main() {
     let options = Options::<f64>::default();
     let mut work = Workspace::<f64, 50>::new();
-    let area = qagi(|x: f64| 1.0 / (1.0 + x) / (1.0 + x), 0.0, f64::INFINITY, &options, &mut work).unwrap();
+    let area = qagi(
+        |x: f64| 1.0 / (1.0 + x) / (1.0 + x),
+        0.0,
+        f64::INFINITY,
+        &options,
+        &mut work,
+    )
+    .unwrap();
     assert!(area.is_converged());
-    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+    println!(
+        "area = {:.6}; converged = {}",
+        area.value,
+        area.is_converged()
+    );
 }
 ```
 
@@ -499,11 +532,9 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
-| `a`, `b` | `T` | X | Ends of the interval | Finite; either order; equal ends give zero without calls. |
-| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Curve to integrate. Return finite values at each point tried.
+- `a`, `b`: type `T`; unit X. Ends of the interval. Finite; either order; equal ends give zero without calls.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget. Valid fields as described below.
 
 **Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
 
@@ -512,12 +543,16 @@ pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
 **Example:**
 
 ```rust
-use ricemath_quad::{Options, tanh_sinh};
+use ricemath_quad::{tanh_sinh, Options};
 fn main() {
     let options = Options::<f64>::default();
     let area = tanh_sinh(|t: f64| t * t, 0.0, 1.0, &options).unwrap();
     assert!(area.is_converged());
-    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+    println!(
+        "area = {:.6}; converged = {}",
+        area.value,
+        area.is_converged()
+    );
 }
 ```
 
@@ -544,11 +579,9 @@ pub fn exp_sinh<T: Float, F: FnMut(T) -> T>(
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
-| `a`, `b` | `T` | X | Ends of the interval | Exactly one infinite; no NaN; either order. |
-| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Curve to integrate. Return finite values at each point tried.
+- `a`, `b`: type `T`; unit X. Ends of the interval. Exactly one infinite; no NaN; either order.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget. Valid fields as described below.
 
 **Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
 
@@ -557,12 +590,22 @@ pub fn exp_sinh<T: Float, F: FnMut(T) -> T>(
 **Example:**
 
 ```rust
-use ricemath_quad::{Options, exp_sinh};
+use ricemath_quad::{exp_sinh, Options};
 fn main() {
     let options = Options::<f64>::default();
-    let area = exp_sinh(|x: f64| 1.0 / (1.0 + x) / (1.0 + x), 0.0, f64::INFINITY, &options).unwrap();
+    let area = exp_sinh(
+        |x: f64| 1.0 / (1.0 + x) / (1.0 + x),
+        0.0,
+        f64::INFINITY,
+        &options,
+    )
+    .unwrap();
     assert!(area.is_converged());
-    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+    println!(
+        "area = {:.6}; converged = {}",
+        area.value,
+        area.is_converged()
+    );
 }
 ```
 
@@ -587,10 +630,8 @@ pub fn sinh_sinh<T: Float, F: FnMut(T) -> T>(
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Return finite values at each point tried. |
-| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Curve to integrate. Return finite values at each point tried.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget. Valid fields as described below.
 
 **Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
 
@@ -599,12 +640,17 @@ pub fn sinh_sinh<T: Float, F: FnMut(T) -> T>(
 **Example:**
 
 ```rust
-use ricemath_quad::{Options, sinh_sinh};
+use ricemath_quad::{sinh_sinh, Options};
 fn main() {
     let options = Options::<f64>::default();
-    let area = sinh_sinh(|x: f64| 1.0 / (1.0 + x * x), &options).unwrap();
+    let area =
+        sinh_sinh(|x: f64| 1.0 / (1.0 + x * x), &options).unwrap();
     assert!(area.is_converged());
-    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+    println!(
+        "area = {:.6}; converged = {}",
+        area.value,
+        area.is_converged()
+    );
 }
 ```
 
@@ -631,11 +677,9 @@ pub fn romberg<T: Float, F: FnMut(T) -> T>(
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Finite at all tried points, including both ends. |
-| `a`, `b` | `T` | X | Ends of the interval | Finite; either order; equal ends give zero without calls. |
-| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Curve to integrate. Finite at all tried points, including both ends.
+- `a`, `b`: type `T`; unit X. Ends of the interval. Finite; either order; equal ends give zero without calls.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget. Valid fields as described below.
 
 **Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
 
@@ -646,12 +690,16 @@ Romberg uses at most 20 refinement levels.
 **Example:**
 
 ```rust
-use ricemath_quad::{Options, romberg};
+use ricemath_quad::{romberg, Options};
 fn main() {
     let options = Options::<f64>::default();
     let area = romberg(|t: f64| t * t, 0.0, 1.0, &options).unwrap();
     assert!(area.is_converged());
-    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+    println!(
+        "area = {:.6}; converged = {}",
+        area.value,
+        area.is_converged()
+    );
 }
 ```
 
@@ -678,11 +726,9 @@ pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `f` | `F: FnMut(T) -> T` | X → Y | Curve to integrate | Finite at all tried points, including both ends. |
-| `a`, `b` | `T` | X | Ends of the interval | Finite; either order; equal ends give zero without calls. |
-| `options` | `&Options<T>` | mixed | Accuracy and call budget | Valid fields as described below. |
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Curve to integrate. Finite at all tried points, including both ends.
+- `a`, `b`: type `T`; unit X. Ends of the interval. Finite; either order; equal ends give zero without calls.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget. Valid fields as described below.
 
 **Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
 
@@ -691,12 +737,17 @@ pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(
 **Example:**
 
 ```rust
-use ricemath_quad::{Options, adaptive_simpson};
+use ricemath_quad::{adaptive_simpson, Options};
 fn main() {
     let options = Options::<f64>::default();
-    let area = adaptive_simpson(|t: f64| t * t, 0.0, 1.0, &options).unwrap();
+    let area =
+        adaptive_simpson(|t: f64| t * t, 0.0, 1.0, &options).unwrap();
     assert!(area.is_converged());
-    println!("area = {:.6}; converged = {}", area.value, area.is_converged());
+    println!(
+        "area = {:.6}; converged = {}",
+        area.value,
+        area.is_converged()
+    );
 }
 ```
 
@@ -718,10 +769,8 @@ pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>>;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `y` | `&[T]` | Y | Measured values | At least one; all finite. |
-| `dx` | `T` | X | Space between samples | Finite; zero and negative values allowed. |
+- `y`: type `&[T]`; unit Y. Measured values. At least one; all finite.
+- `dx`: type `T`; unit X. Space between samples. Finite; zero and negative values allowed.
 
 **Result:** `Result<T, Error<T>>`: the area in I. One sample gives zero. There is no error estimate.
 
@@ -756,10 +805,8 @@ pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>>;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `y` | `&[T]` | Y | Measured values | At least one; all finite. |
-| `x` | `&[T]` | X | Coordinates in supplied order | Finite; same length as `y`; repeats and decreasing values allowed. |
+- `y`: type `&[T]`; unit Y. Measured values. At least one; all finite.
+- `x`: type `&[T]`; unit X. Coordinates in supplied order. Finite; same length as `y`; repeats and decreasing values allowed.
 
 **Result:** `Result<T, Error<T>>`: the area in I. One sample gives zero. There is no error estimate.
 
@@ -794,10 +841,8 @@ pub fn simpson<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>>;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `y` | `&[T]` | Y | Measured values | At least one; all finite. |
-| `dx` | `T` | X | Space between samples | Finite; zero and negative values allowed. |
+- `y`: type `&[T]`; unit Y. Measured values. At least one; all finite.
+- `dx`: type `T`; unit X. Space between samples. Finite; zero and negative values allowed.
 
 **Result:** `Result<T, Error<T>>`: the area in I. One sample gives zero. There is no error estimate.
 
@@ -834,10 +879,8 @@ pub fn push(&mut self, value: T) -> Extrapolation<T>;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `&mut EpsilonTable<T>` | sequence | Table for one sequence | Use terms in order. |
-| `value` | `T` | sequence | Next term | Supply a finite term. |
+- `self`: type `&mut EpsilonTable<T>`; unit sequence. Table for one sequence. Use terms in order.
+- `value`: type `T`; unit sequence. Next term. Supply a finite term.
 
 **Result:** `Extrapolation<T>`: `value: T` is the guessed limit; `abserr: T` is the estimated absolute error. Both use sequence units. `T::MAX` means unknown.
 
@@ -854,7 +897,11 @@ fn main() {
     table.push(1.5);
     table.push(1.25);
     let estimate = table.push(1.125);
-    println!("limit = {:.6}; error unknown = {}", estimate.value, estimate.abserr == f64::MAX);
+    println!(
+        "limit = {:.6}; error unknown = {}",
+        estimate.value,
+        estimate.abserr == f64::MAX
+    );
 }
 ```
 
@@ -876,9 +923,7 @@ pub fn validate(&self) -> Result<(), Error<T>>;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `&Options<T>` | mixed | Accuracy settings | See the fields under qag and the tolerance floor under Errors. |
+- `self`: type `&Options<T>`; unit mixed. Accuracy settings. See the fields under qag and the tolerance floor under Errors.
 
 **Result:** `Result<(), Error<T>>`: `Ok(())` means valid; no unit.
 
@@ -912,10 +957,8 @@ pub fn tolerance(&self, v: T) -> T;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `&Options<T>` | mixed | Accuracy settings | Validate first. |
-| `v` | `T` | I | Integral estimate | Finite. |
+- `self`: type `&Options<T>`; unit mixed. Accuracy settings. Validate first.
+- `v`: type `T`; unit I. Integral estimate. Finite.
 
 **Result:** `T` in I: the larger of `epsabs` and `epsrel * abs(v)`.
 
@@ -949,9 +992,7 @@ pub fn new() -> Self;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `T`, `N` (workspace only) | type, `usize` | none, count | Number type and fixed capacity | `T` is `f32` or `f64`; `N` can be zero. |
+- `T`, `N` (workspace only): type type, `usize`; unit none, count. Number type and fixed capacity. `T` is `f32` or `f64`; `N` can be zero.
 
 **Result:** Self: an empty `EpsilonTable<T>` with no public fields.
 
@@ -985,9 +1026,7 @@ pub fn len(&self) -> usize;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `&Self` | none | Existing object | Any constructed object. |
+- `self`: type `&Self`; unit none. Existing object. Any constructed object.
 
 **Result:** `usize`, count: current table length; it can shrink after extrapolation.
 
@@ -1022,9 +1061,7 @@ pub fn is_empty(&self) -> bool;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `&Self` | none | Existing object | Any constructed object. |
+- `self`: type `&Self`; unit none. Existing object. Any constructed object.
 
 **Result:** `bool`, no unit: true when the table length is zero.
 
@@ -1058,10 +1095,8 @@ pub fn append(&mut self, value: T);
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `&mut Self` | none | Existing object | Any constructed object. |
-| `value` | `T` | sequence | Next term | Finite; supply in sequence order. |
+- `self`: type `&mut Self`; unit none. Existing object. Any constructed object.
+- `value`: type `T`; unit sequence. Next term. Finite; supply in sequence order.
 
 **Result:** `()`, no unit: updates the table without returning an estimate.
 
@@ -1096,9 +1131,7 @@ pub fn new() -> Self;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `T`, `N` (workspace only) | type, `usize` | none, count | Number type and fixed capacity | `T` is `f32` or `f64`; `N` can be zero. |
+- `T`, `N` (workspace only): type type, `usize`; unit none, count. Number type and fixed capacity. `T` is `f32` or `f64`; `N` can be zero.
 
 **Result:** Self: an empty `Workspace<T, N>` with no public fields.
 
@@ -1132,9 +1165,7 @@ pub fn capacity(&self) -> usize;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `&Self` | none | Existing object | Any constructed object. |
+- `self`: type `&Self`; unit none. Existing object. Any constructed object.
 
 **Result:** `usize`, count: `N`, unchanged by integration.
 
@@ -1168,9 +1199,7 @@ pub fn len(&self) -> usize;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `&Self` | none | Existing object | Any constructed object. |
+- `self`: type `&Self`; unit none. Existing object. Any constructed object.
 
 **Result:** `usize`, count: from zero to `N`.
 
@@ -1204,9 +1233,7 @@ pub fn is_empty(&self) -> bool;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `&Self` | none | Existing object | Any constructed object. |
+- `self`: type `&Self`; unit none. Existing object. Any constructed object.
 
 **Result:** `bool`, no unit: true when the used part count is zero.
 
@@ -1240,9 +1267,7 @@ pub fn clear(&mut self);
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `&mut Self` | none | Existing object | Any constructed object. |
+- `self`: type `&mut Self`; unit none. Existing object. Any constructed object.
 
 **Result:** `()`, no unit: the used length becomes zero; capacity stays the same.
 
@@ -1278,18 +1303,16 @@ pub fn segments(&self) -> &[Segment<T>];
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `&Self` | none | Existing object | Any constructed object. |
+- `self`: type `&Self`; unit none. Existing object. Any constructed object.
 
 **Result:** `&[Segment<T>]`: borrowed stored parts; see their fields below.
 
-| Field of `Segment<T>` | Type | Unit | Meaning |
-| --- | --- | --- | --- |
-| `a`, `b` | `T` | X | Ends of the part. |
-| `result` | `T` | I | Integral estimate for the part. |
-| `abserr` | `T` | I | Absolute error estimate for the part. |
-| `level` | `u32` | count | Number of splits that made the part. |
+Field of `Segment<T>`:
+
+- `a`, `b`: type `T`; unit X. Ends of the part.
+- `result`: type `T`; unit I. Integral estimate for the part.
+- `abserr`: type `T`; unit I. Absolute error estimate for the part.
+- `level`: type `u32`; unit count. Number of splits that made the part.
 
 For QAGI the parts use transformed coordinates, rather than the original infinite range.
 
@@ -1324,9 +1347,7 @@ pub fn largest_error(&self) -> Option<usize>;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `&Self` | none | Existing object | Any constructed object. |
+- `self`: type `&Self`; unit none. Existing object. Any constructed object.
 
 **Result:** `Option<usize>`, index: first largest error, or `None` for empty storage.
 
@@ -1361,9 +1382,7 @@ pub fn sums(&self) -> (T, T);
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `&Self` | none | Existing object | Any constructed object. |
+- `self`: type `&Self`; unit none. Existing object. Any constructed object.
 
 **Result:** `(T, T)` in I: integral sum and absolute error sum; both zero when empty.
 
@@ -1400,9 +1419,7 @@ pub fn key(self) -> u32;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `Self` | none | Existing object | Any constructed object. |
+- `self`: type `Self`; unit none. Existing object. Any constructed object.
 
 **Result:** `u32`, no unit: key from 1 to 6, in `Pair::ALL` order.
 
@@ -1435,9 +1452,7 @@ pub fn gauss_points(self) -> u32;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `Self` | none | Existing object | Any constructed object. |
+- `self`: type `Self`; unit none. Existing object. Any constructed object.
 
 **Result:** `u32`, count: 7, 10, 15, 20, 25, or 30.
 
@@ -1470,9 +1485,7 @@ pub fn kronrod_points(self) -> u32;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `Self` | none | Existing object | Any constructed object. |
+- `self`: type `Self`; unit none. Existing object. Any constructed object.
 
 **Result:** `u32`, count: 15, 21, 31, 41, 51, or 61.
 
@@ -1505,9 +1518,7 @@ pub fn name(self) -> &'static str;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `Self` | none | Existing object | Any constructed object. |
+- `self`: type `Self`; unit none. Existing object. Any constructed object.
 
 **Result:** `&'static str`, no unit: the pair label.
 
@@ -1540,9 +1551,7 @@ pub fn is_converged(&self) -> bool;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `&Self` | none | Existing object | Any constructed object. |
+- `self`: type `&Self`; unit none. Existing object. Any constructed object.
 
 **Result:** `bool`, no unit: true only for `Status::Converged`.
 
@@ -1551,9 +1560,16 @@ pub fn is_converged(&self) -> bool;
 **Example:**
 
 ```rust
-use ricemath_quad::{Options, Workspace, qags};
+use ricemath_quad::{qags, Options, Workspace};
 fn main() {
-    let area = qags(|x: f64| x * x, 0.0, 1.0, &Options::default(), &mut Workspace::<_, 50>::new()).unwrap();
+    let area = qags(
+        |x: f64| x * x,
+        0.0,
+        1.0,
+        &Options::default(),
+        &mut Workspace::<_, 50>::new(),
+    )
+    .unwrap();
     println!("converged = {}", area.is_converged());
 }
 ```
@@ -1576,9 +1592,7 @@ pub fn ier(self) -> u32;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `self` | `Self` | none | Existing object | Any constructed object. |
+- `self`: type `Self`; unit none. Existing object. Any constructed object.
 
 **Result:** `u32`, no unit: codes 0–5; both subdivision and evaluation limits map to 1.
 
@@ -1589,7 +1603,11 @@ pub fn ier(self) -> u32;
 ```rust
 use ricemath_quad::Status;
 fn main() {
-    println!("converged code = {}; budget code = {}", Status::Converged.ier(), Status::EvaluationLimit.ier());
+    println!(
+        "converged code = {}; budget code = {}",
+        Status::Converged.ier(),
+        Status::EvaluationLimit.ier()
+    );
 }
 ```
 
@@ -1617,12 +1635,10 @@ pub fn gauss_legendre_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `out` | `&mut [Result<T, Error<T>>]` | I | One output per interval or series | Must match the number of lanes. |
-| `f` | `F: FnMut(usize, &[T], &mut [T])` | X → Y | Writes values for the supplied points | Equal slice lengths, at most 64; use `first + i` for lane parameters. |
-| `a`, `b` | `&[T]` | X | One pair of ends per lane | Equal lengths; finite limits per lane. |
-| `n` | `u32` | count | One order for all lanes | A supported Gauss-Legendre order. |
+- `out`: type `&mut [Result<T, Error<T>>]`; unit I. One output per interval or series. Must match the number of lanes.
+- `f`: type `F: FnMut(usize, &[T], &mut [T])`; unit X → Y. Writes values for the supplied points. Equal slice lengths, at most 64; use `first + i` for lane parameters.
+- `a`, `b`: type `&[T]`; unit X. One pair of ends per lane. Equal lengths; finite limits per lane.
+- `n`: type `u32`; unit count. One order for all lanes. A supported Gauss-Legendre order.
 
 **Result:** `Result<(), BatchError>`, no unit: writes one `Result<T, Error<T>>` per lane to `out`; each successful value uses I.
 
@@ -1640,10 +1656,22 @@ All these fields have no physical unit. Shape errors are detected before any lan
 fn main() {
     let mut out = [Ok(0.0_f64); 2];
     ricemath_quad::batch::gauss_legendre_batch(
-        |_, times, values| { for (t, p) in times.iter().zip(values) { *p = t * t; } },
-        &[0.0, 0.0], &[1.0, 2.0], 8, &mut out,
-    ).unwrap();
-    println!("energy = {:.6}, {:.6} J", out[0].unwrap(), out[1].unwrap());
+        |_, times, values| {
+            for (t, p) in times.iter().zip(values) {
+                *p = t * t;
+            }
+        },
+        &[0.0, 0.0],
+        &[1.0, 2.0],
+        8,
+        &mut out,
+    )
+    .unwrap();
+    println!(
+        "energy = {:.6}, {:.6} J",
+        out[0].unwrap(),
+        out[1].unwrap()
+    );
 }
 ```
 
@@ -1660,18 +1688,20 @@ energy = 0.333333, 2.666667 J
 **Call:**
 
 ```rust,ignore
-pub fn trapezoid_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>])
-    -> Result<(), BatchError>;
+pub fn trapezoid_batch<T: Float>(
+    y: &[T],
+    series: usize,
+    dx: &[T],
+    out: &mut [Result<T, Error<T>>],
+) -> Result<(), BatchError>;
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `out` | `&mut [Result<T, Error<T>>]` | I | One output per interval or series | Must match the number of lanes. |
-| `y` | `&[T]` | Y | All series at sample 0, then all at sample 1, and so on | Length divisible by `series`; finite samples per lane. |
-| `series` | `usize` | count | Number of series | Zero only with empty samples and outputs. |
-| `dx` | `&[T]` | X | One sample spacing per series | Length equals `series`; each spacing finite. |
+- `out`: type `&mut [Result<T, Error<T>>]`; unit I. One output per interval or series. Must match the number of lanes.
+- `y`: type `&[T]`; unit Y. All series at sample 0, then all at sample 1, and so on. Length divisible by `series`; finite samples per lane.
+- `series`: type `usize`; unit count. Number of series. Zero only with empty samples and outputs.
+- `dx`: type `&[T]`; unit X. One sample spacing per series. Length equals `series`; each spacing finite.
 
 **Result:** `Result<(), BatchError>`, no unit: writes one `Result<T, Error<T>>` per lane to `out`; each successful value uses I.
 
@@ -1683,8 +1713,18 @@ pub fn trapezoid_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Re
 fn main() {
     let mut out = [Ok(0.0_f64); 2];
     // Two power series: [0, 1, 2] W and [0, 2, 4] W.
-    ricemath_quad::batch::trapezoid_batch(&[0.0, 0.0, 1.0, 2.0, 2.0, 4.0], 2, &[1.0, 1.0], &mut out).unwrap();
-    println!("energy = {:.6}, {:.6} J", out[0].unwrap(), out[1].unwrap());
+    ricemath_quad::batch::trapezoid_batch(
+        &[0.0, 0.0, 1.0, 2.0, 2.0, 4.0],
+        2,
+        &[1.0, 1.0],
+        &mut out,
+    )
+    .unwrap();
+    println!(
+        "energy = {:.6}, {:.6} J",
+        out[0].unwrap(),
+        out[1].unwrap()
+    );
 }
 ```
 
@@ -1701,18 +1741,20 @@ energy = 2.000000, 4.000000 J
 **Call:**
 
 ```rust,ignore
-pub fn simpson_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>])
-    -> Result<(), BatchError>;
+pub fn simpson_batch<T: Float>(
+    y: &[T],
+    series: usize,
+    dx: &[T],
+    out: &mut [Result<T, Error<T>>],
+) -> Result<(), BatchError>;
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| `out` | `&mut [Result<T, Error<T>>]` | I | One output per interval or series | Must match the number of lanes. |
-| `y` | `&[T]` | Y | All series at sample 0, then all at sample 1, and so on | Length divisible by `series`; finite samples per lane. |
-| `series` | `usize` | count | Number of series | Zero only with empty samples and outputs. |
-| `dx` | `&[T]` | X | One sample spacing per series | Length equals `series`; each spacing finite. |
+- `out`: type `&mut [Result<T, Error<T>>]`; unit I. One output per interval or series. Must match the number of lanes.
+- `y`: type `&[T]`; unit Y. All series at sample 0, then all at sample 1, and so on. Length divisible by `series`; finite samples per lane.
+- `series`: type `usize`; unit count. Number of series. Zero only with empty samples and outputs.
+- `dx`: type `&[T]`; unit X. One sample spacing per series. Length equals `series`; each spacing finite.
 
 **Result:** `Result<(), BatchError>`, no unit: writes one `Result<T, Error<T>>` per lane to `out`; each successful value uses I.
 
@@ -1724,8 +1766,18 @@ pub fn simpson_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Resu
 fn main() {
     let mut out = [Ok(0.0_f64); 2];
     // Two power series: [0, 1, 2] W and [0, 2, 4] W.
-    ricemath_quad::batch::simpson_batch(&[0.0, 0.0, 1.0, 2.0, 2.0, 4.0], 2, &[1.0, 1.0], &mut out).unwrap();
-    println!("energy = {:.6}, {:.6} J", out[0].unwrap(), out[1].unwrap());
+    ricemath_quad::batch::simpson_batch(
+        &[0.0, 0.0, 1.0, 2.0, 2.0, 4.0],
+        2,
+        &[1.0, 1.0],
+        &mut out,
+    )
+    .unwrap();
+    println!(
+        "energy = {:.6}, {:.6} J",
+        out[0].unwrap(),
+        out[1].unwrap()
+    );
 }
 ```
 
@@ -1747,9 +1799,7 @@ pub fn batch_kernel() -> &'static str;
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-| --- | --- | --- | --- | --- |
-| — | — | — | No arguments | — |
+- No arguments.
 
 **Result:** `&'static str`, no unit: `scalar`, `x86-64-v3 avx2`, or `aarch64 neon`.
 
@@ -1759,7 +1809,13 @@ pub fn batch_kernel() -> &'static str;
 
 ```rust
 fn main() {
-    println!("known kernel = {}", matches!(ricemath_quad::batch::batch_kernel(), "scalar" | "x86-64-v3 avx2" | "aarch64 neon"));
+    println!(
+        "known kernel = {}",
+        matches!(
+            ricemath_quad::batch::batch_kernel(),
+            "scalar" | "x86-64-v3 avx2" | "aarch64 neon"
+        )
+    );
 }
 ```
 

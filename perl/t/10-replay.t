@@ -5,15 +5,22 @@ use Test2::V0;
 use File::Spec;
 use FindBin qw($Bin);
 use lib "$Bin/lib";
+use RiceMathProbe;
+
+BEGIN {
+    my $why = RiceMathProbe::missing_platypus();
+    plan( skip_all => $why ) if $why;
+}
 use Replay;
 use Carp       qw(croak);
 use IPC::Open3 qw(open3);
 use Symbol     qw(gensym);
 
 BEGIN {
-    plan( skip_all => 'repository checkout or RICEMATH_QUAD_RESULTS required' )
-        if !$ENV{RICEMATH_QUAD_RESULTS}
-        && !-e File::Spec->catfile( $FindBin::Bin, File::Spec->updir, File::Spec->updir, '.git' );
+    plan( skip_all => 'RICEMATH_QUAD_RESULTS must name an existing fixture_results.tsv' )
+        if !$ENV{RICEMATH_QUAD_RESULTS} || !-f $ENV{RICEMATH_QUAD_RESULTS};
+    my $why = RiceMathProbe::missing_library();
+    plan( skip_all => $why ) if $why;
 }
 
 # Given the Rust reference, public Perl calls preserve every result and detail field.
@@ -31,8 +38,13 @@ ok( $report->{count} > 0, 'reference is not empty' );
 {
     local %ENV = %ENV;
     delete $ENV{RICEMATH_QUAD_RESULTS};
-    my $error  = gensym;
-    my $pid    = open3( undef, my $out, $error, $^X, '-Iperl/lib', __FILE__ );
+    my $error = gensym;
+    my $lib   = File::Spec->catdir( $Bin, File::Spec->updir, 'lib' );
+
+    # The child runs the entry point directly: this file itself skips when the variable is absent.
+    my $pid = open3( undef, my $out, $error, $^X, "-I$lib", "-I$Bin/lib", '-e',
+        q{use Replay; my $f = $ENV{RICEMATH_QUAD_RESULTS} or die "RICEMATH_QUAD_RESULTS must name fixture_results.tsv\n"; Replay::run($f);}
+    );
     my @stdout = <$out>;
     my @stderr = <$error>;
     close $out   or croak "Cannot close child stdout: $!";

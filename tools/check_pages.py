@@ -19,11 +19,15 @@ def _wait(name: str, key: str) -> str:
 LANGUAGES = "**Languages:** " + " | ".join(
     [_lang("Rust", "README.md"), _lang("Go", "go/README.md"), _lang("Python", "python/README.md"),
      _lang("JavaScript and TypeScript", "wasm/js/README.md"), _lang("C", "docs/c-api.md"),
-     _wait("R", "r"), _lang("Perl", "docs/perl.md"), _wait("Java", "java"), _wait("Ada", "ada"),
-     _wait("Kotlin", "kotlin"), _wait("Fortran", "fortran"), _wait("MATLAB and Octave", "matlab"),
+     _wait("R", "r"), _lang("Perl", "docs/perl.md"), _wait("Java", "java"),
+     _lang("Ada", "docs/ada.md"), _wait("Kotlin", "kotlin"), _wait("Fortran", "fortran"),
+     _wait("MATLAB and Octave", "matlab"),
      _wait("C# and .NET", "csharp"), _lang("Excel", "docs/excel.md"), _wait("PHP", "php"),
      _wait("Swift", "swift"), _wait("Visual Basic", "vb")]
 )  # fmt: skip
+MATLAB_LANGUAGES = LANGUAGES.replace(
+    _wait("MATLAB and Octave", "matlab"), _lang("MATLAB and Octave", "docs/matlab.md")
+)
 FOOTER = (
     "---\n"
     "**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
@@ -82,9 +86,15 @@ def check_page(name: str, text: str, funcs: list[str], ref: dict) -> list[str]:
     bad = [
         m
         for m, ok in (
-            ("the Languages line is missing", LANGUAGES in text),
+            (
+                "the Languages line is missing",
+                LANGUAGES in text or MATLAB_LANGUAGES in text,
+            ),
             ("the footer text is missing", FOOTER in text),
-            ("## Release notes is missing", base in NO_NOTES or "## Release notes" in text),
+            (
+                "## Release notes is missing",
+                base in NO_NOTES or "## Release notes" in text,
+            ),
         )
         if not ok
     ]
@@ -156,6 +166,7 @@ def self_test() -> int:
     cases = [  # (name, page, text edit, expect fault)
         ("functions.md", fpage, "", False),
         ("x.md", good, "", False),
+        ("matlab.md", good.replace(LANGUAGES, MATLAB_LANGUAGES), "", False),
         ("x.md", good, ("<!-- user-page -->", "fixture"), False),
         ("functions.md", fpage, ("### gamma", "### other"), True),
         ("functions.md", fpage, ("**In plain words:** Tells b.", ""), True),
@@ -166,7 +177,12 @@ def self_test() -> int:
         ("x.md", good, ("\nx\n", "\nsee PLAN.md\n"), True),
         ("x.md", good + "\n## Technical notes\nmutants\n", "", False),
         ("x.md", good, ("NewGamma", "Q"), True),
-        ("x.md", good.replace("NewGamma", "Q") + "\nNot in this language: gamma", "", False),
+        (
+            "x.md",
+            good.replace("NewGamma", "Q") + "\nNot in this language: gamma",
+            "",
+            False,
+        ),
     ]
     bad = [
         i
