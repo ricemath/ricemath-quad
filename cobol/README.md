@@ -147,7 +147,7 @@ Each function is a `CALL` of the name shown. The settings group is `RMQ-OPTIONS`
 **Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
 **It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.
 
-**COBOL:** `CALL "rm_quad_adaptive_simpson"`; for single precision `CALL "rm_quad_adaptive_simpson_f32"`.
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
 
 ### exp_sinh
 **In plain words:** Adds up the area under a curve that goes on for ever on one side only. Use it for a tail such as the area from 0 to infinity.  
@@ -159,7 +159,7 @@ Each function is a `CALL` of the name shown. The settings group is `RMQ-OPTIONS`
 **Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
 **It fails when:** An option is not valid, a limit is NaN, not exactly one limit is infinite, or `f` returns NaN or infinity.
 
-**COBOL:** `CALL "rm_quad_exp_sinh"`; for single precision `CALL "rm_quad_exp_sinh_f32"`.
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
 
 ### gauss_kronrod
 **In plain words:** Adds up the area under a curve with one rule, and also tells you how far off the answer may be. Use it when you want one step and not a loop.  
@@ -171,7 +171,7 @@ Each function is a `CALL` of the name shown. The settings group is `RMQ-OPTIONS`
 **Result:** A `RuleEstimate` with the value, an error estimate, and two more sums that QUADPACK names `resabs` and `resasc`.  
 **It fails when:** A limit is not finite, or `f` returns NaN or infinity.
 
-**COBOL:** `CALL "rm_quad_gauss_kronrod"`; for single precision `CALL "rm_quad_gauss_kronrod_f32"`.
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
 
 ### gauss_legendre
 **In plain words:** Adds up the area under a smooth curve with a fixed number of points. Use it when `f` is smooth and you know how many points you want.  
@@ -183,7 +183,7 @@ Each function is a `CALL` of the name shown. The settings group is `RMQ-OPTIONS`
 **Result:** The value of the integral as one number.  
 **It fails when:** `n` is not in the list, a limit is not finite, or `f` returns NaN or infinity.
 
-**COBOL:** `CALL "rm_quad_gauss_legendre"`; for single precision `CALL "rm_quad_gauss_legendre_f32"`.
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
 
 ### qag
 **In plain words:** Adds up the area under a curve between two points, and tells you how sure it is of the answer. Use it when the curve is smooth and you want to pick the size of the rule yourself.  
@@ -197,7 +197,7 @@ Each function is a `CALL` of the name shown. The settings group is `RMQ-OPTIONS`
 **Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
 **It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.
 
-**COBOL:** `CALL "rm_quad_qag"`; for single precision `CALL "rm_quad_qag_f32"`.
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
 
 ### qagi
 **In plain words:** Adds up the area under a curve that goes on for ever. Use it when one end or both ends are infinite and the curve falls to zero.  
@@ -210,7 +210,7 @@ Each function is a `CALL` of the name shown. The settings group is `RMQ-OPTIONS`
 **Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
 **It fails when:** An option is not valid, a limit is NaN, the limits are equal, both limits are finite, or `f` returns NaN or infinity.
 
-**COBOL:** `CALL "rm_quad_qagi"`; for single precision `CALL "rm_quad_qagi_f32"`.
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
 
 ### qags
 **In plain words:** Adds up the area under a curve between two points, even when the curve jumps or blows up at one end. Use it when the curve is rough near an end or has a sharp point.  
@@ -223,7 +223,7 @@ Each function is a `CALL` of the name shown. The settings group is `RMQ-OPTIONS`
 **Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
 **It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.
 
-**COBOL:** `CALL "rm_quad_qags"`; for single precision `CALL "rm_quad_qags_f32"`.
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
 
 ### romberg
 **In plain words:** Adds up the area under a smooth curve with a few calls of `f`. Use it when `f` has a finite value at both ends and no sharp points.  
@@ -235,7 +235,7 @@ Each function is a `CALL` of the name shown. The settings group is `RMQ-OPTIONS`
 **Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`. It uses at most 20 levels.  
 **It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.
 
-**COBOL:** `CALL "rm_quad_romberg"`; for single precision `CALL "rm_quad_romberg_f32"`.
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
 
 ### simpson
 **In plain words:** Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than `trapezoid`. Use it when the data is smooth.  
@@ -257,7 +257,7 @@ Each function is a `CALL` of the name shown. The settings group is `RMQ-OPTIONS`
 **Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
 **It fails when:** An option is not valid, or `f` returns NaN or infinity.
 
-**COBOL:** `CALL "rm_quad_sinh_sinh"`; for single precision `CALL "rm_quad_sinh_sinh_f32"`.
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
 
 ### tanh_sinh
 **In plain words:** Adds up the area under a curve when the curve is smooth inside but may blow up at an end. It never asks `f` for a value at the ends.  
@@ -269,7 +269,7 @@ Each function is a `CALL` of the name shown. The settings group is `RMQ-OPTIONS`
 **Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
 **It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.
 
-**COBOL:** `CALL "rm_quad_tanh_sinh"`; for single precision `CALL "rm_quad_tanh_sinh_f32"`.
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
 
 ### trapezoid
 **In plain words:** Adds up the area under a line of measured values that are the same distance apart. Use it for readings taken every second, for example.  
