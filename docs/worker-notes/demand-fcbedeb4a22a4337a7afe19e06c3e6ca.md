@@ -1,0 +1,2 @@
+- Plan: COBOL code and gate steps exist; fix review finding (tools/gate.sh exits 1, node test "fail 40").
+- Suspect .github/workflows/gate-prerequisites.mjs (stubs required tools; cobc is new). Run it first.
