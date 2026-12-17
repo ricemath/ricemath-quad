@@ -28,7 +28,7 @@ $1
   esac
 }
 
-for tool in aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild maturin node perl perlcritic perltidy prove python3 qemu-aarch64 ruff rustup staticcheck tsc; do
+for tool in aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cobc cppcheck g++ gcc gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild maturin node perl perlcritic perltidy prove python3 qemu-aarch64 ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 [ -f /usr/share/gpr/aunit.gpr ] || fail "required tool AUnit is not installed"
