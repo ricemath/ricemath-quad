@@ -11,9 +11,8 @@ use IPC::Open3 qw(open3);
 use Symbol     qw(gensym);
 
 BEGIN {
-    plan( skip_all => 'repository checkout or RICEMATH_QUAD_RESULTS required' )
-        if !$ENV{RICEMATH_QUAD_RESULTS}
-        && !-e File::Spec->catfile( $FindBin::Bin, File::Spec->updir, File::Spec->updir, '.git' );
+    plan( skip_all => 'RICEMATH_QUAD_RESULTS must name an existing fixture_results.tsv' )
+        if !$ENV{RICEMATH_QUAD_RESULTS} || !-f $ENV{RICEMATH_QUAD_RESULTS};
 }
 
 # Given the Rust reference, public Perl calls preserve every result and detail field.

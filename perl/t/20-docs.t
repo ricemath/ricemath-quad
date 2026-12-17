@@ -9,8 +9,8 @@ use Cwd     qw(abs_path);
 use FindBin qw($Bin);
 
 BEGIN {
-    plan( skip_all => 'repository checkout required' )
-        if !-e File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir, '.git' );
+    plan( skip_all => 'docs/perl.md (outside perl/) not present: repository checkout required' )
+        if !-f File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir, qw(docs perl.md) );
 }
 use Math::RiceMath::Quad;
 

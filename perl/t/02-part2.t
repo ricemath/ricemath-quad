@@ -6,6 +6,10 @@ use POSIX qw(HUGE_VAL nan);
 use Math::RiceMath::Quad;
 use FindBin qw($Bin);
 use Carp    qw(croak);
+
+# Given no native library, every test here needs one: skip the file with the reason.
+my $found = eval { Math::RiceMath::Quad::FFI::find_library() };
+skip_all('native library not present: build it or set RICEMATH_QUAD_LIB') if !$found;
 {
     local $ENV{RICEMATH_QUAD_LIB} = "$Bin/no-library";
     my $missing = dies {

@@ -565,7 +565,9 @@ step "Perl: tests under prove"
 cargo build --offline --locked $J --release -p ricemath-quad-capi --features catalog
 mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results -- --perl-replay > target/perl/fixture_results.tsv
-RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" RICEMATH_QUAD_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" RICEMATH_QUAD_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r -v perl/t > target/perl/prove.out 2>&1 || { cat target/perl/prove.out; fail "Perl tests failed"; }
+cat target/perl/prove.out
+if grep -qi '# skip' target/perl/prove.out; then fail "Perl tests skipped in the gate: the library and results must be present"; fi
 
 step "Perl: standalone tarball test outside the repository"
 PERL_SRC_TMP=$(mktemp -d)
