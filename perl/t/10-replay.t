@@ -5,6 +5,11 @@ use Test2::V0;
 use File::Spec;
 use FindBin qw($Bin);
 use lib "$Bin/lib";
+use RiceMathProbe;
+BEGIN {
+    my $why = RiceMathProbe::missing_platypus();
+    plan( skip_all => $why ) if $why;
+}
 use Replay;
 use Carp       qw(croak);
 use IPC::Open3 qw(open3);

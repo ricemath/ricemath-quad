@@ -12,6 +12,12 @@ BEGIN {
     plan( skip_all => 'docs/perl.md (outside perl/) not present: repository checkout required' )
         if !-f File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir, qw(docs perl.md) );
 }
+use lib "$Bin/lib";
+use RiceMathProbe;
+BEGIN {
+    my $why = RiceMathProbe::missing_platypus();
+    plan( skip_all => $why ) if $why;
+}
 use Math::RiceMath::Quad;
 
 # Given no native library, the examples cannot run: skip the file with the reason.

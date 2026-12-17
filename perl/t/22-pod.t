@@ -9,6 +9,12 @@ use File::Spec;
 use File::Temp;
 use FindBin qw($Bin);
 use lib "$Bin/../lib";
+use lib "$Bin/lib";
+use RiceMathProbe;
+BEGIN {
+    my $why = RiceMathProbe::missing_platypus();
+    plan( skip_all => $why ) if $why;
+}
 use Math::RiceMath::Quad;
 use Pod::Checker;
 
