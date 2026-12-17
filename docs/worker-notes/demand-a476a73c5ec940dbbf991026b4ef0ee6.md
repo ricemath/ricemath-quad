@@ -1,0 +1,1 @@
+- Plan: run tools/gate.sh to see exit 2, fix Perl tests so they skip without C lib/results file, add NAME/VERSION_FROM to Makefile.PL, verify make dist/test.
