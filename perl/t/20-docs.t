@@ -14,6 +14,10 @@ BEGIN {
 }
 use Math::RiceMath::Quad;
 
+# Given no native library, the examples cannot run: skip the file with the reason.
+my $native = eval { Math::RiceMath::Quad::FFI::find_library() };
+skip_all('native library not present: build it or set RICEMATH_QUAD_LIB') if !$native;
+
 sub read_text {
     my ($path) = @_;
     open my $fh, '<', $path or croak "$path: $!";
