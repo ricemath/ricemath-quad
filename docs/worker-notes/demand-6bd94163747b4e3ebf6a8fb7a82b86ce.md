@@ -1,3 +1,4 @@
 Plan: continue R package in r/; the gate exits 1 (review findings: MATLAB mex build fails with _FORTIFY_SOURCE, node tests fail 20).
 Why: rlang/bin on PATH probably shadows the system gcc with a conda compiler. Reproduce via tools/gate.sh and fix.
 Moved rlang/bin to PATH end (conda gcc broke mex build); node prerequisite tests 80/80. Running full gate.
+- 2026-12-17T16:33:50Z launcher: no commit for 60 s; 122 s elapsed. Files changed so far: .gitignore, ada/obj/bin/test_runner, ada/obj/lib/ricemath_quad-float_types.ads.stderr, ada/obj/lib/ricemath_quad-float_types.ads.stdout, ada/obj/lib/ricemath_quad-float_types.ali, ada/obj/lib/ricemath_quad-float_types.o, ada/obj/lib/ricemath_quad-generic_types.adb.stderr, ada/obj/lib/ricemath_quad-generic_types.adb.stdout, ada/obj/lib/ricemath_quad-generic_types.ali, ada/obj/lib/ricemath_quad-generic_types.o, ada/obj/lib/ricemath_quad-long_float_types.ads.stderr, ada/obj/lib/ricemath_quad-long_float_types.ads.stdout.
