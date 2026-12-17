@@ -1,0 +1,19 @@
+name = "ricemath-quad"
+version = "0.1.1"
+license = "MIT OR Apache-2.0"
+author = "Kevin J. Rice"
+maintainer = "Kevin J. Rice"
+description = "Fortran binding for the ricemath-quad numerical integration library (C library of capi/)"
+homepage = "https://github.com/ricemath/ricemath-quad/tree/main/fortran"
+
+[build]
+auto-executables = false
+auto-tests = true
+auto-examples = false
+link = ["ricemath_quad_capi"]
+
+[library]
+source-dir = "src"
+
+[install]
+library = true
