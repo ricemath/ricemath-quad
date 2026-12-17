@@ -1,0 +1,13 @@
+Package: ricemathquad
+Type: Package
+Title: Numerical Integration with the ricemath-quad C Library
+Version: 0.1.1
+Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre"), email = "noreply@ricemath.com")
+Description: Finds integrals (areas under curves) of functions and of measured
+    data. It calls the ricemath-quad C library: adaptive rules, Gauss rules,
+    double exponential rules, Romberg, Simpson and trapezoid rules.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+SystemRequirements: the ricemath-quad C library (libricemath_quad_capi)

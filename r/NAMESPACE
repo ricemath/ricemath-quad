@@ -1,0 +1,4 @@
+useDynLib(ricemathquad, .registration = TRUE, .fixes = "C_")
+export(adaptive_simpson, default_options, epsilon_limit, exp_sinh, gauss_kronrod)
+export(gauss_legendre, gauss_legendre_orders, library_version, qag, qagi, qagp, qags)
+export(romberg, simpson, sinh_sinh, tanh_sinh, trapezoid, trapezoid_x)
