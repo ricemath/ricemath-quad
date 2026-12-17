@@ -301,7 +301,9 @@ property!(sampled_rules_exact, 0x7812_ab34, |rng, T| {
         let dx = T::from_f64(exact_f64(6 + rng.next_u64() % 20) / 256.0)
             * if case % 2 == 0 { T::ONE } else { -T::ONE };
         let n = 3 + 2 * (case % 8);
-        let x: Vec<T> = (0..n).map(|i| a + T::from_u32(u32::try_from(i).unwrap()) * dx).collect();
+        let x: Vec<T> = (0..n)
+            .map(|i| a + T::from_u32(u32::try_from(i).unwrap()) * dx)
+            .collect();
         for degree in [1, 3] {
             let p = rng.polynomial::<T>(degree);
             let y: Vec<T> = x.iter().map(|&x| polynomial(&p, x)).collect();
@@ -373,13 +375,19 @@ property!(epsilon_table_geometric_limit, 0x9a34_cd56, |rng, T| {
 });
 
 /// Converts an integer below 2^53 to `f64`; every value used here is exact.
-#[expect(clippy::cast_precision_loss, reason = "callers pass integers of at most 2^53, which f64 holds exactly")]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "callers pass integers of at most 2^53, which f64 holds exactly"
+)]
 fn exact_f64(v: u64) -> f64 {
     v as f64
 }
 
 /// Rounds an `f64` test value to `f32` on purpose, to test the `f32` path.
-#[expect(clippy::cast_possible_truncation, reason = "the rounding to f32 is the behaviour under test")]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the rounding to f32 is the behaviour under test"
+)]
 fn to_f32(v: f64) -> f32 {
     v as f32
 }
