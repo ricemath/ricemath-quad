@@ -3,6 +3,10 @@ use strict;
 use warnings;
 use Test2::V0;
 use version 0.9913;
+use FindBin qw($Bin);
+use lib "$Bin/lib";
+use RiceMathProbe;
+BEGIN { my $why = RiceMathProbe::missing_platypus(); plan( skip_all => $why ) if $why; }
 use Math::RiceMath::Quad qw(gauss_legendre trapezoid simpson);
 use Math::RiceMath::Quad::FFI;
 

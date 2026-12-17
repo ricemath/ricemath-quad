@@ -3,9 +3,12 @@ use strict;
 use warnings;
 use Test2::V0;
 use POSIX qw(HUGE_VAL nan);
-use Math::RiceMath::Quad;
 use FindBin qw($Bin);
+use lib "$Bin/lib";
+use RiceMathProbe;
 use Carp    qw(croak);
+BEGIN { my $why = RiceMathProbe::missing_platypus(); plan( skip_all => $why ) if $why; }
+use Math::RiceMath::Quad;
 
 # Given no native library, every test here needs one: skip the file with the reason.
 my $found = eval { Math::RiceMath::Quad::FFI::find_library() };
