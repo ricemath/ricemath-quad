@@ -393,13 +393,22 @@ mod tests {
         for i in 0..8_usize {
             let bytes = f64::from(u8::try_from(i).unwrap()).to_ne_bytes();
             // SAFETY: the allocation holds 64 bytes and `i * 8 + 8 <= 64`.
-            unsafe { core::ptr::copy_nonoverlapping(bytes.as_ptr(), p.add(i * 8), 8) };
+            unsafe { core::ptr::copy_nonoverlapping(bytes.as_ptr(), p.wrapping_add(i * 8), 8) };
         }
         for i in 0..8_usize {
             let mut bytes = [0_u8; 8];
             // SAFETY: the allocation holds 64 bytes and `i * 8 + 8 <= 64`.
-            unsafe { core::ptr::copy_nonoverlapping(p.add(i * 8).cast_const(), bytes.as_mut_ptr(), 8) };
-            assert_eq!(f64::from_ne_bytes(bytes), f64::from(u8::try_from(i).unwrap()));
+            unsafe {
+                core::ptr::copy_nonoverlapping(
+                    p.wrapping_add(i * 8).cast_const(),
+                    bytes.as_mut_ptr(),
+                    8,
+                )
+            };
+            assert_eq!(
+                f64::from_ne_bytes(bytes),
+                f64::from(u8::try_from(i).unwrap())
+            );
         }
         // SAFETY: `p` came from the allocator with 64 bytes.
         unsafe { rm_quad_wasm_free(p, 64) };
@@ -415,7 +424,10 @@ mod tests {
         assert_eq!(text(rm_quad_wasm_status_name(6)), "evaluation_limit");
         assert_eq!(text(rm_quad_wasm_version()), q::VERSION);
         for i in 0..30 {
-            assert_eq!(rm_quad_wasm_gauss_legendre_order(i), capi::rm_quad_gauss_legendre_order(i));
+            assert_eq!(
+                rm_quad_wasm_gauss_legendre_order(i),
+                capi::rm_quad_gauss_legendre_order(i)
+            );
         }
         for p in 0..8 {
             assert_eq!(rm_quad_wasm_pair_points(p), capi::rm_quad_pair_points(p));

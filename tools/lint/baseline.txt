@@ -12,4 +12,4 @@ tests/common/mod.rs 1
 tests/mutants_other_rules.rs 2
 tools/lint/test_edge_inputs.rs 6
 tools/lint/test_properties.rs 3
-wasm/src/lib.rs 7
+wasm/src/lib.rs 2
