@@ -243,15 +243,6 @@ pub extern "C" fn rm_quad_wasm_pair_points(pair: u32) -> u32 {
     capi::rm_quad_pair_points(pair)
 }
 #[cfg(test)]
-#[expect(
-    unreachable_pub,
-    trivial_numeric_casts,
-    clippy::cast_possible_truncation,
-    clippy::cast_ptr_alignment,
-    clippy::cognitive_complexity,
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "the dense native contract test stays whole until a continuation row splits it"
-)]
 mod tests {
     use super::*;
     use core::{

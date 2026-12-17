@@ -621,11 +621,6 @@ pub extern "C" fn rm_quad_version() -> *const c_char {
     VERSION.as_ptr().cast()
 }
 #[cfg(test)]
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "the macro-built replay tests stay whole until a continuation row splits them"
-)]
 mod tests {
     use super::*;
     #[rustfmt::skip]

@@ -41,10 +41,6 @@ pub unsafe extern "C" fn rm_quad_catalog_f(x: f64, ctx: *mut c_void) -> f64 {
 /// # Safety
 /// A non-null `ctx` must point to a live, aligned `u32` for the duration of the call.
 #[unsafe(no_mangle)]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "the one f64 to f32 rounding is the documented replay contract"
-)]
 pub unsafe extern "C" fn rm_quad_catalog_f_f32(x: f32, ctx: *mut c_void) -> f32 {
     // SAFETY: the caller supplies the context required by the f64 callback.
     unsafe { rm_quad_catalog_f(f64::from(x), ctx) as f32 }
