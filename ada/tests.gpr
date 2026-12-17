@@ -1,0 +1,17 @@
+with "aunit";
+with "ricemath_quad.gpr";
+
+project Tests is
+   Obj := external ("RICEMATH_ADA_OBJ", "../target/ada");
+   for Languages use ("Ada");
+   for Source_Dirs use ("tests", "examples");
+   for Object_Dir use Obj & "/tests";
+   for Exec_Dir use Obj & "/bin";
+   for Main use ("test_runner.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
+         "-ffp-contract=off", "-O1", "-gnaty");
+   end Compiler;
+end Tests;

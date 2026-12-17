@@ -1,0 +1,15 @@
+library project Ricemath_Quad is
+   --  OBJ_DIR comes from the environment so that a build leaves the tree clean.
+   Obj := external ("RICEMATH_ADA_OBJ", "../target/ada");
+   for Languages use ("Ada");
+   for Source_Dirs use ("src");
+   for Object_Dir use Obj & "/lib";
+   for Library_Dir use Obj & "/libdir";
+   for Library_Name use "ricemath_quad";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
+         "-ffp-contract=off", "-O1", "-gnaty");
+   end Compiler;
+end Ricemath_Quad;

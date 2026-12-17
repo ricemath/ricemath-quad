@@ -1,0 +1,157 @@
+V "GNAT Lib v14"
+A -O1
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -gnata
+A -gnatVa
+A -gnatVF
+A -ffp-contract=off
+A -gnaty
+A -mtune=generic
+A -march=x86-64
+P SS ZX
+
+RN
+RV NO_DIRECT_BOOLEAN_OPERATORS
+RV NO_EXCEPTION_HANDLERS
+RV NO_EXCEPTIONS
+RV NO_FLOATING_POINT
+RV NO_IMPLICIT_CONDITIONALS
+RV NO_SECONDARY_STACK
+RV NO_STANDARD_STORAGE_POOLS
+RV NO_DYNAMIC_SIZED_OBJECTS
+RV NO_IMPLEMENTATION_ASPECT_SPECIFICATIONS
+RV NO_IMPLEMENTATION_PRAGMAS
+RV NO_IMPLICIT_LOOPS
+
+U ricemath_quad.float_types%b  ricemath_quad-float_types.ads  9a6b5789 NE OO PK
+W ada%s			ada.ads			ada.ali
+Z ada.exceptions%s	a-except.adb		a-except.ali
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+W ada.text_io%s		a-textio.adb		a-textio.ali
+Z ada.text_io.float_aux%s
+Z ada.text_io.float_io%s
+Z ada.text_io.generic_aux%s  a-tigeau.adb	a-tigeau.ali
+W ricemath_quad%s	ricemath_quad.adb	ricemath_quad.ali
+W ricemath_quad.generic_types%s  ricemath_quad-generic_types.adb  ricemath_quad-generic_types.ali  ED
+W system%s		system.ads		system.ali
+Z system.assertions%s	s-assert.adb		s-assert.ali
+Z system.fat_flt%s	s-fatflt.ads		s-fatflt.ali
+Z system.img_flt%s	s-imgflt.ads		s-imgflt.ali
+Z system.img_lflt%s	s-imglfl.ads		s-imglfl.ali
+Z system.img_llf%s	s-imgllf.ads		s-imgllf.ali
+Z system.img_util%s	s-imguti.adb		s-imguti.ali
+Z system.secondary_stack%s  s-secsta.adb	s-secsta.ali
+Z system.val_flt%s	s-valflt.ads		s-valflt.ali
+Z system.val_int%s	s-valint.ads		s-valint.ali
+Z system.val_lflt%s	s-vallfl.ads		s-vallfl.ali
+Z system.val_llf%s	s-valllf.ads		s-valllf.ali
+
+U ricemath_quad.float_types%s  ricemath_quad-float_types.ads  bc48faf3 EB NE OO PK
+W ricemath_quad%s	ricemath_quad.adb	ricemath_quad.ali
+W ricemath_quad.generic_types%s  ricemath_quad-generic_types.adb  ricemath_quad-generic_types.ali
+
+D ada.ads		20250523110204 76789da1 ada%s
+D a-assert.ads		20250523110204 ba465f5c ada.assertions%s
+D a-except.ads		20250523110204 e7970cd9 ada.exceptions%s
+D a-ioexce.ads		20250523110204 40018c65 ada.io_exceptions%s
+D a-stream.ads		20250523110204 119b8fb3 ada.streams%s
+D a-string.ads		20250523110204 90ac6797 ada.strings%s
+D a-sttebu.ads		20250523110204 f1ad67a2 ada.strings.text_buffers%s
+D a-stuten.ads		20250523110204 c6ced0ae ada.strings.utf_encoding%s
+D a-tags.ads		20250523110204 9eaa38c6 ada.tags%s
+D a-textio.ads		20250523110204 34ef47de ada.text_io%s
+D a-tiflau.ads		20250523110204 40ab5f5e ada.text_io.float_aux%s
+D a-tiflau.adb		20250523110204 1a734a41 ada.text_io.float_aux%b
+D a-tiflio.ads		20250523110204 48a0360d ada.text_io.float_io%s
+D a-tiflio.adb		20250523110204 46ae63e6 ada.text_io.float_io%b
+D a-tigeau.ads		20250523110204 e643cdf3 ada.text_io.generic_aux%s
+D a-unccon.ads		20250523110204 0e9b276f ada.unchecked_conversion%s
+D interfac.ads		20250523110204 9111f9c1 interfaces%s
+D i-cstrea.ads		20250523110204 ffd01b9d interfaces.c_streams%s
+D ricemath_quad.ads	20261215062811 e50c3f97 ricemath_quad%s
+D ricemath_quad-float_types.ads  20261215062804 9a6b5789 ricemath_quad.float_types%s
+D ricemath_quad-float_types.ads  20261215062804 9a6b5789 ricemath_quad.float_types%b
+D ricemath_quad-generic_types.ads  20261215062803 c32f92ed ricemath_quad.generic_types%s
+D ricemath_quad-generic_types.adb  20261215062821 4503a212 ricemath_quad.generic_types%b
+D system.ads		20250523110204 14286b0f system%s
+D s-assert.ads		20250523110204 9c4520c7 system.assertions%s
+D s-crtl.ads		20250523110204 beb39b9e system.crtl%s
+D s-exctab.ads		20250523110204 91bef6ef system.exception_table%s
+D s-fatflt.ads		20250523110204 11beb392 system.fat_flt%s
+D s-fatgen.ads		20250523110204 d28c6cfe system.fat_gen%s
+D s-ficobl.ads		20250523110204 dc5161d4 system.file_control_block%s
+D s-imager.ads		20250523110204 45c7157d system.image_r%s
+D s-imageu.ads		20250523110204 b0b50650 system.image_u%s
+D s-imgflt.ads		20250523110204 d12816b5 system.img_flt%s
+D s-imglfl.ads		20250523110204 941be202 system.img_lflt%s
+D s-imgllf.ads		20250523110204 e85a7fe5 system.img_llf%s
+D s-imgllu.ads		20250523110204 55ba53d8 system.img_llu%s
+D s-imguns.ads		20250523110204 c4e23690 system.img_uns%s
+D s-imguti.ads		20250523110204 7719a4b9 system.img_util%s
+D s-parame.ads		20261209135821 a1aeab5c system.parameters%s
+D s-powflt.ads		20250523110204 a51ab9b8 system.powten_flt%s
+D s-powlfl.ads		20250523110204 ac0852c8 system.powten_lflt%s
+D s-powllf.ads		20250523110204 9b99e843 system.powten_llf%s
+D s-putima.ads		20250523110204 17291fe4 system.put_images%s
+D s-secsta.ads		20250523110204 578279f5 system.secondary_stack%s
+D s-soflin.ads		20250523110204 df77073e system.soft_links%s
+D s-stache.ads		20250523110204 0b81c1fe system.stack_checking%s
+D s-stalib.ads		20250523110204 1c9580f6 system.standard_library%s
+D s-stoele.ads		20250523110204 ccded4e8 system.storage_elements%s
+D s-traent.ads		20250523110204 c81cbf8c system.traceback_entries%s
+D s-unstyp.ads		20250523110204 fa2a7f59 system.unsigned_types%s
+D s-valflt.ads		20250523110204 78fc9326 system.val_flt%s
+D s-valint.ads		20250523110204 8bab724f system.val_int%s
+D s-vallfl.ads		20250523110204 944236a7 system.val_lflt%s
+D s-valllf.ads		20250523110204 03043e61 system.val_llf%s
+D s-valrea.ads		20250523110204 f0598c00 system.val_real%s
+D s-valspe.ads		20250523110204 b0fcd073 system.val_spec%s
+D s-valuns.ads		20250523110204 f7ddb71d system.val_uns%s
+D s-valuei.ads		20250523110204 d9377ca5 system.value_i%s
+D s-vaispe.ads		20250523110204 8280550e system.value_i_spec%s
+D s-valueu.ads		20250523110204 a38d32a6 system.value_u%s
+D s-vauspe.ads		20250523110204 89269ba5 system.value_u_spec%s
+D s-vs_int.ads		20250523110204 06b6b724 system.vs_int%s
+D s-vs_llu.ads		20250523110204 8f3536c5 system.vs_llu%s
+D s-vs_uns.ads		20250523110204 e7f47a27 system.vs_uns%s
+D s-wchcon.ads		20250523110204 d9032363 system.wch_con%s
+G a e
+G c s s s [s ricemath_quad__float_types 2 1 none]
+G c Z s s [message ricemath_quad__float_types 19 13 2_1]
+G c Z s s [image ricemath_quad__float_types 22 13 2_1]
+G c Z s s [default_options ricemath_quad__float_types 31 13 2_1]
+G c Z s s [errorIP ricemath_quad__float_types 8 9 2_1]
+G c Z s s [optionsIP ricemath_quad__float_types 24 9 2_1]
+G c Z s s [integralIP ricemath_quad__float_types 33 9 2_1]
+G c Z s s [get ricemath_quad__float_types__real_io 55 14 6_4_2_1]
+G c Z s s [get ricemath_quad__float_types__real_io 64 14 6_4_2_1]
+G c Z s s [put ricemath_quad__float_types__real_io 74 14 6_4_2_1]
+G c Z s s [put ricemath_quad__float_types__real_io 88 14 6_4_2_1]
+G c Z s s [get ricemath_quad__float_types__real_io 100 14 6_4_2_1]
+G c Z s s [put ricemath_quad__float_types__real_io 108 14 6_4_2_1]
+G c Z s s [get ricemath_quad__float_types__real_io__aux_float 58 14 42_4_6_4_2_1]
+G c Z s s [put ricemath_quad__float_types__real_io__aux_float 63 14 42_4_6_4_2_1]
+G c Z s s [gets ricemath_quad__float_types__real_io__aux_float 70 14 42_4_6_4_2_1]
+G c Z s s [puts ricemath_quad__float_types__real_io__aux_float 75 14 42_4_6_4_2_1]
+G c Z s s [get ricemath_quad__float_types__real_io__aux_long_float 58 14 45_4_6_4_2_1]
+G c Z s s [put ricemath_quad__float_types__real_io__aux_long_float 63 14 45_4_6_4_2_1]
+G c Z s s [gets ricemath_quad__float_types__real_io__aux_long_float 70 14 45_4_6_4_2_1]
+G c Z s s [puts ricemath_quad__float_types__real_io__aux_long_float 75 14 45_4_6_4_2_1]
+G c Z s s [get ricemath_quad__float_types__real_io__aux_long_long_float 58 14 49_4_6_4_2_1]
+G c Z s s [put ricemath_quad__float_types__real_io__aux_long_long_float 63 14 49_4_6_4_2_1]
+G c Z s s [gets ricemath_quad__float_types__real_io__aux_long_long_float 70 14 49_4_6_4_2_1]
+G c Z s s [puts ricemath_quad__float_types__real_io__aux_long_long_float 75 14 49_4_6_4_2_1]
+G c Z s s [trim ricemath_quad__float_types 23 13 2_1]
+G c Z s s [index_e ricemath_quad__float_types 24 13 2_1]
+G c Z s s [plain ricemath_quad__float_types 25 13 2_1]
+G r i none [s ricemath_quad__float_types 2 1 none] [generic_types ricemath_quad 4 23 none]
+X 19 ricemath_quad.ads
+2K9*Ricemath_Quad 61e18 21|1r6 2r9 2r42
+X 21 ricemath_quad-float_types.ads
+2K23*Float_Types[22|4] 19|2k9
+X 22 ricemath_quad-generic_types.ads
+4k23*Generic_Types 21|1w20 2r56 22|39e32
+
