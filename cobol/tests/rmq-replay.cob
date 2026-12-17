@@ -1,0 +1,288 @@
+*> Replay test of the COBOL binding. The file named by RMQ_CASES is made by
+*> make_cases.py from the repository fixtures. Each function of the header
+*> is called with CALL; a result must agree with the fixture value.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. RMQ-REPLAY.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT CASES ASSIGN TO DYNAMIC WS-PATH
+        ORGANIZATION IS LINE SEQUENTIAL.
+DATA DIVISION.
+FILE SECTION.
+FD CASES.
+01 CASE-LINE                     PIC X(4096).
+WORKING-STORAGE SECTION.
+COPY "RMQCONST.cpy".
+COPY "RMQSTRUC.cpy".
+01 WS-PATH                       PIC X(512).
+01 WS-EOF                        PIC X VALUE "N".
+01 WS-PTR                        PIC 9(5) COMP-5.
+01 WS-TOK                        PIC X(64).
+01 WS-ID                         PIC X(64).
+01 WS-RULE                       PIC X(16).
+01 WS-N                          PIC 9(4) COMP-5.
+01 WS-I                          PIC 9(4) COMP-5.
+01 WS-NSIZE                      USAGE BINARY-DOUBLE UNSIGNED.
+01 WS-LIMIT                      USAGE BINARY-LONG UNSIGNED.
+01 WS-PAIR                       USAGE BINARY-LONG UNSIGNED.
+01 WS-ORDER                      USAGE BINARY-LONG UNSIGNED.
+01 WS-RC                         USAGE BINARY-LONG.
+01 WS-KIND                       USAGE BINARY-LONG.
+01 WS-A                          USAGE COMP-2.
+01 WS-B                          USAGE COMP-2.
+01 WS-DX                         USAGE COMP-2.
+01 WS-O                          USAGE COMP-2.
+01 WS-TOLS                       USAGE COMP-2.
+01 WS-OUT                        USAGE COMP-2.
+01 WS-GOT                        USAGE COMP-2.
+01 WS-WANT                       USAGE COMP-2.
+01 WS-TOL                        USAGE COMP-2.
+01 WS-DIFF                       USAGE COMP-2.
+01 WS-NUM                        USAGE COMP-2.
+01 WS-NAME                       PIC X(40).
+01 WS-INF-BITS                   USAGE BINARY-DOUBLE UNSIGNED
+                                 VALUE 9218868437227405312.
+01 WS-INF REDEFINES WS-INF-BITS  USAGE COMP-2.
+01 WS-CHECKS                     PIC 9(6) COMP-5 VALUE 0.
+01 WS-FAILS                      PIC 9(6) COMP-5 VALUE 0.
+01 WS-SHOW                       PIC -9.9(12).
+01 WS-XS-TABLE.
+   05 WS-X                       USAGE COMP-2 OCCURS 20 TIMES.
+01 WS-YS-TABLE.
+   05 WS-Y                       USAGE COMP-2 OCCURS 20 TIMES.
+01 WS-TERMS-TABLE.
+   05 WS-TERM                    USAGE COMP-2 OCCURS 20 TIMES.
+01 WS-POINTS-TABLE.
+   05 WS-POINT                   USAGE COMP-2 OCCURS 4 TIMES.
+01 WS-X32-TABLE.
+   05 WS-X32                     USAGE COMP-1 OCCURS 20 TIMES.
+01 WS-Y32-TABLE.
+   05 WS-Y32                     USAGE COMP-1 OCCURS 20 TIMES.
+01 WS-A32                        USAGE COMP-1.
+01 WS-B32                        USAGE COMP-1.
+01 WS-DX32                       USAGE COMP-1.
+01 WS-OUT32                      USAGE COMP-1.
+01 NULL-PTR                      USAGE POINTER VALUE NULL.
+01 STR-PTR                       USAGE POINTER.
+
+PROCEDURE DIVISION.
+MAIN-PARA.
+    ACCEPT WS-PATH FROM ENVIRONMENT "RMQ_CASES"
+    PERFORM CHECK-BASICS
+    OPEN INPUT CASES
+    PERFORM UNTIL WS-EOF = "Y"
+        READ CASES
+            AT END MOVE "Y" TO WS-EOF
+            NOT AT END PERFORM DO-LINE
+        END-READ
+    END-PERFORM
+    CLOSE CASES
+    PERFORM CHECK-EXTRAPOLATION
+    PERFORM CHECK-ERRORS
+    DISPLAY "cobol replay: " WS-CHECKS " checks, " WS-FAILS " failures"
+    IF WS-FAILS = 0
+        DISPLAY "COBOL OK"
+    ELSE
+        MOVE 1 TO RETURN-CODE
+    END-IF
+    STOP RUN.
+
+DO-LINE.
+    MOVE 1 TO WS-PTR
+    PERFORM NEXT-TOKEN
+    EVALUATE WS-TOK(1:1)
+        WHEN "S" PERFORM DO-SAMPLES
+        WHEN OTHER CONTINUE
+    END-EVALUATE.
+
+NEXT-TOKEN.
+    MOVE SPACES TO WS-TOK
+    UNSTRING CASE-LINE DELIMITED BY SPACE
+        INTO WS-TOK WITH POINTER WS-PTR
+    END-UNSTRING.
+
+NEXT-NUMBER.
+    PERFORM NEXT-TOKEN
+    COMPUTE WS-NUM = FUNCTION NUMVAL-F(WS-TOK).
+
+*> Compare WS-GOT with WS-WANT within WS-TOL, report a failure.
+CHECK-VALUE.
+    ADD 1 TO WS-CHECKS
+    COMPUTE WS-DIFF = FUNCTION ABS(WS-GOT - WS-WANT)
+    IF WS-DIFF > WS-TOL
+        ADD 1 TO WS-FAILS
+        MOVE WS-GOT TO WS-SHOW
+        DISPLAY "FAIL " WS-NAME " got " WS-SHOW WITH NO ADVANCING
+        MOVE WS-WANT TO WS-SHOW
+        DISPLAY " want " WS-SHOW
+    END-IF.
+
+*> Fail unless WS-RC is zero.
+CHECK-RC-ZERO.
+    ADD 1 TO WS-CHECKS
+    IF WS-RC NOT = 0
+        ADD 1 TO WS-FAILS
+        DISPLAY "FAIL " WS-NAME " return code " WS-RC
+    END-IF.
+
+*> Set WS-TOL for the integral WS-O: 1e-6 * (1 + |o|).
+SET-INTEGRAL-TOL.
+    COMPUTE WS-TOL = 0.000001 * (1 + FUNCTION ABS(WS-O)).
+
+CHECK-INTEGRAL.
+    PERFORM CHECK-RC-ZERO
+    MOVE RMQ-INT-VALUE TO WS-GOT
+    MOVE WS-O TO WS-WANT
+    PERFORM SET-INTEGRAL-TOL
+    PERFORM CHECK-VALUE.
+
+CHECK-BASICS.
+    MOVE "options_default" TO WS-NAME
+    CALL "rm_quad_options_default" USING BY REFERENCE RMQ-OPTIONS
+        RETURNING WS-RC
+    PERFORM CHECK-RC-ZERO
+    MOVE "options_default_f32" TO WS-NAME
+    CALL "rm_quad_options_default_f32"
+        USING BY REFERENCE RMQ-OPTIONS-F32 RETURNING WS-RC
+    PERFORM CHECK-RC-ZERO
+    CALL "rm_quad_version" RETURNING STR-PTR
+    ADD 1 TO WS-CHECKS
+    IF STR-PTR = NULL
+        ADD 1 TO WS-FAILS
+        DISPLAY "FAIL version is null"
+    END-IF
+    MOVE "pair_points" TO WS-NAME
+    CALL "rm_quad_pair_points" USING BY VALUE RMQ-PAIR-GK21
+        RETURNING WS-ORDER
+    ADD 1 TO WS-CHECKS
+    IF WS-ORDER = 0
+        ADD 1 TO WS-FAILS
+        DISPLAY "FAIL pair_points of GK21 is zero"
+    END-IF
+    CALL "rm_quad_gauss_legendre_order_count" RETURNING WS-ORDER
+    ADD 1 TO WS-CHECKS
+    IF WS-ORDER = 0
+        ADD 1 TO WS-FAILS
+        DISPLAY "FAIL no Gauss-Legendre order"
+    END-IF.
+
+DO-SAMPLES.
+    PERFORM NEXT-TOKEN
+    MOVE WS-TOK TO WS-RULE
+    PERFORM NEXT-NUMBER
+    MOVE WS-NUM TO WS-N
+    MOVE WS-N TO WS-NSIZE
+    PERFORM NEXT-NUMBER
+    MOVE WS-NUM TO WS-DX
+    PERFORM NEXT-NUMBER
+    MOVE WS-NUM TO WS-O
+    PERFORM NEXT-NUMBER
+    MOVE WS-NUM TO WS-TOLS
+    PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-N
+        PERFORM NEXT-NUMBER
+        MOVE WS-NUM TO WS-X(WS-I)
+    END-PERFORM
+    PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-N
+        PERFORM NEXT-NUMBER
+        MOVE WS-NUM TO WS-Y(WS-I)
+        MOVE WS-NUM TO WS-Y32(WS-I)
+        MOVE WS-X(WS-I) TO WS-X32(WS-I)
+    END-PERFORM
+    MOVE WS-DX TO WS-DX32
+    MOVE WS-O TO WS-WANT
+    MOVE WS-TOLS TO WS-TOL
+    MOVE WS-RULE TO WS-NAME
+    EVALUATE WS-RULE
+        WHEN "trapezoid_x"
+            CALL "rm_quad_trapezoid_x" USING BY REFERENCE WS-X(1)
+                BY REFERENCE WS-Y(1) BY VALUE WS-NSIZE
+                BY REFERENCE WS-OUT BY REFERENCE RMQ-ERROR-DETAIL
+                RETURNING WS-RC
+            PERFORM CHECK-SAMPLE
+            CALL "rm_quad_trapezoid_x_f32" USING BY REFERENCE WS-X32(1)
+                BY REFERENCE WS-Y32(1) BY VALUE WS-NSIZE
+                BY REFERENCE WS-OUT32 BY REFERENCE RMQ-ERROR-DETAIL
+                RETURNING WS-RC
+            PERFORM CHECK-SAMPLE-F32
+        WHEN OTHER CONTINUE
+    END-EVALUATE.
+
+CHECK-SAMPLE.
+    PERFORM CHECK-RC-ZERO
+    MOVE WS-OUT TO WS-GOT
+    MOVE WS-O TO WS-WANT
+    MOVE WS-TOLS TO WS-TOL
+    PERFORM CHECK-VALUE.
+
+*> A single precision result has 24 bits: compare within 1e-5 * (1 + |o|).
+CHECK-SAMPLE-F32.
+    PERFORM CHECK-RC-ZERO
+    MOVE WS-OUT32 TO WS-GOT
+    MOVE WS-O TO WS-WANT
+    COMPUTE WS-TOL = 0.00001 * (1 + FUNCTION ABS(WS-O))
+    PERFORM CHECK-VALUE.
+
+*> The epsilon table, with the answer from a formula.
+CHECK-EXTRAPOLATION.
+*> Partial sums of 1/2 + 1/4 + ... have the limit 1.
+    MOVE ZERO TO WS-NUM
+    PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 8
+        COMPUTE WS-NUM = WS-NUM + 0.5 ** WS-I
+        MOVE WS-NUM TO WS-TERM(WS-I)
+    END-PERFORM
+    MOVE 8 TO WS-NSIZE
+    MOVE "epsilon_limit" TO WS-NAME
+    CALL "rm_quad_epsilon_limit" USING BY REFERENCE WS-TERM(1)
+        BY VALUE WS-NSIZE BY REFERENCE RMQ-EXTRAPOLATION
+        BY REFERENCE RMQ-ERROR-DETAIL RETURNING WS-RC
+    PERFORM CHECK-RC-ZERO
+    MOVE RMQ-EXT-VALUE TO WS-GOT
+    MOVE 1 TO WS-WANT
+    MOVE 0.000001 TO WS-TOL
+    PERFORM CHECK-VALUE.
+
+*> Input that the library rejects gives a code, and the program goes on.
+CHECK-ERRORS.
+    MOVE "null out" TO WS-NAME
+    MOVE 3 TO WS-NSIZE
+    MOVE 1 TO WS-DX
+    CALL "rm_quad_trapezoid_x" USING BY REFERENCE WS-X(1)
+        BY REFERENCE WS-Y(1) BY VALUE WS-NSIZE BY VALUE NULL-PTR
+        BY REFERENCE RMQ-ERROR-DETAIL RETURNING WS-RC
+    CALL "rm_quad_error_kind" USING BY VALUE WS-RC RETURNING WS-KIND
+    ADD 1 TO WS-CHECKS
+    IF WS-KIND NOT = RMQ-NULL-POINTER
+        ADD 1 TO WS-FAILS
+        DISPLAY "FAIL " WS-NAME " kind " WS-KIND
+    END-IF
+
+    MOVE "empty terms" TO WS-NAME
+    MOVE ZERO TO WS-NSIZE
+    CALL "rm_quad_epsilon_limit" USING BY VALUE NULL-PTR
+        BY VALUE WS-NSIZE BY REFERENCE RMQ-EXTRAPOLATION
+        BY REFERENCE RMQ-ERROR-DETAIL RETURNING WS-RC
+    PERFORM CHECK-KIND-INVALID
+
+    MOVE "empty samples" TO WS-NAME
+    MOVE ZERO TO WS-NSIZE
+    MOVE 1 TO WS-DX
+    CALL "rm_quad_trapezoid_x" USING BY VALUE NULL-PTR
+        BY VALUE NULL-PTR BY VALUE WS-NSIZE BY REFERENCE WS-OUT
+        BY REFERENCE RMQ-ERROR-DETAIL RETURNING WS-RC
+    PERFORM CHECK-KIND-INVALID
+
+    MOVE "no detail" TO WS-NAME
+    CALL "rm_quad_trapezoid_x" USING BY VALUE NULL-PTR
+        BY VALUE NULL-PTR BY VALUE WS-NSIZE BY REFERENCE WS-OUT
+        BY VALUE NULL-PTR RETURNING WS-RC
+    PERFORM CHECK-KIND-INVALID.
+
+CHECK-KIND-INVALID.
+    CALL "rm_quad_error_kind" USING BY VALUE WS-RC RETURNING WS-KIND
+    ADD 1 TO WS-CHECKS
+    IF WS-RC = 0 OR WS-KIND NOT = RMQ-INVALID-INPUT
+        ADD 1 TO WS-FAILS
+        DISPLAY "FAIL " WS-NAME " code " WS-RC " kind " WS-KIND
+    END-IF.
+END PROGRAM RMQ-REPLAY.

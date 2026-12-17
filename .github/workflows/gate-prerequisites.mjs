@@ -17,7 +17,7 @@ const gate = readFileSync(
   "utf8",
 );
 const tools =
-  "aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild maturin node perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc eslint prettier".split(
+  "aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cobc cppcheck g++ gcc gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild maturin node perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc eslint prettier".split(
     " ",
   );
 const targets = [
@@ -50,6 +50,8 @@ echo 'unexpected cargo invocation' >&2; exit 73`;
         body = rustupFails
           ? "exit 9"
           : `printf '%s\n' ${targets.filter((t) => t !== target).join(" ")}`;
+      if (name === "cobc")
+        body = `echo "cobc (GnuCOBOL) \${COBC_VERSION}"`;
       if (name === "python3")
         body = `[[ "$*" != *"import pytest"* || "$FAULT" != pytest ]] || exit 1
 [[ "$*" != *sysconfig* ]] || echo "$HOME/include"`;
@@ -59,6 +61,7 @@ echo 'unexpected cargo invocation' >&2; exit 73`;
       });
     }
     symlinkSync("/usr/bin/dirname", join(bin, "dirname"));
+    symlinkSync("/usr/bin/sed", join(bin, "sed"));
     const script = gate.replaceAll(
       "/usr/aarch64-linux-gnu",
       join(root, fault === "sysroot" ? "absent" : "sysroot"),
@@ -69,6 +72,7 @@ echo 'unexpected cargo invocation' >&2; exit 73`;
         HOME: root,
         PATH: bin,
         FAULT: fault || "",
+        COBC_VERSION: fault === "old cobc" ? "2.2.0" : "3.1.2.0",
         RICEMATH_JS_TOOLS: join(root, "js"),
       },
       encoding: "utf8",
@@ -108,6 +112,7 @@ for (const [fault, message] of [
   ["header", "required Python header Python.h is missing"],
   ["pytest", "required Python module pytest is missing"],
   ["sysroot", "required sysroot"],
+  ["old cobc", "required tool cobc must be GnuCOBOL 3 or later"],
   ["fmt", "required Rust component rustfmt is missing"],
   ["clippy", "required Rust component clippy is missing"],
   ["@types/node", "required JavaScript package @types/node is missing"],
@@ -455,6 +460,7 @@ const providers = {
   gnatprove: /gnatprove/,
   gprbuild: /gprbuild/,
   "clang-tidy": /clang-tidy/,
+  cobc: /gnucobol3/,
   cppcheck: /cppcheck/,
   gofumpt: /mvdan\.cc\/gofumpt@v\d/,
   goimports: /x\/tools\/cmd\/goimports@v\d/,
