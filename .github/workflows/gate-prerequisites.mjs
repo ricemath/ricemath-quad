@@ -17,7 +17,7 @@ const gate = readFileSync(
   "utf8",
 );
 const tools =
-  "aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cobc cppcheckg++ gcc gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild maturin node perl perlcritic perltidy prove python3 qemu-aarch64 ruff rustup staticcheck tsc eslint prettier".split(
+  "aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cobc cppcheck g++ gcc gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild maturin node perl perlcritic perltidy prove python3 qemu-aarch64 ruff rustup staticcheck tsc eslint prettier".split(
     " ",
   );
 const targets = [
@@ -460,6 +460,7 @@ const providers = {
   gnatprove: /gnatprove/,
   gprbuild: /gprbuild/,
   "clang-tidy": /clang-tidy/,
+  cobc: /gnucobol3/,
   cppcheck: /cppcheck/,
   gofumpt: /mvdan\.cc\/gofumpt@v\d/,
   goimports: /x\/tools\/cmd\/goimports@v\d/,
