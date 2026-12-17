@@ -42,3 +42,5 @@ for `integral f(x) sin(wx)` or `cos(wx)` over `[a, inf)`.
 C and wasm/TypeScript: nothing built in the Rust part, so no C ABI (capi/) or wasm/TypeScript export is added for this part.
 
 Python (ctypes and pyo3): nothing built in the Rust part, so no Python binding is added for this part.
+
+Ada and Perl: nothing built in the Rust part, so no native Ada port (ada/) or Perl binding (perl/) is added for this part.
