@@ -401,7 +401,10 @@ mod tests {
         assert_eq!(narrow(f64::MIN_POSITIVE.to_bits()), 0);
         assert_eq!(narrow((-f64::MIN_POSITIVE).to_bits()), 0x8000_0000);
         assert_eq!(narrow(f64::INFINITY.to_bits()), f32::INFINITY.to_bits());
-        assert_eq!(narrow(f64::NEG_INFINITY.to_bits()), f32::NEG_INFINITY.to_bits());
+        assert_eq!(
+            narrow(f64::NEG_INFINITY.to_bits()),
+            f32::NEG_INFINITY.to_bits()
+        );
         assert_eq!(narrow(0x7ff0_0000_2000_0000), 0x7fc0_0001);
         assert_eq!(narrow(0xffff_ffff_ffff_ffff), 0xffff_ffff);
         assert_eq!(narrow(0x47ef_ffff_ffff_ffff), f32::INFINITY.to_bits());
@@ -409,7 +412,14 @@ mod tests {
         assert_eq!(narrow(0x3690_0000_0000_0000), 0);
         assert_eq!(narrow(0x36a0_0000_0000_0000), 1);
         assert_eq!(narrow(0x380f_ffff_ffff_ffff), 0x0080_0000);
-        for bits in [1, 0x007f_ffff, 0x0080_0000, 0x3f80_0000, 0x7f7f_ffff, 0x8000_0001] {
+        for bits in [
+            1,
+            0x007f_ffff,
+            0x0080_0000,
+            0x3f80_0000,
+            0x7f7f_ffff,
+            0x8000_0001,
+        ] {
             let back = <f32 as Float>::from_f64(f64::from(f32::from_bits(bits))).to_bits();
             assert_eq!(back, bits);
         }
