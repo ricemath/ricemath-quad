@@ -40,8 +40,10 @@ func TestTablesMatchTheRustFile(t *testing.T) {
 			values = append(values, v)
 		}
 		if match[1] == "GL_ORDERS" {
-			for _, v := range values {
-				orders = append(orders, uint32(v))
+			for _, literal := range strings.Fields(strings.ReplaceAll(match[4], ",", " ")) {
+				u, perr := strconv.ParseUint(strings.TrimSpace(literal), 10, 32)
+				require(t, perr == nil, perr)
+				orders = append(orders, uint32(u&math.MaxUint32))
 			}
 		} else {
 			arrays[match[1]] = values
@@ -57,7 +59,7 @@ func TestTablesMatchTheRustFile(t *testing.T) {
 		require(t, ok && len(got) == len(want), name, "length or name differs")
 		for i, v := range want {
 			count++
-			require(t, !(math.Float64bits(got[i]) != math.Float64bits(v)), fmt.Sprintf("%s[%d] differs", name, i))
+			require(t, math.Float64bits(got[i]) == math.Float64bits(v), fmt.Sprintf("%s[%d] differs", name, i))
 		}
 	}
 	require(t, count == 933, "constant count", count)
