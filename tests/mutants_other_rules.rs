@@ -153,7 +153,7 @@ fn kronrod_subnormal_error_is_not_rounded_up() {
 }
 #[test]
 fn epsilon_equal_neighbors_compact_and_large_errors_stay_finite() {
-    for terms in [[1.0, 1.0, 2.0], [1.0, 2.0, 2.0], [2.0, 2.0, 2.0]] {
+    for terms in [[1.0_f64, 1.0, 2.0], [1.0, 2.0, 2.0], [2.0, 2.0, 2.0]] {
         let mut t = EpsilonTable::new();
         let mut last = None;
         for v in terms {
