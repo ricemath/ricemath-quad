@@ -6,6 +6,7 @@ use File::Spec;
 use FindBin qw($Bin);
 use lib "$Bin/lib";
 use RiceMathProbe;
+
 BEGIN {
     my $why = RiceMathProbe::missing_platypus();
     plan( skip_all => $why ) if $why;
@@ -37,8 +38,13 @@ ok( $report->{count} > 0, 'reference is not empty' );
 {
     local %ENV = %ENV;
     delete $ENV{RICEMATH_QUAD_RESULTS};
-    my $error  = gensym;
-    my $pid    = open3( undef, my $out, $error, $^X, '-Iperl/lib', __FILE__ );
+    my $error = gensym;
+    my $lib   = File::Spec->catdir( $Bin, File::Spec->updir, 'lib' );
+
+    # The child runs the entry point directly: this file itself skips when the variable is absent.
+    my $pid = open3( undef, my $out, $error, $^X, "-I$lib", "-I$Bin/lib", '-e',
+        q{use Replay; my $f = $ENV{RICEMATH_QUAD_RESULTS} or die "RICEMATH_QUAD_RESULTS must name fixture_results.tsv\n"; Replay::run($f);}
+    );
     my @stdout = <$out>;
     my @stderr = <$error>;
     close $out   or croak "Cannot close child stdout: $!";
