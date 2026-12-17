@@ -1,5 +1,5 @@
 //! Observable adaptive-loop regressions, with independent fixture references.
-pub mod common;
+mod common;
 
 use ricemath_quad::{Error, Options, Status, Workspace, qags::qags};
 

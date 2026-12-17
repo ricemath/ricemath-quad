@@ -1,7 +1,7 @@
 //! Checks of the fixture files themselves: both types hold the same rows of every routine and
 //! rule of the plan.
 
-pub mod common;
+mod common;
 
 use common::replay::{read_cases, read_problems, read_rules, read_samples, read_sequences};
 

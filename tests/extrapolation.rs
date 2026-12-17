@@ -1,6 +1,6 @@
 //! Epsilon-table replay and state properties for both supported float types.
 
-pub mod common;
+mod common;
 
 use ricemath_quad::Float;
 use ricemath_quad::extrapolation::EpsilonTable;

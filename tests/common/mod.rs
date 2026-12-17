@@ -6,5 +6,10 @@
 //!
 //! Items here are used by some test files and not by others, so each `mod common;` line that
 //! sees dead code carries its own `expect(dead_code)`.
-pub(crate) mod catalog;
-pub(crate) mod replay;
+#![expect(
+    unreachable_pub,
+    reason = "lint standard v1 baseline: shared items stay pub to keep this change small"
+)]
+
+pub mod catalog;
+pub mod replay;
