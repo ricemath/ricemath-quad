@@ -463,6 +463,8 @@ const providers = {
   perlcritic: /libperl-critic-perl/,
   perltidy: /Perl::Tidy@\d{8}/,
   "qemu-aarch64": /qemu-user/,
+  R: /r-base/,
+  Rscript: /r-base/,
   ruff: /ruff==\d/,
   staticcheck: /honnef\.co\/go\/tools\/cmd\/staticcheck@v\d/,
   tsc: /typescript@\d/,
