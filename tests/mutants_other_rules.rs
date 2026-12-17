@@ -1,8 +1,3 @@
-#![expect(
-    clippy::float_cmp,
-    clippy::unreadable_literal,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Boundary and observable-state checks for mutation survivors.
 use ricemath_quad::{Options, Pair, Status, Workspace, gauss_kronrod};
 use ricemath_quad::{adaptive_simpson::adaptive_simpson, exp_sinh::exp_sinh};
@@ -36,7 +31,7 @@ fn minimum_budgets_and_partial_simpson_partition() {
 #[test]
 fn simpson_refinement_and_error_are_additive() {
     let mut o = options(10000);
-    o.epsabs = 1.0 / 1048576.0;
+    o.epsabs = 1.0 / 1_048_576.0;
     let full = adaptive_simpson(|x: f64| x.powi(4), 0.0, 1.0, &o).unwrap();
     o.epsabs *= 0.5;
     let left = adaptive_simpson(|x: f64| x.powi(4), 0.0, 0.5, &o).unwrap();
