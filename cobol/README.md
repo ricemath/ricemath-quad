@@ -113,10 +113,10 @@ It prints:
 
 <!-- expected output of cobol/examples/example.cob -->
 ```text
-qags: 0.785398163 evaluations 21 converged
-qagi: 1.570796327 evaluations 45 converged
-error: 1283 invalid_input position 4
-detail: limit: limit must be 50, 200 or 1000
+trapezoid_x: 42.000000000
+limit: 01.000000000
+error: 515 invalid_input position 1
+detail: n: at least one term is required
 ```
 
 ## How to read an error
