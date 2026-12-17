@@ -12,7 +12,8 @@ sub missing_platypus {
 sub missing_library {
     my $why = missing_platypus();
     return $why if $why;
-    return if eval { require Math::RiceMath::Quad::FFI; Math::RiceMath::Quad::FFI::find_library(); 1 };
+    return
+        if eval { require Math::RiceMath::Quad::FFI; Math::RiceMath::Quad::FFI::find_library(); 1 };
     my $error = "$@";
     $error =~ s/\s+\z//msx;
     return "native library not present: $error";

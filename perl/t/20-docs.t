@@ -14,6 +14,7 @@ BEGIN {
 }
 use lib "$Bin/lib";
 use RiceMathProbe;
+
 BEGIN {
     my $why = RiceMathProbe::missing_platypus();
     plan( skip_all => $why ) if $why;

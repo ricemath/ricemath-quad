@@ -52,7 +52,7 @@ is( [ sort keys %on_disk ], [ sort keys %listed ], 'MANIFEST lists exactly the f
 ok( -f File::Spec->catfile( $root, $_ ), "MANIFEST line exists: $_" )
     for sort keys %listed;
 
-my $cargo = File::Spec->catfile( $root, File::Spec->updir, 'Cargo.toml' );
+my $cargo        = File::Spec->catfile( $root, File::Spec->updir, 'Cargo.toml' );
 my $platypus_why = RiceMathProbe::missing_platypus();
 SKIP: {
     skip( $platypus_why, 3 ) if $platypus_why;

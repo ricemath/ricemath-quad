@@ -11,6 +11,7 @@ use FindBin qw($Bin);
 use lib "$Bin/../lib";
 use lib "$Bin/lib";
 use RiceMathProbe;
+
 BEGIN {
     my $why = RiceMathProbe::missing_platypus();
     plan( skip_all => $why ) if $why;
