@@ -13,3 +13,13 @@ __pycache__/
 /wasm/js/LICENSE-APACHE
 /wasm/js/NOTICE
 /wasm/js/*.tgz
+# generated build and scratch output; never commit
+/ada/obj/
+/build-tmp/
+/docs/gate-logs/
+*.o
+*.ali
+*.lexch
+*.bexch
+*.stdout
+*.stderr
