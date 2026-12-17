@@ -46,3 +46,5 @@ Python (ctypes and pyo3): nothing built in the Rust part, so no Python binding i
 Ada and Perl: nothing built in the Rust part, so no native Ada port (ada/) or Perl binding (perl/) is added for this part.
 
 Go: nothing built in the Rust part, so no Go port (go/) is added for this part.
+
+MATLAB/Octave and Excel (Office.js and XLL): nothing built in the Rust part, so no MATLAB/Octave function (matlab/), Office.js custom function (excel/) or XLL function (excel-xll/) is added for this part.

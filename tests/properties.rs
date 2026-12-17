@@ -18,7 +18,7 @@ impl XorShift64 {
         self.0
     }
     fn unit_f64(&mut self) -> f64 {
-        (self.next_u64() >> 11) as f64 / ((1_u64 << 53) as f64)
+        exact_f64(self.next_u64() >> 11) / exact_f64(1_u64 << 53)
     }
     fn range(&mut self, lo: f64, hi: f64) -> f64 {
         lo + (hi - lo) * self.unit_f64()
@@ -61,7 +61,7 @@ fn exact<T: Float>(p: &[T], a: T, b: T) -> T {
     let mut power_a = za;
     let mut sum = 0.0;
     for (i, c) in p.iter().enumerate() {
-        sum += 4.0 * c.to_f64() * difference / (i + 1) as f64;
+        sum += 4.0 * c.to_f64() * difference / f64::from(u32::try_from(i + 1).unwrap());
         difference = zb * difference + dz * power_a;
         power_a *= za;
     }
@@ -107,7 +107,7 @@ property!(
                 let degree = if case % 4 == 0 {
                     2 * n - 1
                 } else {
-                    (rng.next_u64() % (2 * n) as u64) as u32
+                    u32::try_from(rng.next_u64() % u64::from(2 * n)).unwrap()
                 };
                 let p = rng.polynomial::<T>(degree as usize);
                 let (a, b) = rng.interval();
@@ -127,7 +127,7 @@ property!(kronrod_is_exact_for_polynomials, 0x23bc_56de, |rng, T| {
             let degree = if case % 4 == 0 {
                 max_degree
             } else {
-                (rng.next_u64() % (max_degree + 1) as u64) as u32
+                u32::try_from(rng.next_u64() % u64::from(max_degree + 1)).unwrap()
             };
             let p = rng.polynomial::<T>(degree as usize);
             let (a, b) = rng.interval();
@@ -283,13 +283,13 @@ fn sampled_rules_exact_cancellation_regression() {
         );
     }
     // The f32 rounding of the same cubic must stay within the same tolerance.
-    let p32 = p.map(|c| c as f32);
-    let x32 = [a as f32, (a + dx) as f32, b as f32];
+    let p32 = p.map(to_f32);
+    let x32 = [to_f32(a), to_f32(a + dx), to_f32(b)];
     let y32 = x32.map(|x| polynomial(&p32, x));
     close(
-        simpson(&y32, dx as f32).unwrap(),
+        simpson(&y32, to_f32(dx)).unwrap(),
         exact(&p32, x32[0], x32[2]),
-        sampled_exact_tol(&p32, x32[0], x32[2], &y32, dx as f32),
+        sampled_exact_tol(&p32, x32[0], x32[2], &y32, to_f32(dx)),
     );
 }
 
@@ -297,11 +297,13 @@ fn sampled_rules_exact_cancellation_regression() {
 property!(sampled_rules_exact, 0x7812_ab34, |rng, T| {
     for case in 0..CASES {
         // A dyadic grid makes the represented coordinates exactly equally spaced.
-        let a = T::from_f64((rng.next_u64() % 513) as f64 / 256.0 - 1.0);
-        let dx = T::from_f64((6 + rng.next_u64() % 20) as f64 / 256.0)
+        let a = T::from_f64(exact_f64(rng.next_u64() % 513) / 256.0 - 1.0);
+        let dx = T::from_f64(exact_f64(6 + rng.next_u64() % 20) / 256.0)
             * if case % 2 == 0 { T::ONE } else { -T::ONE };
         let n = 3 + 2 * (case % 8);
-        let x: Vec<T> = (0..n).map(|i| a + T::from_u32(i as u32) * dx).collect();
+        let x: Vec<T> = (0..n)
+            .map(|i| a + T::from_u32(u32::try_from(i).unwrap()) * dx)
+            .collect();
         for degree in [1, 3] {
             let p = rng.polynomial::<T>(degree);
             let y: Vec<T> = x.iter().map(|&x| polynomial(&p, x)).collect();
@@ -371,3 +373,15 @@ property!(epsilon_table_geometric_limit, 0x9a34_cd56, |rng, T| {
         );
     }
 });
+
+/// Converts a `u64` to `f64` by two exact 32-bit halves; the test values are below 2^54.
+fn exact_f64(v: u64) -> f64 {
+    let high = u32::try_from(v >> 32).unwrap();
+    let low = u32::try_from(v & 0xffff_ffff).unwrap();
+    f64::from(high) * 4_294_967_296.0 + f64::from(low)
+}
+
+/// Rounds an `f64` test value to `f32` on purpose, to test the `f32` path.
+fn to_f32(v: f64) -> f32 {
+    <f32 as Float>::from_f64(v)
+}
