@@ -1,4 +1,4 @@
-*> Example of cobol/README.md: two sampled rules, a limit and one error.
+*> Example of cobol/README.md: one sampled rule, a limit and one error.
 IDENTIFICATION DIVISION.
 PROGRAM-ID. RMQ-EXAMPLE.
 DATA DIVISION.
@@ -6,7 +6,8 @@ WORKING-STORAGE SECTION.
 COPY "RMQCONST.cpy".
 COPY "RMQSTRUC.cpy".
 01 WS-RC                         USAGE BINARY-LONG.
-01 WS-DX                         USAGE COMP-2.
+01 WS-X-TABLE.
+   05 WS-X                       USAGE COMP-2 OCCURS 5 TIMES.
 01 WS-VALUE                      USAGE COMP-2.
 01 WS-NSIZE                      USAGE BINARY-DOUBLE UNSIGNED.
 01 WS-Y-TABLE.
@@ -30,21 +31,15 @@ LINKAGE SECTION.
 PROCEDURE DIVISION.
 MAIN-PARA.
     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 5
+        COMPUTE WS-X(WS-I) = WS-I - 1
         COMPUTE WS-Y(WS-I) = WS-I * WS-I
     END-PERFORM
     MOVE 5 TO WS-NSIZE
-    MOVE 1 TO WS-DX
-    CALL "rm_quad_simpson" USING BY REFERENCE WS-Y(1)
-        BY VALUE WS-NSIZE BY VALUE WS-DX BY REFERENCE WS-VALUE
-        BY VALUE NULL-PTR RETURNING WS-RC
+    CALL "rm_quad_trapezoid_x" USING BY REFERENCE WS-X(1)
+        BY REFERENCE WS-Y(1) BY VALUE WS-NSIZE
+        BY REFERENCE WS-VALUE BY VALUE NULL-PTR RETURNING WS-RC
     COMPUTE WS-SHOWN ROUNDED = WS-VALUE
-    DISPLAY "simpson: " WS-SHOWN
-
-    CALL "rm_quad_trapezoid" USING BY REFERENCE WS-Y(1)
-        BY VALUE WS-NSIZE BY VALUE WS-DX BY REFERENCE WS-VALUE
-        BY VALUE NULL-PTR RETURNING WS-RC
-    COMPUTE WS-SHOWN ROUNDED = WS-VALUE
-    DISPLAY "trapezoid: " WS-SHOWN
+    DISPLAY "trapezoid_x: " WS-SHOWN
 
 *> Partial sums of 1/2 + 1/4 + ... have the limit 1.
     MOVE ZERO TO WS-SUM

@@ -18,13 +18,13 @@ This page is for programs written in GnuCOBOL 3 or later. They call the C librar
 - A `double` is `COMP-2` and a `float` is `COMP-1`. Integers have the width of the C type: `BINARY-LONG` (`int32_t`), `BINARY-LONG UNSIGNED` (`uint32_t`) and `BINARY-DOUBLE UNSIGNED` (`size_t`).
 - Pass numbers `BY VALUE` where the C function takes them by value. Pass structs, result numbers and arrays `BY REFERENCE`. Pass `NULL` for the last argument (`detail`) when you do not need the error detail.
 - The function result is the return code. Use `RETURNING` with a `BINARY-LONG` item.
-- A function that takes a callback (`rm_quad_fn` or `rm_quad_fn_f32`) cannot be called from COBOL. The C callback gets its `double` or `float` argument in a floating point register and returns its result in one. GnuCOBOL cannot read or write these in a called program, so a `PROCEDURE-POINTER` to a COBOL program does not work and the process can stop with a fault. The functions that cannot be called are `rm_quad_qag`, `rm_quad_qags`, `rm_quad_qagp`, `rm_quad_qagi`, `rm_quad_tanh_sinh`, `rm_quad_exp_sinh`, `rm_quad_sinh_sinh`, `rm_quad_romberg`, `rm_quad_adaptive_simpson`, `rm_quad_gauss_kronrod` and `rm_quad_gauss_legendre`, each also with the `_f32` name. A C or Rust program can supply the callback and the COBOL program can call it.
-- All other functions can be called: the sampled rules (`rm_quad_trapezoid`, `rm_quad_trapezoid_x`, `rm_quad_simpson`, each also with `_f32`), `rm_quad_epsilon_limit`, the option functions and the name functions.
+- A function that takes a callback (`rm_quad_fn` or `rm_quad_fn_f32`) cannot be called from COBOL. The C callback gets its `double` or `float` argument in a floating point register and returns its result in one. GnuCOBOL cannot read or write these in a called program, so a `PROCEDURE-POINTER` to a COBOL program does not work and the process can stop with a fault. Scalar `double` and `float` arguments BY VALUE also do not arrive: GnuCOBOL passes them in integer registers. So `rm_quad_trapezoid` and `rm_quad_simpson` (each also with `_f32`) cannot be called either. The functions with a callback that cannot be called are `rm_quad_qag`, `rm_quad_qags`, `rm_quad_qagp`, `rm_quad_qagi`, `rm_quad_tanh_sinh`, `rm_quad_exp_sinh`, `rm_quad_sinh_sinh`, `rm_quad_romberg`, `rm_quad_adaptive_simpson`, `rm_quad_gauss_kronrod` and `rm_quad_gauss_legendre`, each also with the `_f32` name. A C or Rust program can supply the callback and the COBOL program can call it.
+- All other functions can be called: `rm_quad_trapezoid_x` (also `_f32`), `rm_quad_epsilon_limit`, the option functions and the name functions.
 
 ## Example
 
 ```cobol
-*> Example of cobol/README.md: two sampled rules, a limit and one error.
+*> Example of cobol/README.md: one sampled rule, a limit and one error.
 IDENTIFICATION DIVISION.
 PROGRAM-ID. RMQ-EXAMPLE.
 DATA DIVISION.
@@ -32,7 +32,8 @@ WORKING-STORAGE SECTION.
 COPY "RMQCONST.cpy".
 COPY "RMQSTRUC.cpy".
 01 WS-RC                         USAGE BINARY-LONG.
-01 WS-DX                         USAGE COMP-2.
+01 WS-X-TABLE.
+   05 WS-X                       USAGE COMP-2 OCCURS 5 TIMES.
 01 WS-VALUE                      USAGE COMP-2.
 01 WS-NSIZE                      USAGE BINARY-DOUBLE UNSIGNED.
 01 WS-Y-TABLE.
@@ -56,21 +57,15 @@ LINKAGE SECTION.
 PROCEDURE DIVISION.
 MAIN-PARA.
     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 5
+        COMPUTE WS-X(WS-I) = WS-I - 1
         COMPUTE WS-Y(WS-I) = WS-I * WS-I
     END-PERFORM
     MOVE 5 TO WS-NSIZE
-    MOVE 1 TO WS-DX
-    CALL "rm_quad_simpson" USING BY REFERENCE WS-Y(1)
-        BY VALUE WS-NSIZE BY VALUE WS-DX BY REFERENCE WS-VALUE
-        BY VALUE NULL-PTR RETURNING WS-RC
+    CALL "rm_quad_trapezoid_x" USING BY REFERENCE WS-X(1)
+        BY REFERENCE WS-Y(1) BY VALUE WS-NSIZE
+        BY REFERENCE WS-VALUE BY VALUE NULL-PTR RETURNING WS-RC
     COMPUTE WS-SHOWN ROUNDED = WS-VALUE
-    DISPLAY "simpson: " WS-SHOWN
-
-    CALL "rm_quad_trapezoid" USING BY REFERENCE WS-Y(1)
-        BY VALUE WS-NSIZE BY VALUE WS-DX BY REFERENCE WS-VALUE
-        BY VALUE NULL-PTR RETURNING WS-RC
-    COMPUTE WS-SHOWN ROUNDED = WS-VALUE
-    DISPLAY "trapezoid: " WS-SHOWN
+    DISPLAY "trapezoid_x: " WS-SHOWN
 
 *> Partial sums of 1/2 + 1/4 + ... have the limit 1.
     MOVE ZERO TO WS-SUM
@@ -120,7 +115,6 @@ It prints:
 ```text
 qags: 0.785398163 evaluations 21 converged
 qagi: 1.570796327 evaluations 45 converged
-simpson: 41.333333333
 error: 1283 invalid_input position 4
 detail: limit: limit must be 50, 200 or 1000
 ```
@@ -246,7 +240,7 @@ Each function is a `CALL` of the name shown. The settings group is `RMQ-OPTIONS`
 **Result:** The area as one number. When the number of intervals is even and at least 4, it uses Simpson's rule. For other counts it uses the rule that the code documents.  
 **It fails when:** `y` is empty, a value is not finite, or `dx` is not finite.
 
-**COBOL:** `CALL "rm_quad_simpson"`; for single precision `CALL "rm_quad_simpson_f32"`.
+**COBOL:** Cannot be called from COBOL: it takes a number BY VALUE (see How to call). The same holds for the single precision name.
 
 ### sinh_sinh
 **In plain words:** Adds up the area under a curve that goes on for ever on both sides. Use it for a bell curve over all numbers.  
@@ -280,7 +274,7 @@ Each function is a `CALL` of the name shown. The settings group is `RMQ-OPTIONS`
 **Result:** The area as one number.  
 **It fails when:** `y` is empty, a value is not finite, or `dx` is not finite.
 
-**COBOL:** `CALL "rm_quad_trapezoid"`; for single precision `CALL "rm_quad_trapezoid_f32"`.
+**COBOL:** Cannot be called from COBOL: it takes a number BY VALUE (see How to call). The same holds for the single precision name.
 
 ### trapezoid_x
 **In plain words:** Adds up the area under a line of measured values when the distance between values changes. Use it when each reading has its own time.  
