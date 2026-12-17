@@ -7,3 +7,4 @@ No new module, binding, fixture or Petri change. Next: confirm the line and run 
 Added the Ada and Perl nothing-built line to docs/expansion/x02-double-exponential-rule-for.md. Starting tools/gate.sh.
 - 2026-12-17T01:01:39Z launcher: no commit for 63 s; 154 s elapsed. Files changed so far: docs/expansion/x02-double-exponential-rule-for.md, docs/worker-notes/demand-eecddca6e0d74c4788d8c1b5febc83de.md.
 - 2026-12-17T01:02:44Z launcher: no commit for 62 s; 219 s elapsed. Files changed so far: docs/expansion/x02-double-exponential-rule-for.md, docs/worker-notes/demand-eecddca6e0d74c4788d8c1b5febc83de.md.
+- 2026-12-17T01:03:47Z launcher: no commit for 60 s; 282 s elapsed. Files changed so far: docs/expansion/x02-double-exponential-rule-for.md, docs/worker-notes/demand-eecddca6e0d74c4788d8c1b5febc83de.md.
