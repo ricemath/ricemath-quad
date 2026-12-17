@@ -1,0 +1,4 @@
+# RICEMATH_QUAD_INCLUDE: folder with ricemath_quad.h (capi/include).
+# RICEMATH_QUAD_LIBDIR: folder with libricemath_quad_capi.
+PKG_CPPFLAGS = -I"$(RICEMATH_QUAD_INCLUDE)"
+PKG_LIBS = -L"$(RICEMATH_QUAD_LIBDIR)" -lricemath_quad_capi -Wl,-rpath,"$(RICEMATH_QUAD_LIBDIR)"
