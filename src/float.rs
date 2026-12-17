@@ -168,12 +168,83 @@ pub trait Float:
     fn is_finite(self) -> bool;
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "Float::from_f64 rounds to the nearest f32, including overflow and subnormal values"
-)]
+// `u32::try_from` is in range: every caller shifts the source down to 32 bits or fewer.
+fn fit_u32(v: u64) -> u32 {
+    u32::try_from(v).unwrap_or(0)
+}
+
+// Round `kept` by the `rest_bits` below it. Ties resolve to even.
+fn round_to_even(kept: u32, rest: u64, rest_bits: u32) -> u32 {
+    if rest == 0 || rest_bits == 0 {
+        return kept;
+    }
+    let round_at = rest_bits - 1;
+    let round = rest >> round_at;
+    let sticky = rest & ((1_u64 << round_at) - 1);
+    if round == 1 && (sticky != 0 || (kept & 1) == 1) {
+        kept + 1
+    } else {
+        kept
+    }
+}
+
+// Shift a significand right by `shift` and round ties to even.
+fn round_right(sig: u64, shift: i32) -> u32 {
+    if shift >= 64 {
+        return 0;
+    }
+    let shift_u = u32::try_from(shift).unwrap_or(63);
+    let kept = fit_u32(sig >> shift_u);
+    let rest = sig & ((1_u64 << shift_u) - 1);
+    round_to_even(kept, rest, shift_u)
+}
+
+// Nearest f32, ties to even, overflow to infinity, f64 subnormals to signed zero.
+// Integer rounding: `as f32` is the same map and is `cast_possible_truncation`.
+fn narrow_f64_bits(bits: u64) -> u32 {
+    // f64 bias 1023 minus f32 bias 127.
+    const BIAS_DELTA: i32 = 896;
+    // Places a normal f64 significand onto the f32 subnormal unit in the last place.
+    const SUBNORMAL_ULP_SHIFT: i32 = 30;
+    let sign = fit_u32(bits >> 63) << 31;
+    let exp = fit_u32((bits >> 52) & 0x7ff);
+    let sig = bits & 0x000f_ffff_ffff_ffff;
+    if exp == 0x7ff {
+        if sig == 0 {
+            return sign | 0x7f80_0000;
+        }
+        // Force a quiet NaN and keep the leading payload bits.
+        let frac = fit_u32(sig >> 29);
+        return sign | 0x7f80_0000 | frac | 0x0040_0000;
+    }
+    if exp == 0 {
+        return sign;
+    }
+    let exp32 = i32::try_from(exp).unwrap_or(0) - BIAS_DELTA;
+    if exp32 >= 0xff {
+        return sign | 0x7f80_0000;
+    }
+    if exp32 <= 0 {
+        let sig_imp = sig | (1_u64 << 52);
+        return sign | round_right(sig_imp, SUBNORMAL_ULP_SHIFT - exp32);
+    }
+    let frac = fit_u32(sig >> 29);
+    let rounded = round_to_even(frac, sig & 0x1fff_ffff, 29);
+    if rounded >= 0x0080_0000 {
+        let bumped = exp32 + 1;
+        if bumped >= 0xff {
+            return sign | 0x7f80_0000;
+        }
+        let exp_out = u32::try_from(bumped).unwrap_or(0);
+        return sign | (exp_out << 23);
+    }
+    let exp_out = u32::try_from(exp32).unwrap_or(0);
+    sign | (exp_out << 23) | rounded
+}
+
+#[inline]
 fn narrow_f64(v: f64) -> f32 {
-    v as f32
+    f32::from_bits(narrow_f64_bits(v.to_bits()))
 }
 
 macro_rules! impl_float {
@@ -306,6 +377,7 @@ mod tests {
         assert_eq!(Float::max(f64::NAN, 2.0), 2.0);
         assert_eq!(Float::min(3.0_f64, f64::NAN), 3.0);
         assert_eq!(<f32 as Float>::from_f64(0.1), 0.1_f32);
+        assert_eq!(<f32 as Float>::from_u32(16_777_217).to_bits(), 0x4b80_0000);
         assert_eq!(<f64 as Float>::from_u32(7), 7.0);
         assert_eq!(Float::to_f64(0.5_f32), 0.5);
         assert!(Float::is_nan(f64::NAN));
@@ -317,5 +389,39 @@ mod tests {
             f64::MIN_POSITIVE.to_bits()
         );
         assert_eq!(<f32 as Float>::MAX.to_bits(), f32::MAX.to_bits());
+    }
+
+    #[test]
+    fn from_f64_rounds_to_nearest_even() {
+        let narrow = |bits: u64| <f32 as Float>::from_f64(f64::from_bits(bits)).to_bits();
+        assert_eq!(narrow(0), 0);
+        assert_eq!(narrow(0x8000_0000_0000_0000), 0x8000_0000);
+        assert_eq!(narrow(f64::MAX.to_bits()), f32::INFINITY.to_bits());
+        assert_eq!(narrow((-f64::MAX).to_bits()), f32::NEG_INFINITY.to_bits());
+        assert_eq!(narrow(f64::MIN_POSITIVE.to_bits()), 0);
+        assert_eq!(narrow((-f64::MIN_POSITIVE).to_bits()), 0x8000_0000);
+        assert_eq!(narrow(f64::INFINITY.to_bits()), f32::INFINITY.to_bits());
+        assert_eq!(
+            narrow(f64::NEG_INFINITY.to_bits()),
+            f32::NEG_INFINITY.to_bits()
+        );
+        assert_eq!(narrow(0x7ff0_0000_2000_0000), 0x7fc0_0001);
+        assert_eq!(narrow(0xffff_ffff_ffff_ffff), 0xffff_ffff);
+        assert_eq!(narrow(0x47ef_ffff_ffff_ffff), f32::INFINITY.to_bits());
+        assert_eq!(narrow(0x47e0_0000_0000_0000), 0x7f00_0000);
+        assert_eq!(narrow(0x3690_0000_0000_0000), 0);
+        assert_eq!(narrow(0x36a0_0000_0000_0000), 1);
+        assert_eq!(narrow(0x380f_ffff_ffff_ffff), 0x0080_0000);
+        for bits in [
+            1,
+            0x007f_ffff,
+            0x0080_0000,
+            0x3f80_0000,
+            0x7f7f_ffff,
+            0x8000_0001,
+        ] {
+            let back = <f32 as Float>::from_f64(f64::from(f32::from_bits(bits))).to_bits();
+            assert_eq!(back, bits);
+        }
     }
 }
