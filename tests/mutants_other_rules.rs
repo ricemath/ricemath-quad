@@ -127,7 +127,7 @@ fn infinite_zero_levels_at_exact_budget() {
             assert_eq!(r.abserr, if steps == 1 { f64::MAX } else { 0.0 });
             assert!(nodes[1] < nodes[0] && nodes[2] > nodes[0]);
             nodes.sort_by(f64::total_cmp);
-            assert!(nodes.windows(2).all(|w| w[0] != w[1]));
+            assert!(nodes.windows(2).all(|w| w[0] < w[1]));
         }
     }
 }
@@ -161,7 +161,7 @@ fn epsilon_equal_neighbors_compact_and_large_errors_stay_finite() {
         }
         assert_eq!(t.len(), 1);
         assert!(!t.is_empty());
-        if terms[0] != terms[2] {
+        if terms[0].to_bits() != terms[2].to_bits() {
             assert_eq!(last.unwrap().abserr, f64::MAX);
         }
     }
@@ -247,7 +247,7 @@ fn kronrod_error_floor_excludes_its_exact_underflow_boundary() {
     ] {
         for bits in boundary.to_bits() - 16..=boundary.to_bits() + 16 {
             let r = gauss_kronrod(|_| f64::from_bits(bits), 0.0, 1.0, pair).unwrap();
-            if r.resabs == boundary {
+            if r.resabs.to_bits() == boundary.to_bits() {
                 hits += 1;
                 assert!(r.abserr < f64::MIN_POSITIVE, "{pair:?}: {r:?}");
             }
@@ -288,7 +288,7 @@ fn epsilon_candidate_selection_respects_binary_scaling() {
                 let b = scaled.push(factor * term);
                 assert_eq!(a.value * factor, b.value, "{ratio} {coefficient} {k}");
                 assert_eq!(table.len(), scaled.len());
-                if a.abserr != f64::MAX {
+                if a.abserr.to_bits() != f64::MAX.to_bits() {
                     assert_eq!(a.abserr * factor, b.abserr);
                 }
             }
