@@ -1,4 +1,4 @@
-*> Example of cobol/README.md: three integrals, a sampled rule and one error.
+*> Example of cobol/README.md: two sampled rules, a limit and one error.
 IDENTIFICATION DIVISION.
 PROGRAM-ID. RMQ-EXAMPLE.
 DATA DIVISION.
@@ -6,28 +6,22 @@ WORKING-STORAGE SECTION.
 COPY "RMQCONST.cpy".
 COPY "RMQSTRUC.cpy".
 01 WS-RC                         USAGE BINARY-LONG.
-01 WS-LIMIT                      USAGE BINARY-LONG UNSIGNED.
-01 WS-A                          USAGE COMP-2.
-01 WS-B                          USAGE COMP-2.
 01 WS-DX                         USAGE COMP-2.
 01 WS-VALUE                      USAGE COMP-2.
 01 WS-NSIZE                      USAGE BINARY-DOUBLE UNSIGNED.
-01 WS-INF-BITS                   USAGE BINARY-DOUBLE UNSIGNED
-                                 VALUE 9218868437227405312.
-01 WS-INF REDEFINES WS-INF-BITS  USAGE COMP-2.
 01 WS-Y-TABLE.
    05 WS-Y                       USAGE COMP-2 OCCURS 5 TIMES.
+01 WS-TERM-TABLE.
+   05 WS-TERM                    USAGE COMP-2 OCCURS 8 TIMES.
 01 WS-I                          PIC 9 COMP-5.
-01 WS-SHOWN                      PIC 9.9(9).
-01 WS-SHOWN-BIG                  PIC 99.9(9).
-01 WS-COUNT                      PIC Z(3)9.
+01 WS-SUM                        USAGE COMP-2.
+01 WS-SHOWN                      PIC 99.9(9).
 01 WS-POSITION                   PIC S9(4) COMP-5.
 01 WS-CODE-ED                    PIC Z(8)9.
 01 WS-POS-ED                     PIC Z(3)9.
 01 WS-QUOTIENT                   PIC S9(9) COMP-5.
 01 WS-TEXT                       PIC X(160).
 01 WS-NAME                       PIC X(40).
-01 F-PTR                         USAGE PROCEDURE-POINTER.
 01 NULL-PTR                      USAGE POINTER VALUE NULL.
 01 STR-PTR                       USAGE POINTER.
 LINKAGE SECTION.
@@ -35,33 +29,6 @@ LINKAGE SECTION.
 
 PROCEDURE DIVISION.
 MAIN-PARA.
-    SET F-PTR TO ENTRY "RMQ-EX-F"
-    CALL "rm_quad_options_default" USING BY REFERENCE RMQ-OPTIONS
-        RETURNING WS-RC
-    IF WS-RC NOT = RMQ-OK
-        MOVE 1 TO RETURN-CODE
-        STOP RUN
-    END-IF
-    MOVE 50 TO WS-LIMIT
-    MOVE ZERO TO WS-A
-    MOVE 1 TO WS-B
-    CALL "rm_quad_qags" USING BY VALUE F-PTR BY VALUE NULL-PTR
-        BY VALUE WS-A BY VALUE WS-B BY VALUE WS-LIMIT
-        BY REFERENCE RMQ-OPTIONS BY REFERENCE RMQ-INTEGRAL
-        BY VALUE NULL-PTR RETURNING WS-RC
-    PERFORM SHOW-INTEGRAL
-    DISPLAY "qags: " WS-SHOWN " evaluations "
-        FUNCTION TRIM(WS-COUNT) " " FUNCTION TRIM(WS-NAME)
-
-    MOVE WS-INF TO WS-B
-    CALL "rm_quad_qagi" USING BY VALUE F-PTR BY VALUE NULL-PTR
-        BY VALUE WS-A BY VALUE WS-B BY VALUE WS-LIMIT
-        BY REFERENCE RMQ-OPTIONS BY REFERENCE RMQ-INTEGRAL
-        BY VALUE NULL-PTR RETURNING WS-RC
-    PERFORM SHOW-INTEGRAL
-    DISPLAY "qagi: " WS-SHOWN " evaluations "
-        FUNCTION TRIM(WS-COUNT) " " FUNCTION TRIM(WS-NAME)
-
     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 5
         COMPUTE WS-Y(WS-I) = WS-I * WS-I
     END-PERFORM
@@ -70,16 +37,32 @@ MAIN-PARA.
     CALL "rm_quad_simpson" USING BY REFERENCE WS-Y(1)
         BY VALUE WS-NSIZE BY VALUE WS-DX BY REFERENCE WS-VALUE
         BY VALUE NULL-PTR RETURNING WS-RC
-    COMPUTE WS-SHOWN-BIG ROUNDED = WS-VALUE
-    DISPLAY "simpson: " WS-SHOWN-BIG
+    COMPUTE WS-SHOWN ROUNDED = WS-VALUE
+    DISPLAY "simpson: " WS-SHOWN
 
-*> A limit that is not 50, 200 or 1000 gives a code, not a stop.
-    MOVE 51 TO WS-LIMIT
-    MOVE ZERO TO WS-B
-    MOVE 1 TO WS-B
-    CALL "rm_quad_qags" USING BY VALUE F-PTR BY VALUE NULL-PTR
-        BY VALUE WS-A BY VALUE WS-B BY VALUE WS-LIMIT
-        BY REFERENCE RMQ-OPTIONS BY REFERENCE RMQ-INTEGRAL
+    CALL "rm_quad_trapezoid" USING BY REFERENCE WS-Y(1)
+        BY VALUE WS-NSIZE BY VALUE WS-DX BY REFERENCE WS-VALUE
+        BY VALUE NULL-PTR RETURNING WS-RC
+    COMPUTE WS-SHOWN ROUNDED = WS-VALUE
+    DISPLAY "trapezoid: " WS-SHOWN
+
+*> Partial sums of 1/2 + 1/4 + ... have the limit 1.
+    MOVE ZERO TO WS-SUM
+    PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 8
+        COMPUTE WS-SUM = WS-SUM + 0.5 ** WS-I
+        MOVE WS-SUM TO WS-TERM(WS-I)
+    END-PERFORM
+    MOVE 8 TO WS-NSIZE
+    CALL "rm_quad_epsilon_limit" USING BY REFERENCE WS-TERM(1)
+        BY VALUE WS-NSIZE BY REFERENCE RMQ-EXTRAPOLATION
+        BY VALUE NULL-PTR RETURNING WS-RC
+    COMPUTE WS-SHOWN ROUNDED = RMQ-EXT-VALUE
+    DISPLAY "limit: " WS-SHOWN
+
+*> An empty list of terms gives a code, not a stop.
+    MOVE ZERO TO WS-NSIZE
+    CALL "rm_quad_epsilon_limit" USING BY REFERENCE WS-TERM(1)
+        BY VALUE WS-NSIZE BY REFERENCE RMQ-EXTRAPOLATION
         BY REFERENCE RMQ-ERROR-DETAIL RETURNING WS-RC
     CALL "rm_quad_error_kind_name" USING BY VALUE WS-RC
         RETURNING STR-PTR
@@ -97,30 +80,9 @@ MAIN-PARA.
         FUNCTION TRIM(WS-TEXT)
     STOP RUN.
 
-SHOW-INTEGRAL.
-    COMPUTE WS-SHOWN ROUNDED = RMQ-INT-VALUE
-    MOVE RMQ-INT-EVALUATIONS TO WS-COUNT
-    CALL "rm_quad_status_name" USING BY VALUE RMQ-INT-STATUS
-        RETURNING STR-PTR
-    PERFORM CUT-STRING
-    MOVE WS-TEXT TO WS-NAME.
-
 *> Copy the C string at STR-PTR (static, ends with a NUL byte) into WS-TEXT.
 CUT-STRING.
     SET ADDRESS OF C-STRING TO STR-PTR
     MOVE SPACES TO WS-TEXT
     UNSTRING C-STRING DELIMITED BY X"00" INTO WS-TEXT.
 END PROGRAM RMQ-EXAMPLE.
-
-*> The integrand 1 / (1 + x x) as a callback: double f(double x, void *ctx).
-IDENTIFICATION DIVISION.
-PROGRAM-ID. RMQ-EX-F.
-DATA DIVISION.
-LINKAGE SECTION.
-01 L-X                           USAGE COMP-2.
-01 L-CTX                         USAGE POINTER.
-01 L-R                           USAGE COMP-2.
-PROCEDURE DIVISION USING BY VALUE L-X BY VALUE L-CTX RETURNING L-R.
-    COMPUTE L-R = 1 / (1 + L-X * L-X)
-    GOBACK.
-END PROGRAM RMQ-EX-F.
