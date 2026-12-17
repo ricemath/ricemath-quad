@@ -44,3 +44,5 @@ C and wasm/TypeScript: nothing built in the Rust part, so no C ABI (capi/) or wa
 Python (ctypes and pyo3): nothing built in the Rust part, so no Python binding is added for this part.
 
 Ada and Perl: nothing built in the Rust part, so no native Ada port (ada/) or Perl binding (perl/) is added for this part.
+
+Go: nothing built in the Rust part, so no Go port (go/) is added for this part.
