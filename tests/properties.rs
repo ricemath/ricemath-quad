@@ -374,20 +374,14 @@ property!(epsilon_table_geometric_limit, 0x9a34_cd56, |rng, T| {
     }
 });
 
-/// Converts an integer below 2^53 to `f64`; every value used here is exact.
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "callers pass integers of at most 2^53, which f64 holds exactly"
-)]
+/// Converts a `u64` to `f64` by two exact 32-bit halves; the test values are below 2^54.
 fn exact_f64(v: u64) -> f64 {
-    v as f64
+    let high = u32::try_from(v >> 32).unwrap();
+    let low = u32::try_from(v & 0xffff_ffff).unwrap();
+    f64::from(high) * 4_294_967_296.0 + f64::from(low)
 }
 
 /// Rounds an `f64` test value to `f32` on purpose, to test the `f32` path.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "the rounding to f32 is the behaviour under test"
-)]
 fn to_f32(v: f64) -> f32 {
-    v as f32
+    <f32 as Float>::from_f64(v)
 }
