@@ -8,7 +8,7 @@
 //! sees dead code carries its own `expect(dead_code)`.
 #![expect(
     unreachable_pub,
-    reason = "lint standard v1 baseline: shared items stay pub to keep this change small"
+    reason = "tests/common/replay.rs exports pub items under private mod common and is outside this row's scope"
 )]
 
 pub mod catalog;
