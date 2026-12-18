@@ -280,12 +280,8 @@ mod tests {
         }
     }
     impl Narrow for f32 {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "the one f64 to f32 rounding is the documented replay contract"
-        )]
         fn narrow(v: f64) -> Self {
-            v as f32
+            <Self as q::Float>::from_f64(v)
         }
     }
     fn text(p: *const c_char) -> &'static str {
@@ -444,10 +440,6 @@ mod tests {
 
 #[cfg(feature = "catalog")]
 #[path = "../../tests/common/catalog.rs"]
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")
-)]
 mod catalog_problems;
 /// Alias that keeps the `common::catalog::PROBLEMS` paths of this file.
 #[cfg(feature = "catalog")]
