@@ -70,7 +70,10 @@ func (s Status) Ier() uint32 {
 	if s == StatusEvaluationLimit {
 		return 1
 	}
-	return uint32(s) //nolint:gosec // Valid statuses are the nonnegative C API values 0 through 6.
+	if s < 0 || int64(s) > math.MaxUint32 {
+		return uint32(StatusDivergent)
+	}
+	return uint32(s)
 }
 
 // String returns the status name, or Unknown for an unrecognized value.

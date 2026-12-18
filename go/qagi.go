@@ -268,7 +268,11 @@ func (s *run[T]) nextLarge() bool {
 // finish chooses between the extrapolated and the direct sum, as dqagse labels 100 to 115.
 func (s *run[T]) finish(positive bool, resabs T) {
 	o, w := &s.out, s.work
-	o.Steps = uint32(w.Len()) //nolint:gosec // The partition length is at most the workspace capacity.
+	if n := w.Len(); n >= 0 && int64(n) <= math.MaxUint32 {
+		o.Steps = uint32(n)
+	} else {
+		o.Steps = math.MaxUint32
+	}
 	if s.direct || o.Abserr == maxValue[T]() {
 		o.Value, _ = w.Sums()
 		o.Abserr = s.errsum
