@@ -1,2 +1,3 @@
 Plan: remove 12 lint exceptions in listed files, fix code, lower tools/lint/baseline.txt counts, run gate.
 Removed Go nolint in qagi.go, quad.go (range guards). Kept Rust/C exceptions: bit contract or forbidden tests/common (AGENTS.md 2.2). Running gate.
+- 2026-12-18T14:05:06Z launcher: no commit for 60 s; 127 s elapsed. Files changed so far: docs/worker-notes/demand-c199fd50781e4e2fa31367bd16b9debb.md, go/qagi.go, go/quad.go, tools/lint/baseline.txt.
