@@ -621,11 +621,6 @@ pub extern "C" fn rm_quad_version() -> *const c_char {
     VERSION.as_ptr().cast()
 }
 #[cfg(test)]
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "the macro-built replay tests stay whole until a continuation row splits them"
-)]
 mod tests {
     use super::*;
     #[rustfmt::skip]
@@ -890,8 +885,8 @@ mod tests {
     detail_contract!(details_f32, f32, rm_quad_qags_f32, rm_quad_qag_f32, rm_quad_epsilon_limit_f32, rm_quad_gauss_legendre_f32, rm_quad_trapezoid_x_f32);
     macro_rules! precision_tests {
         ($($name:ident, $t:ty, $gl:ident, $gk:ident, $default:ident, $layout:expr);* $(;)?) => { $(
-            #[test]
-            fn $name() {
+            mod $name {
+                use super::*;
                 use super::{$default as defaults, $gk as gk, $gl as gl};
                 unsafe extern "C" fn lorentz(x: $t, ctx: *mut c_void) -> $t {
                     // SAFETY: tests supply an exclusive live counter.
@@ -899,88 +894,109 @@ mod tests {
                     1.0 / (1.0 + x * x)
                 }
                 unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t { <$t>::NAN }
-                let f: RmQuadFn<$t> = Some(lorentz);
-                let mut count = 0_u32;
-                let ctx = core::ptr::from_mut(&mut count).cast();
-                let mut v = -9.0;
-                let mut r = RmQuadRule::<$t>::default();
-                let mut d = dirty_detail();
-                let mut o = RmQuadOptions::<$t>::default();
-                let integrand = |x: $t| 1.0 / (1.0 + x * x);
-                // SAFETY: live exclusive outputs, matching context; callbacks never unwind.
-                unsafe {
-                    assert_eq!(defaults(&mut o), 0);
-                    assert_eq!(defaults(null_mut()), 261);
-                    let e = Options::<$t>::default();
-                    assert_eq!(o.epsabs.to_bits(), e.epsabs.to_bits());
-                    assert_eq!(o.epsrel.to_bits(), e.epsrel.to_bits());
-                    assert_eq!(o.max_evaluations, e.max_evaluations);
-                    assert_eq!(gl(f, ctx, 0.0, 1.0, 10, &mut v, &mut d), 0);
-                    let e = gl_core(integrand, 0.0, 1.0, 10).unwrap();
-                    assert_eq!(v.to_bits(), e.to_bits());
-                    assert_eq!(count, 10);
-                    assert_eq!(d.code, 0);
-                    assert_unused_detail_numbers(&d);
-                    assert_eq!(d.reason, [0; 128]);
-                    for p in Pair::ALL {
-                        count = 0;
-                        assert_eq!(gk(f, ctx, 0.0, 1.0, p.key(), &mut r, &mut d), 0);
-                        let e = gk_core(integrand, 0.0, 1.0, p).unwrap();
-                        assert_eq!(r.result.to_bits(), e.result.to_bits());
-                        assert_eq!(r.abserr.to_bits(), e.abserr.to_bits());
-                        assert_eq!(r.resabs.to_bits(), e.resabs.to_bits());
-                        assert_eq!(r.resasc.to_bits(), e.resasc.to_bits());
-                        assert_eq!((r.evaluations, count), (e.evaluations, e.evaluations));
+                fn integrand(x: $t) -> $t { 1.0 / (1.0 + x * x) }
+
+                fn check_rules(v: &mut $t, r: &mut RmQuadRule<$t>, d: &mut RmQuadErrorDetail) -> $t {
+                    let mut count = 0_u32;
+                    let ctx = core::ptr::from_mut(&mut count).cast();
+                    let f: RmQuadFn<$t> = Some(lorentz);
+                    let mut o = RmQuadOptions::<$t>::default();
+                    // SAFETY: live exclusive outputs, matching context; callbacks never unwind.
+                    unsafe {
+                        assert_eq!(defaults(&mut o), 0);
+                        assert_eq!(defaults(null_mut()), 261);
+                        let e = Options::<$t>::default();
+                        assert_eq!(o.epsabs.to_bits(), e.epsabs.to_bits());
+                        assert_eq!(o.epsrel.to_bits(), e.epsrel.to_bits());
+                        assert_eq!(o.max_evaluations, e.max_evaluations);
+                        assert_eq!(gl(f, ctx, 0.0, 1.0, 10, v, d), 0);
+                        let e = gl_core(integrand, 0.0, 1.0, 10).unwrap();
+                        assert_eq!(v.to_bits(), e.to_bits());
+                        assert_eq!(count, 10);
+                        assert_eq!(d.code, 0);
+                        assert_unused_detail_numbers(d);
+                        assert_eq!(d.reason, [0; 128]);
+                        for p in Pair::ALL {
+                            count = 0;
+                            assert_eq!(gk(f, ctx, 0.0, 1.0, p.key(), r, d), 0);
+                            let e = gk_core(integrand, 0.0, 1.0, p).unwrap();
+                            assert_eq!(r.result.to_bits(), e.result.to_bits());
+                            assert_eq!(r.abserr.to_bits(), e.abserr.to_bits());
+                            assert_eq!(r.resabs.to_bits(), e.resabs.to_bits());
+                            assert_eq!(r.resasc.to_bits(), e.resasc.to_bits());
+                            assert_eq!((r.evaluations, count), (e.evaluations, e.evaluations));
+                        }
+                        e
                     }
-                    count = 0;
-                    let saved = (v, r);
-                    for (cb, code) in [(None, 261), (f, 1541)] {
-                        assert_eq!(gl(cb, ctx, 0.0, 1.0, 10, null_mut(), &mut d), code);
-                        assert_eq!(d.code, code);
-                        assert_eq!(gk(cb, ctx, 0.0, 1.0, 1, null_mut(), &mut d), code);
-                        assert_eq!(d.code, code);
-                    }
-                    assert_eq!(gl(None, ctx, 0.0, 1.0, 10, &mut v, &mut d), 261);
-                    assert_eq!(gk(None, ctx, 0.0, 1.0, 1, &mut r, &mut d), 261);
-                    assert_eq!(gl(f, ctx, 0.0, 1.0, 21, &mut v, &mut d), 3);
-                    let err = gl_core(integrand, 0.0, 1.0, 21).unwrap_err();
-                    assert_reason!(d, err);
-                    for p in [0, 7] {
-                        assert_eq!(gk(f, ctx, 0.0, 1.0, p, &mut r, &mut d), 1283);
-                        assert_eq!(d.code, 1283);
-                        assert_eq!(d.reason, detail_text("pair must be 1 to 6"));
-                    }
-                    assert_eq!(gk(f, ctx, <$t>::NAN, 1.0, 1, &mut r, &mut d), 3);
-                    let err = gk_core(integrand, <$t>::NAN, 1.0, Pair::Gk15).unwrap_err();
-                    assert_reason!(d, err);
-                    assert_eq!((v, r), saved);
-                    assert_eq!(count, 0);
-                    assert_eq!(gl(Some(nan), null_mut(), 0.0, 1.0, 10, &mut v, &mut d), 258);
-                    let err = gl_core(|_: $t| <$t>::NAN, 0.0, 1.0, 10).unwrap_err();
-                    let Error::NonFiniteValue { x, .. } = err else { panic!() };
-                    assert_eq!(d.expected_value.to_bits(), x.to_f64().to_bits());
-                    assert_eq!(d.code, 258);
-                    assert!(d.found_value.is_nan());
-                    assert_eq!(gl(Some(nan), null_mut(), 0.0, 1.0, 10, &mut v, null_mut()), 258);
-                    assert_eq!(v, saved.0);
-                    assert_eq!(finish(guarded::<$t, _>(&[], &[], &mut v, || panic!("guard probe")), &mut d), 6);
-                    assert_eq!((v, d.code), (saved.0, 6));
-                    assert_unused_detail_numbers(&d);
-                    assert_detail_text(d.field, "");
-                    assert_detail_text(d.reason, "the library had an internal error");
-                    assert_eq!(gl(f, ctx, 0.0, 1.0, 10, &mut v, null_mut()), 0);
-                    assert_eq!(v.to_bits(), e.to_bits());
-                    assert_eq!(gk(f, ctx, 0.0, 1.0, 1, &mut r, null_mut()), 0);
                 }
-                assert_eq!([
-                    size_of::<RmQuadOptions<$t>>(), offset_of!(RmQuadOptions<$t>, max_evaluations),
-                    size_of::<RmQuadIntegral<$t>>(), offset_of!(RmQuadIntegral<$t>, evaluations),
-                    offset_of!(RmQuadIntegral<$t>, steps), offset_of!(RmQuadIntegral<$t>, status),
-                    size_of::<RmQuadRule<$t>>(), offset_of!(RmQuadRule<$t>, evaluations),
-                    size_of::<RmQuadExtrapolation<$t>>(), size_of::<RmQuadErrorDetail>(),
-                    offset_of!(RmQuadErrorDetail, expected_value), offset_of!(RmQuadErrorDetail, found_value),
-                    offset_of!(RmQuadErrorDetail, reason),
-                ], $layout);
+
+                fn check_errors(v: &mut $t, r: &mut RmQuadRule<$t>, d: &mut RmQuadErrorDetail, e: $t) {
+                    let mut count = 0_u32;
+                    let ctx = core::ptr::from_mut(&mut count).cast();
+                    let f: RmQuadFn<$t> = Some(lorentz);
+                    let saved = (*v, *r);
+                    // SAFETY: live exclusive outputs, matching context; callbacks never unwind.
+                    unsafe {
+                        for (cb, code) in [(None, 261), (f, 1541)] {
+                            assert_eq!(gl(cb, ctx, 0.0, 1.0, 10, null_mut(), d), code);
+                            assert_eq!(d.code, code);
+                            assert_eq!(gk(cb, ctx, 0.0, 1.0, 1, null_mut(), d), code);
+                            assert_eq!(d.code, code);
+                        }
+                        assert_eq!(gl(None, ctx, 0.0, 1.0, 10, v, d), 261);
+                        assert_eq!(gk(None, ctx, 0.0, 1.0, 1, r, d), 261);
+                        assert_eq!(gl(f, ctx, 0.0, 1.0, 21, v, d), 3);
+                        let err = gl_core(integrand, 0.0, 1.0, 21).unwrap_err();
+                        assert_reason!(d, err);
+                        for p in [0, 7] {
+                            assert_eq!(gk(f, ctx, 0.0, 1.0, p, r, d), 1283);
+                            assert_eq!(d.code, 1283);
+                            assert_eq!(d.reason, detail_text("pair must be 1 to 6"));
+                        }
+                        assert_eq!(gk(f, ctx, <$t>::NAN, 1.0, 1, r, d), 3);
+                        let err = gk_core(integrand, <$t>::NAN, 1.0, Pair::Gk15).unwrap_err();
+                        assert_reason!(d, err);
+                        assert_eq!((*v, *r), saved);
+                        assert_eq!(count, 0);
+                        assert_eq!(gl(Some(nan), null_mut(), 0.0, 1.0, 10, v, d), 258);
+                        let err = gl_core(|_: $t| <$t>::NAN, 0.0, 1.0, 10).unwrap_err();
+                        let Error::NonFiniteValue { x, .. } = err else { panic!() };
+                        assert_eq!(d.expected_value.to_bits(), x.to_f64().to_bits());
+                        assert_eq!(d.code, 258);
+                        assert!(d.found_value.is_nan());
+                        assert_eq!(gl(Some(nan), null_mut(), 0.0, 1.0, 10, v, null_mut()), 258);
+                        assert_eq!(*v, saved.0);
+                        assert_eq!(finish(guarded::<$t, _>(&[], &[], v, || panic!("guard probe")), d), 6);
+                        assert_eq!((*v, d.code), (saved.0, 6));
+                        assert_unused_detail_numbers(d);
+                        assert_detail_text(d.field, "");
+                        assert_detail_text(d.reason, "the library had an internal error");
+                        assert_eq!(gl(f, ctx, 0.0, 1.0, 10, v, null_mut()), 0);
+                        assert_eq!(v.to_bits(), e.to_bits());
+                        assert_eq!(gk(f, ctx, 0.0, 1.0, 1, r, null_mut()), 0);
+                    }
+                }
+
+                pub(super) fn run() {
+                    let mut v = -9.0;
+                    let mut r = RmQuadRule::<$t>::default();
+                    let mut d = dirty_detail();
+                    let e = check_rules(&mut v, &mut r, &mut d);
+                    check_errors(&mut v, &mut r, &mut d, e);
+                    assert_eq!([
+                        size_of::<RmQuadOptions<$t>>(), offset_of!(RmQuadOptions<$t>, max_evaluations),
+                        size_of::<RmQuadIntegral<$t>>(), offset_of!(RmQuadIntegral<$t>, evaluations),
+                        offset_of!(RmQuadIntegral<$t>, steps), offset_of!(RmQuadIntegral<$t>, status),
+                        size_of::<RmQuadRule<$t>>(), offset_of!(RmQuadRule<$t>, evaluations),
+                        size_of::<RmQuadExtrapolation<$t>>(), size_of::<RmQuadErrorDetail>(),
+                        offset_of!(RmQuadErrorDetail, expected_value), offset_of!(RmQuadErrorDetail, found_value),
+                        offset_of!(RmQuadErrorDetail, reason),
+                    ], $layout);
+                }
+            }
+            #[test]
+            fn $name() {
+                $name::run();
             }
         )* };
     }
@@ -1001,8 +1017,8 @@ mod tests {
     macro_rules! adaptive_tests {
         ($name:ident, $t:ty, $qag:ident, $qags:ident, $qagi:ident, $tanh:ident,
          $exp:ident, $sinh:ident, $romberg:ident, $simpson:ident) => {
-            #[test]
-            fn $name() {
+            mod $name {
+                use super::*;
                 use ricemath_quad::{
                     Workspace, adaptive_simpson, exp_sinh, qag, qagi, qags, romberg, sinh_sinh,
                     tanh_sinh,
@@ -1017,18 +1033,15 @@ mod tests {
                 unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t {
                     <$t>::NAN
                 }
-                let integrand = |x: $t| 1.0 / (1.0 + x * x);
-                let mut count = 0_u32;
-                let ctx = core::ptr::from_mut(&mut count).cast();
-                let defaults = Options::<$t>::default();
-                let mut o = RmQuadOptions {
-                    epsabs: defaults.epsabs,
-                    epsrel: defaults.epsrel,
-                    max_evaluations: defaults.max_evaluations,
-                };
-                let mut out = RmQuadIntegral::<$t>::default();
-                let mut d = dirty_detail();
-                let core = |i, a, b, o: &Options<$t>| {
+                fn integrand(x: $t) -> $t {
+                    1.0 / (1.0 + x * x)
+                }
+                fn core_call(
+                    i: usize,
+                    a: $t,
+                    b: $t,
+                    o: &Options<$t>,
+                ) -> Result<ricemath_quad::Integral<$t>, Error<$t>> {
                     let mut w = Workspace::<$t, 50>::new();
                     match i {
                         0 => qag(integrand, a, b, Pair::Gk21, o, &mut w),
@@ -1040,8 +1053,8 @@ mod tests {
                         6 => romberg(integrand, a, b, o),
                         _ => adaptive_simpson(integrand, a, b, o),
                     }
-                };
-                let same = |out: RmQuadIntegral<$t>, e: ricemath_quad::Integral<$t>| {
+                }
+                fn assert_same(out: RmQuadIntegral<$t>, e: ricemath_quad::Integral<$t>) {
                     let e = RmQuadIntegral::from(e);
                     assert_eq!(out.value.to_bits(), e.value.to_bits());
                     assert_eq!(out.abserr.to_bits(), e.abserr.to_bits());
@@ -1049,20 +1062,39 @@ mod tests {
                         (out.evaluations, out.steps, out.status),
                         (e.evaluations, e.steps, e.status)
                     );
-                };
-                // SAFETY: all pointers are live, aligned and disjoint, or null for validation;
-                // callbacks accept the counter context and never unwind.
-                unsafe {
-                    let call = |i, f: RmQuadFn<$t>, a, b, o, out, d| match i {
-                        0 => $qag(f, ctx, a, b, 2, 50, o, out, d),
-                        1 => $qags(f, ctx, a, b, 50, o, out, d),
-                        2 => $qagi(f, ctx, a, b, 50, o, out, d),
-                        3 => $tanh(f, ctx, a, b, o, out, d),
-                        4 => $exp(f, ctx, a, b, o, out, d),
-                        5 => $sinh(f, ctx, o, out, d),
-                        6 => $romberg(f, ctx, a, b, o, out, d),
-                        _ => $simpson(f, ctx, a, b, o, out, d),
-                    };
+                }
+                unsafe fn dispatch(
+                    i: usize,
+                    f: RmQuadFn<$t>,
+                    ctx: *mut c_void,
+                    a: $t,
+                    b: $t,
+                    o: *const RmQuadOptions<$t>,
+                    out: *mut RmQuadIntegral<$t>,
+                    d: *mut RmQuadErrorDetail,
+                ) -> i32 {
+                    // SAFETY: caller ensures valid or intentionally null pointers and non-unwinding callbacks.
+                    unsafe {
+                        match i {
+                            0 => $qag(f, ctx, a, b, 2, 50, o, out, d),
+                            1 => $qags(f, ctx, a, b, 50, o, out, d),
+                            2 => $qagi(f, ctx, a, b, 50, o, out, d),
+                            3 => $tanh(f, ctx, a, b, o, out, d),
+                            4 => $exp(f, ctx, a, b, o, out, d),
+                            5 => $sinh(f, ctx, o, out, d),
+                            6 => $romberg(f, ctx, a, b, o, out, d),
+                            _ => $simpson(f, ctx, a, b, o, out, d),
+                        }
+                    }
+                }
+                fn check_routines(
+                    defaults: &Options<$t>,
+                    o: &mut RmQuadOptions<$t>,
+                    out: &mut RmQuadIntegral<$t>,
+                    d: &mut RmQuadErrorDetail,
+                ) {
+                    let mut count = 0_u32;
+                    let ctx = core::ptr::from_mut(&mut count).cast();
                     for (i, a, b) in [
                         (0, 0.0, 1.0),
                         (1, 0.0, 1.0),
@@ -1075,71 +1107,74 @@ mod tests {
                         (7, 0.0, 1.0),
                     ] {
                         count = 0;
-                        assert_eq!(call(i, Some(lorentz), a, b, &o, &mut out, &mut d), 0);
-                        same(out, core(i, a, b, &defaults).unwrap());
-                        assert_eq!(count, out.evaluations);
-                        assert_eq!(d.code, 0);
-                        assert_unused_detail_numbers(&d);
-                        assert_eq!(d.reason, [0; 128]);
-                        let saved = out;
-                        count = 0;
-                        for (f, op, dest, code) in [
-                            (
-                                None,
-                                core::ptr::from_ref(&o),
-                                core::ptr::from_mut(&mut out),
-                                261,
-                            ),
-                            (
-                                RmQuadFn::<$t>::Some(lorentz),
-                                core::ptr::null(),
-                                &mut out,
-                                match i {
-                                    0 => 1797,
-                                    1 | 2 => 1541,
-                                    5 => 773,
-                                    _ => 1285,
-                                },
-                            ),
-                            (
-                                Some(lorentz),
-                                &o,
-                                null_mut(),
-                                match i {
-                                    0 => 2053,
-                                    1 | 2 => 1797,
-                                    5 => 1029,
-                                    _ => 1541,
-                                },
-                            ),
-                        ] {
-                            assert_eq!(call(i, f, a, b, op, dest, &mut d), code);
-                            assert_eq!(d.code, code);
-                            assert_unused_detail_numbers(&d);
-                            assert_detail_text(d.reason, "the pointer is null");
+                        // SAFETY: pointers are live and disjoint; callback never unwinds.
+                        unsafe {
+                            assert_eq!(dispatch(i, Some(lorentz), ctx, a, b, o, out, d), 0);
+                            assert_same(*out, core_call(i, a, b, defaults).unwrap());
+                            assert_eq!(count, out.evaluations);
+                            assert_eq!(d.code, 0);
+                            assert_unused_detail_numbers(d);
+                            assert_eq!(d.reason, [0; 128]);
+                            let saved = *out;
+                            count = 0;
+                            let opt_code = match i {
+                                0 => 1797,
+                                1 | 2 => 1541,
+                                5 => 773,
+                                _ => 1285,
+                            };
+                            let out_code = match i {
+                                0 => 2053,
+                                1 | 2 => 1797,
+                                5 => 1029,
+                                _ => 1541,
+                            };
+                            for (f, op, dest, code) in [
+                                (None, core::ptr::from_ref(o), core::ptr::from_mut(out), 261),
+                                (
+                                    RmQuadFn::<$t>::Some(lorentz),
+                                    core::ptr::null(),
+                                    core::ptr::from_mut(out),
+                                    opt_code,
+                                ),
+                                (Some(lorentz), core::ptr::from_ref(o), null_mut(), out_code),
+                            ] {
+                                assert_eq!(dispatch(i, f, ctx, a, b, op, dest, d), code);
+                                assert_eq!(d.code, code);
+                                assert_unused_detail_numbers(d);
+                                assert_detail_text(d.reason, "the pointer is null");
+                            }
+                            o.max_evaluations = 0;
+                            assert_eq!(dispatch(i, Some(lorentz), ctx, a, b, o, out, d), 3);
+                            let mut invalid = *defaults;
+                            invalid.max_evaluations = 0;
+                            let err = core_call(i, a, b, &invalid).unwrap_err();
+                            assert_reason!(d, err);
+                            o.max_evaluations = defaults.max_evaluations;
+                            assert_eq!(*out, saved);
+                            assert_eq!(count, 0);
                         }
-                        o.max_evaluations = 0;
-                        assert_eq!(call(i, Some(lorentz), a, b, &o, &mut out, &mut d), 3);
-                        let mut invalid = defaults;
-                        invalid.max_evaluations = 0;
-                        let err = core(i, a, b, &invalid).unwrap_err();
-                        assert_reason!(d, err);
-                        o.max_evaluations = defaults.max_evaluations;
-                        assert_eq!(out, saved);
-                        assert_eq!(count, 0);
                     }
+                }
+                fn check_limits(
+                    defaults: &Options<$t>,
+                    o: &RmQuadOptions<$t>,
+                    out: &mut RmQuadIntegral<$t>,
+                    d: &mut RmQuadErrorDetail,
+                ) {
+                    let mut count = 0_u32;
+                    let ctx = core::ptr::from_mut(&mut count).cast();
                     for limit in [200, 1000] {
                         count = 0;
-                        assert_eq!(
-                            $qags(Some(lorentz), ctx, 0.0, 1.0, limit, &o, &mut out, &mut d),
-                            0
-                        );
+                        // SAFETY: live disjoint pointers and non-unwinding callback.
+                        let code = unsafe { $qags(Some(lorentz), ctx, 0.0, 1.0, limit, o, out, d) };
+                        assert_eq!(code, 0);
                         let e = if limit == 200 {
                             qags(
                                 integrand,
                                 0.0,
                                 1.0,
-                                &defaults,
+                                defaults,
                                 &mut Workspace::<$t, 200>::new(),
                             )
                         } else {
@@ -1147,146 +1182,138 @@ mod tests {
                                 integrand,
                                 0.0,
                                 1.0,
-                                &defaults,
+                                defaults,
                                 &mut Workspace::<$t, 1000>::new(),
                             )
                         }
                         .unwrap();
-                        same(out, e);
+                        assert_same(*out, e);
                         assert_eq!(count, out.evaluations);
                     }
-                    count = 0;
-                    let saved = out;
-                    assert_eq!(
-                        $qags(Some(lorentz), ctx, 0.0, 1.0, 51, &o, &mut out, &mut d),
-                        1283
-                    );
-                    assert_eq!(d.reason, detail_text("limit must be 50, 200 or 1000"));
-                    assert_eq!(
-                        $qag(Some(lorentz), ctx, 0.0, 1.0, 0, 51, &o, &mut out, &mut d),
-                        1283
-                    );
-                    assert_eq!(d.reason, detail_text("pair must be 1 to 6"));
-                    assert_eq!(
-                        $qag(
-                            Some(lorentz),
-                            ctx,
-                            0.0,
-                            1.0,
-                            0,
-                            51,
-                            core::ptr::null(),
-                            &mut out,
-                            &mut d
-                        ),
-                        1797
-                    );
-                    assert_eq!(
-                        $qag(Some(lorentz), ctx, 0.0, 1.0, 2, 51, &o, &mut out, &mut d),
-                        1539
-                    );
-                    assert_eq!(d.code, 1539);
-                    assert_eq!(
-                        $qagi(
-                            Some(lorentz),
-                            ctx,
-                            0.0,
-                            <$t>::INFINITY,
-                            51,
-                            &o,
-                            &mut out,
-                            &mut d
-                        ),
-                        1283
-                    );
-                    assert_eq!(d.code, 1283);
-                    assert_eq!(
-                        $qagi(
-                            Some(nan),
-                            null_mut(),
-                            0.0,
-                            <$t>::INFINITY,
-                            50,
-                            &o,
-                            &mut out,
-                            &mut d
-                        ),
-                        258
-                    );
-                    assert_eq!(d.code, 258);
-                    assert_eq!(
-                        $qag(
-                            None,
-                            ctx,
-                            0.0,
-                            1.0,
-                            0,
-                            51,
-                            core::ptr::null(),
-                            null_mut(),
-                            &mut d
-                        ),
-                        261
-                    );
-                    assert_eq!(d.code, 261);
-                    for (i, a, b) in [(3, 0.0, <$t>::INFINITY), (2, 0.0, 1.0)] {
-                        assert_eq!(call(i, Some(lorentz), a, b, &o, &mut out, &mut d), 3);
-                        let err = core(i, a, b, &defaults).unwrap_err();
-                        assert_reason!(d, err);
+                }
+                fn check_validation(
+                    defaults: &Options<$t>,
+                    o: &RmQuadOptions<$t>,
+                    out: &mut RmQuadIntegral<$t>,
+                    d: &mut RmQuadErrorDetail,
+                ) {
+                    let mut count = 0_u32;
+                    let ctx = core::ptr::from_mut(&mut count).cast();
+                    let saved = *out;
+                    // SAFETY: live disjoint outputs or null pointers for boundary checks.
+                    unsafe {
+                        assert_eq!($qags(Some(lorentz), ctx, 0.0, 1.0, 51, o, out, d), 1283);
+                        assert_eq!(d.reason, detail_text("limit must be 50, 200 or 1000"));
+                        assert_eq!($qag(Some(lorentz), ctx, 0.0, 1.0, 0, 51, o, out, d), 1283);
+                        assert_eq!(d.reason, detail_text("pair must be 1 to 6"));
+                        assert_eq!(
+                            $qag(
+                                Some(lorentz),
+                                ctx,
+                                0.0,
+                                1.0,
+                                0,
+                                51,
+                                core::ptr::null(),
+                                out,
+                                d
+                            ),
+                            1797
+                        );
+                        assert_eq!($qag(Some(lorentz), ctx, 0.0, 1.0, 2, 51, o, out, d), 1539);
+                        assert_eq!(d.code, 1539);
+                        assert_eq!(
+                            $qagi(Some(lorentz), ctx, 0.0, <$t>::INFINITY, 51, o, out, d),
+                            1283
+                        );
+                        assert_eq!(d.code, 1283);
+                        assert_eq!(
+                            $qagi(Some(nan), null_mut(), 0.0, <$t>::INFINITY, 50, o, out, d),
+                            258
+                        );
+                        assert_eq!(d.code, 258);
+                        assert_eq!(
+                            $qag(None, ctx, 0.0, 1.0, 0, 51, core::ptr::null(), null_mut(), d),
+                            261
+                        );
+                        assert_eq!(d.code, 261);
+                        for (i, a, b) in [(3, 0.0, <$t>::INFINITY), (2, 0.0, 1.0)] {
+                            assert_eq!(dispatch(i, Some(lorentz), ctx, a, b, o, out, d), 3);
+                            let err = core_call(i, a, b, defaults).unwrap_err();
+                            assert_reason!(d, err);
+                        }
                     }
                     assert_eq!(count, 0);
-                    assert_eq!(out, saved);
-                    assert_eq!(
-                        $qags(Some(nan), null_mut(), 0.0, 1.0, 50, &o, &mut out, &mut d),
-                        258
-                    );
-                    let err = qags(
-                        |_: $t| <$t>::NAN,
-                        0.0,
-                        1.0,
-                        &defaults,
-                        &mut Workspace::<$t, 50>::new(),
-                    )
-                    .unwrap_err();
-                    let Error::NonFiniteValue { x, .. } = err else {
-                        panic!()
-                    };
-                    assert_eq!(d.expected_value.to_bits(), x.to_f64().to_bits());
-                    assert_eq!(d.code, 258);
-                    assert!(d.found_value.is_nan());
-                    assert_eq!(d.reason, [0; 128]);
-                    assert_eq!(out, saved);
-                    o.max_evaluations = 1;
-                    let mut limited = defaults;
-                    limited.max_evaluations = 1;
-                    let e = qag(
-                        integrand,
-                        0.0,
-                        1.0,
-                        Pair::Gk15,
-                        &limited,
-                        &mut Workspace::<$t, 50>::new(),
-                    )
-                    .unwrap();
-                    assert_ne!(e.status, Status::Converged);
-                    count = 0;
-                    assert_eq!(
-                        $qag(
-                            Some(lorentz),
-                            ctx,
+                    assert_eq!(*out, saved);
+                }
+                fn check_nonfinite_and_budget(
+                    defaults: &Options<$t>,
+                    o: &mut RmQuadOptions<$t>,
+                    out: &mut RmQuadIntegral<$t>,
+                    d: &mut RmQuadErrorDetail,
+                ) {
+                    let mut count = 0_u32;
+                    let ctx = core::ptr::from_mut(&mut count).cast();
+                    let saved = *out;
+                    // SAFETY: live disjoint outputs and non-unwinding callbacks.
+                    unsafe {
+                        assert_eq!($qags(Some(nan), null_mut(), 0.0, 1.0, 50, o, out, d), 258);
+                        let err = qags(
+                            |_: $t| <$t>::NAN,
                             0.0,
                             1.0,
-                            1,
-                            50,
-                            &o,
-                            &mut out,
-                            null_mut()
-                        ),
-                        0
-                    );
-                    same(out, e);
-                    assert_eq!(count, out.evaluations);
+                            defaults,
+                            &mut Workspace::<$t, 50>::new(),
+                        )
+                        .unwrap_err();
+                        let Error::NonFiniteValue { x, .. } = err else {
+                            panic!()
+                        };
+                        assert_eq!(d.expected_value.to_bits(), x.to_f64().to_bits());
+                        assert_eq!(d.code, 258);
+                        assert!(d.found_value.is_nan());
+                        assert_eq!(d.reason, [0; 128]);
+                        assert_eq!(*out, saved);
+                        o.max_evaluations = 1;
+                        let mut limited = *defaults;
+                        limited.max_evaluations = 1;
+                        let e = qag(
+                            integrand,
+                            0.0,
+                            1.0,
+                            Pair::Gk15,
+                            &limited,
+                            &mut Workspace::<$t, 50>::new(),
+                        )
+                        .unwrap();
+                        assert_ne!(e.status, Status::Converged);
+                        count = 0;
+                        assert_eq!(
+                            $qag(Some(lorentz), ctx, 0.0, 1.0, 1, 50, o, out, null_mut()),
+                            0
+                        );
+                        assert_same(*out, e);
+                        assert_eq!(count, out.evaluations);
+                    }
                 }
+                pub(super) fn run() {
+                    let defaults = Options::<$t>::default();
+                    let mut o = RmQuadOptions {
+                        epsabs: defaults.epsabs,
+                        epsrel: defaults.epsrel,
+                        max_evaluations: defaults.max_evaluations,
+                    };
+                    let mut out = RmQuadIntegral::<$t>::default();
+                    let mut d = dirty_detail();
+                    check_routines(&defaults, &mut o, &mut out, &mut d);
+                    check_limits(&defaults, &o, &mut out, &mut d);
+                    check_validation(&defaults, &o, &mut out, &mut d);
+                    check_nonfinite_and_budget(&defaults, &mut o, &mut out, &mut d);
+                }
+            }
+            #[test]
+            fn $name() {
+                $name::run();
             }
         };
     }
@@ -1316,8 +1343,8 @@ mod tests {
     );
     macro_rules! qagp_tests {
         ($name:ident, $t:ty, $qagp:ident) => {
-            #[test]
-            fn $name() {
+            mod $name {
+                use super::*;
                 use ricemath_quad::{
                     Workspace,
                     qags::{qagp, qags},
@@ -1332,118 +1359,200 @@ mod tests {
                 unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t {
                     <$t>::NAN
                 }
-                let integrand = |x: $t| 1.0 / (1.0 + x * x);
-                let defaults = Options::<$t>::default();
-                let o = RmQuadOptions {
-                    epsabs: defaults.epsabs,
-                    epsrel: defaults.epsrel,
-                    max_evaluations: defaults.max_evaluations,
-                };
-                let points = [0.25, 0.5];
-                let mut count = 0_u32;
-                let ctx = core::ptr::from_mut(&mut count).cast();
-                let mut out = RmQuadIntegral::<$t>::default();
-                let mut d = dirty_detail();
-                let call = |f, points, n, limit, options, out, detail| {
-                    // SAFETY: tests supply live disjoint objects or null pointers checked by the ABI.
-                    unsafe { $qagp(f, ctx, 0.0, 1.0, points, n, limit, options, out, detail) }
-                };
-                for empty in [false, true] {
-                    count = 0;
-                    let (p, n) = if empty {
-                        (core::ptr::null(), 0)
-                    } else {
-                        (points.as_ptr(), 2)
-                    };
-                    assert_eq!(call(Some(lorentz), p, n, 50, &o, &mut out, &mut d), 0);
-                    let mut w = Workspace::<$t, 50>::new();
-                    let e = if empty {
-                        qags(integrand, 0.0, 1.0, &defaults, &mut w)
-                    } else {
-                        qagp(integrand, 0.0, 1.0, &points, &defaults, &mut w)
-                    }
-                    .unwrap();
-                    assert_eq!(out.value.to_bits(), e.value.to_bits());
-                    assert_eq!(out.abserr.to_bits(), e.abserr.to_bits());
-                    let e = RmQuadIntegral::from(e);
-                    assert_eq!(
-                        (out.evaluations, out.steps, out.status),
-                        (e.evaluations, e.steps, e.status)
-                    );
-                    assert_eq!(count, out.evaluations);
-                    assert_eq!(d.code, 0);
-                    assert_unused_detail_numbers(&d);
-                    assert_eq!(d.reason, [0; 128]);
+                fn integrand(x: $t) -> $t {
+                    1.0 / (1.0 + x * x)
                 }
-                let saved = out;
-                let calls = count;
-                for detail in [core::ptr::from_mut(&mut d), null_mut()] {
-                    for (f, p, n, options, output, code) in [
-                        (
-                            RmQuadFn::<$t>::Some(lorentz),
-                            core::ptr::null(),
-                            1,
-                            core::ptr::from_ref(&o),
-                            core::ptr::from_mut(&mut out),
-                            1285,
-                        ),
-                        (None, points.as_ptr(), 2, &o, &mut out, 261),
-                        (
-                            Some(lorentz),
-                            points.as_ptr(),
-                            2,
-                            core::ptr::null(),
-                            &mut out,
-                            2053,
-                        ),
-                        (Some(lorentz), points.as_ptr(), 2, &o, null_mut(), 2309),
-                    ] {
-                        assert_eq!(call(f, p, n, 50, options, output, detail), code);
-                        assert_eq!(out, saved);
-                        assert_eq!(count, calls);
-                        if !detail.is_null() {
-                            assert_eq!(d.code, code);
+                fn check_success(
+                    defaults: &Options<$t>,
+                    o: &RmQuadOptions<$t>,
+                    points: &[$t; 2],
+                    out: &mut RmQuadIntegral<$t>,
+                    d: &mut RmQuadErrorDetail,
+                ) -> u32 {
+                    let mut count = 0_u32;
+                    let ctx = core::ptr::from_mut(&mut count).cast();
+                    for empty in [false, true] {
+                        count = 0;
+                        let (p, n) = if empty {
+                            (core::ptr::null(), 0)
+                        } else {
+                            (points.as_ptr(), 2)
+                        };
+                        let code =
+                            // SAFETY: tests supply live disjoint objects or null pointers checked by the ABI.
+                            unsafe { $qagp(Some(lorentz), ctx, 0.0, 1.0, p, n, 50, o, out, d) };
+                        assert_eq!(code, 0);
+                        let mut w = Workspace::<$t, 50>::new();
+                        let e = if empty {
+                            qags(integrand, 0.0, 1.0, defaults, &mut w)
+                        } else {
+                            qagp(integrand, 0.0, 1.0, points, defaults, &mut w)
+                        }
+                        .unwrap();
+                        assert_eq!(out.value.to_bits(), e.value.to_bits());
+                        assert_eq!(out.abserr.to_bits(), e.abserr.to_bits());
+                        let e = RmQuadIntegral::from(e);
+                        assert_eq!(
+                            (out.evaluations, out.steps, out.status),
+                            (e.evaluations, e.steps, e.status)
+                        );
+                        assert_eq!(count, out.evaluations);
+                        assert_eq!(d.code, 0);
+                        assert_unused_detail_numbers(d);
+                        assert_eq!(d.reason, [0; 128]);
+                    }
+                    count
+                }
+                fn check_null_errors(
+                    o: &RmQuadOptions<$t>,
+                    points: &[$t; 2],
+                    out: &mut RmQuadIntegral<$t>,
+                    d: &mut RmQuadErrorDetail,
+                    calls: u32,
+                ) {
+                    let mut count = calls;
+                    let ctx = core::ptr::from_mut(&mut count).cast();
+                    let saved = *out;
+                    for detail in [core::ptr::from_mut(d), null_mut()] {
+                        for (f, p, n, options, output, code) in [
+                            (
+                                RmQuadFn::<$t>::Some(lorentz),
+                                core::ptr::null(),
+                                1,
+                                core::ptr::from_ref(o),
+                                core::ptr::from_mut(out),
+                                1285,
+                            ),
+                            (None, points.as_ptr(), 2, o, out, 261),
+                            (
+                                Some(lorentz),
+                                points.as_ptr(),
+                                2,
+                                core::ptr::null(),
+                                out,
+                                2053,
+                            ),
+                            (Some(lorentz), points.as_ptr(), 2, o, null_mut(), 2309),
+                        ] {
+                            // SAFETY: tests supply live disjoint objects or null pointers checked by the ABI.
+                            let got = unsafe {
+                                $qagp(f, ctx, 0.0, 1.0, p, n, 50, options, output, detail)
+                            };
+                            assert_eq!(got, code);
+                            assert_eq!(*out, saved);
+                            assert_eq!(count, calls);
+                            if !detail.is_null() {
+                                assert_eq!(d.code, code);
+                            }
                         }
                     }
-                    let bad = [0.75, 0.25];
-                    assert_eq!(
-                        call(Some(lorentz), bad.as_ptr(), 2, 50, &o, &mut out, detail),
-                        3
-                    );
-                    if !detail.is_null() {
-                        assert_eq!(d.reason, detail_text("points"));
-                    }
-                    assert_eq!(
-                        call(Some(lorentz), points.as_ptr(), 2, 51, &o, &mut out, detail),
-                        1795
-                    );
-                    if !detail.is_null() {
-                        assert_eq!(d.reason, detail_text("limit must be 50, 200 or 1000"));
-                    }
-                    assert_eq!(
-                        call(Some(nan), points.as_ptr(), 2, 50, &o, &mut out, detail),
-                        258
-                    );
-                    if !detail.is_null() {
-                        let err = qagp(
-                            |_: $t| <$t>::NAN,
-                            0.0,
-                            1.0,
-                            &points,
-                            &defaults,
-                            &mut Workspace::<$t, 50>::new(),
-                        )
-                        .unwrap_err();
-                        let Error::NonFiniteValue { x, .. } = err else {
-                            panic!()
-                        };
-                        assert_eq!(d.expected_value.to_bits(), x.to_f64().to_bits());
-                        assert_eq!(d.code, 258);
-                        assert!(d.found_value.is_nan());
-                    }
-                    assert_eq!(out, saved);
-                    assert_eq!(count, calls);
                 }
+                fn check_value_errors(
+                    defaults: &Options<$t>,
+                    o: &RmQuadOptions<$t>,
+                    points: &[$t; 2],
+                    out: &mut RmQuadIntegral<$t>,
+                    d: &mut RmQuadErrorDetail,
+                    calls: u32,
+                ) {
+                    let mut count = calls;
+                    let ctx = core::ptr::from_mut(&mut count).cast();
+                    let saved = *out;
+                    let bad = [0.75, 0.25];
+                    for detail in [core::ptr::from_mut(d), null_mut()] {
+                        // SAFETY: tests supply live disjoint objects; invalid points are rejected.
+                        let got = unsafe {
+                            $qagp(
+                                Some(lorentz),
+                                ctx,
+                                0.0,
+                                1.0,
+                                bad.as_ptr(),
+                                2,
+                                50,
+                                o,
+                                out,
+                                detail,
+                            )
+                        };
+                        assert_eq!(got, 3);
+                        if !detail.is_null() {
+                            assert_eq!(d.reason, detail_text("points"));
+                        }
+                        // SAFETY: tests supply live disjoint objects; invalid limit is rejected.
+                        let got = unsafe {
+                            $qagp(
+                                Some(lorentz),
+                                ctx,
+                                0.0,
+                                1.0,
+                                points.as_ptr(),
+                                2,
+                                51,
+                                o,
+                                out,
+                                detail,
+                            )
+                        };
+                        assert_eq!(got, 1795);
+                        if !detail.is_null() {
+                            assert_eq!(d.reason, detail_text("limit must be 50, 200 or 1000"));
+                        }
+                        // SAFETY: tests supply live disjoint objects; nan callback never unwinds.
+                        let got = unsafe {
+                            $qagp(
+                                Some(nan),
+                                ctx,
+                                0.0,
+                                1.0,
+                                points.as_ptr(),
+                                2,
+                                50,
+                                o,
+                                out,
+                                detail,
+                            )
+                        };
+                        assert_eq!(got, 258);
+                        if !detail.is_null() {
+                            let err = qagp(
+                                |_: $t| <$t>::NAN,
+                                0.0,
+                                1.0,
+                                points,
+                                defaults,
+                                &mut Workspace::<$t, 50>::new(),
+                            )
+                            .unwrap_err();
+                            let Error::NonFiniteValue { x, .. } = err else {
+                                panic!()
+                            };
+                            assert_eq!(d.expected_value.to_bits(), x.to_f64().to_bits());
+                            assert_eq!(d.code, 258);
+                            assert!(d.found_value.is_nan());
+                        }
+                        assert_eq!(*out, saved);
+                        assert_eq!(count, calls);
+                    }
+                }
+                pub(super) fn run() {
+                    let defaults = Options::<$t>::default();
+                    let o = RmQuadOptions {
+                        epsabs: defaults.epsabs,
+                        epsrel: defaults.epsrel,
+                        max_evaluations: defaults.max_evaluations,
+                    };
+                    let points = [0.25, 0.5];
+                    let mut out = RmQuadIntegral::<$t>::default();
+                    let mut d = dirty_detail();
+                    let calls = check_success(&defaults, &o, &points, &mut out, &mut d);
+                    check_null_errors(&o, &points, &mut out, &mut d, calls);
+                    check_value_errors(&defaults, &o, &points, &mut out, &mut d, calls);
+                }
+            }
+            #[test]
+            fn $name() {
+                $name::run();
             }
         };
     }
@@ -1451,64 +1560,71 @@ mod tests {
     qagp_tests!(qagp_f32, f32, rm_quad_qagp_f32);
     macro_rules! array_tests {
         ($name:ident, $t:ty, $trap:ident, $trap_x:ident, $simp:ident, $eps:ident) => {
-            #[test]
-            fn $name() {
+            mod $name {
+                use super::*;
                 use ricemath_quad::{extrapolation::EpsilonTable, sampled};
-                let y: [$t; 5] = [1.0, 4.0, 9.0, 16.0, 25.0];
-                let x: [$t; 5] = [0.0, 0.5, 2.0, 3.0, 5.0];
-                let mut out: $t = -9.0;
-                let mut d = dirty_detail();
-                // SAFETY: arrays are readable and outputs live, aligned and disjoint;
-                // null pointers are supplied only to exercise boundary validation.
-                unsafe {
-                    let call = |i, x, y, n, out, d| match i {
-                        0 => $trap(y, n, 0.5, out, d),
-                        1 => $simp(y, n, 0.5, out, d),
-                        _ => $trap_x(x, y, n, out, d),
-                    };
-                    let core = |i, x: &[$t], y: &[$t]| match i {
-                        0 => sampled::trapezoid(y, 0.5),
-                        1 => sampled::simpson(y, 0.5),
-                        _ => sampled::trapezoid_x(x, y),
-                    };
-                    for i in 0..3 {
-                        for n in [4, 5] {
-                            assert_eq!(call(i, x.as_ptr(), y.as_ptr(), n, &mut out, &mut d), 0);
-                            assert_eq!(out.to_bits(), core(i, &x[..n], &y[..n]).unwrap().to_bits());
-                            assert_eq!(d.code, 0);
-                            assert_unused_detail_numbers(&d);
-                            assert_eq!(d.reason, [0; 128]);
-                        }
-                        let saved = out.to_bits();
-                        assert_eq!(
-                            call(i, core::ptr::null(), core::ptr::null(), 0, &mut out, &mut d),
-                            3
-                        );
-                        let err = core(i, &[], &[]).unwrap_err();
-                        assert_reason!(d, err);
-                        assert_eq!(out.to_bits(), saved);
-                        assert_eq!(
-                            call(i, x.as_ptr(), core::ptr::null(), 3, &mut out, &mut d),
-                            if i == 2 { 517 } else { 261 }
-                        );
-                        assert_eq!(d.code, if i == 2 { 517 } else { 261 });
-                        assert_eq!(out.to_bits(), saved);
-                        assert_eq!(call(i, x.as_ptr(), y.as_ptr(), 3, null_mut(), &mut d), 1029);
-                        assert_eq!(d.code, 1029);
-                        if i == 2 {
+                fn check_sampled(d: &mut RmQuadErrorDetail) {
+                    let y: [$t; 5] = [1.0, 4.0, 9.0, 16.0, 25.0];
+                    let x: [$t; 5] = [0.0, 0.5, 2.0, 3.0, 5.0];
+                    let mut out: $t = -9.0;
+                    // SAFETY: arrays are readable and outputs live, aligned and disjoint;
+                    // null pointers are supplied only to exercise boundary validation.
+                    unsafe {
+                        let call = |i, x, y, n, out, d| match i {
+                            0 => $trap(y, n, 0.5, out, d),
+                            1 => $simp(y, n, 0.5, out, d),
+                            _ => $trap_x(x, y, n, out, d),
+                        };
+                        let core = |i, x: &[$t], y: &[$t]| match i {
+                            0 => sampled::trapezoid(y, 0.5),
+                            1 => sampled::simpson(y, 0.5),
+                            _ => sampled::trapezoid_x(x, y),
+                        };
+                        for i in 0..3 {
+                            for n in [4, 5] {
+                                assert_eq!(call(i, x.as_ptr(), y.as_ptr(), n, &mut out, d), 0);
+                                assert_eq!(
+                                    out.to_bits(),
+                                    core(i, &x[..n], &y[..n]).unwrap().to_bits()
+                                );
+                                assert_eq!(d.code, 0);
+                                assert_unused_detail_numbers(d);
+                                assert_eq!(d.reason, [0; 128]);
+                            }
+                            let saved = out.to_bits();
                             assert_eq!(
-                                call(i, core::ptr::null(), y.as_ptr(), 3, &mut out, &mut d),
-                                261
+                                call(i, core::ptr::null(), core::ptr::null(), 0, &mut out, d),
+                                3
                             );
+                            let err = core(i, &[], &[]).unwrap_err();
+                            assert_reason!(d, err);
                             assert_eq!(out.to_bits(), saved);
+                            let null_y = if i == 2 { 517 } else { 261 };
+                            assert_eq!(
+                                call(i, x.as_ptr(), core::ptr::null(), 3, &mut out, d),
+                                null_y
+                            );
+                            assert_eq!(d.code, null_y);
+                            assert_eq!(out.to_bits(), saved);
+                            assert_eq!(call(i, x.as_ptr(), y.as_ptr(), 3, null_mut(), d), 1029);
+                            assert_eq!(d.code, 1029);
+                            if i == 2 {
+                                assert_eq!(
+                                    call(i, core::ptr::null(), y.as_ptr(), 3, &mut out, d),
+                                    261
+                                );
+                                assert_eq!(out.to_bits(), saved);
+                            }
+                            let bad = [1.0, <$t>::NAN, 3.0];
+                            assert_eq!(call(i, x.as_ptr(), bad.as_ptr(), 3, &mut out, d), 3);
+                            let err = core(i, &x[..3], &bad).unwrap_err();
+                            assert_reason!(d, err);
+                            assert_eq!(out.to_bits(), saved);
+                            assert_eq!(call(i, x.as_ptr(), y.as_ptr(), 5, &mut out, null_mut()), 0);
                         }
-                        let bad = [1.0, <$t>::NAN, 3.0];
-                        assert_eq!(call(i, x.as_ptr(), bad.as_ptr(), 3, &mut out, &mut d), 3);
-                        let err = core(i, &x[..3], &bad).unwrap_err();
-                        assert_reason!(d, err);
-                        assert_eq!(out.to_bits(), saved);
-                        assert_eq!(call(i, x.as_ptr(), y.as_ptr(), 5, &mut out, null_mut()), 0);
                     }
+                }
+                fn check_epsilon(d: &mut RmQuadErrorDetail) {
                     let mut terms = [<$t>::from(0_u8); 10];
                     let mut sum: $t = 0.0;
                     for (i, term) in terms.iter_mut().enumerate() {
@@ -1517,32 +1633,45 @@ mod tests {
                         *term = sum;
                     }
                     let mut result = RmQuadExtrapolation::<$t>::default();
-                    for n in [1, 2, 10] {
-                        let mut table = EpsilonTable::<$t>::new();
-                        let mut expected = table.push(terms[0]);
-                        for &term in &terms[1..n] {
-                            expected = table.push(term);
+                    // SAFETY: arrays are readable and outputs live, aligned and disjoint;
+                    // null pointers are supplied only to exercise boundary validation.
+                    unsafe {
+                        for n in [1, 2, 10] {
+                            let mut table = EpsilonTable::<$t>::new();
+                            let mut expected = table.push(terms[0]);
+                            for &term in &terms[1..n] {
+                                expected = table.push(term);
+                            }
+                            assert_eq!($eps(terms.as_ptr(), n, &mut result, d), 0);
+                            assert_eq!(result.value.to_bits(), expected.value.to_bits());
+                            assert_eq!(result.abserr.to_bits(), expected.abserr.to_bits());
+                            assert_eq!(d.code, 0);
+                            assert_unused_detail_numbers(d);
+                            assert_eq!(d.reason, [0; 128]);
                         }
-                        assert_eq!($eps(terms.as_ptr(), n, &mut result, &mut d), 0);
-                        assert_eq!(result.value.to_bits(), expected.value.to_bits());
-                        assert_eq!(result.abserr.to_bits(), expected.abserr.to_bits());
-                        assert_eq!(d.code, 0);
-                        assert_unused_detail_numbers(&d);
-                        assert_eq!(d.reason, [0; 128]);
+                        let saved = result;
+                        assert_eq!($eps(core::ptr::null(), 0, &mut result, d), 515);
+                        assert_eq!(d.code, 515);
+                        assert_eq!(d.reason, detail_text("at least one term is required"));
+                        assert_eq!(result, saved);
+                        assert_eq!($eps(core::ptr::null(), 3, &mut result, d), 261);
+                        assert_eq!(d.code, 261);
+                        assert_eq!(result, saved);
+                        assert_eq!($eps(terms.as_ptr(), 3, null_mut(), d), 773);
+                        assert_eq!(d.code, 773);
+                        assert_eq!($eps(terms.as_ptr(), 10, &mut result, null_mut()), 0);
+                        assert_eq!(result, saved);
                     }
-                    let saved = result;
-                    assert_eq!($eps(core::ptr::null(), 0, &mut result, &mut d), 515);
-                    assert_eq!(d.code, 515);
-                    assert_eq!(d.reason, detail_text("at least one term is required"));
-                    assert_eq!(result, saved);
-                    assert_eq!($eps(core::ptr::null(), 3, &mut result, &mut d), 261);
-                    assert_eq!(d.code, 261);
-                    assert_eq!(result, saved);
-                    assert_eq!($eps(terms.as_ptr(), 3, null_mut(), &mut d), 773);
-                    assert_eq!(d.code, 773);
-                    assert_eq!($eps(terms.as_ptr(), 10, &mut result, null_mut()), 0);
-                    assert_eq!(result, saved);
                 }
+                pub(super) fn run() {
+                    let mut d = dirty_detail();
+                    check_sampled(&mut d);
+                    check_epsilon(&mut d);
+                }
+            }
+            #[test]
+            fn $name() {
+                $name::run();
             }
         };
     }
@@ -1585,20 +1714,7 @@ mod tests {
             assert_eq!(rm_quad_pair_points(pair), 0);
         }
     }
-    #[test]
-    fn names_version_and_reason() {
-        macro_rules! names {
-            ($fun:ident; $($code:expr => $text:literal),* $(,)?) => { $(
-                // SAFETY: exports return static NUL-terminated text.
-                assert_eq!(unsafe { CStr::from_ptr($fun($code)) }.to_str().unwrap(), $text);
-            )* };
-        }
-        names!(rm_quad_code_name; 0 => "ok", 2 => "non_finite_value", 3 => "invalid_input",
-            5 => "null_pointer", 6 => "panic", 7 => "unknown_error",
-            1 => "unknown", 4 => "unknown", 99 => "unknown");
-        assert_eq!(error_code(3, "missing", &["f", "out"]), 3);
-        assert_eq!(error_code(3, "out", &["f", "out"]), 515);
-        assert_eq!(rm_quad_error_kind(1283), 3);
+    fn assert_error_kinds() {
         for (kind, text) in [
             (0, c"ok"),
             (1, c"unknown"),
@@ -1619,9 +1735,43 @@ mod tests {
                 );
             }
         }
-        names!(rm_quad_status_name; 0 => "converged", 1 => "subdivision_limit", 2 => "roundoff",
-            3 => "bad_integrand", 4 => "no_convergence", 5 => "divergent",
-            6 => "evaluation_limit", 7 => "unknown", -1 => "unknown");
+    }
+    #[test]
+    fn names_version_and_reason() {
+        for (code, text) in [
+            (0, "ok"),
+            (2, "non_finite_value"),
+            (3, "invalid_input"),
+            (5, "null_pointer"),
+            (6, "panic"),
+            (7, "unknown_error"),
+            (1, "unknown"),
+            (4, "unknown"),
+            (99, "unknown"),
+        ] {
+            // SAFETY: exports return static NUL-terminated text.
+            let name = unsafe { CStr::from_ptr(rm_quad_code_name(code)) };
+            assert_eq!(name.to_str().unwrap(), text);
+        }
+        assert_eq!(error_code(3, "missing", &["f", "out"]), 3);
+        assert_eq!(error_code(3, "out", &["f", "out"]), 515);
+        assert_eq!(rm_quad_error_kind(1283), 3);
+        assert_error_kinds();
+        for (code, text) in [
+            (0, "converged"),
+            (1, "subdivision_limit"),
+            (2, "roundoff"),
+            (3, "bad_integrand"),
+            (4, "no_convergence"),
+            (5, "divergent"),
+            (6, "evaluation_limit"),
+            (7, "unknown"),
+            (-1, "unknown"),
+        ] {
+            // SAFETY: exports return static NUL-terminated text.
+            let name = unsafe { CStr::from_ptr(rm_quad_status_name(code)) };
+            assert_eq!(name.to_str().unwrap(), text);
+        }
     }
     #[test]
     fn version_reason_and_pairs() {
