@@ -9,6 +9,7 @@
 #include <minwindef.h>
 #include <libloaderapi.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static int registrations;
@@ -121,7 +122,8 @@ static void replay_one(HMODULE library, ReplayCounts *counts, int number, const 
     ++counts->replayed;
 }
 static size_t split_fields(char *line, char **fields) {
-    line[strcspn(line, "\r\n")] = '\0';
+    size_t end = strcspn(line, "\r\n");
+    if (end < REPLAY_LINE_SIZE) { line[end] = '\0'; }
     size_t count = 0; char *position = line;
     for (size_t i = 0; i < REPLAY_MAX_FIELDS; ++i) { fields[i] = line + strlen(line); }
     while (count < REPLAY_MAX_FIELDS) {
