@@ -1167,10 +1167,8 @@ mod tests {
                     for limit in [200, 1000] {
                         count = 0;
                         // SAFETY: live disjoint pointers and non-unwinding callback.
-                        assert_eq!(
-                            unsafe { $qags(Some(lorentz), ctx, 0.0, 1.0, limit, o, out, d) },
-                            0
-                        );
+                        let code = unsafe { $qags(Some(lorentz), ctx, 0.0, 1.0, limit, o, out, d) };
+                        assert_eq!(code, 0);
                         let e = if limit == 200 {
                             qags(
                                 integrand,
@@ -1380,11 +1378,10 @@ mod tests {
                         } else {
                             (points.as_ptr(), 2)
                         };
-                        // SAFETY: tests supply live disjoint objects or null pointers checked by the ABI.
-                        assert_eq!(
-                            unsafe { $qagp(Some(lorentz), ctx, 0.0, 1.0, p, n, 50, o, out, d) },
-                            0
-                        );
+                        let code =
+                            // SAFETY: tests supply live disjoint objects or null pointers checked by the ABI.
+                            unsafe { $qagp(Some(lorentz), ctx, 0.0, 1.0, p, n, 50, o, out, d) };
+                        assert_eq!(code, 0);
                         let mut w = Workspace::<$t, 50>::new();
                         let e = if empty {
                             qags(integrand, 0.0, 1.0, defaults, &mut w)
@@ -1406,8 +1403,7 @@ mod tests {
                     }
                     count
                 }
-                fn check_errors(
-                    defaults: &Options<$t>,
+                fn check_null_errors(
                     o: &RmQuadOptions<$t>,
                     points: &[$t; 2],
                     out: &mut RmQuadIntegral<$t>,
@@ -1439,79 +1435,85 @@ mod tests {
                             (Some(lorentz), points.as_ptr(), 2, o, null_mut(), 2309),
                         ] {
                             // SAFETY: tests supply live disjoint objects or null pointers checked by the ABI.
-                            assert_eq!(
-                                unsafe {
-                                    $qagp(f, ctx, 0.0, 1.0, p, n, 50, options, output, detail)
-                                },
-                                code
-                            );
+                            let got = unsafe {
+                                $qagp(f, ctx, 0.0, 1.0, p, n, 50, options, output, detail)
+                            };
+                            assert_eq!(got, code);
                             assert_eq!(*out, saved);
                             assert_eq!(count, calls);
                             if !detail.is_null() {
                                 assert_eq!(d.code, code);
                             }
                         }
-                        let bad = [0.75, 0.25];
+                    }
+                }
+                fn check_value_errors(
+                    defaults: &Options<$t>,
+                    o: &RmQuadOptions<$t>,
+                    points: &[$t; 2],
+                    out: &mut RmQuadIntegral<$t>,
+                    d: &mut RmQuadErrorDetail,
+                    calls: u32,
+                ) {
+                    let mut count = calls;
+                    let ctx = core::ptr::from_mut(&mut count).cast();
+                    let saved = *out;
+                    let bad = [0.75, 0.25];
+                    for detail in [core::ptr::from_mut(d), null_mut()] {
                         // SAFETY: tests supply live disjoint objects; invalid points are rejected.
-                        assert_eq!(
-                            unsafe {
-                                $qagp(
-                                    Some(lorentz),
-                                    ctx,
-                                    0.0,
-                                    1.0,
-                                    bad.as_ptr(),
-                                    2,
-                                    50,
-                                    o,
-                                    out,
-                                    detail,
-                                )
-                            },
-                            3
-                        );
+                        let got = unsafe {
+                            $qagp(
+                                Some(lorentz),
+                                ctx,
+                                0.0,
+                                1.0,
+                                bad.as_ptr(),
+                                2,
+                                50,
+                                o,
+                                out,
+                                detail,
+                            )
+                        };
+                        assert_eq!(got, 3);
                         if !detail.is_null() {
                             assert_eq!(d.reason, detail_text("points"));
                         }
                         // SAFETY: tests supply live disjoint objects; invalid limit is rejected.
-                        assert_eq!(
-                            unsafe {
-                                $qagp(
-                                    Some(lorentz),
-                                    ctx,
-                                    0.0,
-                                    1.0,
-                                    points.as_ptr(),
-                                    2,
-                                    51,
-                                    o,
-                                    out,
-                                    detail,
-                                )
-                            },
-                            1795
-                        );
+                        let got = unsafe {
+                            $qagp(
+                                Some(lorentz),
+                                ctx,
+                                0.0,
+                                1.0,
+                                points.as_ptr(),
+                                2,
+                                51,
+                                o,
+                                out,
+                                detail,
+                            )
+                        };
+                        assert_eq!(got, 1795);
                         if !detail.is_null() {
                             assert_eq!(d.reason, detail_text("limit must be 50, 200 or 1000"));
                         }
                         // SAFETY: tests supply live disjoint objects; nan callback never unwinds.
-                        assert_eq!(
-                            unsafe {
-                                $qagp(
-                                    Some(nan),
-                                    ctx,
-                                    0.0,
-                                    1.0,
-                                    points.as_ptr(),
-                                    2,
-                                    50,
-                                    o,
-                                    out,
-                                    detail,
-                                )
-                            },
-                            258
-                        );
+                        let got = unsafe {
+                            $qagp(
+                                Some(nan),
+                                ctx,
+                                0.0,
+                                1.0,
+                                points.as_ptr(),
+                                2,
+                                50,
+                                o,
+                                out,
+                                detail,
+                            )
+                        };
+                        assert_eq!(got, 258);
                         if !detail.is_null() {
                             let err = qagp(
                                 |_: $t| <$t>::NAN,
@@ -1544,7 +1546,8 @@ mod tests {
                     let mut out = RmQuadIntegral::<$t>::default();
                     let mut d = dirty_detail();
                     let calls = check_success(&defaults, &o, &points, &mut out, &mut d);
-                    check_errors(&defaults, &o, &points, &mut out, &mut d, calls);
+                    check_null_errors(&o, &points, &mut out, &mut d, calls);
+                    check_value_errors(&defaults, &o, &points, &mut out, &mut d, calls);
                 }
             }
             #[test]
@@ -1747,12 +1750,8 @@ mod tests {
             (99, "unknown"),
         ] {
             // SAFETY: exports return static NUL-terminated text.
-            assert_eq!(
-                unsafe { CStr::from_ptr(rm_quad_code_name(code)) }
-                    .to_str()
-                    .unwrap(),
-                text
-            );
+            let name = unsafe { CStr::from_ptr(rm_quad_code_name(code)) };
+            assert_eq!(name.to_str().unwrap(), text);
         }
         assert_eq!(error_code(3, "missing", &["f", "out"]), 3);
         assert_eq!(error_code(3, "out", &["f", "out"]), 515);
@@ -1770,12 +1769,8 @@ mod tests {
             (-1, "unknown"),
         ] {
             // SAFETY: exports return static NUL-terminated text.
-            assert_eq!(
-                unsafe { CStr::from_ptr(rm_quad_status_name(code)) }
-                    .to_str()
-                    .unwrap(),
-                text
-            );
+            let name = unsafe { CStr::from_ptr(rm_quad_status_name(code)) };
+            assert_eq!(name.to_str().unwrap(), text);
         }
     }
     #[test]
