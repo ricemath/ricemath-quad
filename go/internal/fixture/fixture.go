@@ -3,6 +3,7 @@ package fixture
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -23,7 +24,12 @@ func Read(path string) (*Table, error) {
 		return nil, err
 	}
 	defer func() { _ = root.Close() }()
-	data, err := root.ReadFile(filepath.Base(path))
+	file, err := root.Open(filepath.Base(path))
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = file.Close() }()
+	data, err := io.ReadAll(file)
 	if err != nil {
 		return nil, err
 	}

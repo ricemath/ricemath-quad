@@ -11,6 +11,7 @@ use ricemath_quad::Float;
 /// Number of problems available to the test callbacks.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_quad_catalog_len() -> u32 {
+    let _ = (common::catalog::Family::name, common::catalog::problem);
     u32::try_from(common::catalog::PROBLEMS.len()).unwrap_or(u32::MAX)
 }
 

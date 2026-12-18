@@ -450,6 +450,7 @@ mod common {
 #[cfg(feature = "catalog")]
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_quad_wasm_catalog_len() -> u32 {
+    let _ = (common::catalog::Family::name, common::catalog::problem);
     u32::try_from(common::catalog::PROBLEMS.len()).unwrap_or(u32::MAX)
 }
 /// Evaluate a fixture integrand using libm; an out-of-range index returns NaN.
