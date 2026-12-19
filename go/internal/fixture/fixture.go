@@ -19,17 +19,7 @@ type Table struct {
 
 // Read reads a table and rejects rows whose width differs from its header.
 func Read(path string) (*Table, error) {
-	root, err := os.OpenRoot(filepath.Dir(path))
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = root.Close() }()
-	file, err := root.Open(filepath.Base(path))
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = file.Close() }()
-	data, err := io.ReadAll(file)
+	data, err := readFile(path)
 	if err != nil {
 		return nil, err
 	}
@@ -50,6 +40,30 @@ func Read(path string) (*Table, error) {
 		}
 	}
 	return table, nil
+}
+
+func readFile(path string) (data []byte, err error) {
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if closeErr := root.Close(); closeErr != nil && err == nil {
+			data = nil
+			err = closeErr
+		}
+	}()
+	file, err := root.Open(filepath.Base(path))
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if closeErr := file.Close(); closeErr != nil && err == nil {
+			data = nil
+			err = closeErr
+		}
+	}()
+	return io.ReadAll(file)
 }
 
 // Col returns the column index, or -1 if the column is absent.
