@@ -181,6 +181,16 @@ pub(crate) struct Probe<'a, T> {
     _t: PhantomData<T>,
 }
 
+macro_rules! probe {
+    ($problem:expr) => {
+        Probe {
+            problem: $problem,
+            calls: Cell::new(0),
+            _t: PhantomData,
+        }
+    };
+}
+
 impl<T: Float> Probe<'_, T> {
     /// `f(x)`, counted.
     pub(crate) fn f(&self, x: T) -> T {
@@ -302,11 +312,7 @@ where
             continue;
         };
         let c = case::<T>(prow);
-        let probe = Probe {
-            problem: c.problem,
-            calls: Cell::new(0),
-            _t: PhantomData,
-        };
+        let probe = probe!(c.problem);
         let at = format!("{name} {}", row.id);
         let y = match rule(&c, &probe) {
             Ok(y) => y,
@@ -334,14 +340,7 @@ where
             b: c.a,
             ..c
         };
-        match rule(
-            &rev,
-            &Probe {
-                problem: c.problem,
-                calls: Cell::new(0),
-                _t: PhantomData,
-            },
-        ) {
+        match rule(&rev, &probe!(c.problem)) {
             Ok(r) if r.to_f64().to_bits() == (-y).to_f64().to_bits() => {}
             other => failures.push(format!(
                 "{at}: P: reversed limits give {other:?}, not {:e}",
@@ -375,11 +374,7 @@ where
             continue;
         };
         let c = case::<T>(prow);
-        let probe = Probe {
-            problem: c.problem,
-            calls: Cell::new(0),
-            _t: PhantomData,
-        };
+        let probe = probe!(c.problem);
         let at = format!("{pair} {}", row.id);
         let r = match rule(&c, &probe) {
             Ok(r) => r,
@@ -440,14 +435,7 @@ where
             b: c.a,
             ..c
         };
-        match rule(
-            &rev,
-            &Probe {
-                problem: c.problem,
-                calls: Cell::new(0),
-                _t: PhantomData,
-            },
-        ) {
+        match rule(&rev, &probe!(c.problem)) {
             Ok(s)
                 if s.result.to_f64().to_bits() == (-r.result).to_f64().to_bits()
                     && (s.abserr, s.resabs, s.resasc) == (r.abserr, r.resabs, r.resasc) => {}
@@ -562,11 +550,7 @@ where
     T: Float,
     S: FnMut(&Case<'_, T>, &Probe<'_, T>, &Options<T>) -> Run<T>,
 {
-    let probe = Probe {
-        problem: c.problem,
-        calls: Cell::new(0),
-        _t: PhantomData,
-    };
+    let probe = probe!(c.problem);
     let result = solver(c, &probe, o);
     check_run(result, probe.calls.get(), o, at, fails)
 }
@@ -610,11 +594,7 @@ where
         o.max_evaluations = row.max_evals;
         let at = format!("{routine} {}", row.id);
         report.rows += 1;
-        let probe = Probe {
-            problem: c.problem,
-            calls: Cell::new(0),
-            _t: PhantomData,
-        };
+        let probe = probe!(c.problem);
         let first = solver(&c, &probe, &o);
         if let (Err(Error::NonFiniteValue { .. }), false) = (&first, row.converged) {
             continue;
@@ -942,11 +922,7 @@ mod mutation_tests {
             || finish("file", &["first".into(), "second".into()]),
             "file: 2 failed rows:\nfirst\nsecond",
         );
-        let p = Probe::<f64> {
-            problem: problem("power.k2"),
-            calls: Cell::new(0),
-            _t: PhantomData,
-        };
+        let p: Probe<'_, f64> = probe!(problem("power.k2"));
         assert_eq!(p.calls.get(), 0);
         for x in [0.25, 0.5] {
             assert_eq!(p.f(x).to_bits(), p.problem.f(x).to_bits());
