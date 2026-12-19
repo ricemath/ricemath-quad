@@ -13,6 +13,7 @@
 
 use core::cell::Cell;
 use core::cmp::Ordering;
+use core::marker::PhantomData;
 use std::fs;
 use std::path::PathBuf;
 
@@ -60,12 +61,15 @@ fn list(field: &str, at: &str) -> Vec<f64> {
 }
 
 /// The name of the fixture file of `base` for the type `T` (`base.tsv` or `base_f32.tsv`).
-pub(crate) fn file_of<T: Float>(base: &str) -> String {
-    if T::MANTISSA_DIGITS == 53 {
-        format!("{base}.tsv")
-    } else {
-        format!("{base}_f32.tsv")
-    }
+macro_rules! file_of {
+    ($t:ty, $base:expr) => {{
+        let base = $base;
+        if <$t as Float>::MANTISSA_DIGITS == 53 {
+            format!("{base}.tsv")
+        } else {
+            format!("{base}_f32.tsv")
+        }
+    }};
 }
 
 /// The data rows of a fixture file as fields, after a check of its column line.
@@ -127,7 +131,7 @@ pub(crate) struct ProblemRow {
 /// Reads the problem file of `T`.
 pub(crate) fn read_problems<T: Float>() -> Vec<ProblemRow> {
     let cols = "id\tfamily\tparams\ta\tb\tclass\thard\to\to_dec\tl1\tnf\tends_finite\tprobes";
-    read_table(&file_of::<T>("problems"), cols)
+    read_table(&file_of!(T, "problems"), cols)
         .into_iter()
         .map(|f| {
             let f: [String; 13] = fixed(f);
@@ -174,27 +178,14 @@ pub(crate) struct Case<'a, T> {
 pub(crate) struct Probe<'a, T> {
     problem: &'a Problem,
     calls: Cell<u32>,
-    _t: core::marker::PhantomData<T>,
+    _t: PhantomData<T>,
 }
 
-impl<'a, T: Float> Probe<'a, T> {
-    pub(crate) fn new(problem: &'a Problem) -> Self {
-        Self {
-            problem,
-            calls: Cell::new(0),
-            _t: core::marker::PhantomData,
-        }
-    }
-
+impl<T: Float> Probe<'_, T> {
     /// `f(x)`, counted.
     pub(crate) fn f(&self, x: T) -> T {
         self.calls.set(self.calls.get() + 1);
         T::from_f64(self.problem.f(x.to_f64()))
-    }
-
-    /// The number of calls so far.
-    pub(crate) fn calls(&self) -> u32 {
-        self.calls.get()
     }
 }
 
@@ -249,7 +240,7 @@ pub(crate) struct RuleRow {
 /// Reads the rule file of `T`.
 pub(crate) fn read_rules<T: Float>() -> Vec<RuleRow> {
     let cols = "rule\tid\to_rule\to_rule_dec\tresabs\tresasc\tabserr_lo\tabserr_hi\ttol\test_ok";
-    read_table(&file_of::<T>("rules"), cols)
+    read_table(&file_of!(T, "rules"), cols)
         .into_iter()
         .map(|f| {
             let f: [String; 10] = fixed(f);
@@ -288,7 +279,7 @@ fn rule_rows<T: Float>(rule: &str) -> (Vec<RuleRow>, Vec<ProblemRow>) {
     assert!(
         !rows.is_empty(),
         "{}: no rows for {rule}",
-        file_of::<T>("rules")
+        file_of!(T, "rules")
     );
     (rows, problem_rows::<T>())
 }
@@ -311,7 +302,11 @@ where
             continue;
         };
         let c = case::<T>(prow);
-        let probe = Probe::new(c.problem);
+        let probe = Probe {
+            problem: c.problem,
+            calls: Cell::new(0),
+            _t: PhantomData,
+        };
         let at = format!("{name} {}", row.id);
         let y = match rule(&c, &probe) {
             Ok(y) => y,
@@ -331,15 +326,22 @@ where
                 row.tol
             ));
         }
-        if probe.calls() != n {
-            failures.push(format!("{at}: P: {} calls, not {n}", probe.calls()));
+        if probe.calls.get() != n {
+            failures.push(format!("{at}: P: {} calls, not {n}", probe.calls.get()));
         }
         let rev = Case {
             a: c.b,
             b: c.a,
             ..c
         };
-        match rule(&rev, &Probe::new(c.problem)) {
+        match rule(
+            &rev,
+            &Probe {
+                problem: c.problem,
+                calls: Cell::new(0),
+                _t: PhantomData,
+            },
+        ) {
             Ok(r) if r.to_f64().to_bits() == (-y).to_f64().to_bits() => {}
             other => failures.push(format!(
                 "{at}: P: reversed limits give {other:?}, not {:e}",
@@ -347,7 +349,7 @@ where
             )),
         }
     }
-    finish(&file_of::<T>("rules"), &failures);
+    finish(&file_of!(T, "rules"), &failures);
     report
 }
 
@@ -373,7 +375,11 @@ where
             continue;
         };
         let c = case::<T>(prow);
-        let probe = Probe::new(c.problem);
+        let probe = Probe {
+            problem: c.problem,
+            calls: Cell::new(0),
+            _t: PhantomData,
+        };
         let at = format!("{pair} {}", row.id);
         let r = match rule(&c, &probe) {
             Ok(r) => r,
@@ -413,10 +419,10 @@ where
                 "{at}: O: abserr {abserr:e} not in [{lo:e}, {hi:e}]"
             ));
         }
-        if probe.calls() != points || r.evaluations != points {
+        if probe.calls.get() != points || r.evaluations != points {
             failures.push(format!(
                 "{at}: P: {} calls, evaluations {}, not {points}",
-                probe.calls(),
+                probe.calls.get(),
                 r.evaluations
             ));
         }
@@ -434,14 +440,21 @@ where
             b: c.a,
             ..c
         };
-        match rule(&rev, &Probe::new(c.problem)) {
+        match rule(
+            &rev,
+            &Probe {
+                problem: c.problem,
+                calls: Cell::new(0),
+                _t: PhantomData,
+            },
+        ) {
             Ok(s)
                 if s.result.to_f64().to_bits() == (-r.result).to_f64().to_bits()
                     && (s.abserr, s.resabs, s.resasc) == (r.abserr, r.resabs, r.resasc) => {}
             other => failures.push(format!("{at}: P: reversed limits give {other:?}")),
         }
     }
-    finish(&file_of::<T>("rules"), &failures);
+    finish(&file_of!(T, "rules"), &failures);
     report
 }
 
@@ -465,7 +478,7 @@ pub(crate) struct CaseRow {
 /// Reads the case file of `T`.
 pub(crate) fn read_cases<T: Float>() -> Vec<CaseRow> {
     let cols = "routine\tid\tepsabs\tepsrel\ttol\tmax_evals\texpect\tx\tx_neval\tx_ier";
-    read_table(&file_of::<T>("cases"), cols)
+    read_table(&file_of!(T, "cases"), cols)
         .into_iter()
         .map(|f| {
             let f: [String; 10] = fixed(f);
@@ -549,9 +562,13 @@ where
     T: Float,
     S: FnMut(&Case<'_, T>, &Probe<'_, T>, &Options<T>) -> Run<T>,
 {
-    let probe = Probe::new(c.problem);
+    let probe = Probe {
+        problem: c.problem,
+        calls: Cell::new(0),
+        _t: PhantomData,
+    };
     let result = solver(c, &probe, o);
-    check_run(result, probe.calls(), o, at, fails)
+    check_run(result, probe.calls.get(), o, at, fails)
 }
 
 /// Replays every row of `routine` in the case file of `T` through `solver`.
@@ -572,7 +589,7 @@ where
     T: Float,
     S: FnMut(&Case<'_, T>, &Probe<'_, T>, &Options<T>) -> Run<T>,
 {
-    let file = file_of::<T>("cases");
+    let file = file_of!(T, "cases");
     let rows: Vec<CaseRow> = read_cases::<T>()
         .into_iter()
         .filter(|r| r.routine == routine)
@@ -593,12 +610,16 @@ where
         o.max_evaluations = row.max_evals;
         let at = format!("{routine} {}", row.id);
         report.rows += 1;
-        let probe = Probe::new(c.problem);
+        let probe = Probe {
+            problem: c.problem,
+            calls: Cell::new(0),
+            _t: PhantomData,
+        };
         let first = solver(&c, &probe, &o);
         if let (Err(Error::NonFiniteValue { .. }), false) = (&first, row.converged) {
             continue;
         }
-        let Some(r) = check_run(first, probe.calls(), &o, &at, &mut failures) else {
+        let Some(r) = check_run(first, probe.calls.get(), &o, &at, &mut failures) else {
             continue;
         };
         report.evaluations += u64::from(r.evaluations);
@@ -710,7 +731,7 @@ pub(crate) struct SampleCase<T> {
 /// Reads the sample file of `T`.
 pub(crate) fn read_samples<T: Float>() -> Vec<SampleCase<T>> {
     let cols = "rule\tid\tn\tdx\txs\tys\to\to_dec\tx\ttol\texact_poly";
-    read_table(&file_of::<T>("samples"), cols)
+    read_table(&file_of!(T, "samples"), cols)
         .into_iter()
         .map(|f| {
             let f: [String; 11] = fixed(f);
@@ -744,7 +765,7 @@ where
     T: Float,
     R: FnMut(&SampleCase<T>) -> Result<T, Error<T>>,
 {
-    let file = file_of::<T>("samples");
+    let file = file_of!(T, "samples");
     let rows: Vec<SampleCase<T>> = read_samples::<T>()
         .into_iter()
         .filter(|r| r.rule == rule)
@@ -806,7 +827,7 @@ pub(crate) struct SequenceRow<T> {
 
 /// Reads the sequence file of `T`.
 pub(crate) fn read_sequences<T: Float>() -> Vec<SequenceRow<T>> {
-    read_table(&file_of::<T>("sequences"), "id\tterms\to\to_dec\tx\ttol")
+    read_table(&file_of!(T, "sequences"), "id\tterms\to\to_dec\tx\ttol")
         .into_iter()
         .map(|f| {
             let f: [String; 6] = fixed(f);
@@ -831,7 +852,7 @@ where
     T: Float,
     R: FnMut(&[T]) -> (T, T),
 {
-    let file = file_of::<T>("sequences");
+    let file = file_of!(T, "sequences");
     let rows = read_sequences::<T>();
     let mut failures = Vec::new();
     for row in &rows {
@@ -913,20 +934,24 @@ mod mutation_tests {
         assert_eq!(num("2.5", "number").to_bits(), 2.5_f64.to_bits());
         assert_eq!(opt("2.5", "option"), Some(2.5));
         assert_eq!(list("2.5,-3", "list"), vec![2.5, -3.0]);
-        assert_eq!(file_of::<f64>("rules"), "rules.tsv");
-        assert_eq!(file_of::<f32>("rules"), "rules_f32.tsv");
+        assert_eq!(file_of!(f64, "rules"), "rules.tsv");
+        assert_eq!(file_of!(f32, "rules"), "rules_f32.tsv");
         assert_eq!(eps::<f64>().to_bits(), f64::EPSILON.to_bits());
         assert_eq!(eps::<f32>().to_bits(), f64::from(f32::EPSILON).to_bits());
         rejects(
             || finish("file", &["first".into(), "second".into()]),
             "file: 2 failed rows:\nfirst\nsecond",
         );
-        let p = Probe::<f64>::new(problem("power.k2"));
-        assert_eq!(p.calls(), 0);
+        let p = Probe::<f64> {
+            problem: problem("power.k2"),
+            calls: Cell::new(0),
+            _t: PhantomData,
+        };
+        assert_eq!(p.calls.get(), 0);
         for x in [0.25, 0.5] {
             assert_eq!(p.f(x).to_bits(), p.problem.f(x).to_bits());
         }
-        assert_eq!(p.calls(), 2);
+        assert_eq!(p.calls.get(), 2);
     }
 
     #[test]
