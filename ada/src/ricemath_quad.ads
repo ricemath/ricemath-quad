@@ -3,7 +3,7 @@
 package Ricemath_Quad
   with SPARK_Mode => On
 is
-   Version : constant String := "0.1.1";
+   Version : constant String := "0.1.2";
 
    --  Maximum number of lanes in a stack chunk (BATCH_CHUNK of src/batch.rs).
    Batch_Chunk : constant := 64;

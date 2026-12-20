@@ -59,7 +59,7 @@ run_command( $^X, 'Makefile.PL' );
 my $check = run_command( $make, 'distcheck' );
 unlike( $check, qr{(?:Not\ in\ MANIFEST|No\ such\ file)}msx, 'The manifest is complete' );
 run_command( $make, 'dist' );
-my @archives = glob 'Math-RiceMath-Quad-v0.1.1.tar.gz';
+my @archives = glob 'Math-RiceMath-Quad-v0.1.2.tar.gz';
 is( scalar @archives, 1, 'One distribution tarball was built' );
 
 if (@archives) {

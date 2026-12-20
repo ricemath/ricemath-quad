@@ -412,7 +412,7 @@ fprintf('Library: %s\n', ricemath.quad.version());
 ```
 
 ```text
-Library: 0.1.1
+Library: 0.1.2
 ```
 
 **Method:** Returns the library version string.
@@ -1002,7 +1002,7 @@ For infinite ranges, the curve must fall fast enough for its integral to exist.
 
 ## Release notes
 
-The current library version is 0.1.1. The MATLAB and Octave binding is available from
+The current library version is 0.1.2. The MATLAB and Octave binding is available from
 this source checkout. There is no separate MATLAB or Octave release date.
 See the [release history](../CHANGELOG.md) for library changes.
 

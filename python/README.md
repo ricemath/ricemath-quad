@@ -1188,7 +1188,7 @@ Check `abserr` and `status` for your own problem.
 
 ## Release notes
 
-**Unreleased**
+**0.1.2 — 2026-12-14**
 
 - Plain-language pages explain the library and each integration function.
 

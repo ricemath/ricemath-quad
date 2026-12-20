@@ -82,6 +82,7 @@ fn readme_releases_footer_and_links() {
         "Copyright (c) 2026 Kevin J. Rice",
         "MIT licence",
         "Apache Licence 2.0",
+        "0.1.2 (2026-12-14)",
         "0.1.1 (2026-12-08)",
         "0.1.0 (2026-12-08)",
     ] {

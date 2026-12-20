@@ -1909,7 +1909,7 @@ Full source notices are in [NOTICE](https://github.com/ricemath/ricemath-quad/bl
 
 ## Release notes
 
-### Unreleased
+### 0.1.2 (2026-12-14)
 
 - SIMD kernels require the opt-in `simd` feature. The default uses scalar code and has no unsafe code.
 - Plain-language pages explain the library and each function.

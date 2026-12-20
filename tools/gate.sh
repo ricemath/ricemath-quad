@@ -499,7 +499,7 @@ if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
   WHEELS=$(find target/wheels -name '*.whl')
   test "$(printf '%s\n' "$WHEELS" | wc -l)" -eq 1 || fail "expected exactly one wheel: $WHEELS"
   case "$WHEELS" in
-    target/wheels/pyrmathquad-0.1.1-cp311-abi3-*.whl) ;;
+    target/wheels/pyrmathquad-0.1.2-cp311-abi3-*.whl) ;;
     *) fail "unexpected wheel name: $WHEELS" ;;
   esac
   python3 -I -m zipfile -l "$WHEELS" | grep -q 'pyrmathquad/_native_pyo3' || fail "wheel has no pyrmathquad/_native_pyo3 module"
@@ -578,8 +578,8 @@ PERL_SRC_TMP=$(mktemp -d)
 PERL_UNPACK_TMP=$(mktemp -d)
 cp -R perl/. "$PERL_SRC_TMP/"
 (cd "$PERL_SRC_TMP" && perl Makefile.PL && make distcheck && make dist)
-tar -xzf "$PERL_SRC_TMP/Math-RiceMath-Quad-v0.1.1.tar.gz" -C "$PERL_UNPACK_TMP"
-(cd "$PERL_UNPACK_TMP/Math-RiceMath-Quad-v0.1.1" && perl Makefile.PL && RICEMATH_QUAD_LIB="$OLDPWD/target/release/libricemath_quad_capi.so" make test)
+tar -xzf "$PERL_SRC_TMP/Math-RiceMath-Quad-v0.1.2.tar.gz" -C "$PERL_UNPACK_TMP"
+(cd "$PERL_UNPACK_TMP/Math-RiceMath-Quad-v0.1.2" && perl Makefile.PL && RICEMATH_QUAD_LIB="$OLDPWD/target/release/libricemath_quad_capi.so" make test)
 
 
 step "COBOL: lint of the test data tool"

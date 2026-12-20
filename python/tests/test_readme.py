@@ -167,6 +167,7 @@ def test_shared_plain_words_and_footer() -> None:
         assert banned not in README
     assert "2026-12-10" in sections["releasenotes"]
     assert "0.1.1" in sections["releasenotes"]
+    assert "0.1.2 — 2026-12-14" in sections["releasenotes"]
 
 
 def test_call_signatures_match_the_type_stubs() -> None:

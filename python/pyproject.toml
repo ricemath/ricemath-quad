@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathquad"
-version = "0.1.1"
+version = "0.1.2"
 description = "Calculate the area under a curve from a Python function or measured values."
 keywords = ["integration", "quadrature", "numerical", "scientific", "sampled-data", "quadpack"]
 readme = "README.md"
