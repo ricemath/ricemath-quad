@@ -605,7 +605,7 @@ The `Abserr` of the Gauss-Kronrod rules can differ in the last bits from Rust, b
 
 ## Release notes
 
-- **0.1.1:** the first Go version. It has `GaussLegendre`, `GaussKronrod`, `QAG`, `QAGS`, `QAGI`, `TanhSinh`, `ExpSinh`, `SinhSinh`, `Romberg`, `AdaptiveSimpson`, `Trapezoid`, `TrapezoidX` and `Simpson`. The Go module has no release in a package registry today.
+- **0.1.2:** the first Go version. It has `GaussLegendre`, `GaussKronrod`, `QAG`, `QAGS`, `QAGI`, `TanhSinh`, `ExpSinh`, `SinhSinh`, `Romberg`, `AdaptiveSimpson`, `Trapezoid`, `TrapezoidX` and `Simpson`. The Go module has no release in a package registry today.
 
 The full list of changes is in [CHANGELOG.md](https://github.com/ricemath/ricemath-quad/blob/main/CHANGELOG.md). The Go changes are in [go/CHANGELOG.md](https://github.com/ricemath/ricemath-quad/blob/main/go/CHANGELOG.md).
 

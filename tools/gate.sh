@@ -499,7 +499,7 @@ if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
   WHEELS=$(find target/wheels -name '*.whl')
   test "$(printf '%s\n' "$WHEELS" | wc -l)" -eq 1 || fail "expected exactly one wheel: $WHEELS"
   case "$WHEELS" in
-    target/wheels/pyrmathquad-0.1.1-cp311-abi3-*.whl) ;;
+    target/wheels/pyrmathquad-0.1.2-cp311-abi3-*.whl) ;;
     *) fail "unexpected wheel name: $WHEELS" ;;
   esac
   python3 -I -m zipfile -l "$WHEELS" | grep -q 'pyrmathquad/_native_pyo3' || fail "wheel has no pyrmathquad/_native_pyo3 module"
