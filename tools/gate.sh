@@ -578,8 +578,8 @@ PERL_SRC_TMP=$(mktemp -d)
 PERL_UNPACK_TMP=$(mktemp -d)
 cp -R perl/. "$PERL_SRC_TMP/"
 (cd "$PERL_SRC_TMP" && perl Makefile.PL && make distcheck && make dist)
-tar -xzf "$PERL_SRC_TMP/Math-RiceMath-Quad-v0.1.1.tar.gz" -C "$PERL_UNPACK_TMP"
-(cd "$PERL_UNPACK_TMP/Math-RiceMath-Quad-v0.1.1" && perl Makefile.PL && RICEMATH_QUAD_LIB="$OLDPWD/target/release/libricemath_quad_capi.so" make test)
+tar -xzf "$PERL_SRC_TMP/Math-RiceMath-Quad-v0.1.2.tar.gz" -C "$PERL_UNPACK_TMP"
+(cd "$PERL_UNPACK_TMP/Math-RiceMath-Quad-v0.1.2" && perl Makefile.PL && RICEMATH_QUAD_LIB="$OLDPWD/target/release/libricemath_quad_capi.so" make test)
 
 
 step "COBOL: lint of the test data tool"

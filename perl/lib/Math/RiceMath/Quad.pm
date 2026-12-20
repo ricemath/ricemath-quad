@@ -50,7 +50,7 @@ Math::RiceMath::Quad - Numerical integration (quadrature) for Perl, on top of a 
 
 =head1 VERSION
 
-This document describes version v0.1.1 of Math::RiceMath::Quad.
+This document describes version v0.1.2 of Math::RiceMath::Quad.
 
 =head1 SYNOPSIS
 
