@@ -8,6 +8,8 @@ import java.util.*;
 import static java.lang.foreign.ValueLayout.*;
 
 /** Numerical integration over the ricemath C library. Calls own their native memory. */
+// FFM operations are restricted by Java; all addresses and lifetimes follow the C header.
+@SuppressWarnings("restricted")
 public final class Quad {
     private Quad() {}
     /** Reasons reported by the C library.
@@ -101,7 +103,12 @@ public final class Quad {
     /** A real-valued integrand.
      */
     @FunctionalInterface
-    public interface FunctionF32 {
+    public interface FunctionF32 extends Function {
+        /** Adapts a double sample to float precision.
+         * @param x sample coordinate
+         * @return curve value in float precision
+         */
+        @Override default double apply(double x) { return apply((float) x); }
         /** Evaluates the curve.
          * @param x sample coordinate
          * @return curve value
@@ -213,18 +220,11 @@ public final class Quad {
             int code = (int) invoke(name + (single ? "_f32" : ""), JAVA_INT, all.toArray());
             if (failure instanceof RuntimeException e) throw e;
             if (failure instanceof Error e) throw e;
-            if (failure != null) Quad.<RuntimeException>raise(failure);
+            if (failure != null) throw new AssertionError(failure);
             if (code != 0) throw new QuadException(code, detail);
         }
         long unsigned(long offset) { return Integer.toUnsignedLong(out.get(JAVA_INT, offset)); }
         @Override public void close() { arena.close(); }
-    }
-    private static <E extends Throwable> void raise(Throwable e) throws E {
-        // A checked exception can be thrown by bytecode despite the functional interface signature.
-        // MethodHandle preserves its identity without an unchecked cast.
-        try { MethodHandles.throwException(void.class, Throwable.class).invokeExact(e); }
-        catch (RuntimeException | Error same) { throw same; }
-        catch (Throwable same) { throw new java.lang.reflect.UndeclaredThrowableException(same); }
     }
     /** Returns the default tolerances and callback budget.
      * @return default options
