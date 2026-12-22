@@ -396,6 +396,27 @@ diff -u target/capi/example.expected target/capi/example-shared.actual
 step "C library: every example block of docs/c-api.md runs and prints what the page shows"
 node capi/tests/readme.mjs
 
+step "Java: required tools, Java 22 API, strict compiler and javadoc"
+for tool in javac java javadoc jar; do
+  require_tool "$tool"
+done
+mkdir -p target/java
+javac --release 22 -Xlint:all -Werror -d target/java java/src/main/java/com/ricemath/quad/*.java java/src/test/java/com/ricemath/quad/*.java
+javadoc --release 22 -quiet -Xdoclint:all -Werror -d target/java/doc java/src/main/java/com/ricemath/quad/*.java
+
+step "Java: header coverage, fixture replay, errors, callbacks, threads, loader and user page"
+cargo build --offline --locked $J --release -p ricemath-quad-capi --features catalog
+cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results > target/java/catalog_results.tsv
+mkdir -p target/java/packed/com/ricemath/quad/native
+cp target/release/libricemath_quad_capi.so target/java/packed/com/ricemath/quad/native/
+jar --create --file target/java/packed-test.jar -C target/java/packed . -C target/java com/ricemath/quad
+JAVA_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so"
+for test in CoverageTest ReplayTest BehaviorTest PageTest LoaderTest; do
+  java_test_input=target/java/catalog_results.tsv
+  [ "$test" != LoaderTest ] || java_test_input=target/java/packed-test.jar
+  java --enable-native-access=ALL-UNNAMED -Dricemath.quad.lib="$JAVA_QUAD_LIB" -cp target/java "com.ricemath.quad.$test" "${java_test_input}"
+done
+
 step "WebAssembly: module builds; wrapper smoke test and types check under Node"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-quad-wasm
 mkdir -p target/wasm

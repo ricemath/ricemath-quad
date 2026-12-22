@@ -48,6 +48,7 @@
    `src/outcome.rs`, `src/workspace.rs`, `src/gauss.rs`, `src/kronrod.rs`, `tests/common/`,
    `tools/`, `README.md`, `PLAN.md` or `Cargo.toml`.
    Exception: a row with the key tail `C-LIBRARY-*` or `WASM-*` is not a function row: it edits exactly the file set that its text names (also `Cargo.toml`, `Cargo.lock`, `tools/gate.sh`, `README.md`, `CHANGELOG.md`, `PLAN.md`), and never `tools/oracle/`, `tools/check_fixtures.py`, `tools/check_specs.py`, `tests/fixtures/`, `tests/common/` or `src/generated/`.
+   Java binding rows edit `java/`, `tools/gate.sh`, this file-set item, and the user page files named by the task; they may add up to 30 files.
 2. The stub module doc gives the signatures to write. Keep them exactly.
 3. When a function exists, set `status: implemented` in its spec. `tools/check_specs.py` checks
    this.
