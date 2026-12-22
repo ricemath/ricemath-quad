@@ -122,7 +122,7 @@ public final class ReplayTest {
                 int code = 0;
                 List<String> actual = List.of();
                 try { actual = fields(call(camel(name), single, values)); }
-                catch (QuadException e) { code = e.code; }
+                catch (QuadException e) { code = e.kind.ordinal(); }
                 if (code != Integer.parseInt(row[codeIndex])) throw new AssertionError("code: " + line + " got " + code);
                 List<String> expected = Arrays.asList(row).subList(codeIndex + 1, row.length);
                 if (code == 0 && !actual.equals(expected)) throw new AssertionError(line + " got " + actual);
