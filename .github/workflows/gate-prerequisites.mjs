@@ -180,13 +180,10 @@ test("only repository-file skip paths remain", () => {
 });
 test("CI provisions prerequisites and runs the gate directly", () => {
   const workflow = readFileSync(
-    new URL("./release-ci.yml", import.meta.url),
+    new URL("./ci.yml", import.meta.url),
     "utf8",
   );
-  const job = workflow.slice(
-    workflow.indexOf("  gate:"),
-    workflow.indexOf("  native:"),
-  );
+  const job = workflow.slice(workflow.indexOf("  gate:"));
   assert.match(
     job,
     /run: bash \.github\/workflows\/gate-setup\.sh[\s\S]*run: node --test \.github\/workflows\/gate-prerequisites\.mjs[\s\S]*run: nice -n 10 tools\/gate\.sh/,
