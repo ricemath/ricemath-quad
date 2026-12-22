@@ -69,6 +69,11 @@ public final class BehaviorTest {
                 throw new AssertionError("callback exception lost");
             } catch (RuntimeException e) { check(e == marker && calls.get() == 1, "callback identity and immediate stop"); }
         }
+        AssertionError marker = new AssertionError("callback error");
+        try {
+            Quad.qags(x -> { throw marker; }, 0.0, 1.0, 50, options);
+            throw new AssertionError("callback error lost");
+        } catch (AssertionError error) { check(error == marker, "callback Error identity"); }
         AtomicInteger calls = new AtomicInteger();
         near(Quad.qags(x -> { calls.incrementAndGet(); return x; }, 1.0, 1.0, 50, options).value(), 0, 0);
         check(calls.get() == 0, "empty interval called f");
