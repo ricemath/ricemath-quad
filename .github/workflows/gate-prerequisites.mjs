@@ -509,7 +509,10 @@ test("Given the local template guide, when read, then it lists this library's va
     "utf8",
   );
   for (const [key, value] of Object.entries(libraryValues))
-    assert.ok(guide.includes(`| \`${key}\` | \`${value}\` |`), key);
+    assert.ok(
+      guide.replace(/[ \t]+/g, " ").includes(`| \`${key}\` | \`${value}\` |`),
+      key,
+    );
 });
 test("Given platform workflows, when compared, then release jobs use the pinned templates", () => {
   for (const name of ["release-ci.yml", "c-release.yml"]) {
