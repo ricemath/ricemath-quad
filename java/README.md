@@ -1,0 +1,363 @@
+# ricemath-quad for Java
+
+**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-quad/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [COBOL](https://github.com/ricemath/ricemath-quad/blob/main/cobol/README.md) | [Java](https://github.com/ricemath/ricemath-quad/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#matlab) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
+
+Find the area under a curve, integrate measured samples, or estimate a sequence limit.
+Java 22 or later is required. No Java dependency or JNI code is needed.
+
+## Install
+
+Get the [Java sources](https://github.com/ricemath/ricemath-quad/tree/main/java)
+and the matching C library. From the source checkout, build and compile:
+
+```sh
+cargo build --release -p ricemath-quad-capi
+mkdir -p target/java
+javac --release 22 -d target/java java/src/main/java/com/ricemath/quad/*.java
+jar --create --file target/ricemath-quad.jar -C target/java com/ricemath/quad
+```
+
+Use `target/ricemath-quad.jar` on your class path.
+The native file is `libricemath_quad_capi.so` on Linux,
+`libricemath_quad_capi.dylib` on macOS, or `ricemath_quad_capi.dll` on Windows.
+Set `-Dricemath.quad.lib` to its full path. The loader next tries
+`RICEMATH_QUAD_LIB`, then `/com/ricemath/quad/native/` inside the jar,
+then the system library path. An unusable candidate falls through to the next.
+Enable native access with `--enable-native-access=ALL-UNNAMED` when running.
+
+## Quick start
+
+Save this as `Example.java`:
+
+```java
+import com.ricemath.quad.Quad;
+
+public class Example {
+    public static void main(String[] args) {
+        var result = Quad.qags(x -> x * x, 0.0, 2.0, 50, Quad.optionsDefault());
+        System.out.printf(java.util.Locale.ROOT, "area: %.6f%n", result.value());
+    }
+}
+```
+
+```sh
+javac --release 22 -cp target/ricemath-quad.jar Example.java
+java --enable-native-access=ALL-UNNAMED -Dricemath.quad.lib="$PWD/target/release/libricemath_quad_capi.so" -cp target/ricemath-quad.jar:. Example
+```
+
+Output:
+
+```text
+area: 2.666667
+```
+
+## Values and units
+
+Use `double` bounds, `double[]` and `Quad.Function` for double precision.
+Use `float` bounds, `float[]` and `Quad.FunctionF32` for float precision.
+Each float overload returns its corresponding `F32` record or a float scalar.
+`optionsDefaultF32()` has a distinct name because Java cannot overload by return type.
+An `int` budget holds unsigned C bits; use positive values for ordinary budgets.
+
+If coordinates have units X and curve values have units Y, the integral and its
+absolute error have units X × Y. Relative tolerance, counts and rule keys have no units.
+`Options(epsabs, epsrel, maxEvaluations)` sets absolute and relative tolerance and
+the callback budget. Tolerances must be finite and nonnegative. The budget must
+be nonzero. If epsabs is zero, epsrel must meet the C library's lower bound.
+Defaults are 1.49e-8 for double and 3.45e-4 for float, with a budget of 100000.
+`limit` is 50, 200 or 1000. `pair` is 1 to 6 for GK15, GK21, GK31, GK41, GK51 or GK61.
+
+`Integral(value, abserr, evaluations, steps, status)` reports the best estimate.
+Read `status()` as well as `abserr()`: `CONVERGED` means tolerance was met.
+Other statuses are `SUBDIVISION_LIMIT`, `ROUNDOFF`, `BAD_INTEGRAND`,
+`NO_CONVERGENCE`, `DIVERGENT`, `EVALUATION_LIMIT` and `UNKNOWN`.
+These statuses retain the best result. They are enum values, never numeric return codes.
+`Rule(result, abserr, resabs, resasc, evaluations)` adds the absolute-area and
+absolute-deviation estimates. `Extrapolation(value, abserr)` estimates a sequence limit.
+An error estimate of the largest finite value means unknown.
+
+Each call owns a confined arena and releases it before returning. Arrays are copied.
+Callbacks and result memory are never retained. Calls with separate data can run on
+separate threads. A callback must synchronize its own shared state if needed.
+
+## Errors
+
+`QuadException` is an unchecked exception. Read `kind`, `field` and `reason` first.
+Its fields copy the C error detail: `code`, `set`, `expected`, `found`, `index`,
+`expectedValue` and `foundValue`. The count fields hold unsigned 64-bit patterns;
+use `Long.toUnsignedString` to print them. `set` bits 1, 2, 4, 8 and 16 say which of
+expected, found, index, expectedValue and foundValue are present.
+The kinds are `NON_FINITE_VALUE`, `INVALID_INPUT`, `NULL_POINTER`, `PANIC`
+and `UNKNOWN_ERROR`. `SUCCESS` is only used when decoding metadata.
+
+```java
+try {
+    Quad.qag(x -> x, 0.0, 1.0, 0, 50, Quad.optionsDefault());
+} catch (com.ricemath.quad.QuadException error) {
+    System.out.println(error.kind + " " + error.field);
+}
+```
+
+Output:
+
+```text
+INVALID_INPUT pair
+```
+
+A callback exception stops the solve and is thrown again as the same Java object.
+NaN or infinity returned by a callback raises `NON_FINITE_VALUE` with field `f`.
+Null Java inputs raise `NullPointerException`. Unequal x and y array lengths raise
+`IllegalArgumentException` before the native call.
+
+## Functions
+
+The calls below show double precision. Float overloads have the same names,
+with float arguments, `FunctionF32`, `OptionsF32` and `F32` result records.
+All functions of the C header are available. No C function is excluded.
+
+### gaussLegendre
+
+**In plain words:** Adds up the area under a smooth curve with a fixed number of points. Use it when `f` is smooth and you know how many points you want.
+
+**Call:** `gaussLegendre(f, a, b, n) → double`
+
+n is a supported order. See gaussLegendreOrder below.
+
+**Inputs:** f maps an X coordinate to a Y value. a and b are coordinates in X units. Unless stated otherwise, bounds must be finite; reversed bounds negate the result and equal bounds give zero without calls. All sampled callback values must be finite.
+
+**Result:** The value and error estimate are in X × Y units. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite.
+
+### gaussKronrod
+
+**In plain words:** Adds up the area under a curve with one rule, and also tells you how far off the answer may be. Use it when you want one step and not a loop.
+
+**Call:** `gaussKronrod(f, a, b, pair) → Rule`
+
+pair is 1 to 6.
+
+**Inputs:** f maps an X coordinate to a Y value. a and b are coordinates in X units. Unless stated otherwise, bounds must be finite; reversed bounds negate the result and equal bounds give zero without calls. All sampled callback values must be finite.
+
+**Result:** The value and error estimate are in X × Y units. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite.
+
+### qag
+
+**In plain words:** Adds up the area under a curve between two points, and tells you how sure it is of the answer. Use it when the curve is smooth and you want to pick the size of the rule yourself.
+
+**Call:** `qag(f, a, b, pair, limit, options) → Integral`
+
+Choose a pair and workspace limit.
+
+**Inputs:** f maps an X coordinate to a Y value. a and b are coordinates in X units. Unless stated otherwise, bounds must be finite; reversed bounds negate the result and equal bounds give zero without calls. All sampled callback values must be finite.
+
+**Result:** The value and error estimate are in X × Y units. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite.
+
+### qags
+
+**In plain words:** Adds up the area under a curve between two points, even when the curve jumps or blows up at one end. Use it when the curve is rough near an end or has a sharp point.
+
+**Call:** `qags(f, a, b, limit, options) → Integral`
+
+Choose a workspace limit.
+
+**Inputs:** f maps an X coordinate to a Y value. a and b are coordinates in X units. Unless stated otherwise, bounds must be finite; reversed bounds negate the result and equal bounds give zero without calls. All sampled callback values must be finite.
+
+**Result:** The value and error estimate are in X × Y units. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite.
+
+### qagi
+
+**In plain words:** Adds up the area under a curve that goes on for ever. Use it when one end or both ends are infinite and the curve falls to zero.
+
+**Call:** `qagi(f, a, b, limit, options) → Integral`
+
+At least one bound is infinite; neither is NaN and bounds differ.
+
+**Inputs:** f maps an X coordinate to a Y value. a and b are coordinates in X units. Unless stated otherwise, bounds must be finite; reversed bounds negate the result and equal bounds give zero without calls. All sampled callback values must be finite.
+
+**Result:** The value and error estimate are in X × Y units. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite.
+
+### qagp
+
+**In plain words:** Adds up the area under a curve when you know the points inside the interval where the curve is rough. It is in the module `qags`, not at the crate root.
+
+**Call:** `qagp(f, a, b, points, limit, options) → Integral`
+
+points is a double[] strictly inside the bounds, ordered toward b, with fewer than limit points.
+
+**Inputs:** f maps an X coordinate to a Y value. a and b are coordinates in X units. Unless stated otherwise, bounds must be finite; reversed bounds negate the result and equal bounds give zero without calls. All sampled callback values must be finite.
+
+**Result:** The value and error estimate are in X × Y units. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite.
+
+### tanhSinh
+
+**In plain words:** Adds up the area under a curve when the curve is smooth inside but may blow up at an end. It never asks `f` for a value at the ends.
+
+**Call:** `tanhSinh(f, a, b, options) → Integral`
+
+Bounds are finite.
+
+**Inputs:** f maps an X coordinate to a Y value. a and b are coordinates in X units. Unless stated otherwise, bounds must be finite; reversed bounds negate the result and equal bounds give zero without calls. All sampled callback values must be finite.
+
+**Result:** The value and error estimate are in X × Y units. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite.
+
+### expSinh
+
+**In plain words:** Adds up the area under a curve that goes on for ever on one side only. Use it for a tail such as the area from 0 to infinity.
+
+**Call:** `expSinh(f, a, b, options) → Integral`
+
+Exactly one bound is infinite; reversed bounds are allowed.
+
+**Inputs:** f maps an X coordinate to a Y value. a and b are coordinates in X units. Unless stated otherwise, bounds must be finite; reversed bounds negate the result and equal bounds give zero without calls. All sampled callback values must be finite.
+
+**Result:** The value and error estimate are in X × Y units. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite.
+
+### sinhSinh
+
+**In plain words:** Adds up the area under a curve that goes on for ever on both sides. Use it for a bell curve over all numbers.
+
+**Call:** `sinhSinh(f, options) → Integral`
+
+Integrates over the whole real line. No bounds are passed.
+
+**Inputs:** f maps an X coordinate to a Y value. Unless stated otherwise, bounds must be finite; reversed bounds negate the result and equal bounds give zero without calls. All sampled callback values must be finite.
+
+**Result:** The value and error estimate are in X × Y units. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite.
+
+### romberg
+
+**In plain words:** Adds up the area under a smooth curve with a few calls of `f`. Use it when `f` has a finite value at both ends and no sharp points.
+
+**Call:** `romberg(f, a, b, options) → Integral`
+
+Bounds and endpoint samples must be finite.
+
+**Inputs:** f maps an X coordinate to a Y value. a and b are coordinates in X units. Unless stated otherwise, bounds must be finite; reversed bounds negate the result and equal bounds give zero without calls. All sampled callback values must be finite.
+
+**Result:** The value and error estimate are in X × Y units. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite.
+
+### adaptiveSimpson
+
+**In plain words:** Adds up the area under a curve and spends more calls of `f` only where the curve bends. Use it when the curve is flat in some places and bumpy in others.
+
+**Call:** `adaptiveSimpson(f, a, b, options) → Integral`
+
+Bounds and endpoint samples must be finite.
+
+**Inputs:** f maps an X coordinate to a Y value. a and b are coordinates in X units. Unless stated otherwise, bounds must be finite; reversed bounds negate the result and equal bounds give zero without calls. All sampled callback values must be finite.
+
+**Result:** The value and error estimate are in X × Y units. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite.
+
+### trapezoid
+
+**In plain words:** Adds up the area under a line of measured values that are the same distance apart. Use it for readings taken every second, for example.
+
+**Call:** `trapezoid(y, dx) → double`
+
+y is a double[] in Y units; dx is spacing in X units. Result is in X × Y. Empty or one-element data gives zero.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite.
+
+### trapezoidX
+
+**In plain words:** Adds up the area under a line of measured values when the distance between values changes. Use it when each reading has its own time.
+
+**Call:** `trapezoidX(x, y) → double`
+
+x and y are double[] with equal lengths. x is in X units; y is in Y units. Coordinates may decrease. Result is in X × Y.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite.
+
+### simpson
+
+**In plain words:** Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than `trapezoid`. Use it when the data is smooth.
+
+**Call:** `simpson(y, dx) → double`
+
+y is a double[] in Y units; dx is spacing in X units. Result is in X × Y. At least two samples are required.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite.
+
+### epsilonLimit
+
+**Call:** `epsilonLimit(terms) → Extrapolation`. Pass all partial sums as a
+`double[]` or `float[]`. At least one term is required. The result and error
+have the same units as the terms. It applies Wynn epsilon extrapolation.
+
+### optionsDefault
+
+**Call:** `optionsDefault() → Options`, `optionsDefaultF32() → OptionsF32`.
+Returns the defaults described above. Takes no input.
+
+### gaussLegendreOrderCount
+
+**Call:** `gaussLegendreOrderCount() → long`. Returns the number of supported orders.
+
+### gaussLegendreOrder
+
+**Call:** `gaussLegendreOrder(index) → long`. index is zero-based; returns the point
+count or zero for an invalid index. Counts have no units.
+
+### pairPoints
+
+**Call:** `pairPoints(pair) → long`. Returns the Kronrod point count or zero for
+an invalid key. Counts have no units.
+
+### version
+
+**Call:** `version() → String`. Returns the native core version. No input or units.
+
+### errorKind
+
+**Call:** `errorKind(code) → ErrorKind`. Decodes an encoded C error for diagnostics.
+It has no units. Normal computing calls throw QuadException instead of returning codes.
+
+### errorKindName
+
+**Call:** `errorKindName(code) → String`. Returns the error kind name from an encoded C error.
+
+### codeName
+
+**Call:** `codeName(code) → String`. Returns the name of an error kind number,
+or "unknown". This metadata decoder has no units.
+
+### statusName
+
+**Call:** `statusName(status) → String`. Takes a `Status` enum and returns its native name.
+
+## Release notes
+
+0.1.2 (2026-12-22): Java 22 FFM binding for both precisions, sampled data,
+break points, sequence limits and detailed errors.
+
+## Help
+
+[Java package and examples](https://github.com/ricemath/ricemath-quad/tree/main/java).
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-quad/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-quad/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

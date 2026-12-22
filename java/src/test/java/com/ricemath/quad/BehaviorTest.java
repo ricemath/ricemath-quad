@@ -43,7 +43,7 @@ public final class BehaviorTest {
             throw new AssertionError("invalid pair accepted");
         } catch (QuadException e) {
             check(e.kind == Quad.ErrorKind.INVALID_INPUT && e.field.equals("pair"), e.toString());
-            check(e.set != 0 && e.getMessage().contains("expected=") && e.getMessage().contains("INVALID_INPUT"), "missing detail");
+            check(!e.reason.isEmpty() && e.getMessage().contains("expected=") && e.getMessage().contains("INVALID_INPUT"), "missing detail");
         }
         try {
             Quad.qags(x -> Double.NaN, 0.0, 1.0, 50, options);
