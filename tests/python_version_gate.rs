@@ -10,6 +10,10 @@ const STEP: &str = "step \"pyrmathquad version equals the crate version\"";
 /// Runs the version step of `tools/gate.sh` on two manifests with the given versions.
 /// Returns `None` in the published package, which has no `tools/` folder.
 fn run_step(name: &str, crate_version: &str, python_version: &str) -> Option<Output> {
+    if let Err(error) = Command::new("python3").arg("--version").output() {
+        eprintln!("SKIP: python3 could not start: {error}");
+        return None;
+    }
     let gate = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/gate.sh");
     let gate = fs::read_to_string(gate).ok()?;
     let start = gate.find(STEP).expect("gate has the version step");

@@ -69,7 +69,7 @@ jobs:
           lib=$(find target/catalog/release -maxdepth 1 -name 'lib*.so' | head -n 1)
           mkdir -p wheel-run && cd wheel-run
           RICEMATH_QUAD_LIB="$PWD/../$lib" RICEMATH_QUAD_CATALOG="$PWD/../catalog_results.tsv" \
-            "$py/python" -c "import pyrmathquad, pyrmathquad._native_pyo3 as n; assert pyrmathquad._backend is n"
+            "$py/python" -c "import importlib, os; p = importlib.import_module(os.environ['LIB_PYTHON_PACKAGE']); n = importlib.import_module(p.__name__ + '._native_pyo3'); assert p._backend is n"
           RICEMATH_QUAD_LIB="$PWD/../$lib" RICEMATH_QUAD_CATALOG="$PWD/../catalog_results.tsv" \
             "$py/python" -m pytest -q -p no:cacheprovider --rootdir . /w/python/pyo3/tests/test_replay.py /w/python/pyo3/tests/test_parity.py /w/python/tests/test_readme.py
           SH
@@ -108,7 +108,7 @@ jobs:
           cargo run --locked --quiet -p "$LIB_WASM_PACKAGE" --features catalog --example "$LIB_REPLAY_EXAMPLE" > catalog_results.tsv
           lib=$(find target/catalog/release -maxdepth 1 \( -name 'lib*.so' -o -name 'lib*.dylib' -o -name '*.dll' \) | head -n 1)
           mkdir -p wheel-run && cd wheel-run
-          python -c "import pyrmathquad, pyrmathquad._native_pyo3 as n; assert pyrmathquad._backend is n"
+          python -c "import importlib, os; p = importlib.import_module(os.environ['LIB_PYTHON_PACKAGE']); n = importlib.import_module(p.__name__ + '._native_pyo3'); assert p._backend is n"
           RICEMATH_QUAD_LIB="$PWD/../$lib" RICEMATH_QUAD_CATALOG="$PWD/../catalog_results.tsv" \
             python -m pytest -q -p no:cacheprovider --rootdir . "$GITHUB_WORKSPACE/python/pyo3/tests/test_replay.py" "$GITHUB_WORKSPACE/python/pyo3/tests/test_parity.py" "$GITHUB_WORKSPACE/python/tests/test_readme.py"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

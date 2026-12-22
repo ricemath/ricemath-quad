@@ -4,6 +4,7 @@ import {
   mkdirSync,
   writeFileSync,
   readFileSync,
+  readdirSync,
   rmSync,
   symlinkSync,
 } from "node:fs";
@@ -529,4 +530,15 @@ test("Given wheel jobs, when replayed, then both paths use this library's fixtur
   for (const file of ["test_replay.py", "test_parity.py", "test_readme.py"])
     assert.equal(wheels.split(file).length - 1, 2, file);
   assert.equal(wheels.split('> catalog_results.tsv').length - 1, 2);
+});
+
+test("Given all workflows, when checked, then each owns its jobs and uses portable runners and flags", () => {
+  for (const name of readdirSync(new URL("./", import.meta.url)).filter((name) => /\.ya?ml$/.test(name))) {
+    const workflow = workflowText(name);
+    assert.doesNotMatch(workflow, /macos-1[34]\b|-march=native|target-cpu=native/, name);
+    for (const line of workflow.split("\n")) {
+      if (/^\s*(?:-\s*)?uses:/.test(line))
+        assert.doesNotMatch(line, /[^\s]+\/\.github\/workflows\//, name);
+    }
+  }
 });
