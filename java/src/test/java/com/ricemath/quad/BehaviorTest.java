@@ -1,0 +1,101 @@
+package com.ricemath.quad;
+
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/** Exercises public callbacks, errors, rule orders, break points and concurrent calls. */
+public final class BehaviorTest {
+    private BehaviorTest() {}
+    private static void check(boolean ok, String message) {
+        if (!ok) throw new AssertionError(message);
+    }
+    private static void near(double actual, double expected, double tolerance) {
+        check(Math.abs(actual - expected) <= tolerance, actual + " != " + expected);
+    }
+    private static void solve() {
+        var o = Quad.optionsDefault();
+        var f = Quad.optionsDefaultF32();
+        near(Quad.qags(x -> x * x, 0.0, 1.0, 50, o).value(), 1.0 / 3, 1e-14);
+        near(Quad.qags(x -> x * x, 0.0f, 1.0f, 50, f).value(), 1.0 / 3, 1e-6);
+        near(Quad.qagp(x -> Math.abs(x - 0.25), 0.0, 1.0, new double[]{0.25}, 50, o).value(), 0.3125, 1e-14);
+        near(Quad.qagp(x -> Math.abs(x - 0.25f), 0.0f, 1.0f, new float[]{0.25f}, 50, f).value(), 0.3125, 1e-6);
+    }
+    /** Runs behavioral checks.
+     * @param args unused
+     * @throws Exception if a thread fails
+     */
+    public static void main(String[] args) throws Exception {
+        solve();
+        var options = Quad.optionsDefault();
+        for (int i = 0; i < Quad.gaussLegendreOrderCount(); i++) {
+            int n = (int) Quad.gaussLegendreOrder(i);
+            near(Quad.gaussLegendre(x -> x, 0.0, 1.0, n), 0.5, 1e-14);
+            near(Quad.gaussLegendre(x -> x, 0.0f, 1.0f, n), 0.5, 1e-6);
+        }
+        for (int pair = 1; pair <= 6; pair++) {
+            var r = Quad.gaussKronrod(x -> x * x, 1.0, 0.0, pair);
+            var f = Quad.gaussKronrod(x -> x * x, 0.0f, 1.0f, pair);
+            near(r.result(), -1.0 / 3, 1e-14); near(f.result(), 1.0 / 3, 1e-6);
+            check(r.evaluations() == Quad.pairPoints(pair), "point count");
+        }
+        try {
+            Quad.qag(x -> x, 0.0, 1.0, 0, 50, options);
+            throw new AssertionError("invalid pair accepted");
+        } catch (QuadException e) {
+            check(e.kind == Quad.ErrorKind.INVALID_INPUT && e.field.equals("pair"), e.toString());
+            check(!e.reason.isEmpty() && e.getMessage().contains("expected=") && e.getMessage().contains("INVALID_INPUT"), "missing detail");
+        }
+        try {
+            Quad.qags(x -> Double.NaN, 0.0, 1.0, 50, options);
+            throw new AssertionError("NaN accepted");
+        } catch (QuadException e) {
+            check(e.kind == Quad.ErrorKind.NON_FINITE_VALUE && e.field.equals("f"), e.toString());
+            check(Double.isNaN(e.foundValue), "non-finite detail");
+        }
+        try {
+            Quad.qagp(x -> x, 0.0, 1.0, new double[]{2.0}, 50, options);
+            throw new AssertionError("bad break point accepted");
+        } catch (QuadException e) { check(e.kind == Quad.ErrorKind.INVALID_INPUT, "point error kind"); }
+        try {
+            Quad.trapezoidX(new double[]{0, 1}, new double[]{0});
+            throw new AssertionError("mismatched slices accepted");
+        } catch (IllegalArgumentException expected) { /* lengths are checked before C reads memory */ }
+        for (boolean single : new boolean[]{false, true}) {
+            RuntimeException marker = new IllegalStateException("callback marker");
+            AtomicInteger calls = new AtomicInteger();
+            try {
+                if (single) Quad.qags(x -> { calls.incrementAndGet(); throw marker; }, 0f, 1f, 50, Quad.optionsDefaultF32());
+                else Quad.qags(x -> { calls.incrementAndGet(); throw marker; }, 0.0, 1.0, 50, options);
+                throw new AssertionError("callback exception lost");
+            } catch (RuntimeException e) { check(e == marker && calls.get() == 1, "callback identity and immediate stop"); }
+        }
+        AssertionError marker = new AssertionError("callback error");
+        try {
+            Quad.qags(x -> { throw marker; }, 0.0, 1.0, 50, options);
+            throw new AssertionError("callback error lost");
+        } catch (AssertionError error) { check(error == marker, "callback Error identity"); }
+        AtomicInteger calls = new AtomicInteger();
+        near(Quad.qags(x -> { calls.incrementAndGet(); return x; }, 1.0, 1.0, 50, options).value(), 0, 0);
+        check(calls.get() == 0, "empty interval called f");
+        try {
+            Quad.trapezoid(new double[0], 1.0);
+            throw new AssertionError("empty data accepted");
+        } catch (QuadException e) { check(e.kind == Quad.ErrorKind.INVALID_INPUT, "empty data error"); }
+        near(Quad.trapezoid(new double[]{2.0}, 1.0), 0, 0);
+        check(!Quad.version().isEmpty() && Quad.errorKind(3) == Quad.ErrorKind.INVALID_INPUT && !Quad.errorKindName(3).isEmpty(), "metadata");
+        check(!Quad.codeName(3).isEmpty() && !Quad.statusName(Quad.Status.CONVERGED).isEmpty(), "names");
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        CountDownLatch ready = new CountDownLatch(4), start = new CountDownLatch(1);
+        try {
+            Future<?>[] jobs = new Future<?>[4];
+            for (int i = 0; i < 4; i++) jobs[i] = pool.submit(() -> {
+                ready.countDown();
+                try { start.await(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new AssertionError(e); }
+                for (int j = 0; j < 20; j++) solve();
+            });
+            check(ready.await(5, TimeUnit.SECONDS), "four workers ready"); start.countDown();
+            for (var job : jobs) job.get(10, TimeUnit.SECONDS);
+        } finally { start.countDown(); pool.shutdownNow(); }
+        System.out.println("Java behavior OK: errors, callbacks, rules, QAGP and 4 threads");
+    }
+}
