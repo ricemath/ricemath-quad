@@ -36,6 +36,7 @@ public final class LoaderTest {
         String missing = Path.of("target/java/no-such-native-library").toAbsolutePath().toString();
         run(cp, lib, missing, missing, true); // Property takes precedence over the environment.
         run(cp, null, lib, missing, true);
+        run(cp, missing, lib, missing, true);
         run(cp, "", lib, missing, true);
         run(cp, null, null, Path.of(lib).getParent().toString(), true);
         run(cp, missing, null, missing, false);

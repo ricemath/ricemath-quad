@@ -121,10 +121,9 @@ public final class Quad {
     private static final SymbolLookup LIB = load();
     private static SymbolLookup load() {
         String file = System.mapLibraryName("ricemath_quad_capi");
-        String path = System.getProperty("ricemath.quad.lib");
-        if (path == null || path.isBlank()) path = System.getenv("RICEMATH_QUAD_LIB");
         List<Throwable> failures = new ArrayList<>();
-        if (path != null && !path.isBlank()) {
+        for (String path : new String[]{System.getProperty("ricemath.quad.lib"), System.getenv("RICEMATH_QUAD_LIB")}) {
+            if (path == null || path.isBlank()) continue;
             try { return SymbolLookup.libraryLookup(Path.of(path), Arena.global()); }
             catch (IllegalArgumentException | UnsatisfiedLinkError e) { failures.add(e); }
         }
