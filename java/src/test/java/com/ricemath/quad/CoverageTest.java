@@ -30,6 +30,13 @@ public final class CoverageTest {
             // A no-argument default needs a distinct float name in Java.
             if (c.equals("rm_quad_options_default_f32")) method.append("F32");
             if (!names.contains(method.toString())) throw new AssertionError(c + " missing: " + method);
+            if (c.endsWith("_f32") && !c.equals("rm_quad_options_default_f32")) {
+                String name = method.toString();
+                boolean present = Arrays.stream(api.getDeclaredMethods()).anyMatch(m ->
+                    m.getName().equals(name) && m.getParameterCount() > 0 &&
+                    (m.getParameterTypes()[0].getSimpleName().equals("FunctionF32") || m.getParameterTypes()[0] == float[].class));
+                if (!present) throw new AssertionError("missing float overload " + c);
+            }
             count++;
         }
         if (count < 40) throw new AssertionError("header parser missed declarations: " + count);
