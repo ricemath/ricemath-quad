@@ -482,3 +482,51 @@ test("the setup installs every tool that the gate uses", () => {
   }
   assert.doesNotMatch(setup, /\bperltidy\b/, "perltidy needs a fixed version");
 });
+
+const workflowNames = ["release-ci.yml", "wheels.yml", "c-release.yml"];
+const libraryValues = {
+  LIB_CRATE: "ricemath-quad",
+  LIB_CAPI_PACKAGE: "ricemath-quad-capi",
+  LIB_CAPI_FILE: "ricemath_quad_capi",
+  LIB_HEADER: "ricemath_quad.h",
+  LIB_WASM_PACKAGE: "ricemath-quad-wasm",
+  LIB_PYTHON_PACKAGE: "pyrmathquad",
+};
+function workflowText(name) {
+  return readFileSync(new URL(name, import.meta.url), "utf8");
+}
+test("Given the local template guide, when read, then it lists this library's values", () => {
+  const guide = readFileSync(
+    new URL("../../docs/ci-template.md", import.meta.url),
+    "utf8",
+  );
+  for (const [key, value] of Object.entries(libraryValues))
+    assert.ok(guide.includes(`| \`${key}\` | \`${value}\` |`), key);
+});
+test("Given platform workflows, when compared, then release jobs use the pinned templates", () => {
+  for (const name of ["release-ci.yml", "c-release.yml"]) {
+    let template = readFileSync(
+      new URL(`../../docs/sources/ci-template/${name}`, import.meta.url),
+      "utf8",
+    );
+    template = template
+      .replaceAll("ricemath-roots", "ricemath-quad")
+      .replaceAll("ricemath_roots", "ricemath_quad")
+      .replaceAll("pyrmathroots", "pyrmathquad");
+    assert.equal(workflowText(name), template, name);
+  }
+  for (const name of workflowNames) {
+    const workflow = workflowText(name);
+    for (const [key, value] of Object.entries(libraryValues)) {
+      if (workflow.includes(`  ${key}:`))
+        assert.ok(workflow.includes(`  ${key}: ${value}\n`), `${name}: ${key}`);
+    }
+  }
+});
+test("Given wheel jobs, when replayed, then both paths use this library's fixture tests", () => {
+  const wheels = workflowText("wheels.yml").split("\n  publish:")[0];
+  assert.doesNotMatch(wheels, /roots|wheel_replay\.py/);
+  for (const file of ["test_replay.py", "test_parity.py", "test_readme.py"])
+    assert.equal(wheels.split(file).length - 1, 2, file);
+  assert.equal(wheels.split('> catalog_results.tsv').length - 1, 2);
+});
