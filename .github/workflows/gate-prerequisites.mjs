@@ -4,6 +4,7 @@ import {
   mkdirSync,
   writeFileSync,
   readFileSync,
+  readdirSync,
   rmSync,
   symlinkSync,
 } from "node:fs";
@@ -50,8 +51,7 @@ echo 'unexpected cargo invocation' >&2; exit 73`;
         body = rustupFails
           ? "exit 9"
           : `printf '%s\n' ${targets.filter((t) => t !== target).join(" ")}`;
-      if (name === "cobc")
-        body = `echo "cobc (GnuCOBOL) \${COBC_VERSION}"`;
+      if (name === "cobc") body = `echo "cobc (GnuCOBOL) \${COBC_VERSION}"`;
       if (name === "python3")
         body = `[[ "$*" != *"import pytest"* || "$FAULT" != pytest ]] || exit 1
 [[ "$*" != *sysconfig* ]] || echo "$HOME/include"`;
@@ -179,14 +179,8 @@ test("only repository-file skip paths remain", () => {
   assert.doesNotMatch(gate, /have_go|have\(\)|CGO_ENABLED=0 go test/);
 });
 test("CI provisions prerequisites and runs the gate directly", () => {
-  const workflow = readFileSync(
-    new URL("./release-ci.yml", import.meta.url),
-    "utf8",
-  );
-  const job = workflow.slice(
-    workflow.indexOf("  gate:"),
-    workflow.indexOf("  native:"),
-  );
+  const workflow = readFileSync(new URL("./ci.yml", import.meta.url), "utf8");
+  const job = workflow.slice(workflow.indexOf("  gate:"));
   assert.match(
     job,
     /run: bash \.github\/workflows\/gate-setup\.sh[\s\S]*run: node --test \.github\/workflows\/gate-prerequisites\.mjs[\s\S]*run: nice -n 10 tools\/gate\.sh/,
@@ -318,7 +312,10 @@ function packageStep({ list, code = 0 } = {}) {
         cwd: root,
         encoding: "utf8",
         timeout: 5000,
-        env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` },
+        env: {
+          ...process.env,
+          PATH: `${join(root, "bin")}:${process.env.PATH}`,
+        },
       },
     );
   } finally {
@@ -338,7 +335,10 @@ function repositoryList() {
 test("Given the package list of this repository, when checked, then it passes", () => {
   const result = packageStep({ list: repositoryList() });
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /^crates\.io package: \d+ files, archive \d+ bytes$/m);
+  assert.match(
+    result.stdout,
+    /^crates\.io package: \d+ files, archive \d+ bytes$/m,
+  );
 });
 test("Given an extra path tools/gate.sh, when checked, then it fails and names it", () => {
   const result = packageStep({ list: `${repositoryList()}tools/gate.sh\n` });
@@ -363,12 +363,17 @@ const releaseWorkflow = readFileSync(
 function checkReleaseWorkflow(workflow) {
   assert.match(workflow, /^name: release$/m);
   assert.match(workflow, /^on:\n  push:\n    tags: \["v\*"\]\n\npermissions:/m);
-  assert.doesNotMatch(workflow, /pull_request|workflow_dispatch|schedule|branches/);
+  assert.doesNotMatch(
+    workflow,
+    /pull_request|workflow_dispatch|schedule|branches/,
+  );
   assert.match(workflow, /^permissions:\n  contents: read$/m);
   assert.deepEqual(
-    [...workflow.slice(workflow.indexOf("\njobs:\n")).matchAll(/^  ([\w-]+):$/gm)].map(
-      (match) => match[1],
-    ),
+    [
+      ...workflow
+        .slice(workflow.indexOf("\njobs:\n"))
+        .matchAll(/^  ([\w-]+):$/gm),
+    ].map((match) => match[1]),
     ["check", "publish-crate"],
   );
   const check = workflow.slice(
@@ -484,4 +489,72 @@ test("the setup installs every tool that the gate uses", () => {
     assert.match(setup, providers[name], `setup does not install ${name}`);
   }
   assert.doesNotMatch(setup, /\bperltidy\b/, "perltidy needs a fixed version");
+});
+
+const workflowNames = ["release-ci.yml", "wheels.yml", "c-release.yml"];
+const libraryValues = {
+  LIB_CRATE: "ricemath-quad",
+  LIB_CAPI_PACKAGE: "ricemath-quad-capi",
+  LIB_CAPI_FILE: "ricemath_quad_capi",
+  LIB_HEADER: "ricemath_quad.h",
+  LIB_WASM_PACKAGE: "ricemath-quad-wasm",
+  LIB_PYTHON_PACKAGE: "pyrmathquad",
+};
+function workflowText(name) {
+  return readFileSync(new URL(name, import.meta.url), "utf8");
+}
+test("Given the local template guide, when read, then it lists this library's values", () => {
+  const guide = readFileSync(
+    new URL("../../docs/ci-template.md", import.meta.url),
+    "utf8",
+  );
+  for (const [key, value] of Object.entries(libraryValues))
+    assert.ok(
+      guide.replace(/[ \t]+/g, " ").includes(`| \`${key}\` | \`${value}\` |`),
+      key,
+    );
+});
+test("Given platform workflows, when compared, then release jobs use the pinned templates", () => {
+  for (const name of ["release-ci.yml", "c-release.yml"]) {
+    let template = readFileSync(
+      new URL(`../../docs/sources/ci-template/${name}`, import.meta.url),
+      "utf8",
+    );
+    template = template
+      .replaceAll("ricemath-roots", "ricemath-quad")
+      .replaceAll("ricemath_roots", "ricemath_quad")
+      .replaceAll("pyrmathroots", "pyrmathquad");
+    assert.equal(workflowText(name), template, name);
+  }
+  for (const name of workflowNames) {
+    const workflow = workflowText(name);
+    for (const [key, value] of Object.entries(libraryValues)) {
+      if (workflow.includes(`  ${key}:`))
+        assert.ok(workflow.includes(`  ${key}: ${value}\n`), `${name}: ${key}`);
+    }
+  }
+});
+test("Given wheel jobs, when replayed, then both paths use this library's fixture tests", () => {
+  const wheels = workflowText("wheels.yml").split("\n  publish:")[0];
+  assert.doesNotMatch(wheels, /roots|wheel_replay\.py/);
+  for (const file of ["test_replay.py", "test_parity.py", "test_readme.py"])
+    assert.equal(wheels.split(file).length - 1, 2, file);
+  assert.equal(wheels.split("> catalog_results.tsv").length - 1, 2);
+});
+
+test("Given all workflows, when checked, then each owns its jobs and uses portable runners and flags", () => {
+  for (const name of readdirSync(new URL("./", import.meta.url)).filter(
+    (name) => /\.ya?ml$/.test(name),
+  )) {
+    const workflow = workflowText(name);
+    assert.doesNotMatch(
+      workflow,
+      /macos-1[34]\b|-march=native|target-cpu=native/,
+      name,
+    );
+    for (const line of workflow.split("\n")) {
+      if (/^\s*(?:-\s*)?uses:/.test(line))
+        assert.doesNotMatch(line, /[^\s]+\/\.github\/workflows\//, name);
+    }
+  }
 });

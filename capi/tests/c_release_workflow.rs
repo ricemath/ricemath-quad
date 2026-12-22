@@ -16,14 +16,14 @@ fn check_workflow(text: &str) -> Result<(), String> {
         "on:\n  push:\n    tags: ['v*', 'c-v*']\n  workflow_dispatch:",
         "permissions:\n  contents: read",
         "      fail-fast: false",
-        "cargo build --locked --release --target",
-        "include/ricemath_quad.h",
+        "cargo build --offline --locked --release --target",
+        "LIB_HEADER: ricemath_quad.h",
         "LICENSE-MIT LICENSE-APACHE NOTICE",
-        "libricemath_quad_capi.so",
-        "libricemath_quad_capi.dylib",
-        "libricemath_quad_capi.a",
-        "ricemath_quad_capi.dll.lib",
-        "ricemath_quad_capi.lib",
+        "LIB_CAPI_FILE: ricemath_quad_capi",
+        "shared: dylib",
+        "static: a",
+        "${LIB_CAPI_FILE}.dll.lib",
+        "static: lib",
         "sha256sum -c SHA256SUMS.txt",
     ] {
         if !text.contains(required) {
@@ -72,8 +72,8 @@ fn check_workflow(text: &str) -> Result<(), String> {
         "actions/download-artifact@",
         "merge-multiple: true",
         "Cargo.toml",
-        "${TAG#c-}",
-        "${version#v}",
+        "${GITHUB_REF_NAME#c-}",
+        "${tag_version#v}",
         "sha256sum *.tar.gz *.zip > SHA256SUMS.txt",
         "sha256sum -c SHA256SUMS.txt",
         "gh release view",
@@ -120,7 +120,6 @@ fn manual_release_and_removed_pins_are_rejected() -> Result<(), Box<dyn core::er
         "3d3c42e5aac5ba805825da76410c181273ba90b1",
         "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
         "9000827ccba6bdab643e8b6fd33ac0654aef8333",
-        "0b201ec74fa43914dc39ae48a89fd1d8cb592756",
     ] {
         let unpinned = text.replace(sha, "v1");
         assert_ne!(text, unpinned);
