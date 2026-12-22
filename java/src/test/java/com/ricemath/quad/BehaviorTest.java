@@ -72,8 +72,12 @@ public final class BehaviorTest {
         AtomicInteger calls = new AtomicInteger();
         near(Quad.qags(x -> { calls.incrementAndGet(); return x; }, 1.0, 1.0, 50, options).value(), 0, 0);
         check(calls.get() == 0, "empty interval called f");
-        near(Quad.trapezoid(new double[0], 1.0), 0, 0);
-        check(!Quad.version().isEmpty() && Quad.errorKindName(3).equals("invalid-input"), "metadata");
+        try {
+            Quad.trapezoid(new double[0], 1.0);
+            throw new AssertionError("empty data accepted");
+        } catch (QuadException e) { check(e.kind == Quad.ErrorKind.INVALID_INPUT, "empty data error"); }
+        near(Quad.trapezoid(new double[]{2.0}, 1.0), 0, 0);
+        check(!Quad.version().isEmpty() && Quad.errorKind(3) == Quad.ErrorKind.INVALID_INPUT && !Quad.errorKindName(3).isEmpty(), "metadata");
         check(!Quad.codeName(3).isEmpty() && !Quad.statusName(Quad.Status.CONVERGED).isEmpty(), "names");
         ExecutorService pool = Executors.newFixedThreadPool(4);
         CountDownLatch ready = new CountDownLatch(4), start = new CountDownLatch(1);

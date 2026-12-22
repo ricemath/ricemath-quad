@@ -275,7 +275,7 @@ Bounds and endpoint samples must be finite.
 
 **Call:** `trapezoid(y, dx) → double`
 
-y is a double[] in Y units; dx is spacing in X units. Result is in X × Y. Empty or one-element data gives zero.
+y is a double[] in Y units; dx is spacing in X units. Result is in X × Y. At least one sample is required; one-element data gives zero.
 
 **It fails when:** Inputs break the stated limits or a sample is not finite.
 
@@ -295,7 +295,7 @@ x and y are double[] with equal lengths. x is in X units; y is in Y units. Coord
 
 **Call:** `simpson(y, dx) → double`
 
-y is a double[] in Y units; dx is spacing in X units. Result is in X × Y. At least two samples are required.
+y is a double[] in Y units; dx is spacing in X units. Result is in X × Y. At least one sample is required; one-element data gives zero.
 
 **It fails when:** Inputs break the stated limits or a sample is not finite.
 
