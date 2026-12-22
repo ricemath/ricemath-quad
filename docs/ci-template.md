@@ -9,15 +9,15 @@ The source copies are in `docs/sources/ci-template/`.
 
 Each file has one `env` block at the top. Change only these values for another library.
 
-| Name | Value | Meaning | Files |
-| --- | --- | --- | --- |
-| `LIB_CRATE` | `ricemath-quad` | Name of the main crate | `release-ci.yml` |
-| `LIB_CAPI_PACKAGE` | `ricemath-quad-capi` | Cargo package of the C library | all three |
-| `LIB_CAPI_FILE` | `ricemath_quad_capi` | File stem of the C library | `release-ci.yml`, `c-release.yml` |
-| `LIB_HEADER` | `ricemath_quad.h` | Name of the C header | `c-release.yml` |
-| `LIB_WASM_PACKAGE` | `ricemath-quad-wasm` | Cargo package of the wasm crate | `release-ci.yml`, `wheels.yml` |
-| `LIB_PYTHON_PACKAGE` | `pyrmathquad` | Name of the Python package | `release-ci.yml`, `wheels.yml` |
-| `LIB_REPLAY_EXAMPLE` | `catalog_results` | Example that writes the fixture replay | `release-ci.yml`, `wheels.yml` |
+| Name                 | Value                | Meaning                                | Files                             |
+| -------------------- | -------------------- | -------------------------------------- | --------------------------------- |
+| `LIB_CRATE`          | `ricemath-quad`      | Name of the main crate                 | `release-ci.yml`                  |
+| `LIB_CAPI_PACKAGE`   | `ricemath-quad-capi` | Cargo package of the C library         | all three                         |
+| `LIB_CAPI_FILE`      | `ricemath_quad_capi` | File stem of the C library             | `release-ci.yml`, `c-release.yml` |
+| `LIB_HEADER`         | `ricemath_quad.h`    | Name of the C header                   | `c-release.yml`                   |
+| `LIB_WASM_PACKAGE`   | `ricemath-quad-wasm` | Cargo package of the wasm crate        | `release-ci.yml`, `wheels.yml`    |
+| `LIB_PYTHON_PACKAGE` | `pyrmathquad`        | Name of the Python package             | `release-ci.yml`, `wheels.yml`    |
+| `LIB_REPLAY_EXAMPLE` | `catalog_results`    | Example that writes the fixture replay | `release-ci.yml`, `wheels.yml`    |
 
 The `publish` job of `wheels.yml` has fixed text, because PyPI and `tools/gate.sh` check it.
 Change its package name and URL by hand.

@@ -51,8 +51,7 @@ echo 'unexpected cargo invocation' >&2; exit 73`;
         body = rustupFails
           ? "exit 9"
           : `printf '%s\n' ${targets.filter((t) => t !== target).join(" ")}`;
-      if (name === "cobc")
-        body = `echo "cobc (GnuCOBOL) \${COBC_VERSION}"`;
+      if (name === "cobc") body = `echo "cobc (GnuCOBOL) \${COBC_VERSION}"`;
       if (name === "python3")
         body = `[[ "$*" != *"import pytest"* || "$FAULT" != pytest ]] || exit 1
 [[ "$*" != *sysconfig* ]] || echo "$HOME/include"`;
@@ -180,10 +179,7 @@ test("only repository-file skip paths remain", () => {
   assert.doesNotMatch(gate, /have_go|have\(\)|CGO_ENABLED=0 go test/);
 });
 test("CI provisions prerequisites and runs the gate directly", () => {
-  const workflow = readFileSync(
-    new URL("./ci.yml", import.meta.url),
-    "utf8",
-  );
+  const workflow = readFileSync(new URL("./ci.yml", import.meta.url), "utf8");
   const job = workflow.slice(workflow.indexOf("  gate:"));
   assert.match(
     job,
@@ -316,7 +312,10 @@ function packageStep({ list, code = 0 } = {}) {
         cwd: root,
         encoding: "utf8",
         timeout: 5000,
-        env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` },
+        env: {
+          ...process.env,
+          PATH: `${join(root, "bin")}:${process.env.PATH}`,
+        },
       },
     );
   } finally {
@@ -336,7 +335,10 @@ function repositoryList() {
 test("Given the package list of this repository, when checked, then it passes", () => {
   const result = packageStep({ list: repositoryList() });
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /^crates\.io package: \d+ files, archive \d+ bytes$/m);
+  assert.match(
+    result.stdout,
+    /^crates\.io package: \d+ files, archive \d+ bytes$/m,
+  );
 });
 test("Given an extra path tools/gate.sh, when checked, then it fails and names it", () => {
   const result = packageStep({ list: `${repositoryList()}tools/gate.sh\n` });
@@ -361,12 +363,17 @@ const releaseWorkflow = readFileSync(
 function checkReleaseWorkflow(workflow) {
   assert.match(workflow, /^name: release$/m);
   assert.match(workflow, /^on:\n  push:\n    tags: \["v\*"\]\n\npermissions:/m);
-  assert.doesNotMatch(workflow, /pull_request|workflow_dispatch|schedule|branches/);
+  assert.doesNotMatch(
+    workflow,
+    /pull_request|workflow_dispatch|schedule|branches/,
+  );
   assert.match(workflow, /^permissions:\n  contents: read$/m);
   assert.deepEqual(
-    [...workflow.slice(workflow.indexOf("\njobs:\n")).matchAll(/^  ([\w-]+):$/gm)].map(
-      (match) => match[1],
-    ),
+    [
+      ...workflow
+        .slice(workflow.indexOf("\njobs:\n"))
+        .matchAll(/^  ([\w-]+):$/gm),
+    ].map((match) => match[1]),
     ["check", "publish-crate"],
   );
   const check = workflow.slice(
@@ -529,13 +536,19 @@ test("Given wheel jobs, when replayed, then both paths use this library's fixtur
   assert.doesNotMatch(wheels, /roots|wheel_replay\.py/);
   for (const file of ["test_replay.py", "test_parity.py", "test_readme.py"])
     assert.equal(wheels.split(file).length - 1, 2, file);
-  assert.equal(wheels.split('> catalog_results.tsv').length - 1, 2);
+  assert.equal(wheels.split("> catalog_results.tsv").length - 1, 2);
 });
 
 test("Given all workflows, when checked, then each owns its jobs and uses portable runners and flags", () => {
-  for (const name of readdirSync(new URL("./", import.meta.url)).filter((name) => /\.ya?ml$/.test(name))) {
+  for (const name of readdirSync(new URL("./", import.meta.url)).filter(
+    (name) => /\.ya?ml$/.test(name),
+  )) {
     const workflow = workflowText(name);
-    assert.doesNotMatch(workflow, /macos-1[34]\b|-march=native|target-cpu=native/, name);
+    assert.doesNotMatch(
+      workflow,
+      /macos-1[34]\b|-march=native|target-cpu=native/,
+      name,
+    );
     for (const line of workflow.split("\n")) {
       if (/^\s*(?:-\s*)?uses:/.test(line))
         assert.doesNotMatch(line, /[^\s]+\/\.github\/workflows\//, name);
