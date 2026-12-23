@@ -23,5 +23,3 @@ __pycache__/
 *.bexch
 *.stdout
 *.stderr
-/java/stage/
-/java/target/

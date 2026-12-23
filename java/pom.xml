@@ -45,7 +45,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>22</maven.compiler.release>
     <!-- The workflow puts native/&lt;os&gt;-&lt;arch&gt;/&lt;file&gt; under this folder. -->
-    <stage.dir>${project.basedir}/stage</stage.dir>
+    <stage.dir>${project.build.directory}/stage</stage.dir>
     <!-- The tests are programs that the workflow runs with java; Maven only compiles them. -->
     <maven.test.skip>true</maven.test.skip>
   </properties>

@@ -114,7 +114,7 @@ jobs:
         with:
           pattern: native-*
           merge-multiple: true
-          path: java/stage/native
+          path: java/target/stage/native
       - name: Check the version and the platform folders
         run: |
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
@@ -122,7 +122,7 @@ jobs:
           test "$pom" = "$version"
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
           for platform in linux-x86_64 linux-aarch64 macos-x86_64 macos-aarch64 windows-x86_64; do
-            test -n "$(ls java/stage/native/$platform)"
+            test -n "$(ls java/target/stage/native/$platform)"
           done
       - name: Build the jar with sources and javadoc
         run: |
@@ -131,7 +131,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: maven-stage
-          path: java/stage/native
+          path: java/target/stage/native
           if-no-files-found: error
 
   publish:
@@ -170,7 +170,7 @@ jobs:
         if: env.ALREADY != '1'
         with:
           name: maven-stage
-          path: java/stage/native
+          path: java/target/stage/native
       - name: Sign and deploy to Maven Central
         if: env.ALREADY != '1'
         run: |
