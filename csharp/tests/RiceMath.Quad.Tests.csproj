@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>RiceMath.Quad.Tests</AssemblyName>
+    <RootNamespace>RiceMath.Quad.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../src/RiceMath.Quad.csproj" />
+  </ItemGroup>
+</Project>

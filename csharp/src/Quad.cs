@@ -5,6 +5,8 @@ namespace RiceMath.Quad;
 /// <summary>Numerical integration: the functions of the RiceMath quad C library.</summary>
 public static class Quad
 {
+    static Quad() => Loader.Install();
+
     private delegate int Run<T>(nint f, nint c, out T r, ref NativeDetail d);
 
     private static T Go<T>(Integrand f, Run<T> call)

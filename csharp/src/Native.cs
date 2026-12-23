@@ -16,7 +16,6 @@ internal static class Loader
         : OperatingSystem.IsMacOS() ? "lib" + Name + ".dylib"
         : "lib" + Name + ".so";
 
-    [ModuleInitializer]
     internal static void Install() =>
         NativeLibrary.SetDllImportResolver(typeof(Loader).Assembly, Resolve);
 
