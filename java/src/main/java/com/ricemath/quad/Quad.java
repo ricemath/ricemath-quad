@@ -119,20 +119,35 @@ public final class Quad {
     private static final Linker LINKER = Linker.nativeLinker();
     private static final ValueLayout SIZE = LINKER.canonicalLayouts().get("size_t") instanceof ValueLayout v ? v : JAVA_LONG;
     private static final SymbolLookup LIB = load();
+    /** Names the platform as the jar folder names it: os-arch, for example linux-x86_64. */
+    static String platform() {
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
+        os = os.contains("linux") ? "linux" : os.contains("mac") || os.contains("darwin") ? "macos"
+            : os.contains("windows") ? "windows" : os.replace(' ', '_');
+        arch = arch.equals("amd64") || arch.equals("x86_64") ? "x86_64"
+            : arch.equals("aarch64") || arch.equals("arm64") ? "aarch64" : arch.replace(' ', '_');
+        return os + "-" + arch;
+    }
     private static SymbolLookup load() {
         String file = System.mapLibraryName("ricemath_quad_capi");
+        String platform = platform();
         List<Throwable> failures = new ArrayList<>();
         for (String path : new String[]{System.getProperty("ricemath.quad.lib"), System.getenv("RICEMATH_QUAD_LIB")}) {
             if (path == null || path.isBlank()) continue;
             try { return SymbolLookup.libraryLookup(Path.of(path), Arena.global()); }
             catch (IllegalArgumentException | UnsatisfiedLinkError e) { failures.add(e); }
         }
-        try (InputStream in = Quad.class.getResourceAsStream("/com/ricemath/quad/native/" + file)) {
+        try (InputStream in = Quad.class.getResourceAsStream("/native/" + platform + "/" + file)) {
             if (in != null) {
                 Path dir = Files.createTempDirectory("ricemath-quad-");
                 Path packed = dir.resolve(file);
                 dir.toFile().deleteOnExit();
                 packed.toFile().deleteOnExit();
+                Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                    packed.toFile().delete();
+                    dir.toFile().delete();
+                }));
                 Files.copy(in, packed);
                 return SymbolLookup.libraryLookup(packed, Arena.global());
             }
@@ -141,7 +156,8 @@ public final class Quad {
             System.loadLibrary("ricemath_quad_capi");
             return SymbolLookup.loaderLookup();
         } catch (UnsatisfiedLinkError e) { failures.add(e); }
-        UnsatisfiedLinkError error = new UnsatisfiedLinkError("Cannot load " + file
+        UnsatisfiedLinkError error = new UnsatisfiedLinkError("Cannot load " + file + " for platform " + platform
+            + ": the jar holds no native/" + platform + "/" + file
             + "; set -Dricemath.quad.lib=/path/" + file + " or RICEMATH_QUAD_LIB");
         failures.forEach(error::addSuppressed);
         throw error;

@@ -7,11 +7,13 @@ import java.util.concurrent.TimeUnit;
 /** Tests loader precedence and diagnostics in fresh JVMs. */
 public final class LoaderTest {
     private LoaderTest() {}
+    private static String arch;
     private static void run(String classpath, String property, String env, String path, boolean success) throws Exception {
         List<String> cmd = new ArrayList<>();
         cmd.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
         cmd.add("--enable-native-access=ALL-UNNAMED");
         cmd.add("-Djava.library.path=" + path);
+        if (arch != null) cmd.add("-Dos.arch=" + arch);
         if (property != null) cmd.add("-Dricemath.quad.lib=" + property);
         Collections.addAll(cmd, "-cp", classpath, LoaderTest.class.getName(), "probe");
         ProcessBuilder builder = new ProcessBuilder(cmd).redirectErrorStream(true);
@@ -22,7 +24,7 @@ public final class LoaderTest {
         String output = new String(child.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
         if (success ? child.exitValue() != 0 : child.exitValue() == 0)
             throw new AssertionError("loader result " + cmd + " " + output);
-        if (!success && (!output.contains("ricemath.quad.lib") || !output.contains(System.mapLibraryName("ricemath_quad_capi"))))
+        if (!success && (!output.contains("ricemath.quad.lib") || (arch != null && !output.contains("riscv64")) || !output.contains(System.mapLibraryName("ricemath_quad_capi"))))
             throw new AssertionError("missing loader guidance " + output);
     }
     /** Runs isolated loader tests.
@@ -42,6 +44,10 @@ public final class LoaderTest {
         run(cp, missing, null, missing, false);
         run(cp, null, missing, missing, false);
         run(args[0], null, null, missing, true); // The test jar contains the native resource.
+        // A platform that the jar does not hold: the error names the platform and the property.
+        arch = "riscv64";
+        run(args[0], null, null, missing, false);
+        arch = null;
         System.out.println("Java loader OK: property, environment, jar, system path and missing library");
     }
 }

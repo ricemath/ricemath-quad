@@ -407,8 +407,14 @@ javadoc --release 22 -quiet -Xdoclint:all -Werror -d target/java/doc java/src/ma
 step "Java: header coverage, fixture replay, errors, callbacks, threads, loader and user page"
 cargo build --offline --locked $J --release -p ricemath-quad-capi --features catalog
 cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results > target/java/catalog_results.tsv
-mkdir -p target/java/packed/com/ricemath/quad/native
-cp target/release/libricemath_quad_capi.so target/java/packed/com/ricemath/quad/native/
+rm -rf target/java/packed
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) java_platform=linux-x86_64 ;;
+  Linux-aarch64 | Linux-arm64) java_platform=linux-aarch64 ;;
+  *) fail "no Java jar platform folder for $(uname -s)-$(uname -m)" ;;
+esac
+mkdir -p "target/java/packed/native/$java_platform"
+cp target/release/libricemath_quad_capi.so "target/java/packed/native/$java_platform/"
 jar --create --file target/java/packed-test.jar -C target/java/packed . -C target/java com/ricemath/quad
 JAVA_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so"
 for test in CoverageTest ReplayTest BehaviorTest PageTest LoaderTest; do
@@ -416,6 +422,12 @@ for test in CoverageTest ReplayTest BehaviorTest PageTest LoaderTest; do
   [ "$test" != LoaderTest ] || java_test_input=target/java/packed-test.jar
   java --enable-native-access=ALL-UNNAMED -Dricemath.quad.lib="$JAVA_QUAD_LIB" -cp target/java "com.ricemath.quad.$test" "${java_test_input}"
 done
+
+step "Java: replay from the packed jar with no library property and no library path; pom.xml"
+env -u RICEMATH_QUAD_LIB java --enable-native-access=ALL-UNNAMED -Djava.library.path=/nonexistent -cp target/java/packed-test.jar com.ricemath.quad.ReplayTest target/java/catalog_results.tsv
+python3 -I tools/check_maven_pom.py java/pom.xml Cargo.toml
+python3 -I tools/check_maven_workflow.py --self-test
+python3 -I tools/check_maven_workflow.py .github/workflows/maven.yml
 
 step "WebAssembly: module builds; wrapper smoke test and types check under Node"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-quad-wasm
