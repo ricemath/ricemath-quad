@@ -1,0 +1,154 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
+using System.Runtime.InteropServices;
+
+namespace RiceMath.Quad;
+
+/// <summary>Finds the C library: RICEMATH_QUAD_LIB, then the package, then the system search.</summary>
+internal static class Loader
+{
+    internal const string Name = "ricemath_quad_capi";
+    internal const string Variable = "RICEMATH_QUAD_LIB";
+
+    internal static string FileName =>
+        OperatingSystem.IsWindows() ? Name + ".dll"
+        : OperatingSystem.IsMacOS() ? "lib" + Name + ".dylib"
+        : "lib" + Name + ".so";
+
+    [ModuleInitializer]
+    internal static void Install() =>
+        NativeLibrary.SetDllImportResolver(typeof(Loader).Assembly, Resolve);
+
+    internal static IntPtr Resolve(string name, Assembly assembly, DllImportSearchPath? path)
+    {
+        if (name != Name) return IntPtr.Zero;
+        string? file = Environment.GetEnvironmentVariable(Variable);
+        if (!string.IsNullOrEmpty(file))
+        {
+            if (NativeLibrary.TryLoad(file, out IntPtr handle)) return handle;
+            throw Missing($"the file named by {Variable} ({file}) cannot be loaded");
+        }
+        string rid = RuntimeInformation.RuntimeIdentifier;
+        string packaged = Path.Combine(AppContext.BaseDirectory, "runtimes", rid, "native", FileName);
+        if (File.Exists(packaged) && NativeLibrary.TryLoad(packaged, out IntPtr packagedHandle)) return packagedHandle;
+        if (NativeLibrary.TryLoad(FileName, assembly, path, out IntPtr systemHandle)) return systemHandle;
+        throw Missing($"no library was found in the package or on the system search path");
+    }
+
+    private static DllNotFoundException Missing(string why) =>
+        new($"Cannot load the RiceMath quad C library: {why}. Set the environment variable {Variable} to the file {FileName}.");
+}
+
+/// <summary>Holds a callback for the length of one C call and keeps its exception.</summary>
+internal sealed unsafe class Callback : IDisposable
+{
+    private readonly Integrand _f;
+    private GCHandle _handle;
+    private ExceptionDispatchInfo? _error;
+
+    internal Callback(Integrand f)
+    {
+        _f = f;
+        _handle = GCHandle.Alloc(this);
+    }
+
+    internal nint Function => (nint)(delegate* unmanaged[Cdecl]<double, nint, double>)&Trampoline;
+    internal nint Context => GCHandle.ToIntPtr(_handle);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static double Trampoline(double x, nint ctx)
+    {
+        var self = (Callback)GCHandle.FromIntPtr(ctx).Target!;
+        if (self._error is not null) return double.NaN;
+        try { return self._f(x); }
+        catch (Exception e) { self._error = ExceptionDispatchInfo.Capture(e); return double.NaN; }
+    }
+
+    /// <summary>Throws the callback exception, or the library error, or does nothing.</summary>
+    internal void Finish(int code, ref NativeDetail detail)
+    {
+        _error?.Throw();
+        if (code != 0) throw new QuadException(code, ref detail);
+    }
+
+    public void Dispose() => _handle.Free();
+}
+
+/// <summary>Holds a float callback for the length of one C call.</summary>
+internal sealed unsafe class CallbackF32 : IDisposable
+{
+    private readonly IntegrandF32 _f;
+    private GCHandle _handle;
+    private ExceptionDispatchInfo? _error;
+
+    internal CallbackF32(IntegrandF32 f)
+    {
+        _f = f;
+        _handle = GCHandle.Alloc(this);
+    }
+
+    internal nint Function => (nint)(delegate* unmanaged[Cdecl]<float, nint, float>)&Trampoline;
+    internal nint Context => GCHandle.ToIntPtr(_handle);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static float Trampoline(float x, nint ctx)
+    {
+        var self = (CallbackF32)GCHandle.FromIntPtr(ctx).Target!;
+        if (self._error is not null) return float.NaN;
+        try { return self._f(x); }
+        catch (Exception e) { self._error = ExceptionDispatchInfo.Capture(e); return float.NaN; }
+    }
+
+    internal void Finish(int code, ref NativeDetail detail)
+    {
+        _error?.Throw();
+        if (code != 0) throw new QuadException(code, ref detail);
+    }
+
+    public void Dispose() => _handle.Free();
+}
+
+internal static partial class Native
+{
+    private const string L = Loader.Name;
+
+    [LibraryImport(L, EntryPoint = "rm_quad_options_default")] internal static partial int OptionsDefault(out Options o);
+    [LibraryImport(L, EntryPoint = "rm_quad_gauss_legendre")] internal static partial int GaussLegendre(nint f, nint c, double a, double b, uint n, out double r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_gauss_kronrod")] internal static partial int GaussKronrod(nint f, nint c, double a, double b, uint pair, out Rule r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_qag")] internal static partial int Qag(nint f, nint c, double a, double b, uint pair, uint limit, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_qags")] internal static partial int Qags(nint f, nint c, double a, double b, uint limit, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_qagi")] internal static partial int Qagi(nint f, nint c, double a, double b, uint limit, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_qagp")] internal static partial int Qagp(nint f, nint c, double a, double b, in double p, nuint np, uint limit, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_tanh_sinh")] internal static partial int TanhSinh(nint f, nint c, double a, double b, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_exp_sinh")] internal static partial int ExpSinh(nint f, nint c, double a, double b, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_sinh_sinh")] internal static partial int SinhSinh(nint f, nint c, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_romberg")] internal static partial int Romberg(nint f, nint c, double a, double b, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_adaptive_simpson")] internal static partial int AdaptiveSimpson(nint f, nint c, double a, double b, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_trapezoid")] internal static partial int Trapezoid(in double y, nuint n, double dx, out double r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_trapezoid_x")] internal static partial int TrapezoidX(in double x, in double y, nuint n, out double r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_simpson")] internal static partial int Simpson(in double y, nuint n, double dx, out double r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_epsilon_limit")] internal static partial int EpsilonLimit(in double t, nuint n, out Extrapolation r, ref NativeDetail d);
+
+    [LibraryImport(L, EntryPoint = "rm_quad_options_default_f32")] internal static partial int OptionsDefaultF32(out OptionsF32 o);
+    [LibraryImport(L, EntryPoint = "rm_quad_gauss_legendre_f32")] internal static partial int GaussLegendreF32(nint f, nint c, float a, float b, uint n, out float r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_gauss_kronrod_f32")] internal static partial int GaussKronrodF32(nint f, nint c, float a, float b, uint pair, out RuleF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_qag_f32")] internal static partial int QagF32(nint f, nint c, float a, float b, uint pair, uint limit, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_qags_f32")] internal static partial int QagsF32(nint f, nint c, float a, float b, uint limit, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_qagi_f32")] internal static partial int QagiF32(nint f, nint c, float a, float b, uint limit, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_qagp_f32")] internal static partial int QagpF32(nint f, nint c, float a, float b, in float p, nuint np, uint limit, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_tanh_sinh_f32")] internal static partial int TanhSinhF32(nint f, nint c, float a, float b, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_exp_sinh_f32")] internal static partial int ExpSinhF32(nint f, nint c, float a, float b, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_sinh_sinh_f32")] internal static partial int SinhSinhF32(nint f, nint c, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_romberg_f32")] internal static partial int RombergF32(nint f, nint c, float a, float b, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_adaptive_simpson_f32")] internal static partial int AdaptiveSimpsonF32(nint f, nint c, float a, float b, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_trapezoid_f32")] internal static partial int TrapezoidF32(in float y, nuint n, float dx, out float r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_trapezoid_x_f32")] internal static partial int TrapezoidXF32(in float x, in float y, nuint n, out float r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_simpson_f32")] internal static partial int SimpsonF32(in float y, nuint n, float dx, out float r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_epsilon_limit_f32")] internal static partial int EpsilonLimitF32(in float t, nuint n, out ExtrapolationF32 r, ref NativeDetail d);
+
+    [LibraryImport(L, EntryPoint = "rm_quad_gauss_legendre_order_count")] internal static partial uint GaussLegendreOrderCount();
+    [LibraryImport(L, EntryPoint = "rm_quad_gauss_legendre_order")] internal static partial uint GaussLegendreOrder(uint index);
+    [LibraryImport(L, EntryPoint = "rm_quad_pair_points")] internal static partial uint PairPoints(uint pair);
+    [LibraryImport(L, EntryPoint = "rm_quad_version")] internal static partial nint Version();
+}
