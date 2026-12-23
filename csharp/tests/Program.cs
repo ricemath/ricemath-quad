@@ -28,14 +28,21 @@ public static class Program
     {
         if (args.Length != 2) { Console.Error.WriteLine("usage: tests catalog_results.tsv repository-root"); return 2; }
         string tsv = args[0], root = Path.GetFullPath(args[1]);
+#if PACKAGE
+        // Package mode: no library variable. The library comes from the package.
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RICEMATH_QUAD_LIB"))) { Console.Error.WriteLine("RICEMATH_QUAD_LIB must not be set"); return 2; }
+#else
         if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RICEMATH_QUAD_LIB")))
             Environment.SetEnvironmentVariable("RICEMATH_QUAD_LIB", Path.Combine(root, "target/release/libricemath_quad_capi.so"));
+#endif
         Run("coverage of the header", () => Coverage(root));
         Run("replay of the fixtures", () => Replay(tsv));
         Run("errors", Errors);
         Run("callback exception", CallbackException);
         Run("four threads", Threads);
+#if !PACKAGE
         Run("loader message", LoaderMessage);
+#endif
         Run("user page", () => Page(root));
         Console.WriteLine(failures == 0 ? "C# tests OK" : $"C# tests FAILED: {failures}");
         return failures == 0 ? 0 : 1;
@@ -102,7 +109,14 @@ public static class Program
 
     private static unsafe void Replay(string tsv)
     {
+#if PACKAGE
+        string rid = (OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : "linux") + "-" + RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
+        string file = OperatingSystem.IsWindows() ? "ricemath_quad_capi.dll" : OperatingSystem.IsMacOS() ? "libricemath_quad_capi.dylib" : "libricemath_quad_capi.so";
+        string lib = Path.Combine(AppContext.BaseDirectory, "runtimes", rid, "native", file);
+        Check(File.Exists(lib), "the package holds " + lib);
+#else
         string lib = Environment.GetEnvironmentVariable("RICEMATH_QUAD_LIB") ?? throw new InvalidOperationException("RICEMATH_QUAD_LIB is not set");
+#endif
         IntPtr h = NativeLibrary.Load(lib);
         var f64 = (delegate* unmanaged[Cdecl]<double, nint, double>)NativeLibrary.GetExport(h, "rm_quad_catalog_f");
         var f32 = (delegate* unmanaged[Cdecl]<float, nint, float>)NativeLibrary.GetExport(h, "rm_quad_catalog_f_f32");

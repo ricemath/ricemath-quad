@@ -435,6 +435,46 @@ cargo build --offline --locked $J --release -p ricemath-quad-capi --features cat
 cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results > target/csharp/catalog_results.tsv
 dotnet target/csharp/bin/RiceMath.Quad.Tests/Release/net10.0/RiceMath.Quad.Tests.dll target/csharp/catalog_results.tsv "$PWD"
 
+step "C#: NuGet package for this platform, version check, replay from the package only"
+cargo build --offline --locked $J --release -p ricemath-quad-capi --features catalog
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) nuget_rid=linux-x64; nuget_file=libricemath_quad_capi.so ;;
+  Linux-aarch64 | Linux-arm64) nuget_rid=linux-arm64; nuget_file=libricemath_quad_capi.so ;;
+  Darwin-x86_64) nuget_rid=osx-x64; nuget_file=libricemath_quad_capi.dylib ;;
+  Darwin-arm64) nuget_rid=osx-arm64; nuget_file=libricemath_quad_capi.dylib ;;
+  *) fail "no NuGet runtime folder for $(uname -s)-$(uname -m)" ;;
+esac
+cargo_version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+rm -rf target/csharp/native target/csharp/pkg target/csharp/packages
+mkdir -p "target/csharp/native/runtimes/$nuget_rid/native" target/csharp/pkg
+cp "target/release/$nuget_file" "target/csharp/native/runtimes/$nuget_rid/native/"
+dotnet pack csharp/src/RiceMath.Quad.csproj -c Release -o target/csharp/pkg -p:Version="$cargo_version" -p:NativeRuntimes="$PWD/target/csharp/native"
+python3 -I - "$cargo_version" "$nuget_rid" <<'PYTHON'
+import re
+import sys
+import zipfile
+
+version, rid = sys.argv[1:3]
+with zipfile.ZipFile(f"target/csharp/pkg/RiceMath.Quad.{version}.nupkg") as pkg:
+    names = pkg.namelist()
+    nuspec = pkg.read("RiceMath.Quad.nuspec").decode()
+def tag(name):
+    found = re.search(rf"<{name}(?: [^>]*)?>([^<]*)</{name}>", nuspec)
+    return found.group(1) if found else None
+assert tag("id") == "RiceMath.Quad", tag("id")
+assert tag("version") == version, (tag("version"), version)
+assert tag("license") == "MIT OR Apache-2.0", tag("license")
+assert tag("readme") == "README.md" and "README.md" in names
+assert re.search(r'<repository [^>]*url="https://github\.com/[^"]+"', nuspec), "repository url"
+assert tag("projectUrl") == "https://ricemath.com", tag("projectUrl")
+assert "<dependency " not in nuspec, "package dependency"
+assert any(n.startswith(f"runtimes/{rid}/native/") for n in names), names
+assert any(n.endswith("RiceMath.Quad.xml") for n in names), "XML documentation"
+PYTHON
+dotnet restore csharp/package-test/RiceMath.Quad.PackageTests.csproj --configfile csharp/package-test/nuget.config --packages target/csharp/packages -p:PackageVersion="$cargo_version"
+dotnet build csharp/package-test/RiceMath.Quad.PackageTests.csproj -c Release --no-restore -warnaserror -p:PackageVersion="$cargo_version"
+env -u RICEMATH_QUAD_LIB dotnet target/csharp/bin/RiceMath.Quad.PackageTests/Release/net10.0/RiceMath.Quad.PackageTests.dll target/csharp/catalog_results.tsv "$PWD"
+
 step "Java: replay from the packed jar with no library property and no library path; pom.xml"
 env -u RICEMATH_QUAD_LIB java --enable-native-access=ALL-UNNAMED -Djava.library.path=/nonexistent -cp target/java/packed-test.jar com.ricemath.quad.ReplayTest target/java/catalog_results.tsv
 env -u RICEMATH_QUAD_LIB java --enable-native-access=ALL-UNNAMED -Djava.library.path=/nonexistent -cp target/java/packed-test.jar com.ricemath.quad.LoaderTest target/java/packed-test.jar

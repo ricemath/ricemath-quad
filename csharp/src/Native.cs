@@ -16,6 +16,11 @@ internal static class Loader
         : OperatingSystem.IsMacOS() ? "lib" + Name + ".dylib"
         : "lib" + Name + ".so";
 
+    /// <summary>The folder name of the package for this platform, for example linux-x64.</summary>
+    internal static string PackageRid =>
+        (OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : "linux") + "-"
+        + RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
+
     internal static void Install() =>
         NativeLibrary.SetDllImportResolver(typeof(Loader).Assembly, Resolve);
 
@@ -30,7 +35,7 @@ internal static class Loader
             if (NativeLibrary.TryLoad(file, out IntPtr handle)) return handle;
             throw Missing($"the file named by {Variable} ({file}) cannot be loaded");
         }
-        string rid = RuntimeInformation.RuntimeIdentifier;
+        string rid = PackageRid;
         string packaged = Path.Combine(AppContext.BaseDirectory, "runtimes", rid, "native", FileName);
         if (File.Exists(packaged) && NativeLibrary.TryLoad(packaged, out IntPtr packagedHandle)) return packagedHandle;
         if (NativeLibrary.TryLoad(FileName, assembly, path, out IntPtr systemHandle)) return systemHandle;
