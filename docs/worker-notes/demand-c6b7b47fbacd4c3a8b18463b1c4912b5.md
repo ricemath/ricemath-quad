@@ -14,3 +14,4 @@ Java checks passed: 986 exact-bit replay calls from the jar, loader diagnostics,
 The full gate rerun is progressing with writable cache environment overrides; earlier Java replay and POM checks passed unchanged. No publishing or remote operations were run.
 Writable cache overrides resolved the gate environment failure: Go staticcheck/golangci-lint reports 0 issues. Java replay, jar-only loader and Maven metadata validation passed again.
 The gate is running the existing Go race tests and benchmarks after passing static analysis; the required Java criteria remain green. Waiting for the full gate result.
+Go race tests, benchmarks, cross builds and standalone module tests passed. Gate has reached Ada build, format and lint checks; source remains unchanged.
