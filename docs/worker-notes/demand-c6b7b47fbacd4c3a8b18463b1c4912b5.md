@@ -16,3 +16,4 @@ Writable cache overrides resolved the gate environment failure: Go staticcheck/g
 The gate is running the existing Go race tests and benchmarks after passing static analysis; the required Java criteria remain green. Waiting for the full gate result.
 Go race tests, benchmarks, cross builds and standalone module tests passed. Gate has reached Ada build, format and lint checks; source remains unchanged.
 Ada proof and all 14 Ada tests passed. Python ctypes tests passed (78 passed, 5 existing skips), and the local Python wheel built successfully; gate continues through wheel replay.
+Python wheel replay passed all 7 checks; pyo3 lint and release build also passed. The full gate is building its pyo3 wheel before the remaining bindings.
