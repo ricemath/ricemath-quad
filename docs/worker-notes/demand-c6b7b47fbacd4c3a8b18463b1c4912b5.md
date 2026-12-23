@@ -6,3 +6,4 @@ Restored .gitignore and moved native staging under ignored target/. A new workfl
 Focused jar-only loader and Maven workflow tests pass; the full gate passed all 87 prerequisite tests, action pins, fixture integrity and spec checks and is now running compiler checks.
 The complete diff against the task base has no root .gitignore change, and git confirms staged native output is ignored by the existing target rule. Full gate lint checks have passed and Rust tests are compiling.
 No further source changes are needed for the retained scope finding; the gate continues compiling its workspace tests with the required two-job limit.
+Workspace Rust tests and doctests have passed; full gate continues through validation and binding checks with no failures.
