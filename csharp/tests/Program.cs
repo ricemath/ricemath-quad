@@ -212,7 +212,7 @@ public static class Program
 
     private static void Errors()
     {
-        var e = Assert<QuadException>(() => Quad.GaussLegendre(x => x, 0.0, 1.0, 0));Console.WriteLine("MSG " + e.Kind + ": " + e.Reason + "|" + e.Message);
+        var e = Assert<QuadException>(() => Quad.GaussLegendre(x => x, 0.0, 1.0, 0));
         Check(e.Kind == ErrorKind.InvalidInput, $"kind {e.Kind}");
         Check(e.Message.Contains(nameof(ErrorKind.InvalidInput), StringComparison.Ordinal), "message names the kind");
         var nonFinite = Assert<QuadException>(() => Quad.GaussLegendre(x => double.NaN, 0.0, 1.0, 5));

@@ -66,7 +66,7 @@ catch (QuadException e)
 Output:
 
 ```text
-InvalidInput: n must be at least 1
+InvalidInput: no Gauss-Legendre rule of this order (see GAUSS_LEGENDRE_ORDERS)
 ```
 
 ## Functions that cannot be called this way
