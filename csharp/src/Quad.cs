@@ -1,0 +1,305 @@
+using System.Runtime.InteropServices;
+
+namespace RiceMath.Quad;
+
+/// <summary>Numerical integration: the functions of the RiceMath quad C library.</summary>
+public static class Quad
+{
+    private delegate int Run<T>(nint f, nint c, out T r, ref NativeDetail d);
+
+    private static T Go<T>(Integrand f, Run<T> call)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        using var cb = new Callback(f);
+        var d = default(NativeDetail);
+        int code = call(cb.Function, cb.Context, out T r, ref d);
+        cb.Finish(code, ref d);
+        return r;
+    }
+
+    private static T Go<T>(IntegrandF32 f, Run<T> call)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        using var cb = new CallbackF32(f);
+        var d = default(NativeDetail);
+        int code = call(cb.Function, cb.Context, out T r, ref d);
+        cb.Finish(code, ref d);
+        return r;
+    }
+
+    private static void Check(int code, ref NativeDetail d)
+    {
+        if (code != 0) throw new QuadException(code, ref d);
+    }
+
+    /// <summary>The version of the C library.</summary>
+    /// <returns>The version text.</returns>
+    public static string Version() => Marshal.PtrToStringUTF8(Native.Version()) ?? "";
+
+    /// <summary>The default tolerances and budget.</summary>
+    /// <returns>The options.</returns>
+    public static Options OptionsDefault()
+    {
+        var d = default(NativeDetail);
+        Check(Native.OptionsDefault(out Options o), ref d);
+        return o;
+    }
+
+    /// <summary>The default tolerances and budget, float form.</summary>
+    /// <returns>The options.</returns>
+    public static OptionsF32 OptionsDefaultF32()
+    {
+        var d = default(NativeDetail);
+        Check(Native.OptionsDefaultF32(out OptionsF32 o), ref d);
+        return o;
+    }
+
+    /// <summary>How many Gauss-Legendre orders the library supports.</summary>
+    /// <returns>The count.</returns>
+    public static uint GaussLegendreOrderCount() => Native.GaussLegendreOrderCount();
+
+    /// <summary>The Gauss-Legendre order at an index.</summary>
+    /// <param name="index">Zero-based index.</param>
+    /// <returns>The order, or zero when the index is not valid.</returns>
+    public static uint GaussLegendreOrder(uint index) => Native.GaussLegendreOrder(index);
+
+    /// <summary>The number of points of a Gauss-Kronrod pair.</summary>
+    /// <param name="pair">The pair.</param>
+    /// <returns>The count, or zero when the pair is not valid.</returns>
+    public static uint PairPoints(Pair pair) => Native.PairPoints((uint)pair);
+
+    /// <summary>Gauss-Legendre rule of n points.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param> <param name="n">Order.</param>
+    /// <returns>The integral.</returns>
+    public static double GaussLegendre(Integrand f, double a, double b, uint n) =>
+        Go<double>(f, (nint fn, nint c, out double r, ref NativeDetail d) => Native.GaussLegendre(fn, c, a, b, n, out r, ref d));
+
+    /// <summary>Gauss-Legendre rule of n points, float form.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param> <param name="n">Order.</param>
+    /// <returns>The integral.</returns>
+    public static float GaussLegendre(IntegrandF32 f, float a, float b, uint n) =>
+        Go<float>(f, (nint fn, nint c, out float r, ref NativeDetail d) => Native.GaussLegendreF32(fn, c, a, b, n, out r, ref d));
+
+    /// <summary>One Gauss-Kronrod rule.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param> <param name="pair">The pair.</param>
+    /// <returns>The rule result.</returns>
+    public static Rule GaussKronrod(Integrand f, double a, double b, Pair pair) =>
+        Go<Rule>(f, (nint fn, nint c, out Rule r, ref NativeDetail d) => Native.GaussKronrod(fn, c, a, b, (uint)pair, out r, ref d));
+
+    /// <summary>One Gauss-Kronrod rule, float form.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param> <param name="pair">The pair.</param>
+    /// <returns>The rule result.</returns>
+    public static RuleF32 GaussKronrod(IntegrandF32 f, float a, float b, Pair pair) =>
+        Go<RuleF32>(f, (nint fn, nint c, out RuleF32 r, ref NativeDetail d) => Native.GaussKronrodF32(fn, c, a, b, (uint)pair, out r, ref d));
+
+    /// <summary>QAG adaptive bisection.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param>
+    /// <param name="pair">The pair.</param> <param name="limit">Workspace limit: 50, 200 or 1000.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static Integral Qag(Integrand f, double a, double b, Pair pair, uint limit, Options options) =>
+        Go<Integral>(f, (nint fn, nint c, out Integral r, ref NativeDetail d) => Native.Qag(fn, c, a, b, (uint)pair, limit, in options, out r, ref d));
+
+    /// <summary>QAG adaptive bisection, float form.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param>
+    /// <param name="pair">The pair.</param> <param name="limit">Workspace limit: 50, 200 or 1000.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static IntegralF32 Qag(IntegrandF32 f, float a, float b, Pair pair, uint limit, OptionsF32 options) =>
+        Go<IntegralF32>(f, (nint fn, nint c, out IntegralF32 r, ref NativeDetail d) => Native.QagF32(fn, c, a, b, (uint)pair, limit, in options, out r, ref d));
+
+    /// <summary>QAGS adaptive solve with extrapolation.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param>
+    /// <param name="limit">Workspace limit: 50, 200 or 1000.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static Integral Qags(Integrand f, double a, double b, uint limit, Options options) =>
+        Go<Integral>(f, (nint fn, nint c, out Integral r, ref NativeDetail d) => Native.Qags(fn, c, a, b, limit, in options, out r, ref d));
+
+    /// <summary>QAGS adaptive solve with extrapolation, float form.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param>
+    /// <param name="limit">Workspace limit: 50, 200 or 1000.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static IntegralF32 Qags(IntegrandF32 f, float a, float b, uint limit, OptionsF32 options) =>
+        Go<IntegralF32>(f, (nint fn, nint c, out IntegralF32 r, ref NativeDetail d) => Native.QagsF32(fn, c, a, b, limit, in options, out r, ref d));
+
+    /// <summary>QAGI solve over an infinite range.</summary>
+    /// <param name="f">The function.</param> <param name="a">First end.</param> <param name="b">Second end.</param>
+    /// <param name="limit">Workspace limit: 50, 200 or 1000.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static Integral Qagi(Integrand f, double a, double b, uint limit, Options options) =>
+        Go<Integral>(f, (nint fn, nint c, out Integral r, ref NativeDetail d) => Native.Qagi(fn, c, a, b, limit, in options, out r, ref d));
+
+    /// <summary>QAGI solve over an infinite range, float form.</summary>
+    /// <param name="f">The function.</param> <param name="a">First end.</param> <param name="b">Second end.</param>
+    /// <param name="limit">Workspace limit: 50, 200 or 1000.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static IntegralF32 Qagi(IntegrandF32 f, float a, float b, uint limit, OptionsF32 options) =>
+        Go<IntegralF32>(f, (nint fn, nint c, out IntegralF32 r, ref NativeDetail d) => Native.QagiF32(fn, c, a, b, limit, in options, out r, ref d));
+
+    /// <summary>QAGP solve with break points.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param>
+    /// <param name="points">Break points.</param> <param name="limit">Workspace limit: 50, 200 or 1000.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static Integral Qagp(Integrand f, double a, double b, ReadOnlySpan<double> points, uint limit, Options options)
+    {
+        double[] p = points.ToArray();
+        return Go<Integral>(f, (nint fn, nint c, out Integral r, ref NativeDetail d) =>
+            Native.Qagp(fn, c, a, b, in MemoryMarshal.GetReference(p.AsSpan()), (nuint)p.Length, limit, in options, out r, ref d));
+    }
+
+    /// <summary>QAGP solve with break points, float form.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param>
+    /// <param name="points">Break points.</param> <param name="limit">Workspace limit: 50, 200 or 1000.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static IntegralF32 Qagp(IntegrandF32 f, float a, float b, ReadOnlySpan<float> points, uint limit, OptionsF32 options)
+    {
+        float[] p = points.ToArray();
+        return Go<IntegralF32>(f, (nint fn, nint c, out IntegralF32 r, ref NativeDetail d) =>
+            Native.QagpF32(fn, c, a, b, in MemoryMarshal.GetReference(p.AsSpan()), (nuint)p.Length, limit, in options, out r, ref d));
+    }
+
+    /// <summary>Tanh-sinh rule over a finite range.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static Integral TanhSinh(Integrand f, double a, double b, Options options) =>
+        Go<Integral>(f, (nint fn, nint c, out Integral r, ref NativeDetail d) => Native.TanhSinh(fn, c, a, b, in options, out r, ref d));
+
+    /// <summary>Tanh-sinh rule over a finite range, float form.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static IntegralF32 TanhSinh(IntegrandF32 f, float a, float b, OptionsF32 options) =>
+        Go<IntegralF32>(f, (nint fn, nint c, out IntegralF32 r, ref NativeDetail d) => Native.TanhSinhF32(fn, c, a, b, in options, out r, ref d));
+
+    /// <summary>Exp-sinh rule over a half-infinite range.</summary>
+    /// <param name="f">The function.</param> <param name="a">Finite end.</param> <param name="b">Infinite end.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static Integral ExpSinh(Integrand f, double a, double b, Options options) =>
+        Go<Integral>(f, (nint fn, nint c, out Integral r, ref NativeDetail d) => Native.ExpSinh(fn, c, a, b, in options, out r, ref d));
+
+    /// <summary>Exp-sinh rule over a half-infinite range, float form.</summary>
+    /// <param name="f">The function.</param> <param name="a">Finite end.</param> <param name="b">Infinite end.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static IntegralF32 ExpSinh(IntegrandF32 f, float a, float b, OptionsF32 options) =>
+        Go<IntegralF32>(f, (nint fn, nint c, out IntegralF32 r, ref NativeDetail d) => Native.ExpSinhF32(fn, c, a, b, in options, out r, ref d));
+
+    /// <summary>Sinh-sinh rule over the whole line.</summary>
+    /// <param name="f">The function.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static Integral SinhSinh(Integrand f, Options options) =>
+        Go<Integral>(f, (nint fn, nint c, out Integral r, ref NativeDetail d) => Native.SinhSinh(fn, c, in options, out r, ref d));
+
+    /// <summary>Sinh-sinh rule over the whole line, float form.</summary>
+    /// <param name="f">The function.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static IntegralF32 SinhSinh(IntegrandF32 f, OptionsF32 options) =>
+        Go<IntegralF32>(f, (nint fn, nint c, out IntegralF32 r, ref NativeDetail d) => Native.SinhSinhF32(fn, c, in options, out r, ref d));
+
+    /// <summary>Romberg extrapolation of the trapezoid rule.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static Integral Romberg(Integrand f, double a, double b, Options options) =>
+        Go<Integral>(f, (nint fn, nint c, out Integral r, ref NativeDetail d) => Native.Romberg(fn, c, a, b, in options, out r, ref d));
+
+    /// <summary>Romberg extrapolation of the trapezoid rule, float form.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static IntegralF32 Romberg(IntegrandF32 f, float a, float b, OptionsF32 options) =>
+        Go<IntegralF32>(f, (nint fn, nint c, out IntegralF32 r, ref NativeDetail d) => Native.RombergF32(fn, c, a, b, in options, out r, ref d));
+
+    /// <summary>Adaptive Simpson rule.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static Integral AdaptiveSimpson(Integrand f, double a, double b, Options options) =>
+        Go<Integral>(f, (nint fn, nint c, out Integral r, ref NativeDetail d) => Native.AdaptiveSimpson(fn, c, a, b, in options, out r, ref d));
+
+    /// <summary>Adaptive Simpson rule, float form.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static IntegralF32 AdaptiveSimpson(IntegrandF32 f, float a, float b, OptionsF32 options) =>
+        Go<IntegralF32>(f, (nint fn, nint c, out IntegralF32 r, ref NativeDetail d) => Native.AdaptiveSimpsonF32(fn, c, a, b, in options, out r, ref d));
+
+    /// <summary>Trapezoid rule for equally spaced samples.</summary>
+    /// <param name="y">The samples.</param> <param name="dx">The spacing.</param>
+    /// <returns>The integral.</returns>
+    public static double Trapezoid(ReadOnlySpan<double> y, double dx)
+    {
+        var d = default(NativeDetail);
+        Check(Native.Trapezoid(in MemoryMarshal.GetReference(y), (nuint)y.Length, dx, out double r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Trapezoid rule for equally spaced samples, float form.</summary>
+    /// <param name="y">The samples.</param> <param name="dx">The spacing.</param>
+    /// <returns>The integral.</returns>
+    public static float Trapezoid(ReadOnlySpan<float> y, float dx)
+    {
+        var d = default(NativeDetail);
+        Check(Native.TrapezoidF32(in MemoryMarshal.GetReference(y), (nuint)y.Length, dx, out float r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Trapezoid rule with coordinates.</summary>
+    /// <param name="x">The coordinates.</param> <param name="y">The samples.</param>
+    /// <returns>The integral.</returns>
+    public static double TrapezoidX(ReadOnlySpan<double> x, ReadOnlySpan<double> y)
+    {
+        var d = default(NativeDetail);
+        nuint n = (nuint)Math.Max(x.Length, y.Length);
+        if (x.Length != y.Length) throw LengthError(x.Length, y.Length);
+        Check(Native.TrapezoidX(in MemoryMarshal.GetReference(x), in MemoryMarshal.GetReference(y), n, out double r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Trapezoid rule with coordinates, float form.</summary>
+    /// <param name="x">The coordinates.</param> <param name="y">The samples.</param>
+    /// <returns>The integral.</returns>
+    public static float TrapezoidX(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
+    {
+        var d = default(NativeDetail);
+        nuint n = (nuint)Math.Max(x.Length, y.Length);
+        if (x.Length != y.Length) throw LengthError(x.Length, y.Length);
+        Check(Native.TrapezoidXF32(in MemoryMarshal.GetReference(x), in MemoryMarshal.GetReference(y), n, out float r, ref d), ref d);
+        return r;
+    }
+
+    private static ArgumentException LengthError(int x, int y) =>
+        new($"x has {x} values and y has {y} values; they must have the same length.");
+
+    /// <summary>Simpson rule for equally spaced samples.</summary>
+    /// <param name="y">The samples.</param> <param name="dx">The spacing.</param>
+    /// <returns>The integral.</returns>
+    public static double Simpson(ReadOnlySpan<double> y, double dx)
+    {
+        var d = default(NativeDetail);
+        Check(Native.Simpson(in MemoryMarshal.GetReference(y), (nuint)y.Length, dx, out double r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Simpson rule for equally spaced samples, float form.</summary>
+    /// <param name="y">The samples.</param> <param name="dx">The spacing.</param>
+    /// <returns>The integral.</returns>
+    public static float Simpson(ReadOnlySpan<float> y, float dx)
+    {
+        var d = default(NativeDetail);
+        Check(Native.SimpsonF32(in MemoryMarshal.GetReference(y), (nuint)y.Length, dx, out float r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Wynn epsilon extrapolation of a sequence.</summary>
+    /// <param name="terms">The terms of the sequence.</param>
+    /// <returns>The limit and its error estimate.</returns>
+    public static Extrapolation EpsilonLimit(ReadOnlySpan<double> terms)
+    {
+        var d = default(NativeDetail);
+        Check(Native.EpsilonLimit(in MemoryMarshal.GetReference(terms), (nuint)terms.Length, out Extrapolation r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Wynn epsilon extrapolation of a sequence, float form.</summary>
+    /// <param name="terms">The terms of the sequence.</param>
+    /// <returns>The limit and its error estimate.</returns>
+    public static ExtrapolationF32 EpsilonLimit(ReadOnlySpan<float> terms)
+    {
+        var d = default(NativeDetail);
+        Check(Native.EpsilonLimitF32(in MemoryMarshal.GetReference(terms), (nuint)terms.Length, out ExtrapolationF32 r, ref d), ref d);
+        return r;
+    }
+}
