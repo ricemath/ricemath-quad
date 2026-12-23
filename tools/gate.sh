@@ -425,6 +425,7 @@ done
 
 step "Java: replay from the packed jar with no library property and no library path; pom.xml"
 env -u RICEMATH_QUAD_LIB java --enable-native-access=ALL-UNNAMED -Djava.library.path=/nonexistent -cp target/java/packed-test.jar com.ricemath.quad.ReplayTest target/java/catalog_results.tsv
+env -u RICEMATH_QUAD_LIB java --enable-native-access=ALL-UNNAMED -Djava.library.path=/nonexistent -cp target/java/packed-test.jar com.ricemath.quad.LoaderTest target/java/packed-test.jar
 python3 -I - <<'PYTHON'
 from pathlib import Path
 import re

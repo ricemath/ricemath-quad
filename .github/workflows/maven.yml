@@ -136,7 +136,7 @@ jobs:
 
   publish:
     needs: package
-    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-24.04
     environment: maven-central
     permissions:

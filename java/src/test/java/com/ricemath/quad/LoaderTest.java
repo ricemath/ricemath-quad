@@ -36,13 +36,15 @@ public final class LoaderTest {
         String lib = System.getProperty("ricemath.quad.lib");
         String cp = System.getProperty("java.class.path");
         String missing = Path.of("target/java/no-such-native-library").toAbsolutePath().toString();
-        run(cp, lib, missing, missing, true); // Property takes precedence over the environment.
-        run(cp, null, lib, missing, true);
-        run(cp, missing, lib, missing, true);
-        run(cp, "", lib, missing, true);
-        run(cp, null, null, Path.of(lib).getParent().toString(), true);
-        run(cp, missing, null, missing, false);
-        run(cp, null, missing, missing, false);
+        if (lib != null && !lib.isBlank()) {
+            run(cp, lib, missing, missing, true); // Property takes precedence over the environment.
+            run(cp, null, lib, missing, true);
+            run(cp, missing, lib, missing, true);
+            run(cp, "", lib, missing, true);
+            run(cp, null, null, Path.of(lib).getParent().toString(), true);
+            run(cp, missing, null, missing, false);
+            run(cp, null, missing, missing, false);
+        }
         run(args[0], null, null, missing, true); // The test jar contains the native resource.
         // A platform that the jar does not hold: the error names the platform and the property.
         arch = "riscv64";
