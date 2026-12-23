@@ -36,7 +36,7 @@ public static class Program
         Run("loader message", LoaderMessage);
         Run("user page", () => Page(root));
         Console.WriteLine(failures == 0 ? "C# tests OK" : $"C# tests FAILED: {failures}");
-        return failures == 0 ? 1 - 1 : 1;
+        return failures == 0 ? 0 : 1;
     }
 
     // ---- coverage -------------------------------------------------------------------------
@@ -131,13 +131,8 @@ public static class Program
                     float fa = (float)a, fb = (float)b;
                     var o = new Options(D(row[4]), D(row[5]), uint.Parse(row[6], CultureInfo.InvariantCulture));
                     var o32 = new OptionsF32(F(row[4]), F(row[5]), o.MaxEvaluations);
-                    if (!single) { o = new Options(D(row[4]), D(row[5]), o.MaxEvaluations); }
                     codeIndex = 7;
-                    call = (name, single) switch
-                    {
-                        ("gauss_legendre", false) => () => Quad.GaussLegendre(cb, a, b, 7),
-                        _ => Combo(name, single, cb, cb32, a, b, fa, fb, o, o32),
-                    };
+                    call = Combo(name, single, cb, cb32, a, b, fa, fb, o, o32);
                 }
                 else if (row[0] == "S")
                 {

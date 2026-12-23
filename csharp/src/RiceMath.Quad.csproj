@@ -4,4 +4,7 @@
     <RootNamespace>RiceMath.Quad</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RiceMath.Quad.Tests" />
+  </ItemGroup>
 </Project>

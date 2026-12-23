@@ -19,10 +19,12 @@ internal static class Loader
     internal static void Install() =>
         NativeLibrary.SetDllImportResolver(typeof(Loader).Assembly, Resolve);
 
-    internal static IntPtr Resolve(string name, Assembly assembly, DllImportSearchPath? path)
+    private static IntPtr Resolve(string name, Assembly assembly, DllImportSearchPath? path) =>
+        Resolve(name, assembly, path, Environment.GetEnvironmentVariable(Variable));
+
+    internal static IntPtr Resolve(string name, Assembly assembly, DllImportSearchPath? path, string? file)
     {
         if (name != Name) return IntPtr.Zero;
-        string? file = Environment.GetEnvironmentVariable(Variable);
         if (!string.IsNullOrEmpty(file))
         {
             if (NativeLibrary.TryLoad(file, out IntPtr handle)) return handle;
