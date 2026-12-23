@@ -425,9 +425,57 @@ done
 
 step "Java: replay from the packed jar with no library property and no library path; pom.xml"
 env -u RICEMATH_QUAD_LIB java --enable-native-access=ALL-UNNAMED -Djava.library.path=/nonexistent -cp target/java/packed-test.jar com.ricemath.quad.ReplayTest target/java/catalog_results.tsv
-python3 -I tools/check_maven_pom.py java/pom.xml Cargo.toml
-python3 -I tools/check_maven_workflow.py --self-test
-python3 -I tools/check_maven_workflow.py .github/workflows/maven.yml
+python3 -I - <<'PYTHON'
+from pathlib import Path
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+def fail(message):
+    sys.exit(f"maven: {message}")
+
+ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+root = ET.parse("java/pom.xml").getroot()  # a parse error here means pom.xml is not well formed
+def text(path):
+    node = root.find(path, ns)
+    return (node.text or "").strip() if node is not None else ""
+for path in ("m:groupId", "m:artifactId", "m:version", "m:name", "m:description", "m:url",
+             "m:scm/m:url", "m:scm/m:connection", "m:developers/m:developer/m:name"):
+    if not text(path):
+        fail(f"pom.xml field {path} is missing")
+if (text("m:groupId"), text("m:artifactId"), text("m:url")) != ("com.ricemath", "ricemath-quad", "https://ricemath.com"):
+    fail("pom.xml groupId, artifactId or url is wrong")
+names = [(n.text or "") for n in root.findall("m:licenses/m:license/m:name", ns)]
+if not (any("MIT" in n for n in names) and any("Apache" in n for n in names)):
+    fail("pom.xml must list the MIT and Apache-2.0 licences")
+if root.find("m:dependencies", ns) is not None:
+    fail("pom.xml must have no dependency")
+artifacts = {n.text for n in root.iter("{http://maven.apache.org/POM/4.0.0}artifactId")}
+for plugin in ("maven-source-plugin", "maven-javadoc-plugin"):
+    if plugin not in artifacts:
+        fail(f"pom.xml lacks {plugin}")
+cargo = re.search(r'^version = "([^"]+)"', Path("Cargo.toml").read_text(), re.M).group(1)
+if text("m:version") != cargo:
+    fail(f"pom.xml version {text('m:version')} is not the Cargo.toml version {cargo}")
+
+lines = Path(".github/workflows/maven.yml").read_text().splitlines()
+tags = [l for l in lines if re.match(r"\s*tags:", l)]
+if tags != ["    tags: ['v*']"]:
+    fail("the only push trigger must be tags: ['v*']")
+for number, line in enumerate(lines, 1):
+    if re.match(r"\s*(?:-\s*)?uses:", line):
+        if not re.fullmatch(r"\s*(?:-\s*)?uses: [\w.-]+/[\w.-]+(?:/[\w./-]+)?@[0-9a-f]{40} # \S.*", line):
+            fail(f"line {number}: action must have a full commit id")
+        if "uses: ricemath/" in line:
+            fail(f"line {number}: no uses: line may name a ricemath workflow")
+text_all = "\n".join(lines)
+publish = text_all[text_all.index("\n  publish:"):]
+if "environment: maven-central" not in publish or "startsWith(github.ref_name, 'v')" not in publish:
+    fail("publish must run only on a v tag, from the environment maven-central")
+if "mvn" in text_all[:text_all.index("\n  publish:")] and "deploy" in text_all[:text_all.index("\n  publish:")]:
+    fail("only the publish job may deploy")
+print("maven pom and workflow OK")
+PYTHON
 
 step "WebAssembly: module builds; wrapper smoke test and types check under Node"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-quad-wasm
