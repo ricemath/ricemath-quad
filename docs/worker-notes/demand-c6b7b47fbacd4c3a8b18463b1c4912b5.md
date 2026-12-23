@@ -15,3 +15,4 @@ The full gate rerun is progressing with writable cache environment overrides; ea
 Writable cache overrides resolved the gate environment failure: Go staticcheck/golangci-lint reports 0 issues. Java replay, jar-only loader and Maven metadata validation passed again.
 The gate is running the existing Go race tests and benchmarks after passing static analysis; the required Java criteria remain green. Waiting for the full gate result.
 Go race tests, benchmarks, cross builds and standalone module tests passed. Gate has reached Ada build, format and lint checks; source remains unchanged.
+Ada proof and all 14 Ada tests passed. Python ctypes tests passed (78 passed, 5 existing skips), and the local Python wheel built successfully; gate continues through wheel replay.
