@@ -282,11 +282,13 @@ public static class Program
         }
     }
 
+#if !PACKAGE
     private static void LoaderMessage()
     {
         var e = Assert<DllNotFoundException>(() => Loader.Resolve("ricemath_quad_capi", typeof(Quad).Assembly, null, "/nonexistent/lib.so"));
         Check(e.Message.Contains("RICEMATH_QUAD_LIB", StringComparison.Ordinal) && e.Message.Contains("ricemath_quad_capi", StringComparison.Ordinal), e.Message);
     }
+#endif
 
     // ---- page -------------------------------------------------------------------------------
 

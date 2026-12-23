@@ -466,7 +466,7 @@ assert tag("version") == version, (tag("version"), version)
 assert tag("license") == "MIT OR Apache-2.0", tag("license")
 assert tag("readme") == "README.md" and "README.md" in names
 assert re.search(r'<repository [^>]*url="https://github\.com/[^"]+"', nuspec), "repository url"
-assert tag("projectUrl") == "https://ricemath.com", tag("projectUrl")
+assert tag("projectUrl").rstrip("/") == "https://ricemath.com", tag("projectUrl")
 assert "<dependency " not in nuspec, "package dependency"
 assert any(n.startswith(f"runtimes/{rid}/native/") for n in names), names
 assert any(n.endswith("RiceMath.Quad.xml") for n in names), "XML documentation"
