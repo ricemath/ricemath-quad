@@ -5,6 +5,9 @@ use crate::kronrod::{Pair, RuleEstimate};
 use crate::workspace::Segment;
 use crate::{Error, Float, Integral, Options, Status, Workspace};
 
+/// Computes the area under a curve on a finite interval, even when the curve blows up or has a sharp point at an end.
+/// Use it when you do not know much about the curve.
+///
 /// Integrates a finite interval with the 21-point Gauss-Kronrod pair and Wynn's
 /// epsilon extrapolation. Sources: QUADPACK `dqagse.f`, `dqags.f`, `dqpsrt.f`
 /// and `dqelg.f` (netlib, public domain). Reversed limits are supported.
@@ -42,6 +45,10 @@ use crate::{Error, Float, Integral, Options, Status, Workspace};
 /// assert!((r.value - 1.0 / 3.0).abs() <= Options::<f64>::default().tolerance(r.value));
 /// ```
 ///
+/// # How it fits
+/// It applies a 21-point [Gauss–Kronrod rule](https://en.wikipedia.org/wiki/Gauss%E2%80%93Kronrod_quadrature_formula) and guesses the limit of the partial sums with [Wynn's epsilon algorithm](https://en.wikipedia.org/wiki/Shanks_transformation).
+/// Use [`qag`](fn@crate::qag) to choose the rule size, [`qagp`](fn@crate::qags::qagp) when you know where the curve is rough, and [`tanh_sinh`](fn@crate::tanh_sinh) to avoid calls at the ends.
+///
 /// # See also
 ///
 /// [`crate::qag()`] offers a choice of pair; [`crate::tanh_sinh()`] uses double exponential nodes.
@@ -74,6 +81,9 @@ pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(
     )
 }
 
+/// Computes the area under a curve on a finite interval when you know the points inside it where the curve is rough.
+/// Use it for a jump or a corner at known places.
+///
 /// Integrates a finite interval with specified interior break points and epsilon
 /// extrapolation; points must be strictly ordered from `a` toward `b`.
 ///
@@ -99,6 +109,10 @@ pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(
 ///              &Options::default(), &mut Workspace::<_, 50>::new()).unwrap();
 /// assert!(r.is_converged());
 /// ```
+///
+/// # How it fits
+/// It starts with one piece for each gap between your points, then splits and extrapolates as [`qags`](fn@crate::qags) does (QUADPACK `dqagp`).
+/// Call [`qags`](fn@crate::qags) when you do not know where the curve is rough.
 ///
 /// # See also
 /// [`qags()`] integrates without specified break points.

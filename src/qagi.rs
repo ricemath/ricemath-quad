@@ -4,6 +4,9 @@ use crate::kronrod::RuleEstimate;
 use crate::outcome::eval;
 use crate::{Error, Float, Integral, Options, Workspace};
 
+/// Computes the area under a curve that goes on for ever on one side or on both sides.
+/// Use it when an end is infinite and the curve falls to zero.
+///
 /// Integrates an infinite or half-infinite interval using QUADPACK
 /// `dqagi.f`, `dqagie.f` and `dqk15i.f` (netlib, public domain).
 ///
@@ -43,6 +46,10 @@ use crate::{Error, Float, Integral, Options, Workspace};
 /// assert!(r.is_converged());
 /// assert!((r.value - 1.0).abs() <= Options::<f64>::default().tolerance(r.value));
 /// ```
+///
+/// # How it fits
+/// It maps the infinite range onto a finite one and works as [`qags`](fn@crate::qags) does, so the result is an [improper integral](https://en.wikipedia.org/wiki/Improper_integral).
+/// Use [`exp_sinh`](fn@crate::exp_sinh) or [`sinh_sinh`](fn@crate::sinh_sinh) when you do not want a workspace. Use [`qags`](fn@crate::qags) when both ends are finite.
 ///
 /// # See also
 ///

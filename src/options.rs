@@ -51,6 +51,9 @@ impl<T: Float> Default for Options<T> {
 }
 
 impl<T: Float> Options<T> {
+    /// Gives the largest error that the settings accept for a value `v`.
+    /// Use it to compare an error estimate with the goal.
+    ///
     /// The tolerance on the error estimate at the value `v`: `max(epsabs, epsrel * |v|)`
     /// (QUADPACK `errbnd`).
     ///
@@ -69,6 +72,10 @@ impl<T: Float> Options<T> {
     /// assert_eq!(options.tolerance(-2.0), 2.0 * options.epsrel);
     /// ```
     ///
+    /// # How it fits
+    /// A routine stops with `Converged` when its error estimate is at most this number.
+    /// Check the fields first with [`Options::validate`].
+    ///
     /// # See also
     ///
     /// [`Options::validate`] checks the fields before they are used.
@@ -77,6 +84,9 @@ impl<T: Float> Options<T> {
         self.epsabs.max(self.epsrel * v.abs())
     }
 
+    /// Checks the accuracy settings before you use them.
+    /// Use it when you build settings from user input.
+    ///
     /// Checks the fields.
     ///
     /// # Usage
@@ -102,6 +112,10 @@ impl<T: Float> Options<T> {
     /// options.max_evaluations = 0;
     /// assert!(options.validate().is_err());
     /// ```
+    ///
+    /// # How it fits
+    /// Every integration function runs this check itself, so call it only to report a bad setting early.
+    /// [`Options::tolerance`] gives the goal that the error estimate must meet.
     ///
     /// # See also
     ///

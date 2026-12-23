@@ -12,6 +12,9 @@
 use crate::outcome::{check_finite_limits, eval};
 use crate::{Error, Float, Integral, Options, Status};
 
+/// Computes the area under a smooth curve on a finite interval with few calls of `f`.
+/// Use it when `f` is finite at both ends and has no sharp points.
+///
 /// Integrates a finite interval using at most 20 Romberg levels.
 ///
 /// # Usage
@@ -40,6 +43,10 @@ use crate::{Error, Float, Integral, Options, Status};
 /// let r = romberg(|x: f64| x * x, 0.0, 1.0, &Options::default()).unwrap();
 /// assert!((r.value - 1.0 / 3.0).abs() <= Options::<f64>::default().tolerance(r.value));
 /// ```
+///
+/// # How it fits
+/// The method is [Romberg's method](https://en.wikipedia.org/wiki/Romberg%27s_method): trapezoid sums with more and more points, improved by [Richardson extrapolation](https://en.wikipedia.org/wiki/Richardson_extrapolation).
+/// Use [`adaptive_simpson`](fn@crate::adaptive_simpson) or [`qag`](fn@crate::qag) for a curve that is not smooth everywhere.
 ///
 /// # See also
 ///

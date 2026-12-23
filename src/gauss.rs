@@ -13,6 +13,9 @@ use crate::tables;
 /// The orders `n` that [`gauss_legendre`] accepts: 1 to 20, 24, 32, 40, 48, 64, 96 and 128.
 pub const GAUSS_LEGENDRE_ORDERS: &[u32] = &tables::GL_ORDERS;
 
+/// Computes the area under a smooth curve with a fixed number `n` of points.
+/// Use it when `f` is smooth and you know how many points you want.
+///
 /// Integrates `f` over `[a, b]` with the `n`-point Gauss-Legendre rule.
 ///
 /// With `centr = (a + b) / 2` and `hlgth = (b - a) / 2` the rule evaluates `f` at
@@ -48,6 +51,10 @@ pub const GAUSS_LEGENDRE_ORDERS: &[u32] = &tables::GL_ORDERS;
 /// let v = gauss_legendre(|x: f64| x * x * x * x * x, 0.0, 1.0, 3).unwrap();
 /// assert!((v - 1.0 / 6.0).abs() < 1e-15);
 /// ```
+///
+/// # How it fits
+/// The method is [Gauss–Legendre quadrature](https://en.wikipedia.org/wiki/Gauss%E2%80%93Legendre_quadrature): `n` fixed points and weights, exact for polynomials up to degree `2n - 1`.
+/// It gives no error estimate. Use [`gauss_kronrod`](fn@crate::gauss_kronrod) for one, or [`qag`](fn@crate::qag) to adapt to a tolerance.
 ///
 /// # See also
 ///

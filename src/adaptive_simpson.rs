@@ -30,6 +30,9 @@ fn simpson<T: Float>(a: T, b: T, fa: T, fm: T, fb: T) -> T {
     (b - a) / T::from_u32(6) * (fa + T::from_u32(4) * fm + fb)
 }
 
+/// Computes the area under a curve on a finite interval and spends more calls of `f` only where the curve bends.
+/// Use it when the curve is flat in some places and bumpy in others.
+///
 /// Integrates a finite interval by adaptive Simpson rules with reused samples.
 ///
 /// # Usage
@@ -54,6 +57,10 @@ fn simpson<T: Float>(a: T, b: T, fa: T, fm: T, fb: T) -> T {
 /// assert_eq!(r.value, 4.0);
 /// assert_eq!(r.evaluations, 5);
 /// ```
+///
+/// # How it fits
+/// The method is [Simpson's rule](https://en.wikipedia.org/wiki/Simpson%27s_rule) on each piece, with pieces split until they are accurate enough.
+/// Use [`romberg`](fn@crate::romberg) for smooth curves and [`qag`](fn@crate::qag) for a QUADPACK error estimate. [`simpson`](fn@crate::simpson) is the same rule for measured values.
 ///
 /// # See also
 /// - [`romberg`](fn@crate::romberg): finite interval by extrapolated trapezoid levels.

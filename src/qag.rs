@@ -6,6 +6,9 @@ use crate::options::Options;
 use crate::outcome::{Error, Integral, Status, check_finite_limits};
 use crate::workspace::{Segment, Workspace};
 
+/// Computes the area under a curve on a finite interval, and tells you how sure it is.
+/// Use it when the curve is smooth and you want to choose the size of the rule yourself.
+///
 /// Integrates over a finite interval by bisecting the segment with the largest error.
 ///
 /// The method is QUADPACK `dqage.f`, with the driver checks of `dqag.f` and the
@@ -49,6 +52,11 @@ use crate::workspace::{Segment, Workspace};
 /// assert!(r.is_converged());
 /// assert!((r.value - 1.0 / 3.0).abs() <= Options::<f64>::default().tolerance(r.value));
 /// ```
+///
+/// # How it fits
+/// The method is adaptive: it splits the piece with the largest error and applies a [Gauss–Kronrod rule](https://en.wikipedia.org/wiki/Gauss%E2%80%93Kronrod_quadrature_formula) to each half until the error is small enough ([adaptive quadrature](https://en.wikipedia.org/wiki/Adaptive_quadrature)).
+/// Use [`qags`](fn@crate::qags) when the curve is rough at an end. Use [`qagi`](fn@crate::qagi) when an end is infinite.
+/// [`gauss_kronrod`](fn@crate::gauss_kronrod) is the single rule that this function repeats.
 ///
 /// # See also
 ///

@@ -169,6 +169,9 @@ pub struct RuleEstimate<T> {
     pub evaluations: u32,
 }
 
+/// Computes the area under a curve with one rule, and tells you how far off the answer may be.
+/// Use it when you want one step and not a loop.
+///
 /// Applies one Gauss-Kronrod pair to `f` on `[a, b]`, with the QUADPACK error estimate.
 ///
 /// This is QUADPACK `dqk15` to `dqk61` (choose with `pair`). With `centr = (a + b) / 2` and
@@ -211,6 +214,10 @@ pub struct RuleEstimate<T> {
 /// assert!((r.result - 1.0_f64.sin()).abs() <= r.abserr);
 /// assert_eq!(r.evaluations, 21);
 /// ```
+///
+/// # How it fits
+/// It runs a Gauss rule and a Kronrod rule on the same points and compares them: a [Gauss–Kronrod pair](https://en.wikipedia.org/wiki/Gauss%E2%80%93Kronrod_quadrature_formula).
+/// [`qag`](fn@crate::qag) repeats this rule on smaller and smaller pieces. [`gauss_legendre`](fn@crate::gauss_legendre) is the Gauss rule alone.
 ///
 /// # See also
 ///

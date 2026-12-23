@@ -3,6 +3,9 @@
 use crate::outcome::{check_finite_limits, eval};
 use crate::{Error, Float, Integral, Options, Status};
 
+/// Computes the area under a curve on a finite interval when the curve may blow up at an end.
+/// It never calls `f` at the ends.
+///
 /// Integrates `f` using `x = c + h tanh(pi/2 sinh(t))`.
 ///
 /// The trapezoid step starts at one and halves at each level, reusing the
@@ -48,6 +51,10 @@ use crate::{Error, Float, Integral, Options, Status};
 /// assert!(result.is_converged());
 /// assert!((result.value - 1.0 / 3.0).abs() <= Options::<f64>::default().tolerance(result.value));
 /// ```
+///
+/// # How it fits
+/// The method is [tanh-sinh quadrature](https://en.wikipedia.org/wiki/Tanh-sinh_quadrature), also called the double exponential rule: a change of variable that gives the ends almost no weight, then a trapezoid sum.
+/// Use [`qags`](fn@crate::qags) for adaptive splitting. Use [`exp_sinh`](fn@crate::exp_sinh) or [`sinh_sinh`](fn@crate::sinh_sinh) when an end is infinite.
 ///
 /// # See also
 ///

@@ -3,6 +3,9 @@
 use crate::outcome::eval;
 use crate::{Error, Float, Integral, Options, Status};
 
+/// Computes the area under a curve that goes on for ever on both sides.
+/// Use it for a bell curve over all numbers.
+///
 /// Integrates over the real line using the sinh-sinh substitution.
 ///
 /// Successive trapezoid levels halve the step and evaluate only new nodes.
@@ -37,6 +40,10 @@ use crate::{Error, Float, Integral, Options, Status};
 /// assert!((result.value - expected).abs() <= Options::<f64>::default().tolerance(expected));
 /// # Ok::<(), ricemath_quad::Error<f64>>(())
 /// ```
+///
+/// # How it fits
+/// The method is the double exponential rule ([tanh-sinh family](https://en.wikipedia.org/wiki/Tanh-sinh_quadrature)): a change of variable that puts both ends far away, then a trapezoid sum.
+/// Use [`exp_sinh`](fn@crate::exp_sinh) when only one end is infinite. Use [`qagi`](fn@crate::qagi) for adaptive splitting.
 ///
 /// # See also
 ///

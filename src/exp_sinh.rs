@@ -3,6 +3,9 @@
 use crate::outcome::eval;
 use crate::{Error, Float, Integral, Options, Status};
 
+/// Computes the area under a curve that goes on for ever on one side only.
+/// Use it for a tail such as the area from 0 to infinity.
+///
 /// Integrates over exactly one infinite limit using the exp-sinh substitution.
 ///
 /// Successive trapezoid levels halve the step and evaluate only new nodes.
@@ -34,6 +37,10 @@ use crate::{Error, Float, Integral, Options, Status};
 /// assert!((result.value - 1.0).abs() < 1e-7);
 /// # Ok::<(), ricemath_quad::Error<f64>>(())
 /// ```
+///
+/// # How it fits
+/// The method is the double exponential rule ([tanh-sinh family](https://en.wikipedia.org/wiki/Tanh-sinh_quadrature)): a change of variable that puts the infinite end far away, then a trapezoid sum.
+/// Use [`sinh_sinh`](fn@crate::sinh_sinh) when both ends are infinite, [`tanh_sinh`](fn@crate::tanh_sinh) when both are finite, and [`qagi`](fn@crate::qagi) for adaptive splitting.
 ///
 /// # See also
 /// - [`qagi`](fn@crate::qagi): adaptive Gauss-Kronrod on infinite ranges.
