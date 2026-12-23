@@ -11,3 +11,4 @@ Workspace Rust tests and doctests have passed; full gate continues through valid
 no_std host tests, Rust documentation and the microcontroller build passed; gate now checks the SIMD feature before binding checks. No source changes since focused tests.
 SIMD host checks passed; ARM emulation is passing too. Waiting for the remaining language bindings and final GATE GREEN without changing source files.
 Java checks passed: 986 exact-bit replay calls from the jar, loader diagnostics, compiler/javadoc and POM/workflow validation. Gate stopped at Go staticcheck because its default cache is read-only; rerun with XDG_CACHE_HOME and linter cache in target/.
+The full gate rerun is progressing with writable cache environment overrides; earlier Java replay and POM checks passed unchanged. No publishing or remote operations were run.
