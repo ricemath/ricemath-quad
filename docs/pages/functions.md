@@ -4,7 +4,7 @@
 
 ## In plain words
 
-This library finds the area under a curve with a computer. You give it a <abbr title="A rule that turns an input number into an output number.">function</abbr> (or a list of measured values) and the two ends of a range, and it gives you the area and an <abbr title="A number that says how far the answer may be from the true value.">estimate of its error</abbr>.
+This library finds the area under a curve with a computer. You give it a function (or a list of measured values) and the two ends of a range, and it gives you the area and an <abbr title="A number that says how far the answer may be from the true value.">estimate of its error</abbr>.
 
 **What you can do with it:**
 - Add up the area under a smooth curve between two points: [qag](#qag), [romberg](#romberg), [gauss_legendre](#gauss_legendre).

@@ -6,7 +6,7 @@
 
 **Ada:** add the crate with `alr with ricemath_quad`. See [docs/ada.md](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md#install).
 
-Many problems ask for the area under a curve. For example, you know how fast water flows each second and you want the total water after one hour. That total is called an integral. Often you cannot find it with a pencil. This library finds it with a computer. You give it a function, or a list of measured values, and the two ends of the range. It gives you the number and tells you how sure it is. Engineers, scientists and programmers use it. It is written in Rust and it has pages for other languages.
+This library finds the area under a curve with a computer. You give it a function (or a list of measured values) and the two ends of a range, and it gives you the area and an <abbr title="A number that says how far the answer may be from the true value.">estimate of its error</abbr>.
 
 - `no_std` when you disable the default `std` feature.
 - No allocation: you supply the subdivision storage.
