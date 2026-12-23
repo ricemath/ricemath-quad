@@ -1,0 +1,319 @@
+# ricemath-quad for C# and .NET
+
+**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-quad/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [COBOL](https://github.com/ricemath/ricemath-quad/blob/main/cobol/README.md) | [Java](https://github.com/ricemath/ricemath-quad/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#matlab) | [C# and .NET](https://github.com/ricemath/ricemath-quad/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
+
+Find the area under a curve, integrate measured samples, or estimate a sequence limit.
+The assembly `RiceMath.Quad` targets .NET 10 and needs no NuGet package.
+
+## Install
+
+Build the C library, then build the assembly:
+
+```sh
+cargo build --release -p ricemath-quad-capi
+dotnet build csharp/src/RiceMath.Quad.csproj -c Release
+```
+
+Reference `RiceMath.Quad.dll` from your project. The assembly loads the C library from
+the file named by the environment variable `RICEMATH_QUAD_LIB`, else from the library of
+the package, else from the system search path. The file is `libricemath_quad_capi.so` on
+Linux, `libricemath_quad_capi.dylib` on macOS and `ricemath_quad_capi.dll` on Windows.
+If none works, the error names `RICEMATH_QUAD_LIB` and the file it expected.
+
+## Quick start
+
+```csharp
+using RiceMath.Quad;
+
+var result = Quad.Qags(x => x * x, 0.0, 2.0, 50, Quad.OptionsDefault());
+Console.WriteLine($"area: {result.Value:F6} status: {result.Status}");
+```
+
+Output:
+
+```text
+area: 2.666667 status: Converged
+```
+
+## Values and units
+
+Use `double` for double precision. Use `float` and the `F32` records for single precision.
+If the input has units X and the curve has units Y, the integral and its error have units X × Y.
+`Options(Epsabs, Epsrel, MaxEvaluations)` sets the absolute and relative tolerance and the
+most calls of your function. Read `Status` as well as `Abserr`: `Converged` means the
+tolerance was met. A slice is passed as `ReadOnlySpan<double>` or `ReadOnlySpan<float>`.
+A function is passed as a delegate (`Integrand` or `IntegrandF32`). If your delegate throws,
+the solve stops and the same exception is thrown again in C#; it never crosses the C call.
+
+## Errors
+
+When the C library rejects an input, the method throws `QuadException`. The status code
+of the C library is never given as a number. The exception has `Kind` (an `ErrorKind`),
+`Position`, `Set`, `Expected`, `Found`, `Index`, `ExpectedValue`, `FoundValue`, `Field`
+and `Reason`. The process does not stop.
+
+```csharp
+try
+{
+    Quad.GaussLegendre(x => x, 0.0, 1.0, 0);
+}
+catch (QuadException e)
+{
+    Console.WriteLine($"{e.Kind}: {e.Reason}");
+}
+```
+
+Output:
+
+```text
+InvalidInput: no Gauss-Legendre rule of this order (see GAUSS_LEGENDRE_ORDERS)
+```
+
+## Functions that cannot be called this way
+
+These C functions return numeric codes or names for codes. A code never goes back to the
+caller as a number, so they have no method.
+
+- `rm_quad_code_name`: return codes are not exposed as numbers
+- `rm_quad_error_kind`: return codes are not exposed as numbers
+- `rm_quad_error_kind_name`: return codes are not exposed as numbers
+- `rm_quad_status_name`: IntegralStatus is an enum
+
+## Functions
+
+### `Qag`
+
+**In plain words:** Adds up the area under a curve between two points, and tells you how sure it is of the answer. Use it when the curve is smooth and you want to pick the size of the rule yourself.  
+**Inputs:**
+- `f`: a `Func`-like `Integrand` that takes a `double` and returns a `double`.
+- `a`, `b`: the two ends, in the units of the input of `f`.
+- `pair`: the rule size, `Pair.Gk15` to `Pair.Gk61`.
+- `limit`: the most steps, 50, 200 or 1000.
+- `options`: the accuracy you want (`Options`), from `Quad.OptionsDefault()`.
+
+**Result:** An `Integral` with `Value`, `Abserr`, `Evaluations`, `Steps` and `Status`.  
+**It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
+**Call:** `Quad.Qag(f, a, b, pair, limit, options)`; each also has an overload with `float` and the `F32` records.
+
+### `Qags`
+
+**In plain words:** Adds up the area under a curve between two points, even when the curve jumps or blows up at one end. Use it when the curve is rough near an end or has a sharp point.  
+**Inputs:**
+- `f`: the `Integrand`.
+- `a`, `b`: the two ends, in the units of the input of `f`.
+- `limit`: the most steps, 50, 200 or 1000.
+- `options`: the accuracy you want (`Options`), from `Quad.OptionsDefault()`.
+
+**Result:** An `Integral` with `Value`, `Abserr`, `Evaluations`, `Steps` and `Status`.  
+**It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
+**Call:** `Quad.Qags(f, a, b, limit, options)`; each also has an overload with `float` and the `F32` records.
+
+### `Qagi`
+
+**In plain words:** Adds up the area under a curve that goes on for ever. Use it when one end or both ends are infinite and the curve falls to zero.  
+**Inputs:**
+- `f`: the `Integrand`.
+- `a`, `b`: the ends; one or both can be infinite.
+- `limit`: the most steps, 50, 200 or 1000.
+- `options`: the accuracy you want (`Options`), from `Quad.OptionsDefault()`.
+
+**Result:** An `Integral` with `Value`, `Abserr`, `Evaluations`, `Steps` and `Status`.  
+**It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
+**Call:** `Quad.Qagi(f, a, b, limit, options)`; each also has an overload with `float` and the `F32` records.
+
+### `Qagp`
+
+**In plain words:** Adds up the area under a curve when you know the points inside the interval where the curve is rough. It is in the module `qags`, not at the crate root.  
+**Inputs:**
+- `f`: the `Integrand`.
+- `a`, `b`: the two ends, in the units of the input of `f`.
+- `points`: a `ReadOnlySpan<double>` of places where the curve is rough.
+- `limit`: the most steps, 50, 200 or 1000.
+- `options`: the accuracy you want (`Options`), from `Quad.OptionsDefault()`.
+
+**Result:** An `Integral` with `Value`, `Abserr`, `Evaluations`, `Steps` and `Status`.  
+**It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
+**Call:** `Quad.Qagp(f, a, b, points, limit, options)`; each also has an overload with `float` and the `F32` records.
+
+### `TanhSinh`
+
+**In plain words:** Adds up the area under a curve when the curve is smooth inside but may blow up at an end. It never asks `f` for a value at the ends.  
+**Inputs:**
+- `f`: the `Integrand`.
+- `a`, `b`: the two ends, in the units of the input of `f`.
+- `options`: the accuracy you want (`Options`), from `Quad.OptionsDefault()`.
+
+**Result:** An `Integral` with `Value`, `Abserr`, `Evaluations`, `Steps` and `Status`.  
+**It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
+**Call:** `Quad.TanhSinh(f, a, b, options)`; each also has an overload with `float` and the `F32` records.
+
+### `ExpSinh`
+
+**In plain words:** Adds up the area under a curve that goes on for ever on one side only. Use it for a tail such as the area from 0 to infinity.  
+**Inputs:**
+- `f`: the `Integrand`.
+- `a`, `b`: the ends of a half-infinite interval.
+- `options`: the accuracy you want (`Options`), from `Quad.OptionsDefault()`.
+
+**Result:** An `Integral` with `Value`, `Abserr`, `Evaluations`, `Steps` and `Status`.  
+**It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
+**Call:** `Quad.ExpSinh(f, a, b, options)`; each also has an overload with `float` and the `F32` records.
+
+### `SinhSinh`
+
+**In plain words:** Adds up the area under a curve that goes on for ever on both sides. Use it for a bell curve over all numbers.  
+**Inputs:**
+- `f`: the `Integrand`.
+- `options`: the accuracy you want (`Options`), from `Quad.OptionsDefault()`.
+
+**Result:** An `Integral` with `Value`, `Abserr`, `Evaluations`, `Steps` and `Status`.  
+**It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
+**Call:** `Quad.SinhSinh(f, options)`; each also has an overload with `float` and the `F32` records.
+
+### `Romberg`
+
+**In plain words:** Adds up the area under a smooth curve with a few calls of `f`. Use it when `f` has a finite value at both ends and no sharp points.  
+**Inputs:**
+- `f`: the `Integrand`.
+- `a`, `b`: the two ends, in the units of the input of `f`.
+- `options`: the accuracy you want (`Options`), from `Quad.OptionsDefault()`.
+
+**Result:** An `Integral` with `Value`, `Abserr`, `Evaluations`, `Steps` and `Status`.  
+**It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
+**Call:** `Quad.Romberg(f, a, b, options)`; each also has an overload with `float` and the `F32` records.
+
+### `AdaptiveSimpson`
+
+**In plain words:** Adds up the area under a curve and spends more calls of `f` only where the curve bends. Use it when the curve is flat in some places and bumpy in others.  
+**Inputs:**
+- `f`: the `Integrand`.
+- `a`, `b`: the two ends, in the units of the input of `f`.
+- `options`: the accuracy you want (`Options`), from `Quad.OptionsDefault()`.
+
+**Result:** An `Integral` with `Value`, `Abserr`, `Evaluations`, `Steps` and `Status`.  
+**It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
+**Call:** `Quad.AdaptiveSimpson(f, a, b, options)`; each also has an overload with `float` and the `F32` records.
+
+### `GaussLegendre`
+
+**In plain words:** Adds up the area under a smooth curve with a fixed number of points. Use it when `f` is smooth and you know how many points you want.  
+**Inputs:**
+- `f`: the `Integrand`.
+- `a`, `b`: the two ends, in the units of the input of `f`.
+- `n`: the number of points.
+
+**Result:** A `double`: the estimate of the integral.  
+**It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
+**Call:** `Quad.GaussLegendre(f, a, b, n)`; each also has an overload with `float` and the `F32` records.
+
+### `GaussKronrod`
+
+**In plain words:** Adds up the area under a curve with one rule, and also tells you how far off the answer may be. Use it when you want one step and not a loop.  
+**Inputs:**
+- `f`: the `Integrand`.
+- `a`, `b`: the two ends, in the units of the input of `f`.
+- `pair`: the rule size, `Pair.Gk15` to `Pair.Gk61`.
+
+**Result:** A `Rule` with `Result`, `Abserr`, `Resabs`, `Resasc` and `Evaluations`.  
+**It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
+**Call:** `Quad.GaussKronrod(f, a, b, pair)`; each also has an overload with `float` and the `F32` records.
+
+### `Trapezoid`
+
+**In plain words:** Adds up the area under a line of measured values that are the same distance apart. Use it for readings taken every second, for example.  
+**Inputs:**
+- `y`: a `ReadOnlySpan<double>` of measured values.
+- `dx`: the gap between the values, in the units of the input.
+
+**Result:** A `double`: the area.  
+**It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
+**Call:** `Quad.Trapezoid(y, dx)`; each also has an overload with `float` and the `F32` records.
+
+### `TrapezoidX`
+
+**In plain words:** Adds up the area under a line of measured values when the distance between values changes. Use it when each reading has its own time.  
+**Inputs:**
+- `x`: a `ReadOnlySpan<double>` of places, in order.
+- `y`: the values at those places.
+
+**Result:** A `double`: the area.  
+**It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
+**Call:** `Quad.TrapezoidX(x, y)`; each also has an overload with `float` and the `F32` records.
+
+### `Simpson`
+
+**In plain words:** Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than `trapezoid`. Use it when the data is smooth.  
+**Inputs:**
+- `y`: a `ReadOnlySpan<double>` of measured values.
+- `dx`: the gap between the values.
+
+**Result:** A `double`: the area.  
+**It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
+**Call:** `Quad.Simpson(y, dx)`; each also has an overload with `float` and the `F32` records.
+
+### `EpsilonLimit`
+
+**In plain words:** Estimates the limit of a sequence from its first terms.  
+**Inputs:**
+- `terms`: a `ReadOnlySpan<double>` of the first terms of a sequence.
+
+**Result:** An `Extrapolation` with `Value` (the limit estimate) and `Abserr`.  
+**It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
+**Call:** `Quad.EpsilonLimit(terms)`; each also has an overload with `float` and the `F32` records.
+
+### `Version`
+
+Returns the version text of the C library.
+
+### `OptionsDefault`
+
+Returns the default `Options`: tolerance 1.49e-8 and a budget of 100000 calls. `OptionsDefaultF32` returns the `float` form.
+
+### `GaussLegendreOrderCount`
+
+Returns how many orders the Gauss–Legendre rule has.
+
+### `GaussLegendreOrder`
+
+Returns the order at a given index, from 0.
+
+### `PairPoints`
+
+Returns how many points a `Pair` uses, for example 21 for `Pair.Gk21`.
+
+## F#
+
+```fsharp
+open RiceMath.Quad
+
+let r = Quad.Qags((fun x -> x * x), 0.0, 2.0, 50u, Quad.OptionsDefault())
+printfn "area: %.6f" r.Value
+```
+
+## Visual Basic
+
+```vb
+Imports RiceMath.Quad
+
+Module Example
+    Sub Main()
+        Dim r = Quad.Qags(Function(x As Double) x * x, 0.0, 2.0, 50UI, Quad.OptionsDefault())
+        Console.WriteLine("area: " & r.Value.ToString("F6", Globalization.CultureInfo.InvariantCulture))
+    End Sub
+End Module
+```
+
+## Release notes
+
+- 0.1.2: first C# and .NET binding, with `double` and `float` forms of each function.
+
+## Help
+
+[C# package and examples](https://github.com/ricemath/ricemath-quad/tree/main/csharp).
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-quad/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-quad/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

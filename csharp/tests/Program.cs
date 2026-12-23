@@ -1,0 +1,289 @@
+using System.Globalization;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
+using RiceMath.Quad;
+
+namespace RiceMath.Quad.Tests;
+
+/// <summary>Test runner: arguments are catalog_results.tsv, the repository root and the header path is derived from it.</summary>
+public static class Program
+{
+    private static int failures;
+
+    private static void Check(bool ok, string what)
+    {
+        if (ok) return;
+        failures++;
+        Console.Error.WriteLine("FAIL: " + what);
+    }
+
+    private static void Run(string name, Action test)
+    {
+        try { test(); Console.WriteLine("ok   " + name); }
+        catch (Exception e) { failures++; Console.Error.WriteLine($"FAIL: {name}: {e}"); }
+    }
+
+    public static int Main(string[] args)
+    {
+        if (args.Length != 2) { Console.Error.WriteLine("usage: tests catalog_results.tsv repository-root"); return 2; }
+        string tsv = args[0], root = Path.GetFullPath(args[1]);
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RICEMATH_QUAD_LIB")))
+            Environment.SetEnvironmentVariable("RICEMATH_QUAD_LIB", Path.Combine(root, "target/release/libricemath_quad_capi.so"));
+        Run("coverage of the header", () => Coverage(root));
+        Run("replay of the fixtures", () => Replay(tsv));
+        Run("errors", Errors);
+        Run("callback exception", CallbackException);
+        Run("four threads", Threads);
+        Run("loader message", LoaderMessage);
+        Run("user page", () => Page(root));
+        Console.WriteLine(failures == 0 ? "C# tests OK" : $"C# tests FAILED: {failures}");
+        return failures == 0 ? 0 : 1;
+    }
+
+    // ---- coverage -------------------------------------------------------------------------
+
+    private static readonly Dictionary<string, string> Excused = new()
+    {
+        ["rm_quad_code_name"] = "return codes are not exposed as numbers",
+        ["rm_quad_error_kind"] = "return codes are not exposed as numbers",
+        ["rm_quad_error_kind_name"] = "return codes are not exposed as numbers",
+        ["rm_quad_status_name"] = "IntegralStatus is an enum",
+    };
+
+    private static string Pascal(string c) =>
+        string.Concat(c.Split('_').Select(p => char.ToUpperInvariant(p[0]) + p[1..]));
+
+    private static void Coverage(string root)
+    {
+        string header = File.ReadAllText(Path.Combine(root, "capi/include/ricemath_quad.h"));
+        string readme = File.ReadAllText(Path.Combine(root, "csharp/README.md"));
+        var names = Regex.Matches(header, @"^\s*(?:int32_t|uint32_t|const char \*)\s*(rm_quad_\w+)\(", RegexOptions.Multiline)
+            .Select(m => m.Groups[1].Value).ToList();
+        Check(names.Count == 40, $"header functions: {names.Count}");
+        var methods = typeof(Quad).GetMethods(BindingFlags.Public | BindingFlags.Static).ToList();
+        foreach (string n in names)
+        {
+            bool f32 = n.EndsWith("_f32", StringComparison.Ordinal);
+            string baseName = Pascal(n["rm_quad_".Length..].Replace("_f32", ""));
+            bool has = f32
+                ? methods.Any(m => m.Name == baseName + "F32" || (m.Name == baseName && m.GetParameters().Any(p =>
+                    p.ParameterType == typeof(float) || p.ParameterType == typeof(IntegrandF32) || p.ParameterType == typeof(OptionsF32)
+                    || p.ParameterType == typeof(ReadOnlySpan<float>))))
+                : methods.Any(m => m.Name == baseName);
+            if (Excused.ContainsKey(n)) Check(readme.Contains(n, StringComparison.Ordinal) && readme.Contains(Excused[n], StringComparison.Ordinal), $"{n} has no reason in README");
+            else Check(has, $"{n} has no C# method and no entry in the exception list");
+        }
+    }
+
+    // ---- replay ---------------------------------------------------------------------------
+
+    private static double D(string bits) => BitConverter.UInt64BitsToDouble(ulong.Parse(bits, NumberStyles.HexNumber, CultureInfo.InvariantCulture));
+    private static float F(string bits) => BitConverter.UInt32BitsToSingle(uint.Parse(bits, NumberStyles.HexNumber, CultureInfo.InvariantCulture));
+    private static double[] Ds(string t) => t == "-" ? [] : t.Split(',').Select(D).ToArray();
+    private static float[] Fs(string t) => t == "-" ? [] : t.Split(',').Select(F).ToArray();
+
+    private static List<string> Fields(object v)
+    {
+        var list = new List<string>();
+        switch (v)
+        {
+            case double d: list.Add(BitConverter.DoubleToUInt64Bits(d).ToString("x16", CultureInfo.InvariantCulture)); break;
+            case float f: list.Add(BitConverter.SingleToUInt32Bits(f).ToString("x8", CultureInfo.InvariantCulture)); break;
+            case Enum e: list.Add(Convert.ToInt32(e, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)); break;
+            case uint u: list.Add(u.ToString(CultureInfo.InvariantCulture)); break;
+            default:
+                foreach (var p in v.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.Name != "EqualityContract"))
+                    list.AddRange(Fields(p.GetValue(v)!));
+                break;
+        }
+        return list;
+    }
+
+    private static unsafe void Replay(string tsv)
+    {
+        string lib = Environment.GetEnvironmentVariable("RICEMATH_QUAD_LIB") ?? throw new InvalidOperationException("RICEMATH_QUAD_LIB is not set");
+        IntPtr h = NativeLibrary.Load(lib);
+        var f64 = (delegate* unmanaged[Cdecl]<double, nint, double>)NativeLibrary.GetExport(h, "rm_quad_catalog_f");
+        var f32 = (delegate* unmanaged[Cdecl]<float, nint, float>)NativeLibrary.GetExport(h, "rm_quad_catalog_f_f32");
+        nint ctx = Marshal.AllocHGlobal(4);
+        Integrand cb = x => f64(x, ctx);
+        IntegrandF32 cb32 = x => f32(x, ctx);
+        var problems = new Dictionary<string, string[]>();
+        var routines = new HashSet<string>();
+        int count = 0, expected = -1;
+        try
+        {
+            foreach (string line in File.ReadAllLines(tsv))
+            {
+                if (expected >= 0) throw new InvalidOperationException("data after END");
+                string[] row = line.Split('\t');
+                if (row[0] == "P") { problems[row[1]] = row; continue; }
+                if (row[0] == "END") { expected = int.Parse(row[1], CultureInfo.InvariantCulture); continue; }
+                bool single = row[1] == "f32";
+                string name;
+                int codeIndex;
+                Func<object> call;
+                if (row[0] == "C")
+                {
+                    var p = problems[row[2]];
+                    Marshal.WriteInt32(ctx, int.Parse(row[2], CultureInfo.InvariantCulture));
+                    name = row[3];
+                    double a = name == "sinh_sinh" ? 0 : D(p[4]), b = name == "sinh_sinh" ? 0 : D(p[5]);
+                    float fa = (float)a, fb = (float)b;
+                    uint budget = uint.Parse(row[6], CultureInfo.InvariantCulture);
+                    var o = single ? default : new Options(D(row[4]), D(row[5]), budget);
+                    var o32 = single ? new OptionsF32(F(row[4]), F(row[5]), budget) : default;
+                    codeIndex = 7;
+                    call = Combo(name, single, cb, cb32, a, b, fa, fb, o, o32);
+                }
+                else if (row[0] == "S")
+                {
+                    name = row[2]; codeIndex = 6;
+                    call = Series(name, single, row);
+                }
+                else if (row[0] == "Q")
+                {
+                    name = "epsilon_limit"; codeIndex = 3;
+                    call = single ? () => Quad.EpsilonLimit(Fs(row[2])) : () => Quad.EpsilonLimit(Ds(row[2]));
+                }
+                else throw new InvalidOperationException("unknown row " + row[0]);
+                routines.Add(name + single);
+                int code = 0;
+                List<string> actual = [];
+                try { actual = Fields(call()); }
+                catch (QuadException e) { code = (int)e.Kind; }
+                Check(code == int.Parse(row[codeIndex], CultureInfo.InvariantCulture), $"code: {line} got {code}");
+                var want = row.Skip(codeIndex + 1).ToList();
+                if (code == 0) Check(actual.SequenceEqual(want), $"{line} got {string.Join(',', actual)}");
+                count++;
+            }
+        }
+        finally { Marshal.FreeHGlobal(ctx); }
+        Check(problems.Count == 82 && count == 986 && count == expected && routines.Count == 24, $"incomplete replay {count} routines {routines.Count}");
+    }
+
+    private static Func<object> Combo(string name, bool single, Integrand cb, IntegrandF32 cb32, double a, double b, float fa, float fb, Options o, OptionsF32 o32) =>
+        (name, single) switch
+        {
+            ("qag", false) => () => Quad.Qag(cb, a, b, Pair.Gk21, 50, o),
+            ("qag", true) => () => Quad.Qag(cb32, fa, fb, Pair.Gk21, 50, o32),
+            ("qags", false) => () => Quad.Qags(cb, a, b, 50, o),
+            ("qags", true) => () => Quad.Qags(cb32, fa, fb, 50, o32),
+            ("qagi", false) => () => Quad.Qagi(cb, a, b, 50, o),
+            ("qagi", true) => () => Quad.Qagi(cb32, fa, fb, 50, o32),
+            ("tanh_sinh", false) => () => Quad.TanhSinh(cb, a, b, o),
+            ("tanh_sinh", true) => () => Quad.TanhSinh(cb32, fa, fb, o32),
+            ("exp_sinh", false) => () => Quad.ExpSinh(cb, a, b, o),
+            ("exp_sinh", true) => () => Quad.ExpSinh(cb32, fa, fb, o32),
+            ("sinh_sinh", false) => () => Quad.SinhSinh(cb, o),
+            ("sinh_sinh", true) => () => Quad.SinhSinh(cb32, o32),
+            ("romberg", false) => () => Quad.Romberg(cb, a, b, o),
+            ("romberg", true) => () => Quad.Romberg(cb32, fa, fb, o32),
+            ("adaptive_simpson", false) => () => Quad.AdaptiveSimpson(cb, a, b, o),
+            ("adaptive_simpson", true) => () => Quad.AdaptiveSimpson(cb32, fa, fb, o32),
+            _ => throw new InvalidOperationException("unknown routine " + name),
+        };
+
+    private static Func<object> Series(string name, bool single, string[] row)
+    {
+        if (single)
+        {
+            float dx = row[3] == "-" ? 0f : F(row[3]);
+            return name switch
+            {
+                "trapezoid" => () => Quad.Trapezoid(Fs(row[5]), dx),
+                "trapezoid_x" => () => Quad.TrapezoidX(Fs(row[4]), Fs(row[5])),
+                "simpson" => () => Quad.Simpson(Fs(row[5]), dx),
+                _ => throw new InvalidOperationException("unknown routine " + name),
+            };
+        }
+        double dd = row[3] == "-" ? 0.0 : D(row[3]);
+        return name switch
+        {
+            "trapezoid" => () => Quad.Trapezoid(Ds(row[5]), dd),
+            "trapezoid_x" => () => Quad.TrapezoidX(Ds(row[4]), Ds(row[5])),
+            "simpson" => () => Quad.Simpson(Ds(row[5]), dd),
+            _ => throw new InvalidOperationException("unknown routine " + name),
+        };
+    }
+
+    // ---- behaviour --------------------------------------------------------------------------
+
+    private static void Errors()
+    {
+        var e = Assert<QuadException>(() => Quad.GaussLegendre(x => x, 0.0, 1.0, 0));
+        Check(e.Kind == ErrorKind.InvalidInput, $"kind {e.Kind}");
+        Check(e.Message.Contains(nameof(ErrorKind.InvalidInput), StringComparison.Ordinal), "message names the kind");
+        var nonFinite = Assert<QuadException>(() => Quad.GaussLegendre(x => double.NaN, 0.0, 1.0, 5));
+        Check(nonFinite.Kind == ErrorKind.NonFiniteValue, $"non-finite kind {nonFinite.Kind}");
+        var badPair = Assert<QuadException>(() => Quad.GaussKronrod(x => x, 0.0, 1.0, (Pair)99));
+        Check(badPair.Kind == ErrorKind.InvalidInput && badPair.Position >= 0, "bad pair names an argument");
+        var empty = Assert<QuadException>(() => Quad.EpsilonLimit(ReadOnlySpan<double>.Empty));
+        Check(empty.Kind == ErrorKind.InvalidInput, $"empty terms {empty.Kind}");
+        Check(Quad.Trapezoid(new double[] { 1, 1, 1 }, 1.0) == 2.0, "trapezoid of ones");
+        Check(Quad.Version().Length > 0, "version");
+        Check(Quad.PairPoints(Pair.Gk21) == 21, "pair points");
+        Check(Quad.OptionsDefault().MaxEvaluations > 0 && Quad.OptionsDefaultF32().MaxEvaluations > 0, "default options");
+    }
+
+    private static T Assert<T>(Action a) where T : Exception
+    {
+        try { a(); }
+        catch (T e) { return e; }
+        throw new InvalidOperationException("no " + typeof(T).Name);
+    }
+
+    private sealed class Boom : Exception { }
+
+    private static void CallbackException()
+    {
+        int calls = 0;
+        Assert<Boom>(() => Quad.Qags(x => { calls++; throw new Boom(); }, 0.0, 1.0, 50, Quad.OptionsDefault()));
+        Check(calls == 1, $"the solve stopped after the first exception, calls {calls}");
+        Assert<Boom>(() => Quad.GaussLegendre(x => throw new Boom(), 0.0f, 1.0f, 5));
+    }
+
+    private static void Threads()
+    {
+        var o = Quad.OptionsDefault();
+        Integral one = Quad.Qags(Math.Sin, 0.0, 1.0, 200, o);
+        var results = new Integral[4][];
+        var errors = new Exception?[4];
+        var threads = Enumerable.Range(0, 4).Select(i => new Thread(() =>
+        {
+            try
+            {
+                results[i] = new Integral[100];
+                for (int k = 0; k < 100; k++) results[i][k] = Quad.Qags(Math.Sin, 0.0, 1.0, 200, o);
+            }
+            catch (Exception e) { errors[i] = e; }
+        })).ToList();
+        threads.ForEach(t => t.Start());
+        threads.ForEach(t => t.Join());
+        for (int i = 0; i < 4; i++)
+        {
+            Check(errors[i] is null, $"thread {i}: {errors[i]}");
+            Check(results[i] is not null && results[i].All(r => r == one), $"thread {i} differs");
+        }
+    }
+
+    private static void LoaderMessage()
+    {
+        var e = Assert<DllNotFoundException>(() => Loader.Resolve("ricemath_quad_capi", typeof(Quad).Assembly, null, "/nonexistent/lib.so"));
+        Check(e.Message.Contains("RICEMATH_QUAD_LIB", StringComparison.Ordinal) && e.Message.Contains("ricemath_quad_capi", StringComparison.Ordinal), e.Message);
+    }
+
+    // ---- page -------------------------------------------------------------------------------
+
+    private static void Page(string root)
+    {
+        string page = File.ReadAllText(Path.Combine(root, "csharp/README.md"));
+        Check(page.Contains("<!-- user-page -->", StringComparison.Ordinal), "user-page mark");
+        Check(page.Contains("https://github.com/ricemath/ricemath-quad/tree/main/csharp", StringComparison.Ordinal), "link");
+        foreach (string need in new[] { "Languages:", "Output", "QuadException", "F#", "Visual Basic" })
+            Check(page.Contains(need, StringComparison.Ordinal), "page lacks " + need);
+        foreach (var m in typeof(Quad).GetMethods(BindingFlags.Public | BindingFlags.Static).Select(m => m.Name).Distinct())
+            if (m != "Equals" && m != "ReferenceEquals") Check(page.Contains("`" + m + "`", StringComparison.Ordinal), "page lacks method " + m);
+    }
+}
