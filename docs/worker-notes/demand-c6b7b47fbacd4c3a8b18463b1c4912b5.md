@@ -5,3 +5,4 @@ The .gitignore additions are unnecessary when staging uses java/target; found Lo
 Restored .gitignore and moved native staging under ignored target/. A new workflow regression test failed on manual tag publishing; reproduced jar-only LoaderTest failure before fixing both paths and adding the jar-only loader check to the gate.
 Focused jar-only loader and Maven workflow tests pass; the full gate passed all 87 prerequisite tests, action pins, fixture integrity and spec checks and is now running compiler checks.
 The complete diff against the task base has no root .gitignore change, and git confirms staged native output is ignored by the existing target rule. Full gate lint checks have passed and Rust tests are compiling.
+No further source changes are needed for the retained scope finding; the gate continues compiling its workspace tests with the required two-job limit.
