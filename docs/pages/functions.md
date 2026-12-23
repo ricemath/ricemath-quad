@@ -4,7 +4,7 @@
 
 ## In plain words
 
-This library finds the area under a curve with a computer. You give it a function (or a list of measured values) and the two ends of a range, and it gives you the area and an <abbr title="A number that says how far the answer may be from the true value.">estimate of its error</abbr>.
+This library finds the area under a curve with a computer. You give it a <abbr title="A rule that turns an input number into an output number.">function</abbr> (or a list of measured values) and the two ends of a range, and it gives you the area and an <abbr title="A number that says how far the answer may be from the true value.">estimate of its error</abbr>.
 
 **What you can do with it:**
 - Add up the area under a smooth curve between two points: [qag](#qag), [romberg](#romberg), [gauss_legendre](#gauss_legendre).
@@ -13,13 +13,13 @@ This library finds the area under a curve with a computer. You give it a functio
 - Add up a curve that goes on for ever on one side or on both sides: [qagi](#qagi), [exp_sinh](#exp_sinh), [sinh_sinh](#sinh_sinh).
 - Add up measured readings, such as one value each second: [trapezoid](#trapezoid), [trapezoid_x](#trapezoid_x), [simpson](#simpson).
 - Run one rule and see how far off it may be: [gauss_kronrod](#gauss_kronrod).
-- Guess the limit of a slow series of numbers: [EpsilonTable::push](#epsilontablepush).
+- Guess the <abbr title="The value that a sequence of numbers approaches.">limit</abbr> of a slow <abbr title="An ordered list of numbers, called a sequence here.">series of numbers</abbr>: [EpsilonTable::push](#epsilontablepush).
 
 **Who uses it:**
-- Physicists add up a wave or a probability curve. For example, the area under the bell curve `exp(-x*x)` over all numbers is the square root of pi ([sinh_sinh](#sinh_sinh)).
+- Physicists add up a wave or a <abbr title="A curve that describes how likely different outcomes are.">probability curve</abbr>. For example, the area under the bell curve `exp(-x*x)` over all numbers is the square root of pi ([sinh_sinh](#sinh_sinh)).
 - Engineers find the total water, charge or heat from readings taken at fixed times ([trapezoid](#trapezoid), [simpson](#simpson)).
 - Statisticians find the area in the tail of a <abbr title="A curve that shows how likely each value is. The area under the whole curve is 1.">probability density</abbr> that has no end ([qagi](#qagi)).
-- Programmers of small devices use it because the crate allocates no memory and can run without the standard library.
+- Programmers of small devices use it because the <abbr title="A Rust library package.">crate</abbr> allocates no memory and can run without the <abbr title="The collection of basic tools that a language supplies.">standard library</abbr>.
 
 **Main topics:**
 - [Numerical integration](https://en.wikipedia.org/wiki/Numerical_integration): find an area by adding up values of the function at chosen points.
@@ -49,21 +49,24 @@ The library is written in [Rust](https://en.wikipedia.org/wiki/Rust_(programming
 - **[Integral](https://en.wikipedia.org/wiki/Integral)**: the area under a curve between two points.
 - **[Integrand](https://en.wikipedia.org/wiki/Integrand)**: the function whose area you want.
 - **[Interval](https://en.wikipedia.org/wiki/Interval_(mathematics))**: the range between two ends, `a` and `b`.
-- **Tolerance**: the error that you accept. A smaller tolerance gives a better answer and needs more work. See [approximation error](https://en.wikipedia.org/wiki/Approximation_error).
-- **Absolute tolerance** (`epsabs`): the error that you accept, in the units of the integral.
-- **Relative tolerance** (`epsrel`): the error that you accept as a part of the answer. It has no unit.
-- **Error estimate**: the number that the library gives to say how far the answer may be from the true value.
-- **Status**: a word that says why the routine stopped. `Converged` means the answer meets your tolerance. Other words are `SubdivisionLimit`, `Roundoff` (see [round-off error](https://en.wikipedia.org/wiki/Round-off_error)), `BadIntegrand`, `NoConvergence`, `Divergent` and `EvaluationLimit`.
+- **<abbr title="The error that you accept.">Tolerance</abbr>**: the error that you accept. A smaller tolerance gives a better answer and needs more work. See [approximation error](https://en.wikipedia.org/wiki/Approximation_error).
+- **<abbr title="The error that you accept in the units of the area.">Absolute tolerance</abbr>** (`epsabs`): the error that you accept, in the units of the integral.
+- **<abbr title="The error that you accept as a fraction of the answer.">Relative tolerance</abbr>** (`epsrel`): the error that you accept as a part of the answer. It has no unit.
+- **<abbr title="A number that estimates how far the answer may be from the true value.">Error estimate</abbr>**: the number that the library gives to say how far the answer may be from the true value.
+- **<abbr title="A word that says why a routine stopped.">Status</abbr>**: a word that says why the routine stopped. `Converged` means the answer meets your tolerance. Other words are `SubdivisionLimit`, `Roundoff` (see [round-off error](https://en.wikipedia.org/wiki/Round-off_error)), `BadIntegrand`, `NoConvergence`, `Divergent` and `EvaluationLimit`.
 - **[Adaptive](https://en.wikipedia.org/wiki/Adaptive_quadrature)**: a method that spends more work where the curve is hard.
-- **Workspace**: a block of memory that you own. The adaptive routines keep their steps in it.
+- **<abbr title="A block of memory that you supply for a routine to store its steps.">Workspace</abbr>**: a block of memory that you own. The adaptive routines keep their steps in it.
 - **[QUADPACK](https://en.wikipedia.org/wiki/QUADPACK)**: a well-known set of integration routines. This library follows its methods.
 - **[Extrapolation](https://en.wikipedia.org/wiki/Extrapolation)**: a way to guess the limit of a series of numbers from its first terms.
 - **[Gauss–Kronrod pair](https://en.wikipedia.org/wiki/Gauss%E2%80%93Kronrod_quadrature_formula)**: two rules on the same points. The gap between them gives the error estimate.
 - **[Double exponential method](https://en.wikipedia.org/wiki/Tanh-sinh_quadrature)**: a method that changes the variable so that the ends of the range matter very little.
 - **[Singularity](https://en.wikipedia.org/wiki/Singularity_(mathematics))**: a point where the curve blows up or has a sharp corner.
-- **Sampled data**: a list of measured values instead of a function.
+- **<abbr title="Measured values at selected positions.">Sampled data</abbr>**: a list of measured values instead of a function.
 - **[Quadrature](https://en.wikipedia.org/wiki/Quadrature_(mathematics))**: an older word for finding an area. A quadrature rule is a recipe that adds up values of `f` at chosen points, each times a weight.
 - **[Polynomial](https://en.wikipedia.org/wiki/Polynomial)**: a sum of powers of `x`, such as `x * x * x + 2 * x`. Its degree is the highest power.
+- **<abbr title="A number that is neither infinity nor NaN.">Finite number</abbr>**: an ordinary number within the range of its type.
+- **<abbr title="A special value that means not a number.">NaN</abbr>**: a value that cannot represent an ordinary number.
+- **<abbr title="The gap between 1 and the next larger number of the same type.">Machine epsilon</abbr>**: the spacing near 1 for `f32` or `f64`, written `EPSILON` in the code.
 - **[Floating-point number](https://en.wikipedia.org/wiki/Floating-point_arithmetic)**: the kind of number that `f32` and `f64` hold. It has a limited number of digits.
 
 ## How the parts fit together
@@ -117,7 +120,7 @@ The adaptive functions work like this picture. They split the piece with the lar
 **It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.  
 **Method:** It splits the interval and uses Wynn epsilon extrapolation to guess the limit of the sums (QUADPACK `dqags`).  
 **More detail:** It uses the 21-point [Gauss–Kronrod pair](https://en.wikipedia.org/wiki/Gauss%E2%80%93Kronrod_quadrature_formula) on each piece, splits the piece with the largest error, and applies [Wynn's epsilon algorithm](https://en.wikipedia.org/wiki/Shanks_transformation) to the list of partial sums. Near a point where the curve blows up, the sums approach their limit in a regular way, and extrapolation finds that limit with few calls. The `Status` can be `Converged`, `SubdivisionLimit`, `Roundoff`, `BadIntegrand`, `NoConvergence`, `Divergent` or `EvaluationLimit`; check it, because an answer with a bad status is still returned. Equal ends give zero without a call of `f`.  
-**How it fits:** Use [qag](#qag) when you want to choose the rule size. Use [qagp](#qagp) when you know the rough points. [tanh_sinh](#tanh_sinh) is an alternative that never calls `f` at the ends. The epsilon extrapolation inside is the same as [EpsilonTable::push](#epsilontablepush).
+**How it fits:** Use [qag](#qag) when you want to choose the rule size, or use [qagp](#qagp) when you know the rough points; [tanh_sinh](#tanh_sinh) is an alternative that never calls `f` at the ends. The epsilon extrapolation inside is the same as [EpsilonTable::push](#epsilontablepush).
 
 ### qagp
 **In plain words:** Adds up the area under a curve when you know the points inside the interval where the curve is rough. It is in the module `qags`, not at the crate root.  
