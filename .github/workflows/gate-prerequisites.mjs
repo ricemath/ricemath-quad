@@ -558,3 +558,18 @@ test("Given all workflows, when checked, then each owns its jobs and uses portab
     }
   }
 });
+
+test("Given the Maven workflow, when started manually, then publishing is disabled even for a tag", () => {
+  const workflow = workflowText("maven.yml");
+  const publish = workflow.slice(workflow.indexOf("\n  publish:"));
+  assert.match(publish, /if: github\.event_name == 'push' && github\.ref_type == 'tag' && startsWith\(github\.ref_name, 'v'\)/);
+  assert.match(publish, /environment: maven-central/);
+  for (const line of workflow.split("\n").filter((line) => /\buses:/.test(line))) {
+    assert.match(line, /uses: [\w.-]+\/[\w.-]+@[0-9a-f]{40} #/);
+    assert.doesNotMatch(line, /\/\.github\/workflows\//);
+  }
+  const matrix = (text) => [...text.matchAll(/- target: (\S+)\n\s+os: (\S+)/g)].map((match) => match.slice(1));
+  assert.deepEqual(matrix(workflow), matrix(workflowText("c-release.yml")));
+  assert.doesNotMatch(workflow, /java\/stage\//);
+  assert.match(workflow, /path: java\/target\/stage\/native/);
+});
