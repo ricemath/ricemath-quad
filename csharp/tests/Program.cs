@@ -189,7 +189,7 @@ public static class Program
     {
         if (single)
         {
-            float dx = F(row[3]);
+            float dx = row[3] == "-" ? 0f : F(row[3]);
             return name switch
             {
                 "trapezoid" => () => Quad.Trapezoid(Fs(row[5]), dx),
@@ -198,7 +198,7 @@ public static class Program
                 _ => throw new InvalidOperationException("unknown routine " + name),
             };
         }
-        double dd = D(row[3]);
+        double dd = row[3] == "-" ? 0.0 : D(row[3]);
         return name switch
         {
             "trapezoid" => () => Quad.Trapezoid(Ds(row[5]), dd),
@@ -212,7 +212,7 @@ public static class Program
 
     private static void Errors()
     {
-        var e = Assert<QuadException>(() => Quad.GaussLegendre(x => x, 0.0, 1.0, 0));
+        var e = Assert<QuadException>(() => Quad.GaussLegendre(x => x, 0.0, 1.0, 0));Console.WriteLine("MSG " + e.Kind + ": " + e.Reason + "|" + e.Message);
         Check(e.Kind == ErrorKind.InvalidInput, $"kind {e.Kind}");
         Check(e.Message.Contains(nameof(ErrorKind.InvalidInput), StringComparison.Ordinal), "message names the kind");
         var nonFinite = Assert<QuadException>(() => Quad.GaussLegendre(x => double.NaN, 0.0, 1.0, 5));
