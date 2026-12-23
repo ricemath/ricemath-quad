@@ -11,6 +11,21 @@ import static java.lang.foreign.ValueLayout.*;
 @SuppressWarnings("restricted") // FFM test callbacks use the declared catalog C signatures.
 public final class ReplayTest {
     private ReplayTest() {}
+    /** The library of the property, or else the file that the jar holds for this platform. */
+    private static Path libraryPath() throws java.io.IOException {
+        String property = System.getProperty("ricemath.quad.lib");
+        if (property != null && !property.isBlank()) return Path.of(property);
+        String file = System.mapLibraryName("ricemath_quad_capi");
+        try (java.io.InputStream in = ReplayTest.class.getResourceAsStream("/native/" + Quad.platform() + "/" + file)) {
+            if (in == null) throw new java.io.IOException("no jar library for " + Quad.platform() + " and no ricemath.quad.lib");
+            Path dir = Files.createTempDirectory("ricemath-replay-");
+            Path packed = dir.resolve(file);
+            Files.copy(in, packed);
+            dir.toFile().deleteOnExit();
+            packed.toFile().deleteOnExit();
+            return packed;
+        }
+    }
     private static double number(String bits, boolean single) {
         return single ? Float.intBitsToFloat((int) Long.parseUnsignedLong(bits, 16))
             : Double.longBitsToDouble(Long.parseUnsignedLong(bits, 16));
@@ -71,7 +86,7 @@ public final class ReplayTest {
         int expectedCount = -1;
         Set<String> routines = new HashSet<>();
         try (Arena arena = Arena.ofConfined()) {
-            var lib = SymbolLookup.libraryLookup(Path.of(System.getProperty("ricemath.quad.lib")), arena);
+            var lib = SymbolLookup.libraryLookup(libraryPath(), arena);
             MethodHandle f64 = Linker.nativeLinker().downcallHandle(lib.find("rm_quad_catalog_f").orElseThrow(),
                 FunctionDescriptor.of(JAVA_DOUBLE, JAVA_DOUBLE, ADDRESS));
             MethodHandle f32 = Linker.nativeLinker().downcallHandle(lib.find("rm_quad_catalog_f_f32").orElseThrow(),
