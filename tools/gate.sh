@@ -423,6 +423,18 @@ for test in CoverageTest ReplayTest BehaviorTest PageTest LoaderTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.quad.lib="$JAVA_QUAD_LIB" -cp target/java "com.ricemath.quad.$test" "${java_test_input}"
 done
 
+step "C#: required tools, restore with no package source, strict build, format check"
+require_tool dotnet
+mkdir -p target/csharp
+dotnet restore csharp/tests/RiceMath.Quad.Tests.csproj --configfile csharp/nuget.config
+dotnet build csharp/tests/RiceMath.Quad.Tests.csproj -c Release --no-restore -warnaserror
+dotnet format csharp/tests/RiceMath.Quad.Tests.csproj --verify-no-changes --no-restore
+
+step "C#: header coverage, fixture replay, errors, callbacks, threads, loader and user page"
+cargo build --offline --locked $J --release -p ricemath-quad-capi --features catalog
+cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results > target/csharp/catalog_results.tsv
+dotnet target/csharp/bin/RiceMath.Quad.Tests/Release/net10.0/RiceMath.Quad.Tests.dll target/csharp/catalog_results.tsv "$PWD"
+
 step "Java: replay from the packed jar with no library property and no library path; pom.xml"
 env -u RICEMATH_QUAD_LIB java --enable-native-access=ALL-UNNAMED -Djava.library.path=/nonexistent -cp target/java/packed-test.jar com.ricemath.quad.ReplayTest target/java/catalog_results.tsv
 env -u RICEMATH_QUAD_LIB java --enable-native-access=ALL-UNNAMED -Djava.library.path=/nonexistent -cp target/java/packed-test.jar com.ricemath.quad.LoaderTest target/java/packed-test.jar
