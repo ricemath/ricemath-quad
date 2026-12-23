@@ -3,11 +3,20 @@
 **Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-quad/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [COBOL](https://github.com/ricemath/ricemath-quad/blob/main/cobol/README.md) | [Java](https://github.com/ricemath/ricemath-quad/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#matlab) | [C# and .NET](https://github.com/ricemath/ricemath-quad/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
 
 Find the area under a curve, integrate measured samples, or estimate a sequence limit.
-The assembly `RiceMath.Quad` targets .NET 10 and needs no NuGet package.
+The package `RiceMath.Quad` targets .NET 10. It holds the C library, so you install no other library.
 
 ## Install
 
-Build the C library, then build the assembly:
+```sh
+dotnet add package RiceMath.Quad
+```
+
+The package holds the C library in `runtimes/<rid>/native/` for these platforms:
+linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. The package has no library for
+win-arm64, because no workflow builds the C library for that platform. On win-arm64, build
+the C library yourself and set `RICEMATH_QUAD_LIB`.
+
+To build from the source instead, build the C library, then build the assembly:
 
 ```sh
 cargo build --release -p ricemath-quad-capi

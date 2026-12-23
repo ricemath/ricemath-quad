@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>RiceMath.Quad.PackageTests</AssemblyName>
+    <RootNamespace>RiceMath.Quad.Tests</RootNamespace>
+    <DefineConstants>$(DefineConstants);PACKAGE</DefineConstants>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../tests/Program.cs" />
+    <!-- PackageVersion comes from the command line: the version of Cargo.toml. -->
+    <PackageReference Include="RiceMath.Quad" Version="$(PackageVersion)" />
+  </ItemGroup>
+</Project>

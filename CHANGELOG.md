@@ -5,6 +5,7 @@
 - The SIMD kernels now need the `simd` feature. A default build uses plain scalar code and has no unsafe code.
 - A C library (static and shared) with a header and 36 functions. It gives the same results as the Rust library, bit for bit. Build it from a checkout of this repository.
 - New plain-language pages for the library and for each function.
+- C# and .NET: the NuGet package `RiceMath.Quad` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. The workflow `nuget.yml` builds and tests it; a `v*` tag publishes it.
 
 ## JavaScript and TypeScript: `@ricemath/quad` 0.1.1 (2026-12-11)
 

@@ -1,0 +1,142 @@
+name: NuGet package
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LIB_CAPI_PACKAGE: ricemath-quad-capi
+  LIB_WASM_PACKAGE: ricemath-quad-wasm
+  CARGO_BUILD_JOBS: '2'
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  # LF line ends on every runner: git reads these before the checkout step.
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  CARGO_TERM_COLOR: never
+
+concurrency:
+  group: nuget-${{ github.ref }}
+
+jobs:
+  # The C library for each platform that c-release.yml builds. win-arm64 is not built.
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: linux-x64
+            os: ubuntu-24.04
+            file: libricemath_quad_capi.so
+          - rid: linux-arm64
+            os: ubuntu-24.04-arm
+            file: libricemath_quad_capi.so
+          - rid: osx-x64
+            os: macos-15-intel
+            file: libricemath_quad_capi.dylib
+          - rid: osx-arm64
+            os: macos-15
+            file: libricemath_quad_capi.dylib
+          - rid: win-x64
+            os: windows-2025
+            file: ricemath_quad_capi.dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+      - name: Fetch locked dependencies before the offline build
+        run: cargo fetch --locked
+      - name: Build the C library for the package
+        run: |
+          cargo build --offline --locked --release -p "$LIB_CAPI_PACKAGE"
+          mkdir -p "stage/runtimes/${{ matrix.rid }}/native"
+          cp "target/release/${{ matrix.file }}" "stage/runtimes/${{ matrix.rid }}/native/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.rid }}
+          path: stage/runtimes
+          if-no-files-found: error
+      - name: Build the test library with the catalog feature, and the replay data
+        run: |
+          cargo build --offline --locked --release -p "$LIB_CAPI_PACKAGE" --features catalog --target-dir target/catalog
+          mkdir -p "teststage/runtimes/${{ matrix.rid }}/native" target/csharp
+          cp "target/catalog/release/${{ matrix.file }}" "teststage/runtimes/${{ matrix.rid }}/native/"
+          cargo run --offline --locked --quiet -p "$LIB_WASM_PACKAGE" --features catalog --example catalog_results > target/csharp/catalog_results.tsv
+      - name: Pack the test package for this platform and run the replay from it
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          mkdir -p target/csharp/pkg
+          dotnet pack csharp/src/RiceMath.Quad.csproj -c Release -o target/csharp/pkg -p:Version="$version" -p:NativeRuntimes="$PWD/teststage"
+          dotnet restore csharp/package-test/RiceMath.Quad.PackageTests.csproj --configfile csharp/package-test/nuget.config --packages target/csharp/packages -p:PackageVersion="$version"
+          dotnet build csharp/package-test/RiceMath.Quad.PackageTests.csproj -c Release --no-restore -warnaserror -p:PackageVersion="$version"
+          unset RICEMATH_QUAD_LIB
+          dotnet target/csharp/bin/RiceMath.Quad.PackageTests/Release/net10.0/RiceMath.Quad.PackageTests.dll target/csharp/catalog_results.tsv "$PWD"
+
+  pack:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: stage/runtimes
+      - name: Check the tag, then pack all platforms into one package
+        shell: bash
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "${GITHUB_REF_NAME#v}" = "$version"; fi
+          for rid in linux-x64 linux-arm64 osx-x64 osx-arm64 win-x64; do
+            test -n "$(ls stage/runtimes/$rid)"
+          done
+          dotnet pack csharp/src/RiceMath.Quad.csproj -c Release -o dist -p:Version="$version" -p:NativeRuntimes="$PWD/stage"
+          unzip -l "dist/RiceMath.Quad.$version.nupkg" > listing.txt
+          for rid in linux-x64 linux-arm64 osx-x64 osx-arm64 win-x64; do
+            grep -q "runtimes/$rid/native/" listing.txt
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nuget-package
+          path: dist/*.nupkg
+          if-no-files-found: error
+
+  publish:
+    needs: pack
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-24.04
+    environment: nuget
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nuget-package
+          path: dist
+      - name: Push the package to NuGet
+        shell: bash
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if [[ -z "$NUGET_API_KEY" ]]; then
+            echo "ERROR: the secret NUGET_API_KEY is not set in the environment nuget. Nothing was published." >&2
+            exit 1
+          fi
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          test "${GITHUB_REF_NAME#v}" = "$version"
+          if curl -fsS "https://api.nuget.org/v3-flatcontainer/ricemath.quad/index.json" | grep -q "\"$version\""; then
+            echo "Version $version is already on NuGet. Nothing to do."
+            exit 0
+          fi
+          dotnet nuget push "dist/RiceMath.Quad.$version.nupkg" --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY"

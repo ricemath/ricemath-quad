@@ -3,8 +3,23 @@
     <AssemblyName>RiceMath.Quad</AssemblyName>
     <RootNamespace>RiceMath.Quad</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>RiceMath.Quad</PackageId>
+    <!-- The gate and nuget.yml pass -p:Version=<version of Cargo.toml>. -->
+    <Description>Adaptive numerical integration (QUADPACK algorithms) for .NET. The package holds the C library for each platform.</Description>
+    <Authors>RiceMath</Authors>
+    <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
+    <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/ricemath/ricemath-quad</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>integration;quadrature;quadpack;numerical</PackageTags>
+    <IncludeSymbols>false</IncludeSymbols>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="RiceMath.Quad.Tests" />
+    <None Include="../README.md" Pack="true" PackagePath="/" Visible="false" />
+    <!-- NativeRuntimes: a folder that holds runtimes/<rid>/native/<C library file>. -->
+    <None Include="$(NativeRuntimes)/runtimes/**" Pack="true" PackagePath="runtimes" Visible="false"
+          Condition="'$(NativeRuntimes)' != ''" />
   </ItemGroup>
 </Project>
