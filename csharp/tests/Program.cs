@@ -27,7 +27,9 @@ public static class Program
     public static int Main(string[] args)
     {
         if (args.Length != 2) { Console.Error.WriteLine("usage: tests catalog_results.tsv repository-root"); return 2; }
-        string tsv = args[0], root = args[1];
+        string tsv = args[0], root = Path.GetFullPath(args[1]);
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RICEMATH_QUAD_LIB")))
+            Environment.SetEnvironmentVariable("RICEMATH_QUAD_LIB", Path.Combine(root, "target/release/libricemath_quad_capi.so"));
         Run("coverage of the header", () => Coverage(root));
         Run("replay of the fixtures", () => Replay(tsv));
         Run("errors", Errors);
@@ -127,10 +129,11 @@ public static class Program
                     var p = problems[row[2]];
                     Marshal.WriteInt32(ctx, int.Parse(row[2], CultureInfo.InvariantCulture));
                     name = row[3];
-                    double a = D(p[4]), b = D(p[5]);
+                    double a = name == "sinh_sinh" ? 0 : D(p[4]), b = name == "sinh_sinh" ? 0 : D(p[5]);
                     float fa = (float)a, fb = (float)b;
-                    var o = new Options(D(row[4]), D(row[5]), uint.Parse(row[6], CultureInfo.InvariantCulture));
-                    var o32 = new OptionsF32(F(row[4]), F(row[5]), o.MaxEvaluations);
+                    uint budget = uint.Parse(row[6], CultureInfo.InvariantCulture);
+                    var o = single ? default : new Options(D(row[4]), D(row[5]), budget);
+                    var o32 = single ? new OptionsF32(F(row[4]), F(row[5]), budget) : default;
                     codeIndex = 7;
                     call = Combo(name, single, cb, cb32, a, b, fa, fb, o, o32);
                 }
