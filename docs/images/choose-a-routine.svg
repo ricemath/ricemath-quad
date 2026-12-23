@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 394" width="900" height="394" font-family="sans-serif" font-size="15">
+<title>Which quad routine fits which problem</title>
+<desc>Six rows. Each row names a kind of problem on the left and the quad functions that suit it on the right: smooth curve on finite ends, curve that blows up at an end, known rough inside points, one infinite end, both ends infinite, and measured values.</desc>
+<text x="20" y="30" fill="currentColor" font-size="16" font-weight="bold">Your problem</text><text x="453" y="30" fill="currentColor" font-size="16" font-weight="bold">Functions to try</text>
+<rect x="15" y="45" width="400" height="42" rx="6" fill="#4a90d9" fill-opacity="0.25" stroke="#4a90d9" stroke-width="1.5"/>
+<text x="27" y="71" fill="currentColor">Finite ends, smooth curve</text>
+<line x1="415" y1="66" x2="450" y2="66" stroke="currentColor" stroke-width="1.5"/><polygon points="450,66 442,61 442,71" fill="currentColor"/>
+<rect x="453" y="45" width="432" height="42" rx="6" fill="#e0883a" fill-opacity="0.25" stroke="#e0883a" stroke-width="1.5"/>
+<text x="465" y="71" fill="currentColor" font-family="monospace" font-size="14">romberg, gauss_legendre, qag, adaptive_simpson</text>
+<rect x="15" y="99" width="400" height="42" rx="6" fill="#4a90d9" fill-opacity="0.25" stroke="#4a90d9" stroke-width="1.5"/>
+<text x="27" y="125" fill="currentColor">Finite ends, end blows up or has a sharp point</text>
+<line x1="415" y1="120" x2="450" y2="120" stroke="currentColor" stroke-width="1.5"/><polygon points="450,120 442,115 442,125" fill="currentColor"/>
+<rect x="453" y="99" width="432" height="42" rx="6" fill="#e0883a" fill-opacity="0.25" stroke="#e0883a" stroke-width="1.5"/>
+<text x="465" y="125" fill="currentColor" font-family="monospace" font-size="14">qags, tanh_sinh</text>
+<rect x="15" y="153" width="400" height="42" rx="6" fill="#4a90d9" fill-opacity="0.25" stroke="#4a90d9" stroke-width="1.5"/>
+<text x="27" y="179" fill="currentColor">Finite ends, you know where it is rough inside</text>
+<line x1="415" y1="174" x2="450" y2="174" stroke="currentColor" stroke-width="1.5"/><polygon points="450,174 442,169 442,179" fill="currentColor"/>
+<rect x="453" y="153" width="432" height="42" rx="6" fill="#e0883a" fill-opacity="0.25" stroke="#e0883a" stroke-width="1.5"/>
+<text x="465" y="179" fill="currentColor" font-family="monospace" font-size="14">qagp</text>
+<rect x="15" y="207" width="400" height="42" rx="6" fill="#4a90d9" fill-opacity="0.25" stroke="#4a90d9" stroke-width="1.5"/>
+<text x="27" y="233" fill="currentColor">One end is infinite</text>
+<line x1="415" y1="228" x2="450" y2="228" stroke="currentColor" stroke-width="1.5"/><polygon points="450,228 442,223 442,233" fill="currentColor"/>
+<rect x="453" y="207" width="432" height="42" rx="6" fill="#e0883a" fill-opacity="0.25" stroke="#e0883a" stroke-width="1.5"/>
+<text x="465" y="233" fill="currentColor" font-family="monospace" font-size="14">qagi, exp_sinh</text>
+<rect x="15" y="261" width="400" height="42" rx="6" fill="#4a90d9" fill-opacity="0.25" stroke="#4a90d9" stroke-width="1.5"/>
+<text x="27" y="287" fill="currentColor">Both ends are infinite</text>
+<line x1="415" y1="282" x2="450" y2="282" stroke="currentColor" stroke-width="1.5"/><polygon points="450,282 442,277 442,287" fill="currentColor"/>
+<rect x="453" y="261" width="432" height="42" rx="6" fill="#e0883a" fill-opacity="0.25" stroke="#e0883a" stroke-width="1.5"/>
+<text x="465" y="287" fill="currentColor" font-family="monospace" font-size="14">qagi, sinh_sinh</text>
+<rect x="15" y="315" width="400" height="42" rx="6" fill="#4a90d9" fill-opacity="0.25" stroke="#4a90d9" stroke-width="1.5"/>
+<text x="27" y="341" fill="currentColor">You have a list of measured values</text>
+<line x1="415" y1="336" x2="450" y2="336" stroke="currentColor" stroke-width="1.5"/><polygon points="450,336 442,331 442,341" fill="currentColor"/>
+<rect x="453" y="315" width="432" height="42" rx="6" fill="#e0883a" fill-opacity="0.25" stroke="#e0883a" stroke-width="1.5"/>
+<text x="465" y="341" fill="currentColor" font-family="monospace" font-size="14">trapezoid, trapezoid_x, simpson</text>
+<text x="20" y="384" fill="currentColor" font-size="13">Illustration: a guide, not a rule. The sections below say more about each function.</text>
+</svg>

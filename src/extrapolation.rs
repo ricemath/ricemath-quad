@@ -128,6 +128,9 @@ impl<T: Float> EpsilonTable<T> {
         }
     }
 
+    /// Adds the next term of a series and guesses the limit of the series.
+    /// Use it when a slow series approaches its final value one step at a time.
+    ///
     /// Appends a term and performs a QUADPACK `dqelg` step, as used by `qags`.
     ///
     /// The first two calls return `T::MAX` as the error. Later steps use the last
@@ -150,6 +153,10 @@ impl<T: Float> EpsilonTable<T> {
     /// let estimate = table.push(1.125);
     /// assert!((estimate.value - 1.0).abs() < 1e-14);
     /// ```
+    ///
+    /// # How it fits
+    /// The method is Wynn's epsilon algorithm, a form of [series acceleration](https://en.wikipedia.org/wiki/Series_acceleration) (see also the [Shanks transformation](https://en.wikipedia.org/wiki/Shanks_transformation)).
+    /// [`qags`](fn@crate::qags) uses the same table on the partial sums of an integral.
     ///
     /// # See also
     /// - [`append`](Self::append): stores a term without extrapolation.

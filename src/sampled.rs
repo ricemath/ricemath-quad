@@ -19,6 +19,9 @@ fn validate<T: Float>(values: &[T]) -> Result<(), Error<T>> {
     Ok(())
 }
 
+/// Computes the area under measured values that are the same distance apart.
+/// Use it for readings taken every second, for example.
+///
 /// Integrates equally spaced samples using `sum dx * (y[i] + y[i+1]) / 2`.
 ///
 /// The rule integrates the supplied floating-point samples. Exactness for linear
@@ -50,6 +53,10 @@ fn validate<T: Float>(values: &[T]) -> Result<(), Error<T>> {
 /// assert_eq!(trapezoid(&[0.0_f64, 1.0, 2.0], 1.0).unwrap(), 2.0);
 /// ```
 ///
+/// # How it fits
+/// The method is the [trapezoidal rule](https://en.wikipedia.org/wiki/Trapezoidal_rule): straight lines between the values.
+/// Use [`trapezoid_x`](fn@crate::trapezoid_x) when the distances differ, and [`simpson`](fn@crate::simpson) for smooth data.
+///
 /// # See also
 ///
 /// [`crate::trapezoid_x()`] takes explicit coordinates; [`crate::simpson()`] uses a higher-order rule.
@@ -65,6 +72,9 @@ pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
     Ok(value)
 }
 
+/// Computes the area under measured values when the distance between values changes.
+/// Use it when each reading has its own time.
+///
 /// Integrates samples using `sum (x[i+1] - x[i]) * (y[i] + y[i+1]) / 2`.
 ///
 /// The rule uses the supplied floating-point coordinates and samples. Rounding
@@ -98,6 +108,10 @@ pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
 /// assert_eq!(trapezoid_x(&[2.0_f64, 0.0], &[2.0, 0.0]).unwrap(), -2.0);
 /// ```
 ///
+/// # How it fits
+/// The method is the [trapezoidal rule](https://en.wikipedia.org/wiki/Trapezoidal_rule) with a width for each strip.
+/// Use [`trapezoid`](fn@crate::trapezoid) when the spacing is equal, and [`simpson`](fn@crate::simpson) for smooth data on equal spacing.
+///
 /// # See also
 ///
 /// [`crate::trapezoid()`] takes uniform spacing; [`crate::simpson()`] uses uniform-grid quadratic panels.
@@ -118,6 +132,9 @@ pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
     Ok(value)
 }
 
+/// Computes the area under measured values that are the same distance apart, with a rule that follows curves better than the trapezoid rule.
+/// Use it when the data is smooth.
+///
 /// Integrates equally spaced samples with Simpson's rule.
 ///
 /// With an odd sample count, cubic exactness assumes exact sample values.
@@ -163,6 +180,10 @@ pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
 /// use ricemath_quad::simpson;
 /// assert_eq!(simpson(&[0.0_f64, 1.0, 4.0], 1.0).unwrap(), 8.0 / 3.0);
 /// ```
+///
+/// # How it fits
+/// The method is [Simpson's rule](https://en.wikipedia.org/wiki/Simpson%27s_rule): a parabola through each group of three values.
+/// Use [`trapezoid`](fn@crate::trapezoid) for the simpler rule, and [`trapezoid_x`](fn@crate::trapezoid_x) when the distances differ.
 ///
 /// # See also
 ///

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 190" width="700" height="190" font-family="sans-serif" font-size="14">
+<title>Double exponential nodes crowd toward the two ends</title>
+<desc>Two rows of points on the interval from minus 1 to 1. The top row has equally spaced values of t. The bottom row shows x equals tanh of pi over 2 times sinh t for the same t. The bottom points crowd toward both ends.</desc>
+<text x="50" y="30" fill="currentColor">t: equal steps of 0.5, from -2.5 to 2.5</text>
+<circle cx="50.0" cy="45" r="5" fill="#4a90d9"/>
+<line x1="50.0" y1="52" x2="50.0" y2="135" stroke="currentColor" stroke-opacity="0.35"/>
+<circle cx="110.0" cy="45" r="5" fill="#4a90d9"/>
+<line x1="110.0" y1="52" x2="50.0" y2="135" stroke="currentColor" stroke-opacity="0.35"/>
+<circle cx="170.0" cy="45" r="5" fill="#4a90d9"/>
+<line x1="170.0" y1="52" x2="50.7" y2="135" stroke="currentColor" stroke-opacity="0.35"/>
+<circle cx="230.0" cy="45" r="5" fill="#4a90d9"/>
+<line x1="230.0" y1="52" x2="64.6" y2="135" stroke="currentColor" stroke-opacity="0.35"/>
+<circle cx="290.0" cy="45" r="5" fill="#4a90d9"/>
+<line x1="290.0" y1="52" x2="147.7" y2="135" stroke="currentColor" stroke-opacity="0.35"/>
+<circle cx="350.0" cy="45" r="5" fill="#4a90d9"/>
+<line x1="350.0" y1="52" x2="350.0" y2="135" stroke="currentColor" stroke-opacity="0.35"/>
+<circle cx="410.0" cy="45" r="5" fill="#4a90d9"/>
+<line x1="410.0" y1="52" x2="552.3" y2="135" stroke="currentColor" stroke-opacity="0.35"/>
+<circle cx="470.0" cy="45" r="5" fill="#4a90d9"/>
+<line x1="470.0" y1="52" x2="635.4" y2="135" stroke="currentColor" stroke-opacity="0.35"/>
+<circle cx="530.0" cy="45" r="5" fill="#4a90d9"/>
+<line x1="530.0" y1="52" x2="649.3" y2="135" stroke="currentColor" stroke-opacity="0.35"/>
+<circle cx="590.0" cy="45" r="5" fill="#4a90d9"/>
+<line x1="590.0" y1="52" x2="650.0" y2="135" stroke="currentColor" stroke-opacity="0.35"/>
+<circle cx="650.0" cy="45" r="5" fill="#4a90d9"/>
+<line x1="650.0" y1="52" x2="650.0" y2="135" stroke="currentColor" stroke-opacity="0.35"/>
+<text x="50" y="110" fill="currentColor">x = tanh(π/2 · sinh t) on the interval [-1, 1]</text>
+<line x1="50" y1="140" x2="650" y2="140" stroke="currentColor"/>
+<circle cx="50.0" cy="140" r="5" fill="#e0883a"/>
+<circle cx="50.0" cy="140" r="5" fill="#e0883a"/>
+<circle cx="50.7" cy="140" r="5" fill="#e0883a"/>
+<circle cx="64.6" cy="140" r="5" fill="#e0883a"/>
+<circle cx="147.7" cy="140" r="5" fill="#e0883a"/>
+<circle cx="350.0" cy="140" r="5" fill="#e0883a"/>
+<circle cx="552.3" cy="140" r="5" fill="#e0883a"/>
+<circle cx="635.4" cy="140" r="5" fill="#e0883a"/>
+<circle cx="649.3" cy="140" r="5" fill="#e0883a"/>
+<circle cx="650.0" cy="140" r="5" fill="#e0883a"/>
+<circle cx="650.0" cy="140" r="5" fill="#e0883a"/>
+<text x="44" y="168" fill="currentColor">-1</text><text x="642" y="168" fill="currentColor">1</text><text x="346.0" y="168" fill="currentColor">0</text>
+<text x="50" y="184" fill="currentColor" font-size="13">Most points sit near the ends, but never on them. Illustration of the map, not the exact nodes the code uses.</text>
+</svg>
