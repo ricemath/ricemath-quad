@@ -18,3 +18,5 @@ Go race tests, benchmarks, cross builds and standalone module tests passed. Gate
 Ada proof and all 14 Ada tests passed. Python ctypes tests passed (78 passed, 5 existing skips), and the local Python wheel built successfully; gate continues through wheel replay.
 Python wheel replay passed all 7 checks; pyo3 lint and release build also passed. The full gate is building its pyo3 wheel before the remaining bindings.
 Pyo3 tests passed (62), followed by Perl standalone packaging, COBOL, R and Excel checks. Gate is now cross-building and checking the XLL binding.
+XLL static checks and Wine harness passed (0 failures). MATLAB generated-file checks, lint and Octave tests are passing; awaiting the gate's final output.
+Finished: full gate exited 0 and its last line was GATE GREEN, using XDG_CACHE_HOME=$PWD/target/cache and GOLANGCI_LINT_CACHE=$PWD/target/cache/golangci-lint. The root .gitignore scope finding is resolved; staging, jar-only loader regression and tag-push publishing fixes are complete. Nothing was published.
