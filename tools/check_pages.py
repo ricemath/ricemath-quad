@@ -24,7 +24,7 @@ LANGUAGES = "**Languages:** " + " | ".join(
      _lang("Java", "java/README.md"),
      _lang("Ada", "docs/ada.md"), _wait("Kotlin", "kotlin"), _wait("Fortran", "fortran"),
      _wait("MATLAB and Octave", "matlab"),
-     _wait("C# and .NET", "csharp"), _lang("Excel", "docs/excel.md"), _wait("PHP", "php"),
+     _lang("C# and .NET", "csharp/README.md"), _lang("Excel", "docs/excel.md"), _wait("PHP", "php"),
      _wait("Swift", "swift"), _wait("Visual Basic", "vb")]
 )  # fmt: skip
 MATLAB_LANGUAGES = LANGUAGES.replace(
@@ -41,7 +41,7 @@ FOOTER = (
 )
 BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture",
           "route O", "route X", "not yet published", "names no overlap"]  # fmt: skip
-PAGES = ["java/README.md",
+PAGES = ["java/README.md", "csharp/README.md",
          "README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
          "cobol/README.md", "docs/*.md", "docs/pages/*.md"]  # fmt: skip
 NO_NOTES = ("functions.md", "under-construction.md")
