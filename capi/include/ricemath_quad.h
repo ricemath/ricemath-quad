@@ -296,6 +296,36 @@ const char *rm_quad_status_name(int32_t status);
 /* Static core version string. */
 const char *rm_quad_version(void);
 
+/* double integral from 0 to infinity of f(x) sin(omega x) or cos(omega x) (Ooura rule). omega must be finite and above 0.
+   Returns 0, 2, 3, 5, 6 or 7. */
+int32_t rm_quad_ooura_sin(rm_quad_fn f, void *ctx, double omega,
+    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error_detail *detail);
+
+int32_t rm_quad_ooura_cos(rm_quad_fn f, void *ctx, double omega,
+    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error_detail *detail);
+
+/* double integral from a to b of f(x) sin(omega x) or cos(omega x) (Filon-type rule). Returns 0, 2, 3, 5, 6 or 7. */
+int32_t rm_quad_filon_sin(rm_quad_fn f, void *ctx, double a, double b, double omega,
+    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error_detail *detail);
+
+int32_t rm_quad_filon_cos(rm_quad_fn f, void *ctx, double a, double b, double omega,
+    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error_detail *detail);
+
+/* float integral from 0 to infinity of f(x) sin(omega x) or cos(omega x) (Ooura rule). omega must be finite and above 0.
+   Returns 0, 2, 3, 5, 6 or 7. */
+int32_t rm_quad_ooura_sin_f32(rm_quad_fn_f32 f, void *ctx, float omega,
+    const rm_quad_options_f32 *options, rm_quad_integral_f32 *out, rm_quad_error_detail *detail);
+
+int32_t rm_quad_ooura_cos_f32(rm_quad_fn_f32 f, void *ctx, float omega,
+    const rm_quad_options_f32 *options, rm_quad_integral_f32 *out, rm_quad_error_detail *detail);
+
+/* float integral from a to b of f(x) sin(omega x) or cos(omega x) (Filon-type rule). Returns 0, 2, 3, 5, 6 or 7. */
+int32_t rm_quad_filon_sin_f32(rm_quad_fn_f32 f, void *ctx, float a, float b, float omega,
+    const rm_quad_options_f32 *options, rm_quad_integral_f32 *out, rm_quad_error_detail *detail);
+
+int32_t rm_quad_filon_cos_f32(rm_quad_fn_f32 f, void *ctx, float a, float b, float omega,
+    const rm_quad_options_f32 *options, rm_quad_integral_f32 *out, rm_quad_error_detail *detail);
+
 #ifdef __cplusplus
 }
 #endif
