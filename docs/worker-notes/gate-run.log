@@ -5337,3 +5337,26 @@ XLL cross build: 10 seconds
 [1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/excel-xll/src/xll.c.
 77884 warnings generated.
 [2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/excel-xll/tests/harness.c.
+160146 warnings generated.
+XLL lint: 34 seconds
+
+== XLL: UDF harness under wine
+wine: created the configuration directory '/home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/target/xll/wine'
+error: socket path "/home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/target/xll/runtime/wayland-0" plus null terminator exceeds 108 bytes
+error: socket path "/home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/target/xll/runtime/wayland-0" plus null terminator exceeds 108 bytes
+replay: 168 lines replayed, 0 lines of functions not registered yet, 168 f32 lines skipped, 0 differences
+XLL harness: 0 failures, 3 registration(s)
+XLL Wine harness: 20 seconds
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 11 file(s) analysed, everything seems fine; 25 file(s) excluded from analysis
+MISS_HIT Lint Summary: 11 file(s) analysed, everything seems fine; 25 file(s) excluded from analysis
+MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 25 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
+4456 warnings generated.
+
+== MATLAB: mkoctfile --mex build and Octave tests
+    Finished `release` profile [optimized] target(s) in 0.05s
