@@ -289,7 +289,11 @@ fn apply<T: Float, F: FnMut(&[T]) -> T>(
     }
     for mask in 0_u32..(1_u32 << n) {
         for (i, pi) in p.iter_mut().enumerate().take(n) {
-            let s = if (mask >> i) & 1 == 1 { T::ONE } else { -T::ONE };
+            let s = if (mask >> i) & 1 == 1 {
+                T::ONE
+            } else {
+                -T::ONE
+            };
             *pi = center[i] + s * r5 * half[i];
         }
         s5 += map.eval(f, &p[..n])?;
@@ -571,7 +575,8 @@ impl<T: Float> Nest<T> {
         }
         match qag(f, lo, hi, Pair::Gk21, options, work) {
             Ok(r) => {
-                self.evals.set(self.evals.get().saturating_add(r.evaluations));
+                self.evals
+                    .set(self.evals.get().saturating_add(r.evaluations));
                 let width = (hi - lo).abs();
                 self.abserr.set(self.abserr.get().max(r.abserr * width));
                 if r.status != Status::Converged && self.status.get() == Status::Converged {
@@ -803,10 +808,7 @@ pub fn triangle_sym2<T: Float, F: FnMut(T, T) -> T>(
     let area = triangle_area(&v);
     let mut s = T::ZERO;
     for (p, q) in [(0, 1), (1, 2), (0, 2)] {
-        let (x, y) = (
-            (v[p][0] + v[q][0]) * T::HALF,
-            (v[p][1] + v[q][1]) * T::HALF,
-        );
+        let (x, y) = ((v[p][0] + v[q][0]) * T::HALF, (v[p][1] + v[q][1]) * T::HALF);
         s += call(x, f(x, y))?;
     }
     Ok(area * s / T::from_u32(3))
