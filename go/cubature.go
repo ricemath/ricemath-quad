@@ -1,5 +1,7 @@
 package quad
 
+import "math"
+
 // MaxDimension is the largest dimension of Cubature.
 const MaxDimension = 8
 
@@ -187,7 +189,7 @@ func cubMappingFor[T Float](lower, upper []T) (m cubMapping[T], c, h cubArr[T], 
 	}
 	m.n = n
 	sign = 1
-	inf := T(posInf())
+	inf := T(math.Inf(1))
 	for i := 0; i < n; i++ {
 		lo, hi := lower[i], upper[i]
 		if lo != lo || hi != hi || lo == inf || hi == -inf {
