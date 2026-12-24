@@ -44,10 +44,10 @@ fn cubature_exp_sum_matches_closed_form() {
             3,
             lo.as_ptr(),
             hi.as_ptr(),
-            200,
-            &o,
-            &mut out,
-            &mut d,
+            100,
+            &raw const o,
+            &raw mut out,
+            &raw mut d,
         )
     };
     assert_eq!(code, 0);
@@ -70,7 +70,7 @@ fn cubature_rejects_bad_dimension_and_limit() {
         status: -1,
     };
     let (lo, hi) = ([0.0; 9], [1.0; 9]);
-    for (dim, limit) in [(1_u32, 200_u32), (9, 200), (2, 7)] {
+    for (dim, limit) in [(1_u32, 100_u32), (9, 100), (2, 7)] {
         let mut d = detail();
         // SAFETY: all pointers are live and valid for the call.
         let code = unsafe {
@@ -81,9 +81,9 @@ fn cubature_rejects_bad_dimension_and_limit() {
                 lo.as_ptr(),
                 hi.as_ptr(),
                 limit,
-                &o,
-                &mut out,
-                &mut d,
+                &raw const o,
+                &raw mut out,
+                &raw mut d,
             )
         };
         assert_eq!(rm_quad_error_kind(code), 3, "dim {dim} limit {limit}");
@@ -101,8 +101,8 @@ fn triangle_area_and_bad_order() {
             core::ptr::null_mut(),
             v.as_ptr(),
             4,
-            &mut out,
-            &mut d,
+            &raw mut out,
+            &raw mut d,
         )
     };
     assert_eq!(code, 0);
@@ -114,13 +114,20 @@ fn triangle_area_and_bad_order() {
             core::ptr::null_mut(),
             v.as_ptr(),
             0,
-            &mut out,
-            &mut d,
+            &raw mut out,
+            &raw mut d,
         )
     };
     assert_ne!(code, 0);
     // SAFETY: as above; a null callback is rejected before use.
-    let code =
-        unsafe { rm_quad_triangle_sym2(None, core::ptr::null_mut(), v.as_ptr(), &mut out, &mut d) };
+    let code = unsafe {
+        rm_quad_triangle_sym2(
+            None,
+            core::ptr::null_mut(),
+            v.as_ptr(),
+            &raw mut out,
+            &raw mut d,
+        )
+    };
     assert_eq!(rm_quad_error_kind(code), 5);
 }

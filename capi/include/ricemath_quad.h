@@ -330,7 +330,7 @@ int32_t rm_quad_filon_cos_f32(rm_quad_fn_f32 f, void *ctx, float a, float b, flo
 typedef double (*rm_quad_fn_n)(const double *x, size_t n, void *ctx);
 typedef float (*rm_quad_fn_n_f32)(const float *x, size_t n, void *ctx);
 
-/* Adaptive Genz-Malik cubature on a box of 2 to 8 dimensions; limit is 50, 200 or 1000 boxes.
+/* Adaptive Genz-Malik cubature on a box of 2 to 8 dimensions; limit is 25, 50 or 100 boxes.
  * lower and upper hold dimension values. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_cubature(rm_quad_fn_n f, void *ctx, uint32_t dimension,
     const double *lower, const double *upper, uint32_t limit,

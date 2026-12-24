@@ -485,8 +485,8 @@ macro_rules! simplex_export {
                 &["f", "ctx", "vertices", $(stringify!($extra),)* "out"], out, || {
                 let flat = core::slice::from_raw_parts(vertices, $dim * $corners);
                 let mut $v = [[<$t>::default(); $dim]; $corners];
-                for (i, row) in $v.iter_mut().enumerate() {
-                    row.copy_from_slice(&flat[i * $dim..(i + 1) * $dim]);
+                for (row, chunk) in $v.iter_mut().zip(flat.chunks_exact($dim)) {
+                    row.copy_from_slice(chunk);
                 }
                 let $cb = |p: &[$t]| f.unwrap()(p.as_ptr(), p.len(), ctx);
                 $call.map_err(Failure::from)
@@ -496,7 +496,7 @@ macro_rules! simplex_export {
 }
 macro_rules! cubature_exports {
     ($t:ty, $cub:ident, $tri_s:ident, $tet_s:ident, $tri_g:ident, $tet_g:ident) => {
-        /// Adaptive Genz-Malik cubature on a box of 2 to 8 dimensions; `limit` is 50, 200 or 1000 boxes.
+        /// Adaptive Genz-Malik cubature on a box of 2 to 8 dimensions; `limit` is 25, 50 or 100 boxes.
         /// Writes output only on code 0; detail on every return. Null callback, bounds, options or output
         /// returns kind 5 with its position.
         /// # Safety
@@ -529,9 +529,9 @@ macro_rules! cubature_exports {
                 }}; }
                 match limit {
                     50 => run!(50),
-                    200 => run!(200),
-                    1000 => run!(1000),
-                    _ => Err(Failure::Argument { name: "limit", reason: "limit must be 50, 200 or 1000" }),
+                    100 => run!(100),
+                    25 => run!(25),
+                    _ => Err(Failure::Argument { name: "limit", reason: "limit must be 25, 50 or 100" }),
                 }.map(RmQuadIntegral::from)
             }) }, detail)
         }
