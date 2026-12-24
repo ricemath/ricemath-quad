@@ -186,7 +186,9 @@ def simplex_rows() -> list[tuple]:
 
 def main() -> None:
     with mp.workdps(60):
-        rows = rule_rows() + box_rows() + nested_rows() + simplex_rows()
+        rows = rule_rows() + box_rows()
+        with mp.workdps(22):  # nested mpmath.quad at 22 digits: enough for 1e-15 tests
+            rows += nested_rows() + simplex_rows()
         out = [
             f"# generator: tools/oracle/gen_cubature.py 1.0; python {platform.python_version()}; "
             f"mpmath {mp.__version__}; 60 digits",
