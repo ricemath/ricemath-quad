@@ -256,6 +256,64 @@ The double exponential functions ([exp_sinh](#exp_sinh), [sinh_sinh](#sinh_sinh)
 **How it fits:** Use [exp_sinh](#exp_sinh) when only one end is infinite. Use [qagi](#qagi) for adaptive splitting, or when you need reversed infinite limits.
 
 
+## Oscillating integrals
+
+Functions for a curve multiplied by a sine or cosine wave, for example `sin(x) / x`. A plain rule needs very many points for a fast wave. These rules use the wave exactly, so they stay accurate from a slow wave to a very fast one.
+
+### ooura_sin
+**In plain words:** Adds up `f(x)` times `sin(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / x`.  
+**Inputs:**
+- `f`: the function that multiplies the wave. It must be finite at every number above zero, and it must fade away for large `x`.
+- `omega`: how fast the wave swings, in radians for each unit of `x`. It must be finite and above zero.
+- `options`: the accuracy you want.
+
+**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
+**It fails when:** `omega` is not finite or not above zero, an option is not valid, or `f` returns NaN or infinity.  
+**Method:** It changes the variable with the double exponential map of Ooura and adds with a trapezoid sum.  
+**More detail:** The nodes sit near the zeros of the sine, so the terms of the sum fall very fast. Each level halves the step; the error estimate is the difference between two levels. For example, `f(x) = 1 / x` with `omega = 1` gives pi / 2, and `1 / sqrt(x)` gives the square root of pi / (2 omega). Measured: the error is below 1e-13 for omega from 1e-3 to 1e4 at the tolerance 1e-11. In Rust: `ooura_sin(|x: f64| 1.0 / x, 1.0, &Options::default())?`.  
+**How it fits:** Use [ooura_cos](#ooura_cos) for the cosine, [filon_sin](#filon_sin) for a finite range, and [qagi](#qagi) when there is no wave.
+
+### ooura_cos
+**In plain words:** Adds up `f(x)` times `cos(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / (1 + x * x)`.  
+**Inputs:**
+- `f`: the function that multiplies the wave. It must be finite at every number above zero, and it must fade away for large `x`.
+- `omega`: how fast the wave swings, in radians for each unit of `x`. It must be finite and above zero.
+- `options`: the accuracy you want.
+
+**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
+**It fails when:** `omega` is not finite or not above zero, an option is not valid, or `f` returns NaN or infinity.  
+**Method:** It changes the variable with the double exponential map of Ooura and adds with a trapezoid sum.  
+**More detail:** It works like [ooura_sin](#ooura_sin), with nodes half a step further. For example, `f(x) = 1 / (1 + x * x)` with `omega = 1` gives pi / (2 e). In Rust: `ooura_cos(|x: f64| 1.0 / (1.0 + x * x), 1.0, &Options::default())?`.  
+**How it fits:** Use [ooura_sin](#ooura_sin) for the sine, and [filon_cos](#filon_cos) for a finite range.
+
+### filon_sin
+**In plain words:** Adds up `f(x)` times `sin(omega * x)` over a finite range. Use it for a fast wave where a plain rule would need very many points.  
+**Inputs:**
+- `f`: the function that multiplies the wave. It must be finite at every number that is tried.
+- `a`, `b`: the ends of the range. They must be finite. If `a` is above `b`, the result is the negative of the area from `b` to `a`.
+- `omega`: how fast the wave swings, in radians for each unit of `x`. It must be finite. Zero is allowed.
+- `options`: the accuracy you want.
+
+**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
+**It fails when:** a limit or `omega` is not finite, an option is not valid, or `f` returns NaN or infinity.  
+**Method:** It replaces `f` on each small piece by a degree 4 polynomial and integrates the polynomial times the wave exactly.  
+**More detail:** Each piece uses five values of `f`. A piece is split in two when the whole piece and its two halves disagree. It is exact (to rounding) when `f` is a polynomial of degree 4 or less. For example, `f(x) = x` on 0 to 1 with `omega = 10` gives `sin(10) / 100 - cos(10) / 10`. In Rust: `filon_sin(|x: f64| x, 0.0, 1.0, 10.0, &Options::default())?`.  
+**How it fits:** Use [filon_cos](#filon_cos) for the cosine, [ooura_sin](#ooura_sin) when the range has no end, and [qags](#qags) when there is no wave.
+
+### filon_cos
+**In plain words:** Adds up `f(x)` times `cos(omega * x)` over a finite range. With `omega = 0` it is the plain integral of `f`.  
+**Inputs:**
+- `f`: the function that multiplies the wave. It must be finite at every number that is tried.
+- `a`, `b`: the ends of the range. They must be finite. If `a` is above `b`, the result is the negative of the area from `b` to `a`.
+- `omega`: how fast the wave swings, in radians for each unit of `x`. It must be finite. Zero is allowed.
+- `options`: the accuracy you want.
+
+**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
+**It fails when:** a limit or `omega` is not finite, an option is not valid, or `f` returns NaN or infinity.  
+**Method:** It replaces `f` on each small piece by a degree 4 polynomial and integrates the polynomial times the wave exactly.  
+**More detail:** It works like [filon_sin](#filon_sin). For example, `f(x) = 1` on 0 to 1 with `omega = 100` gives `sin(100) / 100`. In Rust: `filon_cos(|_| 1.0_f64, 0.0, 1.0, 100.0, &Options::default())?`.  
+**How it fits:** Use [filon_sin](#filon_sin) for the sine, and [ooura_cos](#ooura_cos) when the range has no end.
+
 ## Measured data
 
 Functions for a list of measured values, when you have no function.

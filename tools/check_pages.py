@@ -51,6 +51,10 @@ PLAIN = re.compile(
 )
 
 
+# Functions that only the Rust crate has so far; each binding task removes its names here.
+RUST_ONLY = {"ooura_sin", "ooura_cos", "filon_sin", "filon_cos"}
+
+
 def norm(name: str) -> str:
     """Lower-case name without symbols."""
     return re.sub(r"[^a-z0-9]", "", name.lower())
@@ -138,7 +142,12 @@ def run() -> int:
     bad = [
         f"{p}: {x}"
         for p in paths
-        for x in check_page(p, Path(p).read_text(encoding="utf-8"), funcs, ref)
+        for x in check_page(
+            p,
+            Path(p).read_text(encoding="utf-8"),
+            funcs if p.endswith("pages/functions.md") else [f for f in funcs if f not in RUST_ONLY],
+            ref,
+        )
     ]
     sys.stderr.writelines(f"check_pages: FAIL: {line}\n" for line in bad)
     if not bad:

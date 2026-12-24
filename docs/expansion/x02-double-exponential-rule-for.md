@@ -1,6 +1,6 @@
 # X02: double-exponential rule for oscillatory integrals
 
-Status: **left out, nothing built.** No source file changed.
+Status: **built in Rust** by the row QUAD-OSCILLATING-INTEGRALS-RS: `ooura_sin`, `ooura_cos`, `filon_sin`, `filon_cos`. See `docs/expansion/oscillating-integrals-rs.md`. The text below is the earlier search result and reasons; they no longer hold for Rust. Other languages: not built yet.
 
 ## Search result (src/ at this head)
 

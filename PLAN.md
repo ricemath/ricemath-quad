@@ -33,7 +33,9 @@ API). These surfaces are implemented additions to the original 0.1 inventory, no
 work. Python does not expose `qagp`; neither do WebAssembly/JavaScript, Go/cgo or Excel. Refer to each
 binding's declarations and documentation for its actual inventory. Nothing is published.
 
-Later, not in 0.1: QUADPACK `qawo`/`qawf` (Fourier), `qaws` (algebraic and
+Done after 0.1 (Rust only): the Ooura rule for Fourier integrals on a half-line and the adaptive Filon-type rule on a finite range (`ooura_sin`, `ooura_cos`, `filon_sin`, `filon_cos`).
+
+Later, not in 0.1: QUADPACK `qawo`/`qawf` (Fourier; the Rust rules above cover the same job with another method), `qaws` (algebraic and
 log weights), `qawc` (Cauchy principal value), `qng`; Gauss-Jacobi, Gauss-Laguerre and Gauss-Hermite
 rules; vector-valued integrands; multidimensional integration; the platform
 matrix of the owner decision of 2026-11-28 (a row of its own after 0.1).
