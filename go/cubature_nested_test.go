@@ -49,7 +49,6 @@ func TestNestedReplay(t *testing.T) {
 	}
 }
 
-//nolint:gocyclo,funlen // one table-driven replay of every fixture kind
 func TestSimplexReplay(t *testing.T) {
 	tri := [3][2]float64{{0, 0}, {2, 0}, {1, 3}}
 	unit := [3][2]float64{{0, 0}, {1, 0}, {0, 1}}

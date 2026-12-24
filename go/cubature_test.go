@@ -12,7 +12,6 @@ import (
 
 // TestCubatureReplay reads tests/fixtures/cubature.tsv in place with the tolerances of tests/cubature.rs.
 //
-//nolint:gocyclo // one table-driven replay of every fixture kind
 func TestCubatureReplay(t *testing.T) {
 	table, err := fixture.Read(repoPath(t, "tests/fixtures/cubature.tsv"))
 	if err != nil {

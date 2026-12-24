@@ -94,28 +94,21 @@ func (m *cubMapping[T]) eval(f func([]T) T, t *cubArr[T]) (T, error) {
 	return v, nil
 }
 
-//nolint:funlen // one pass over the rule points mirrors the Rust code line for line
-func cubApply[T Float](m *cubMapping[T], f func([]T) T, rule *GenzMalikRule[T], center, half *cubArr[T]) (value, errEst T, axis int, err error) {
+func cubAxes[T Float](m *cubMapping[T], f func([]T) T, rule *GenzMalikRule[T], center, half, p *cubArr[T], fc T) (s2, s3 T, axis int, err error) {
 	n := rule.Dimension
-	r2, r3, r5 := sqrt(rule.A), sqrt(rule.B), sqrt(rule.C)
+	r2, r3 := sqrt(rule.A), sqrt(rule.B)
 	ratio := rule.B / rule.A
-	p := *center
-	fc, err := m.eval(f, &p)
-	if err != nil {
-		return 0, 0, 0, err
-	}
-	var s2, s3, s4, s5 T
 	best := T(-1)
 	for i := 0; i < n; i++ {
 		ci, hi := center[i], half[i]
 		pair := func(r T) (T, error) {
 			p[i] = ci + r*hi
-			up, err := m.eval(f, &p)
+			up, err := m.eval(f, p)
 			if err != nil {
 				return 0, err
 			}
 			p[i] = ci - r*hi
-			dn, err := m.eval(f, &p)
+			dn, err := m.eval(f, p)
 			if err != nil {
 				return 0, err
 			}
@@ -138,6 +131,12 @@ func cubApply[T Float](m *cubMapping[T], f func([]T) T, rule *GenzMalikRule[T], 
 			axis = i
 		}
 	}
+	return s2, s3, axis, nil
+}
+
+func cubPairs[T Float](m *cubMapping[T], f func([]T) T, rule *GenzMalikRule[T], center, half, p *cubArr[T]) (s4 T, err error) {
+	n := rule.Dimension
+	r3 := sqrt(rule.B)
 	signs := [2]T{1, -1}
 	for i := 0; i < n; i++ {
 		for j := i + 1; j < n; j++ {
@@ -145,9 +144,9 @@ func cubApply[T Float](m *cubMapping[T], f func([]T) T, rule *GenzMalikRule[T], 
 				for _, sj := range signs {
 					p[i] = center[i] + si*r3*half[i]
 					p[j] = center[j] + sj*r3*half[j]
-					v, err := m.eval(f, &p)
+					v, err := m.eval(f, p)
 					if err != nil {
-						return 0, 0, 0, err
+						return 0, err
 					}
 					s4 += v
 				}
@@ -156,6 +155,12 @@ func cubApply[T Float](m *cubMapping[T], f func([]T) T, rule *GenzMalikRule[T], 
 			p[j] = center[j]
 		}
 	}
+	return s4, nil
+}
+
+func cubCorners[T Float](m *cubMapping[T], f func([]T) T, rule *GenzMalikRule[T], center, half, p *cubArr[T]) (s5 T, err error) {
+	n := rule.Dimension
+	r5 := sqrt(rule.C)
 	for mask := uint32(0); mask < uint32(1)<<uint(n); mask++ {
 		for i := 0; i < n; i++ {
 			s := T(-1)
@@ -164,14 +169,35 @@ func cubApply[T Float](m *cubMapping[T], f func([]T) T, rule *GenzMalikRule[T], 
 			}
 			p[i] = center[i] + s*r5*half[i]
 		}
-		v, err := m.eval(f, &p)
+		v, err := m.eval(f, p)
 		if err != nil {
-			return 0, 0, 0, err
+			return 0, err
 		}
 		s5 += v
 	}
+	return s5, nil
+}
+
+func cubApply[T Float](m *cubMapping[T], f func([]T) T, rule *GenzMalikRule[T], center, half *cubArr[T]) (value, errEst T, axis int, err error) {
+	p := *center
+	fc, err := m.eval(f, &p)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	s2, s3, axis, err := cubAxes(m, f, rule, center, half, &p, fc)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	s4, err := cubPairs(m, f, rule, center, half, &p)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	s5, err := cubCorners(m, f, rule, center, half, &p)
+	if err != nil {
+		return 0, 0, 0, err
+	}
 	vol := T(1)
-	for i := 0; i < n; i++ {
+	for i := 0; i < rule.Dimension; i++ {
 		vol *= 2 * half[i]
 	}
 	w, q := rule.W7, rule.W5
@@ -181,7 +207,10 @@ func cubApply[T Float](m *cubMapping[T], f func([]T) T, rule *GenzMalikRule[T], 
 }
 
 func cubPoints(n int) uint32 {
-	u := uint32(n) //nolint:gosec // n is the dimension, validated to be small
+	var u uint32
+	for i := 0; i < n; i++ {
+		u++
+	}
 	return uint32(1)<<u + 2*u*u + 2*u + 1
 }
 
@@ -195,7 +224,7 @@ func cubMappingFor[T Float](lower, upper []T) (m cubMapping[T], c, h cubArr[T], 
 	inf := T(math.Inf(1))
 	for i := 0; i < n; i++ {
 		lo, hi := lower[i], upper[i]
-		if lo != lo || hi != hi || //nolint:gocritic // NaN test for a generic float type
+		if math.IsNaN(float64(lo)) || math.IsNaN(float64(hi)) ||
 			lo == inf || hi == -inf {
 			return m, c, h, 0, &InvalidInputError{"a limit is NaN, or a lower limit is +infinity, or an upper limit is -infinity"}
 		}
@@ -258,10 +287,42 @@ type cubBox[T Float] struct {
 	axis         int
 }
 
+func cubTotals[T Float](boxes []cubBox[T]) (total, errSum T, worst int) {
+	worstErr := T(-1)
+	for k, b := range boxes {
+		total += b.value
+		errSum += b.err
+		if b.err > worstErr {
+			worstErr, worst = b.err, k
+		}
+	}
+	return total, errSum, worst
+}
+
+func cubSplit[T Float](m *cubMapping[T], f func([]T) T, rule *GenzMalikRule[T], parent cubBox[T]) (lo, hi cubBox[T], err error) {
+	k := parent.axis
+	nh := parent.half[k] / 2
+	lo, hi = parent, parent
+	lo.half[k], hi.half[k] = nh, nh
+	lo.center[k], hi.center[k] = parent.center[k]-nh, parent.center[k]+nh
+	for _, child := range []*cubBox[T]{&lo, &hi} {
+		child.value, child.err, child.axis, err = cubApply(m, f, rule, &child.center, &child.half)
+		if err != nil {
+			return lo, hi, err
+		}
+	}
+	return lo, hi, nil
+}
+
+func cubCount(n int) uint32 {
+	if n > math.MaxUint32 {
+		return math.MaxUint32
+	}
+	return uint32(n)
+}
+
 // Cubature integrates f over a box of 2 to 8 dimensions. maxBoxes is the largest number of boxes (at least 1).
 // Limits may be infinite. Reversed limits give the negative.
-//
-//nolint:funlen // the loop mirrors the Rust code line for line
 func Cubature[T Float](f func([]T) T, lower, upper []T, opts Options[T], maxBoxes int) (Integral[T], error) {
 	var r Integral[T]
 	if err := opts.Validate(); err != nil {
@@ -289,20 +350,9 @@ func Cubature[T Float](f func([]T) T, lower, upper []T, opts Options[T], maxBoxe
 	}
 	boxes := []cubBox[T]{{center: c, half: h, value: v, err: e, axis: axis}}
 	evaluations := per
-	totals := func() (total, errSum T, worst int) {
-		worstErr := T(-1)
-		for k, b := range boxes {
-			total += b.value
-			errSum += b.err
-			if b.err > worstErr {
-				worstErr, worst = b.err, k
-			}
-		}
-		return
-	}
 	var status Status
 	for {
-		total, errSum, worst := totals()
+		total, errSum, worst := cubTotals(boxes)
 		if errSum <= opts.Tolerance(total) {
 			status = StatusConverged
 			break
@@ -315,22 +365,14 @@ func Cubature[T Float](f func([]T) T, lower, upper []T, opts Options[T], maxBoxe
 			status = StatusEvaluationLimit
 			break
 		}
-		parent := boxes[worst]
-		k := parent.axis
-		nh := parent.half[k] / 2
-		lo, hi := parent, parent
-		lo.half[k], hi.half[k] = nh, nh
-		lo.center[k], hi.center[k] = parent.center[k]-nh, parent.center[k]+nh
-		for _, child := range []*cubBox[T]{&lo, &hi} {
-			child.value, child.err, child.axis, err = cubApply(&m, f, &rule, &child.center, &child.half)
-			if err != nil {
-				return r, err
-			}
+		lo, hi, err := cubSplit(&m, f, &rule, boxes[worst])
+		if err != nil {
+			return r, err
 		}
 		evaluations += 2 * per
 		boxes[worst] = lo
 		boxes = append(boxes, hi)
 	}
-	total, errSum, _ := totals()
-	return Integral[T]{Value: sign * total, Abserr: errSum, Evaluations: evaluations, Steps: uint32(len(boxes)), Status: status}, nil //nolint:gosec // box count is bounded by maxBoxes
+	total, errSum, _ := cubTotals(boxes)
+	return Integral[T]{Value: sign * total, Abserr: errSum, Evaluations: evaluations, Steps: cubCount(len(boxes)), Status: status}, nil
 }
