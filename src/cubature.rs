@@ -192,10 +192,27 @@ enum Axis {
     Whole,
 }
 
+type Arr<T> = [T; MAX_DIMENSION];
+
+/// Reads entry `i` (0 when `i` is out of range, which the callers never use).
+fn rd<T: Float>(a: &Arr<T>, i: usize) -> T {
+    a.get(i).copied().unwrap_or(T::ZERO)
+}
+
+/// Writes entry `i` (nothing when `i` is out of range, which the callers never use).
+fn wr<T: Float>(a: &mut Arr<T>, i: usize, v: T) {
+    if let Some(slot) = a.get_mut(i) {
+        *slot = v;
+    }
+}
+
+fn head<T>(a: &Arr<T>, n: usize) -> &[T] {
+    a.get(..n).unwrap_or(&[])
+}
+
 struct Mapping<T> {
     n: usize,
-    kind: [Axis; MAX_DIMENSION],
-    base: [T; MAX_DIMENSION],
+    axes: [(Axis, T); MAX_DIMENSION],
 }
 
 fn checked<T: Float>(x: T, v: T) -> Result<T, Error<T>> {
@@ -208,34 +225,30 @@ fn checked<T: Float>(x: T, v: T) -> Result<T, Error<T>> {
 
 impl<T: Float> Mapping<T> {
     /// The integrand at the parameter point `t`, times the derivative of the mapping.
-    fn eval<F: FnMut(&[T]) -> T>(&self, f: &mut F, t: &[T]) -> Result<T, Error<T>> {
+    fn eval<F: FnMut(&[T]) -> T>(&self, f: &mut F, t: &Arr<T>) -> Result<T, Error<T>> {
         let mut x = [T::ZERO; MAX_DIMENSION];
         let mut jac = T::ONE;
-        for i in 0..self.n {
-            let ti = t[i];
+        for ((xi, &(kind, base)), &ti) in x.iter_mut().zip(&self.axes).zip(t).take(self.n) {
             let one_m = T::ONE - ti;
-            match self.kind[i] {
-                Axis::Finite => x[i] = ti,
+            match kind {
+                Axis::Finite => *xi = ti,
                 Axis::Upper => {
-                    x[i] = self.base[i] + ti / one_m;
+                    *xi = base + ti / one_m;
                     jac *= T::ONE / (one_m * one_m);
                 }
                 Axis::Lower => {
-                    x[i] = self.base[i] - ti / one_m;
+                    *xi = base - ti / one_m;
                     jac *= T::ONE / (one_m * one_m);
                 }
                 Axis::Whole => {
                     let d = one_m * (T::ONE + ti);
-                    x[i] = ti / d;
+                    *xi = ti / d;
                     jac *= (T::ONE + ti * ti) / (d * d);
                 }
             }
         }
-        let v = f(&x[..self.n]);
-        checked(x[0], v * jac).map_err(|e| match e {
-            Error::NonFiniteValue { x, .. } => Error::NonFiniteValue { x, value: v * jac },
-            other => other,
-        })
+        let v = f(head(&x, self.n)) * jac;
+        checked(rd(&x, 0), v)
     }
 }
 
@@ -244,30 +257,31 @@ fn apply<T: Float, F: FnMut(&[T]) -> T>(
     map: &Mapping<T>,
     f: &mut F,
     rule: &GenzMalikRule<T>,
-    center: &[T; MAX_DIMENSION],
-    half: &[T; MAX_DIMENSION],
+    center: &Arr<T>,
+    half: &Arr<T>,
 ) -> Result<(T, T, usize), Error<T>> {
     let n = rule.dimension;
     let (r2, r3, r5) = (rule.a.sqrt(), rule.b.sqrt(), rule.c.sqrt());
     let ratio = rule.b / rule.a;
+    let two = T::from_u32(2);
     let mut p = *center;
-    let fc = map.eval(f, &p[..n])?;
+    let fc = map.eval(f, &p)?;
     let (mut s2, mut s3, mut s4, mut s5) = (T::ZERO, T::ZERO, T::ZERO, T::ZERO);
     let (mut best, mut axis) = (-T::ONE, 0);
     for i in 0..n {
-        let mut pair = |r: T, p: &mut [T; MAX_DIMENSION]| -> Result<T, Error<T>> {
-            p[i] = center[i] + r * half[i];
-            let up = map.eval(f, &p[..n])?;
-            p[i] = center[i] - r * half[i];
-            let dn = map.eval(f, &p[..n])?;
-            p[i] = center[i];
+        let (ci, hi) = (rd(center, i), rd(half, i));
+        let mut pair = |r: T, p: &mut Arr<T>| -> Result<T, Error<T>> {
+            wr(p, i, ci + r * hi);
+            let up = map.eval(f, p)?;
+            wr(p, i, ci - r * hi);
+            let dn = map.eval(f, p)?;
+            wr(p, i, ci);
             Ok(up + dn)
         };
         let f2 = pair(r2, &mut p)?;
         let f3 = pair(r3, &mut p)?;
         s2 += f2;
         s3 += f3;
-        let two = T::from_u32(2);
         let diff = ((f3 - two * fc) - ratio * (f2 - two * fc)).abs();
         if diff > best {
             best = diff;
@@ -278,46 +292,59 @@ fn apply<T: Float, F: FnMut(&[T]) -> T>(
         for j in (i + 1)..n {
             for si in [T::ONE, -T::ONE] {
                 for sj in [T::ONE, -T::ONE] {
-                    p[i] = center[i] + si * r3 * half[i];
-                    p[j] = center[j] + sj * r3 * half[j];
-                    s4 += map.eval(f, &p[..n])?;
+                    wr(&mut p, i, rd(center, i) + si * r3 * rd(half, i));
+                    wr(&mut p, j, rd(center, j) + sj * r3 * rd(half, j));
+                    s4 += map.eval(f, &p)?;
                 }
             }
-            p[i] = center[i];
-            p[j] = center[j];
+            wr(&mut p, i, rd(center, i));
+            wr(&mut p, j, rd(center, j));
         }
     }
     for mask in 0_u32..(1_u32 << n) {
-        for (i, pi) in p.iter_mut().enumerate().take(n) {
+        for i in 0..n {
             let s = if (mask >> i) & 1 == 1 {
                 T::ONE
             } else {
                 -T::ONE
             };
-            *pi = center[i] + s * r5 * half[i];
+            wr(&mut p, i, rd(center, i) + s * r5 * rd(half, i));
         }
-        s5 += map.eval(f, &p[..n])?;
+        s5 += map.eval(f, &p)?;
     }
-    let w7 = rule.w7;
-    let w5 = rule.w5;
+    let [w0, w1, w2, w3, w4] = rule.w7;
+    let [q0, q1, q2, q3] = rule.w5;
     let mut vol = T::ONE;
     for h in half.iter().take(n) {
-        vol *= T::from_u32(2) * *h;
+        vol *= two * *h;
     }
-    let i7 = w7[0] * fc + w7[1] * s2 + w7[2] * s3 + w7[3] * s4 + w7[4] * s5;
-    let i5 = w5[0] * fc + w5[1] * s2 + w5[2] * s3 + w5[3] * s4;
+    let i7 = w0 * fc + w1 * s2 + w2 * s3 + w3 * s4 + w4 * s5;
+    let i5 = q0 * fc + q1 * s2 + q2 * s3 + q3 * s4;
     Ok((vol * i7, (vol * (i7 - i5)).abs(), axis))
 }
 
-fn points<T: Float>(n: usize) -> u32 {
+/// Sum of the values, sum of the error estimates and the index of the worst of the first `len` boxes.
+fn totals<T: Float>(boxes: &[CubBox<T>], len: usize) -> (T, T, usize) {
+    let (mut total, mut err, mut worst, mut worst_err) = (T::ZERO, T::ZERO, 0, -T::ONE);
+    for (k, b) in boxes.iter().enumerate().take(len) {
+        total += b.value;
+        err += b.error;
+        if b.error > worst_err {
+            worst_err = b.error;
+            worst = k;
+        }
+    }
+    (total, err, worst)
+}
+
+fn points(n: usize) -> u32 {
     let n = u32::try_from(n).unwrap_or(2);
     (1_u32 << n) + 2 * n * n + 2 * n + 1
 }
 
-fn build_mapping<T: Float>(
-    lower: &[T],
-    upper: &[T],
-) -> Result<(Mapping<T>, [T; MAX_DIMENSION], [T; MAX_DIMENSION], T), Error<T>> {
+type Setup<T> = (Mapping<T>, Arr<T>, Arr<T>, T);
+
+fn build_mapping<T: Float>(lower: &[T], upper: &[T]) -> Result<Setup<T>, Error<T>> {
     let n = lower.len();
     if n != upper.len() || !(2..=MAX_DIMENSION).contains(&n) {
         return Err(Error::InvalidInput {
@@ -326,13 +353,12 @@ fn build_mapping<T: Float>(
     }
     let mut map = Mapping {
         n,
-        kind: [Axis::Finite; MAX_DIMENSION],
-        base: [T::ZERO; MAX_DIMENSION],
+        axes: [(Axis::Finite, T::ZERO); MAX_DIMENSION],
     };
     let (mut c, mut h) = ([T::ZERO; MAX_DIMENSION], [T::ZERO; MAX_DIMENSION]);
     let mut sign = T::ONE;
-    for i in 0..n {
-        let (lo, hi) = (lower[i], upper[i]);
+    let limits = lower.iter().zip(upper);
+    for ((((&lo, &hi), axis), ci), hi_w) in limits.zip(&mut map.axes).zip(&mut c).zip(&mut h) {
         if lo.is_nan() || hi.is_nan() || lo == T::INFINITY || hi == -T::INFINITY {
             return Err(Error::InvalidInput {
                 reason: "a limit is NaN, or a lower limit is +infinity, or an upper limit is -infinity",
@@ -344,25 +370,23 @@ fn build_mapping<T: Float>(
                 if lo > hi {
                     sign = -sign;
                 }
-                c[i] = (l + u) * T::HALF;
-                h[i] = (u - l) * T::HALF;
+                *ci = (l + u) * T::HALF;
+                *hi_w = (u - l) * T::HALF;
             }
             (true, false) => {
-                map.kind[i] = Axis::Upper;
-                map.base[i] = lo;
-                c[i] = T::HALF;
-                h[i] = T::HALF;
+                *axis = (Axis::Upper, lo);
+                *ci = T::HALF;
+                *hi_w = T::HALF;
             }
             (false, true) => {
-                map.kind[i] = Axis::Lower;
-                map.base[i] = hi;
-                c[i] = T::HALF;
-                h[i] = T::HALF;
+                *axis = (Axis::Lower, hi);
+                *ci = T::HALF;
+                *hi_w = T::HALF;
             }
             (false, false) => {
-                map.kind[i] = Axis::Whole;
-                c[i] = T::ZERO;
-                h[i] = T::ONE;
+                *axis = (Axis::Whole, T::ZERO);
+                *ci = T::ZERO;
+                *hi_w = T::ONE;
             }
         }
     }
@@ -420,7 +444,7 @@ pub fn genz_malik_box<T: Float, F: FnMut(&[T]) -> T>(
         value: sign * v,
         error: e,
         axis,
-        evaluations: points::<T>(lower.len()),
+        evaluations: points(lower.len()),
     })
 }
 
@@ -470,31 +494,27 @@ pub fn cubature<T: Float, F: FnMut(&[T]) -> T>(
             reason: "boxes needs room for at least one box",
         });
     }
-    let per = points::<T>(n);
+    let per = points(n);
     if per > options.max_evaluations {
         return Err(Error::InvalidInput {
             reason: "max_evaluations is below one rule application",
         });
     }
     let (v, e, axis) = apply(&map, &mut f, &rule, &c, &h)?;
-    boxes[0] = CubBox {
+    let first = CubBox {
         center: c,
         half: h,
         value: v,
         error: e,
         axis,
     };
+    if let Some(slot) = boxes.first_mut() {
+        *slot = first;
+    }
     let mut len = 1;
     let mut evaluations = per;
     let status = loop {
-        let (mut total, mut err, mut worst) = (T::ZERO, T::ZERO, 0);
-        for (k, b) in boxes.iter().enumerate().take(len) {
-            total += b.value;
-            err += b.error;
-            if b.error > boxes[worst].error {
-                worst = k;
-            }
-        }
+        let (total, err, worst) = totals(boxes, len);
         if err <= options.tolerance(total) {
             break Status::Converged;
         }
@@ -504,14 +524,16 @@ pub fn cubature<T: Float, F: FnMut(&[T]) -> T>(
         if evaluations + 2 * per > options.max_evaluations {
             break Status::EvaluationLimit;
         }
-        let parent = boxes[worst];
+        let Some(parent) = boxes.get(worst).copied() else {
+            break Status::SubdivisionLimit;
+        };
         let k = parent.axis;
-        let nh = parent.half[k] * T::HALF;
+        let nh = rd(&parent.half, k) * T::HALF;
         let (mut lo, mut hi) = (parent, parent);
-        lo.half[k] = nh;
-        hi.half[k] = nh;
-        lo.center[k] = parent.center[k] - nh;
-        hi.center[k] = parent.center[k] + nh;
+        wr(&mut lo.half, k, nh);
+        wr(&mut hi.half, k, nh);
+        wr(&mut lo.center, k, rd(&parent.center, k) - nh);
+        wr(&mut hi.center, k, rd(&parent.center, k) + nh);
         for child in [&mut lo, &mut hi] {
             let (v, e, ax) = apply(&map, &mut f, &rule, &child.center, &child.half)?;
             child.value = v;
@@ -519,15 +541,15 @@ pub fn cubature<T: Float, F: FnMut(&[T]) -> T>(
             child.axis = ax;
         }
         evaluations += 2 * per;
-        boxes[worst] = lo;
-        boxes[len] = hi;
+        if let Some(slot) = boxes.get_mut(worst) {
+            *slot = lo;
+        }
+        if let Some(slot) = boxes.get_mut(len) {
+            *slot = hi;
+        }
         len += 1;
     };
-    let (mut total, mut err) = (T::ZERO, T::ZERO);
-    for b in boxes.iter().take(len) {
-        total += b.value;
-        err += b.error;
-    }
+    let (total, err, _) = totals(boxes, len);
     Ok(Integral {
         value: sign * total,
         abserr: err,
@@ -650,7 +672,10 @@ fn finish<T: Float>(
 ///                 &mut Workspace::<f64, 50>::new()).unwrap();
 /// assert!((r.value - 0.5).abs() < 1e-12);
 /// ```
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "two limit functions and two work areas"
+)]
 pub fn nested2<T, F, G, H, const N: usize, const M: usize>(
     mut f: F,
     a: T,
@@ -712,7 +737,10 @@ where
 ///                 &Options::default(), &mut w.0, &mut w.1, &mut w.2).unwrap();
 /// assert!((r.value - 1.0 / 6.0).abs() < 1e-12);
 /// ```
-#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "four limit functions and three work areas"
+)]
 pub fn nested3<T, F, G1, H1, G2, H2, const N: usize, const M: usize, const K: usize>(
     mut f: F,
     a: T,
@@ -807,8 +835,9 @@ pub fn triangle_sym2<T: Float, F: FnMut(T, T) -> T>(
     check_finite_points(&[v[0][0], v[0][1], v[1][0], v[1][1], v[2][0], v[2][1]])?;
     let area = triangle_area(&v);
     let mut s = T::ZERO;
-    for (p, q) in [(0, 1), (1, 2), (0, 2)] {
-        let (x, y) = ((v[p][0] + v[q][0]) * T::HALF, (v[p][1] + v[q][1]) * T::HALF);
+    let [a, b, c] = v;
+    for (p, q) in [(a, b), (b, c), (a, c)] {
+        let (x, y) = ((p[0] + q[0]) * T::HALF, (p[1] + q[1]) * T::HALF);
         s += call(x, f(x, y))?;
     }
     Ok(area * s / T::from_u32(3))
@@ -852,16 +881,20 @@ pub fn tetrahedron_sym2<T: Float, F: FnMut(T, T, T) -> T>(
     let big = T::ONE - T::from_u32(3) * s;
     let mut sum = T::ZERO;
     for hot in 0..4 {
-        let mut p = [T::ZERO; 3];
-        for (k, vk) in v.iter().enumerate() {
-            let w = if k == hot { big } else { s };
-            for d in 0..3 {
-                p[d] += w * vk[d];
-            }
-        }
+        let w: [T; 4] = core::array::from_fn(|k| if k == hot { big } else { s });
+        let p = lin3(&v, w);
         sum += call(p[0], f(p[0], p[1], p[2]))?;
     }
     Ok(vol * sum / T::from_u32(4))
+}
+
+/// The point with the barycentric weights `w` on the four corners of a tetrahedron.
+fn lin3<T: Float>(v: &[[T; 3]; 4], w: [T; 4]) -> [T; 3] {
+    [
+        w[0] * v[0][0] + w[1] * v[1][0] + w[2] * v[2][0] + w[3] * v[3][0],
+        w[0] * v[0][1] + w[1] * v[1][1] + w[2] * v[2][1] + w[3] * v[3][1],
+        w[0] * v[0][2] + w[1] * v[1][2] + w[2] * v[2][2] + w[3] * v[3][2],
+    ]
 }
 
 fn tetra_volume<T: Float>(v: &[[T; 3]; 4]) -> T {
@@ -916,8 +949,9 @@ pub fn triangle_gauss<T: Float, F: FnMut(T, T) -> T>(
             keep(gauss_legendre(
                 |t| {
                     let s = t * w;
-                    let x = v[0][0] + u * (v[1][0] - v[0][0]) + s * (v[2][0] - v[0][0]);
-                    let y = v[0][1] + u * (v[1][1] - v[0][1]) + s * (v[2][1] - v[0][1]);
+                    let w3 = [T::ONE - u - s, u, s];
+                    let x = w3[0] * v[0][0] + w3[1] * v[1][0] + w3[2] * v[2][0];
+                    let y = w3[0] * v[0][1] + w3[1] * v[1][1] + w3[2] * v[2][1];
                     keep(call(x, f(x, y))) * w
                 },
                 T::ZERO,
@@ -984,13 +1018,7 @@ pub fn tetrahedron_gauss<T: Float, F: FnMut(T, T, T) -> T>(
                     keep(gauss_legendre(
                         |t0| {
                             let t = t0 * wu * wv;
-                            let mut p = [T::ZERO; 3];
-                            for d in 0..3 {
-                                p[d] = v[0][d]
-                                    + u * (v[1][d] - v[0][d])
-                                    + s * (v[2][d] - v[0][d])
-                                    + t * (v[3][d] - v[0][d]);
-                            }
+                            let p = lin3(&v, [T::ONE - u - s - t, u, s, t]);
                             keep(call(p[0], f(p[0], p[1], p[2]))) * wu * wu * wv
                         },
                         T::ZERO,
