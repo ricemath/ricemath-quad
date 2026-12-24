@@ -5360,3 +5360,24 @@ MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 25 file(s) 
 
 == MATLAB: mkoctfile --mex build and Octave tests
     Finished `release` profile [optimized] target(s) in 0.05s
+test_docs.m: 3/3 passed
+test_errors.m: 5/5 passed
+test_part1.m: 3/3 passed
+warning: doc_cache_create: unusable help text found in file 'ricemath_quad_mex'
+warning: called from
+    doc_cache_create>handle_function at line 98 column 5
+    doc_cache_create>create_cache at line 118 column 6
+    gen_doc_cache_in_dir>@<anonymous> at line 150 column 20
+    doc_cache_create>gen_doc_cache_in_dir at line 151 column 3
+    doc_cache_create at line 62 column 6
+    install>generate_lookfor_cache at line 846 column 5
+    install at line 241 column 7
+    pkg at line 692 column 9
+    test_pkg at line 44 column 5
+
+test_pkg.m: 2/2 passed
+R lines 4916, replayed 168, not replayed 4748, END 4916
+test_replay.m: 2/2 passed
+test_shapes.m: 5/5 passed
+
+GATE GREEN
