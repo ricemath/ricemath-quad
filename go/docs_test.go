@@ -80,6 +80,7 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 	for _, name := range []string{
 		"GaussLegendre", "GaussKronrod", "QAG", "QAGS", "QAGI", "TanhSinh",
 		"ExpSinh", "SinhSinh", "Romberg", "AdaptiveSimpson", "Trapezoid", "TrapezoidX", "Simpson",
+		"OouraSin", "OouraCos", "FilonSin", "FilonCos",
 		"DefaultOptions", "NewWorkspace", "NewEpsilonTable", "GaussLegendreOrders", "AllPairs",
 	} {
 		if !strings.Contains(doc, "`"+name+"`") {

@@ -41,7 +41,7 @@ func ExampleFilonSin() {
 	}
 	fmt.Printf("filon_sin: %.10f converged %t\n", r.Value, r.IsConverged())
 	// Output:
-	// filon_sin: 0.0083840 converged true
+	// filon_sin: 0.0784669418 converged true
 }
 
 func ExampleQAG() {
