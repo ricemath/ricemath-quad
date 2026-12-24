@@ -16,10 +16,12 @@ import pathlib
 import platform
 from fractions import Fraction as Fr
 from math import factorial
+from typing import Any
 
 import mpmath as mp
 
 DIMS = range(2, 9)
+Mpf = Any  # mp.mpf is a factory, not a type, for type checkers
 
 
 def moment(*exps: int) -> Fr:
@@ -31,8 +33,8 @@ def moment(*exps: int) -> Fr:
 
 
 def residuals(
-    n: int, a: mp.mpf, b: mp.mpf, c: mp.mpf
-) -> tuple[mp.mpf, mp.mpf, mp.mpf, mp.mpf, mp.mpf]:
+    n: int, a: Mpf, b: Mpf, c: Mpf
+) -> tuple[Mpf, Mpf, Mpf, Mpf, Mpf]:
     """Return (b-dependent pieces) weights w2, w3, w4, v5 and the x^6 residual."""
     one = 1 / (27 * c**3)  # v5 = 2^n w5 from x^2 y^2 z^2
     w4 = (mp.mpf(1) / 9 - 1 / (27 * c)) / (4 * b**2)
@@ -127,7 +129,7 @@ def _pair_sum(n: int, r2: Fr, exps: tuple) -> Fr:
     return Fr(0)
 
 
-def dec(x: Fr | mp.mpf) -> str:
+def dec(x: Fr | Mpf) -> str:
     """Format an exact fraction or an mpmath number with 30 digits."""
     return str(mp.nstr(mp.mpf(x.numerator) / x.denominator if isinstance(x, Fr) else x, 30))
 
@@ -176,7 +178,7 @@ def simplex_rows() -> list[tuple]:
     """Return the rows of the triangle and tetrahedron integrals."""
     rows = []
     # triangle (0,0), (2,0), (1,3): p = v0 + u (v1 - v0) + v (v2 - v0), |det| = 6
-    def tri(u: mp.mpf, v: mp.mpf) -> mp.mpf:
+    def tri(u: Mpf, v: Mpf) -> Mpf:
         x, y = 2 * u + v, 3 * v
         return mp.exp(mp.mpf("0.3") * x - mp.mpf("0.2") * y) * 6
 
