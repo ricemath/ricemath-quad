@@ -16,4 +16,4 @@ b22fbdd8a060c5820efec7f79e1cf068a8c8cb5be897f6da1899495a9eec7bc0  0  tools/oracl
 6131a4602f82b5fbd92876a7662d33fb4157f39e1161c40d4434bd917499e9c4  73  tests/fixtures/oscillatory.tsv
 e91e8c550687cc7e9205d9978d0c5028fca9ff2e58f13a3905185d28c39b9969  0  tools/oracle/gen_oscillatory.py
 463a9e209ebd75e900fc50560918c0ab30a24d0729cec05ce829c5e45e54f9dc  124  tests/fixtures/cubature.tsv
-cc129703187221bba573c055b40011f38c40a36ca5c6686209fb6c9d77498f70  0  tools/oracle/gen_cubature.py
+c49c9b5643e8e824d0d193860e4865f8a90fd6dba5ae60de023736604292c424  0  tools/oracle/gen_cubature.py

@@ -16,10 +16,12 @@ import pathlib
 import platform
 from fractions import Fraction as Fr
 from math import factorial
+from typing import Any
 
 import mpmath as mp
 
 DIMS = range(2, 9)
+Mpf = Any  # mp.mpf is a factory, not a type, for type checkers
 
 
 def moment(*exps: int) -> Fr:
@@ -30,7 +32,9 @@ def moment(*exps: int) -> Fr:
     return out
 
 
-def residuals(n: int, a, b, c):
+def residuals(
+    n: int, a: Mpf, b: Mpf, c: Mpf
+) -> tuple[Mpf, Mpf, Mpf, Mpf, Mpf]:
     """Return (b-dependent pieces) weights w2, w3, w4, v5 and the x^6 residual."""
     one = 1 / (27 * c**3)  # v5 = 2^n w5 from x^2 y^2 z^2
     w4 = (mp.mpf(1) / 9 - 1 / (27 * c)) / (4 * b**2)
@@ -55,7 +59,7 @@ def solve_radii() -> tuple[Fr, Fr, Fr]:
     c = mp.mpf(9) / 19
     b = (mp.mpf(4) / 135) / (mp.mpf(1) / 9 - 1 / (27 * c))
     a = mp.findroot(lambda t: residuals(3, t, b, c)[4], mp.mpf("0.13"))
-    return tuple(Fr(mp.nstr(v, 40)).limit_denominator(10**6) for v in (a, b, c))  # type: ignore
+    return tuple(Fr(mp.nstr(v, 40)).limit_denominator(10**6) for v in (a, b, c))  # type: ignore[return-value]
 
 
 def exact_weights(n: int, a: Fr, b: Fr, c: Fr) -> tuple[list[Fr], list[Fr]]:
@@ -79,16 +83,17 @@ def exact_weights(n: int, a: Fr, b: Fr, c: Fr) -> tuple[list[Fr], list[Fr]]:
     return [w1, w2, w3, w4, w5], [v1, v2, v3, p4]
 
 
-def check_rule(n: int, a: Fr, b: Fr, c: Fr, w: list[Fr], v: list[Fr]) -> None:
+def check_rule(n: int, radii: tuple[Fr, Fr, Fr], w: list[Fr], v: list[Fr]) -> None:
     """Check the moment equations of both rules exactly (n >= 3 for x^2 y^2 z^2)."""
+    a, b, c = radii
     pts = [(Fr(0), 1, 0)]  # placeholder, replaced below
     del pts
 
-    def sums(weights, with_vertices, exps):
+    def sums(weights: list[Fr], exps: tuple, *, with_vertices: bool) -> Fr:
         # exps: tuple of even exponents on the first coordinates
         total = Fr(0)
         radii = [(a, 2 * 1), (b, 2 * 1)]  # axis points: count 2 per axis
-        for (r2, _), wt in zip(radii, weights[1:3]):
+        for (r2, _), wt in zip(radii, weights[1:3], strict=True):
             total += wt * _axis_sum(n, r2, exps)
         total += weights[0] * (1 if not any(exps) else 0)
         total += weights[3] * _pair_sum(n, b, exps)
@@ -101,9 +106,9 @@ def check_rule(n: int, a: Fr, b: Fr, c: Fr, w: list[Fr], v: list[Fr]) -> None:
             continue
         want = moment(*exps)
         if exps and sum(exps) <= 6 and not (len(exps) == 3 and False):
-            assert sums(w, True, exps) == want, (n, exps, "deg7")
+            assert sums(w, exps, with_vertices=True) == want, (n, exps, "deg7")
         if sum(exps) <= 4:
-            assert sums(v + [Fr(0)], False, exps) == want, (n, exps, "deg5")
+            assert sums([*v, Fr(0)], exps, with_vertices=False) == want, (n, exps, "deg5")
 
 
 def _axis_sum(n: int, r2: Fr, exps: tuple) -> Fr:
@@ -124,18 +129,20 @@ def _pair_sum(n: int, r2: Fr, exps: tuple) -> Fr:
     return Fr(0)
 
 
-def dec(x) -> str:
+def dec(x: Fr | Mpf) -> str:
+    """Format an exact fraction or an mpmath number with 30 digits."""
     return str(mp.nstr(mp.mpf(x.numerator) / x.denominator if isinstance(x, Fr) else x, 30))
 
 
 def rule_rows() -> list[tuple]:
+    """Return the rows of the rule radii and the weights for each dimension."""
     a, b, c = solve_radii()
     rows = [("radius_a", 0, mp.mpf(a.numerator) / a.denominator, str(a)),
             ("radius_b", 0, mp.mpf(b.numerator) / b.denominator, str(b)),
             ("radius_c", 0, mp.mpf(c.numerator) / c.denominator, str(c))]
     for n in DIMS:
         w, v = exact_weights(n, a, b, c)
-        check_rule(n, a, b, c, w, v)
+        check_rule(n, (a, b, c), w, v)
         for i, x in enumerate(w, 1):
             rows.append((f"w7_{i}", n, x, ""))
         for i, x in enumerate(v, 1):
@@ -144,12 +151,15 @@ def rule_rows() -> list[tuple]:
 
 
 def box_rows() -> list[tuple]:
+    """Return the rows of the box integrals (closed forms)."""
     rows = []
     for n in (2, 3, 5):
         rows.extend((("exp_sum", n, (mp.e - 1) ** n, ""),
                      ("peak", n, (mp.sqrt(mp.pi) / 5 * mp.erf(mp.mpf("2.5"))) ** n, "")))
         rows.append(("corner", n, mp.mpf(2) ** n, ""))
-    for exps in ((7, 0), (3, 4), (2, 5), (1, 1), (6, 0), (4, 2), (0, 0, 7), (2, 2, 2), (3, 2, 2), (5, 1, 1)):
+    monos = ((7, 0), (3, 4), (2, 5), (1, 1), (6, 0), (4, 2), (0, 0, 7), (2, 2, 2), (3, 2, 2),
+             (5, 1, 1))
+    for exps in monos:
         want = mp.mpf(1)
         for e in exps:
             want /= e + 1
@@ -158,15 +168,17 @@ def box_rows() -> list[tuple]:
 
 
 def nested_rows() -> list[tuple]:
+    """Return the rows of the nested integrals (mpmath quad)."""
     r2 = mp.quad(lambda x: mp.quad(lambda y: mp.exp(-x * y), [x * x, x]), [0, 1])
     r3 = mp.quad(lambda x: mp.quad(lambda y: mp.quad(lambda z: x + y * z, [0, y]), [0, x]), [0, 1])
     return [("nested2", 2, r2, ""), ("nested3", 3, r3, "")]
 
 
 def simplex_rows() -> list[tuple]:
+    """Return the rows of the triangle and tetrahedron integrals."""
     rows = []
     # triangle (0,0), (2,0), (1,3): p = v0 + u (v1 - v0) + v (v2 - v0), |det| = 6
-    def tri(u, v):
+    def tri(u: Mpf, v: Mpf) -> Mpf:
         x, y = 2 * u + v, 3 * v
         return mp.exp(mp.mpf("0.3") * x - mp.mpf("0.2") * y) * 6
 
@@ -175,18 +187,27 @@ def simplex_rows() -> list[tuple]:
         ("tet_exp", 3, mp.quad(lambda u: mp.quad(lambda v: mp.quad(
             lambda w: mp.exp(u + v + w), [0, 1 - u - v]), [0, 1 - u]), [0, 1]), ""),
     ))
-    for i in range(5):
-        for j in range(5 - i):
-            rows.append((f"trimono_{i}_{j}", 2, mp.mpf(factorial(i) * factorial(j)) / factorial(i + j + 2), ""))
-    for i in range(4):
-        for j in range(4 - i):
-            for k in range(4 - i - j):
-                rows.append((f"tetmono_{i}_{j}_{k}", 3,
-                             mp.mpf(factorial(i) * factorial(j) * factorial(k)) / factorial(i + j + k + 3), ""))
+    rows.extend(
+        (f"trimono_{i}_{j}", 2, mp.mpf(factorial(i) * factorial(j)) / factorial(i + j + 2), "")
+        for i in range(5)
+        for j in range(5 - i)
+    )
+    rows.extend(
+        (
+            f"tetmono_{i}_{j}_{k}",
+            3,
+            mp.mpf(factorial(i) * factorial(j) * factorial(k)) / factorial(i + j + k + 3),
+            "",
+        )
+        for i in range(4)
+        for j in range(4 - i)
+        for k in range(4 - i - j)
+    )
     return rows
 
 
 def main() -> None:
+    """Write the fixture file and update the MANIFEST lines."""
     with mp.workdps(60):
         rows = rule_rows() + box_rows()
         with mp.workdps(22):  # nested mpmath.quad at 22 digits: enough for 1e-15 tests
@@ -194,8 +215,8 @@ def main() -> None:
         out = [
             (f"# generator: tools/oracle/gen_cubature.py 1.0; python {platform.python_version()}; "
              f"mpmath {mp.__version__}; 60 digits"),
-            ("# o: exact rational solution of the moment equations (rule rows), closed forms (box), "
-             "mpmath.quad nested (nested, simplex)"),
+            ("# o: exact rational solution of the moment equations (rule rows), closed forms "
+             "(box), mpmath.quad nested (nested, simplex)"),
             "key\tn\to\tnote",
         ]
         for key, n, v, note in rows:
