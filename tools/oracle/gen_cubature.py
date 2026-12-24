@@ -155,7 +155,9 @@ def box_rows() -> list[tuple]:
         rows.extend((("exp_sum", n, (mp.e - 1) ** n, ""),
                      ("peak", n, (mp.sqrt(mp.pi) / 5 * mp.erf(mp.mpf("2.5"))) ** n, "")))
         rows.append(("corner", n, mp.mpf(2) ** n, ""))
-    for exps in ((7, 0), (3, 4), (2, 5), (1, 1), (6, 0), (4, 2), (0, 0, 7), (2, 2, 2), (3, 2, 2), (5, 1, 1)):
+    monos = ((7, 0), (3, 4), (2, 5), (1, 1), (6, 0), (4, 2), (0, 0, 7), (2, 2, 2), (3, 2, 2),
+             (5, 1, 1))
+    for exps in monos:
         want = mp.mpf(1)
         for e in exps:
             want /= e + 1
@@ -183,14 +185,22 @@ def simplex_rows() -> list[tuple]:
         ("tet_exp", 3, mp.quad(lambda u: mp.quad(lambda v: mp.quad(
             lambda w: mp.exp(u + v + w), [0, 1 - u - v]), [0, 1 - u]), [0, 1]), ""),
     ))
-    for i in range(5):
-        for j in range(5 - i):
-            rows.append((f"trimono_{i}_{j}", 2, mp.mpf(factorial(i) * factorial(j)) / factorial(i + j + 2), ""))
-    for i in range(4):
-        for j in range(4 - i):
-            for k in range(4 - i - j):
-                rows.append((f"tetmono_{i}_{j}_{k}", 3,
-                             mp.mpf(factorial(i) * factorial(j) * factorial(k)) / factorial(i + j + k + 3), ""))
+    rows.extend(
+        (f"trimono_{i}_{j}", 2, mp.mpf(factorial(i) * factorial(j)) / factorial(i + j + 2), "")
+        for i in range(5)
+        for j in range(5 - i)
+    )
+    rows.extend(
+        (
+            f"tetmono_{i}_{j}_{k}",
+            3,
+            mp.mpf(factorial(i) * factorial(j) * factorial(k)) / factorial(i + j + k + 3),
+            "",
+        )
+        for i in range(4)
+        for j in range(4 - i)
+        for k in range(4 - i - j)
+    )
     return rows
 
 
@@ -203,8 +213,8 @@ def main() -> None:
         out = [
             (f"# generator: tools/oracle/gen_cubature.py 1.0; python {platform.python_version()}; "
              f"mpmath {mp.__version__}; 60 digits"),
-            ("# o: exact rational solution of the moment equations (rule rows), closed forms (box), "
-             "mpmath.quad nested (nested, simplex)"),
+            ("# o: exact rational solution of the moment equations (rule rows), closed forms "
+             "(box), mpmath.quad nested (nested, simplex)"),
             "key\tn\to\tnote",
         ]
         for key, n, v, note in rows:
