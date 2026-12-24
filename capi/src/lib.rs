@@ -464,6 +464,91 @@ oscillating_exports!(
     rm_quad_filon_sin_f32,
     rm_quad_filon_cos_f32
 );
+/// Callback of the multidimensional exports: the point, its length and the context.
+pub type RmQuadFnN<T> = Option<unsafe extern "C" fn(x: *const T, n: usize, ctx: *mut c_void) -> T>;
+macro_rules! simplex_export {
+    ($t:ty, $name:ident, $dim:literal, $corners:literal, [$($extra:ident: $ety:ty),*],
+     |$cb:ident, $v:ident| $call:expr) => {
+        /// Integral over a triangle (2 values per corner) or tetrahedron (3 values per corner); `vertices`
+        /// holds the corners row by row. Writes `*out` only on code 0; detail on every return.
+        /// Null callback, vertices or output returns kind 5 with its position.
+        /// # Safety
+        /// `vertices` must hold corners times dimension values; `out` must be writable.
+        /// The callback must accept the context and must not unwind.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(
+            f: RmQuadFnN<$t>, ctx: *mut c_void, vertices: *const $t, $($extra: $ety,)*
+            out: *mut $t, detail: *mut RmQuadErrorDetail,
+        ) -> i32 {
+            // SAFETY: caller supplies valid pointers and callback; guard checks nulls before use.
+            finish(unsafe { guarded::<$t, $t>(&[("f", f.is_none()), ("vertices", vertices.is_null())],
+                &["f", "ctx", "vertices", $(stringify!($extra),)* "out"], out, || {
+                let flat = core::slice::from_raw_parts(vertices, $dim * $corners);
+                let mut $v = [[<$t>::default(); $dim]; $corners];
+                for (i, row) in $v.iter_mut().enumerate() {
+                    row.copy_from_slice(&flat[i * $dim..(i + 1) * $dim]);
+                }
+                let $cb = |p: &[$t]| f.unwrap()(p.as_ptr(), p.len(), ctx);
+                $call.map_err(Failure::from)
+            }) }, detail)
+        }
+    };
+}
+macro_rules! cubature_exports {
+    ($t:ty, $cub:ident, $tri_s:ident, $tet_s:ident, $tri_g:ident, $tet_g:ident) => {
+        /// Adaptive Genz-Malik cubature on a box of 2 to 8 dimensions; `limit` is 50, 200 or 1000 boxes.
+        /// Writes output only on code 0; detail on every return. Null callback, bounds, options or output
+        /// returns kind 5 with its position.
+        /// # Safety
+        /// `lower` and `upper` must hold `dimension` values; other pointers as for the adaptive exports.
+        /// The callback must accept the context and must not unwind.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $cub(
+            f: RmQuadFnN<$t>, ctx: *mut c_void, dimension: u32, lower: *const $t, upper: *const $t,
+            limit: u32, options: *const RmQuadOptions<$t>, out: *mut RmQuadIntegral<$t>,
+            detail: *mut RmQuadErrorDetail,
+        ) -> i32 {
+            // SAFETY: caller supplies valid pointers and callback; guard checks nulls before use.
+            finish(unsafe { guarded(&[("f", f.is_none()), ("lower", lower.is_null()),
+                ("upper", upper.is_null()), ("options", options.is_null())],
+                &["f", "ctx", "dimension", "lower", "upper", "limit", "options", "out"], out, || {
+                let input = &*options;
+                let mut o = Options::<$t>::default();
+                o.epsabs = input.epsabs;
+                o.epsrel = input.epsrel;
+                o.max_evaluations = input.max_evaluations;
+                let n = dimension as usize;
+                if !(2..=ricemath_quad::cubature::MAX_DIMENSION).contains(&n) {
+                    return Err(Failure::Argument { name: "dimension", reason: "dimension must be 2 to 8" });
+                }
+                let (lo, hi) = (core::slice::from_raw_parts(lower, n), core::slice::from_raw_parts(upper, n));
+                let g = |p: &[$t]| f.unwrap()(p.as_ptr(), p.len(), ctx);
+                macro_rules! run { ($k:expr) => {{
+                    let mut boxes = [ricemath_quad::cubature::CubBox::<$t>::new(); $k];
+                    ricemath_quad::cubature::cubature(g, lo, hi, &o, &mut boxes).map_err(Failure::from)
+                }}; }
+                match limit {
+                    50 => run!(50),
+                    200 => run!(200),
+                    1000 => run!(1000),
+                    _ => Err(Failure::Argument { name: "limit", reason: "limit must be 50, 200 or 1000" }),
+                }.map(RmQuadIntegral::from)
+            }) }, detail)
+        }
+        simplex_export!($t, $tri_s, 2, 3, [], |cb, v|
+            ricemath_quad::cubature::triangle_sym2(|x, y| cb(&[x, y]), v));
+        simplex_export!($t, $tet_s, 3, 4, [], |cb, v|
+            ricemath_quad::cubature::tetrahedron_sym2(|x, y, z| cb(&[x, y, z]), v));
+        simplex_export!($t, $tri_g, 2, 3, [order: u32], |cb, v|
+            ricemath_quad::cubature::triangle_gauss(|x, y| cb(&[x, y]), v, order));
+        simplex_export!($t, $tet_g, 3, 4, [order: u32], |cb, v|
+            ricemath_quad::cubature::tetrahedron_gauss(|x, y, z| cb(&[x, y, z]), v, order));
+    };
+}
+cubature_exports!(f64, rm_quad_cubature, rm_quad_triangle_sym2, rm_quad_tetrahedron_sym2,
+    rm_quad_triangle_gauss, rm_quad_tetrahedron_gauss);
+cubature_exports!(f32, rm_quad_cubature_f32, rm_quad_triangle_sym2_f32, rm_quad_tetrahedron_sym2_f32,
+    rm_quad_triangle_gauss_f32, rm_quad_tetrahedron_gauss_f32);
 macro_rules! qagp_exports {
     ($($t:ty, $name:ident);* $(;)?) => { $(
         /// Applies QAGP with interior break points and a stack workspace.
