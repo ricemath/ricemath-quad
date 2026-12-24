@@ -4389,3 +4389,58 @@ ok  	ricemath.com/quad/internal/generated	0.005s
 == Ada: gnatprove level 2, silver, SPARK units
 
 == Ada: AUnit tests for Float and Long_Float
+
+OK Ricemath_Quad : Fixture and float support
+OK Ricemath_Quad : Version equals Cargo.toml
+OK Ricemath_Quad : Error texts
+OK Ricemath_Quad : Constants
+OK Generated tables : Tables replay source
+OK Generated tables : Table shapes
+OK Generated tables : Weight sums
+OK Generated tables : f32 bound
+OK Ada page : Example equals the page
+OK Ada page : Page names each function
+OK Adaptive Simpson and exp-sinh : Replay and tests, Long_Float
+OK Adaptive Simpson and exp-sinh : Replay and tests, Float
+OK Sampled data : Replay and tests, Long_Float
+OK Sampled data : Replay and tests, Float
+
+Total Tests Run:   14
+Successful Tests:  14
+Failed Assertions: 0
+Unexpected Errors: 0
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+28 files already formatted
+
+== Python: package tests under pytest (ctypes over the C library)
+    Checking ricemath-quad-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/capi)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.01s
+   Compiling libm v0.2.16
+   Compiling ricemath-quad v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work)
+   Compiling ricemath-quad-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/capi)
+    Finished `release` profile [optimized] target(s) in 6.79s
+..................................ssss.s................................ [ 86%]
+...........                                                              [100%]
+78 passed, 5 skipped in 3.00s
+
+== Python: wheel build, install and replay
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options bindings from pyproject.toml
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling pyo3-build-config v0.30.1
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling libc v0.2.191
+   Compiling pyo3-ffi v0.30.1
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
+   Compiling libm v0.2.16
+   Compiling pyo3 v0.30.1
+   Compiling once_cell v1.21.4
+   Compiling ricemath-quad v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work)
