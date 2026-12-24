@@ -4527,3 +4527,647 @@ perl/t/lib/Replay.pm pod syntax OK.
 perl/t/lib/RiceMathProbe.pm pod syntax OK.
 
 == Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/Quad/Error.pm source OK
+perl/lib/Math/RiceMath/Quad/FFI.pm source OK
+perl/lib/Math/RiceMath/Quad.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/01-smoke.t source OK
+perl/t/02-part2.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/22-pod.t source OK
+perl/t/lib/Replay.pm source OK
+perl/t/lib/RiceMathProbe.pm source OK
+
+== Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+    Finished `release` profile [optimized] target(s) in 0.02s
+perl/t/00-dist.t .... 
+# Seeded srand with seed '20261223' from local date.
+ok 1 - MANIFEST lists exactly the files of perl/
+ok 2 - MANIFEST line exists: .perlcriticrc
+ok 3 - MANIFEST line exists: .perltidyrc
+ok 4 - MANIFEST line exists: Changes
+ok 5 - MANIFEST line exists: LICENSE
+ok 6 - MANIFEST line exists: MANIFEST
+ok 7 - MANIFEST line exists: Makefile.PL
+ok 8 - MANIFEST line exists: README.md
+ok 9 - MANIFEST line exists: examples/example.pl
+ok 10 - MANIFEST line exists: lib/Math/RiceMath/Quad.pm
+ok 11 - MANIFEST line exists: lib/Math/RiceMath/Quad/Error.pm
+ok 12 - MANIFEST line exists: lib/Math/RiceMath/Quad/FFI.pm
+ok 13 - MANIFEST line exists: t/00-dist.t
+ok 14 - MANIFEST line exists: t/01-smoke.t
+ok 15 - MANIFEST line exists: t/02-part2.t
+ok 16 - MANIFEST line exists: t/10-replay.t
+ok 17 - MANIFEST line exists: t/20-docs.t
+ok 18 - MANIFEST line exists: t/21-dist.t
+ok 19 - MANIFEST line exists: t/22-pod.t
+ok 20 - MANIFEST line exists: t/lib/Replay.pm
+ok 21 - MANIFEST line exists: t/lib/RiceMathProbe.pm
+ok 22 - VERSION equals Cargo.toml version
+ok 23 - VERSION is strict
+ok 24 - module loads
+ok 25 - cpan.yml pushes on v* and perl-v* tags
+ok 26 - cpan.yml has a workflow_dispatch trigger
+ok 27 - cpan.yml builds ricemath-quad-capi
+ok 28 - cpan.yml tests the unpacked tarball
+ok 29 - cpan.yml checks MetaCPAN for a duplicate release
+ok 30 - cpan.yml publish condition accepts only v* and perl-v* tag pushes
+ok 31 - cpan.yml skips existing releases and fails on unexpected MetaCPAN responses
+ok 32 - cpan.yml runs the upload in environment cpan
+ok 33 - cpan.yml uploads with cpan-upload and the PAUSE secrets
+ok 34 - cpan.yml gates the publish job on a tag push
+ok 35 - cpan-upload sits in the publish job
+ok 36 - cpan-upload is restricted to tag push events
+ok 37 - workflow has separate test and publish jobs
+1..37
+ok
+perl/t/01-smoke.t ... 
+# Seeded srand with seed '20261223' from local date.
+ok 1 - MSWin32 names
+ok 2 - darwin name
+ok 3 - linux name
+ok 4 - VERSION is strict
+ok 5 - Math::RiceMath::Quad::Error::LibraryNotFound=HASH->isa('Math::RiceMath::Quad::Error::LibraryNotFound')
+ok 6 - message names the variable
+ok 7 - message names releases
+ok 8 - trapezoid
+ok 9 - gauss_legendre
+ok 10 - simpson
+1..10
+ok
+perl/t/02-part2.t ... 
+# Seeded srand with seed '20261223' from local date.
+ok 1 - Math::RiceMath::Quad::Error::LibraryNotFound=HASH->isa('Math::RiceMath::Quad::Error::LibraryNotFound')
+ok 2 - both library locations
+ok 3 - adaptive_simpson f64 scale 1 Rust bits
+ok 4 - adaptive_simpson f64 scale 2 Rust bits
+ok 5 - adaptive_simpson f32 scale 1 Rust bits
+ok 6 - adaptive_simpson f32 scale 2 Rust bits
+ok 7 - exp_sinh f64 scale 1 Rust bits
+ok 8 - exp_sinh preserves callback exception
+ok 9 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 10 - exp_sinh C detail
+ok 11 - marked floating fields
+ok 12 - unmarked number absent
+ok 13 - exp_sinh f64 scale 2 Rust bits
+ok 14 - exp_sinh f32 scale 1 Rust bits
+ok 15 - exp_sinh preserves callback exception
+ok 16 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 17 - exp_sinh C detail
+ok 18 - marked floating fields
+ok 19 - unmarked number absent
+ok 20 - exp_sinh f32 scale 2 Rust bits
+ok 21 - gauss_legendre f64 scale 1 Rust bits
+ok 22 - gauss_legendre preserves callback exception
+ok 23 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 24 - gauss_legendre C detail
+ok 25 - marked floating fields
+ok 26 - unmarked number absent
+ok 27 - gauss_legendre f64 scale 2 Rust bits
+ok 28 - gauss_legendre f32 scale 1 Rust bits
+ok 29 - gauss_legendre preserves callback exception
+ok 30 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 31 - gauss_legendre C detail
+ok 32 - marked floating fields
+ok 33 - unmarked number absent
+ok 34 - gauss_legendre f32 scale 2 Rust bits
+ok 35 - gauss_kronrod f64 scale 1 Rust bits
+ok 36 - gauss_kronrod preserves callback exception
+ok 37 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 38 - gauss_kronrod C detail
+ok 39 - marked floating fields
+ok 40 - unmarked number absent
+ok 41 - gauss_kronrod f64 scale 2 Rust bits
+ok 42 - gauss_kronrod f32 scale 1 Rust bits
+ok 43 - gauss_kronrod preserves callback exception
+ok 44 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 45 - gauss_kronrod C detail
+ok 46 - marked floating fields
+ok 47 - unmarked number absent
+ok 48 - gauss_kronrod f32 scale 2 Rust bits
+ok 49 - qag f64 scale 1 Rust bits
+ok 50 - qag preserves callback exception
+ok 51 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 52 - qag C detail
+ok 53 - marked floating fields
+ok 54 - unmarked number absent
+ok 55 - qag f64 scale 2 Rust bits
+ok 56 - qag f32 scale 1 Rust bits
+ok 57 - qag preserves callback exception
+ok 58 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 59 - qag C detail
+ok 60 - marked floating fields
+ok 61 - unmarked number absent
+ok 62 - qag f32 scale 2 Rust bits
+ok 63 - qags f64 scale 1 Rust bits
+ok 64 - qags preserves callback exception
+ok 65 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 66 - qags C detail
+ok 67 - marked floating fields
+ok 68 - unmarked number absent
+ok 69 - qags f64 scale 2 Rust bits
+ok 70 - qags f32 scale 1 Rust bits
+ok 71 - qags preserves callback exception
+ok 72 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 73 - qags C detail
+ok 74 - marked floating fields
+ok 75 - unmarked number absent
+ok 76 - qags f32 scale 2 Rust bits
+ok 77 - qagp f64 scale 1 Rust bits
+ok 78 - qagp preserves callback exception
+ok 79 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 80 - qagp C detail
+ok 81 - marked floating fields
+ok 82 - unmarked number absent
+ok 83 - qagp f64 scale 2 Rust bits
+ok 84 - qagp f32 scale 1 Rust bits
+ok 85 - qagp preserves callback exception
+ok 86 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 87 - qagp C detail
+ok 88 - marked floating fields
+ok 89 - unmarked number absent
+ok 90 - qagp f32 scale 2 Rust bits
+ok 91 - qagi f64 scale 1 Rust bits
+ok 92 - qagi preserves callback exception
+ok 93 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 94 - qagi C detail
+ok 95 - marked floating fields
+ok 96 - unmarked number absent
+ok 97 - qagi f64 scale 2 Rust bits
+ok 98 - qagi f32 scale 1 Rust bits
+ok 99 - qagi preserves callback exception
+ok 100 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 101 - qagi C detail
+ok 102 - marked floating fields
+ok 103 - unmarked number absent
+ok 104 - qagi f32 scale 2 Rust bits
+ok 105 - romberg f64 scale 1 Rust bits
+ok 106 - romberg preserves callback exception
+ok 107 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 108 - romberg C detail
+ok 109 - marked floating fields
+ok 110 - unmarked number absent
+ok 111 - romberg f64 scale 2 Rust bits
+ok 112 - romberg f32 scale 1 Rust bits
+ok 113 - romberg preserves callback exception
+ok 114 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 115 - romberg C detail
+ok 116 - marked floating fields
+ok 117 - unmarked number absent
+ok 118 - romberg f32 scale 2 Rust bits
+ok 119 - trapezoid f64 scale 1 Rust bits
+ok 120 - trapezoid f64 scale 2 Rust bits
+ok 121 - trapezoid f32 scale 1 Rust bits
+ok 122 - trapezoid f32 scale 2 Rust bits
+ok 123 - trapezoid_x f64 scale 1 Rust bits
+ok 124 - trapezoid_x f64 scale 2 Rust bits
+ok 125 - trapezoid_x f32 scale 1 Rust bits
+ok 126 - trapezoid_x f32 scale 2 Rust bits
+ok 127 - simpson f64 scale 1 Rust bits
+ok 128 - simpson f64 scale 2 Rust bits
+ok 129 - simpson f32 scale 1 Rust bits
+ok 130 - simpson f32 scale 2 Rust bits
+ok 131 - sinh_sinh f64 scale 1 Rust bits
+ok 132 - sinh_sinh preserves callback exception
+ok 133 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 134 - sinh_sinh C detail
+ok 135 - marked floating fields
+ok 136 - unmarked number absent
+ok 137 - sinh_sinh f64 scale 2 Rust bits
+ok 138 - sinh_sinh f32 scale 1 Rust bits
+ok 139 - sinh_sinh preserves callback exception
+ok 140 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 141 - sinh_sinh C detail
+ok 142 - marked floating fields
+ok 143 - unmarked number absent
+ok 144 - sinh_sinh f32 scale 2 Rust bits
+ok 145 - tanh_sinh f64 scale 1 Rust bits
+ok 146 - tanh_sinh preserves callback exception
+ok 147 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 148 - tanh_sinh C detail
+ok 149 - marked floating fields
+ok 150 - unmarked number absent
+ok 151 - tanh_sinh f64 scale 2 Rust bits
+ok 152 - tanh_sinh f32 scale 1 Rust bits
+ok 153 - tanh_sinh preserves callback exception
+ok 154 - Math::RiceMath::Quad::Error::NonFiniteValue=HASH->isa('Math::RiceMath::Quad::Error::NonFiniteValue')
+ok 155 - tanh_sinh C detail
+ok 156 - marked floating fields
+ok 157 - unmarked number absent
+ok 158 - tanh_sinh f32 scale 2 Rust bits
+ok 159 - Math::RiceMath::Quad::Error::InvalidInput=HASH->isa('Math::RiceMath::Quad::Error::InvalidInput')
+ok 160 - qag invalid detail
+ok 161 - reason supplied
+ok 162 - Math::RiceMath::Quad::Error::InvalidInput=HASH->isa('Math::RiceMath::Quad::Error::InvalidInput')
+ok 163 - qags invalid detail
+ok 164 - reason supplied
+ok 165 - Math::RiceMath::Quad::Error::InvalidInput=HASH->isa('Math::RiceMath::Quad::Error::InvalidInput')
+ok 166 - gauss_legendre invalid detail
+ok 167 - reason supplied
+ok 168 - Math::RiceMath::Quad::Error::InvalidInput=HASH->isa('Math::RiceMath::Quad::Error::InvalidInput')
+ok 169 - trapezoid invalid detail
+ok 170 - reason supplied
+ok 171 - Math::RiceMath::Quad::Error::InvalidInput=HASH->isa('Math::RiceMath::Quad::Error::InvalidInput')
+ok 172 - trapezoid_x invalid detail
+ok 173 - reason supplied
+ok 174 - Math::RiceMath::Quad::Error::InvalidInput=HASH->isa('Math::RiceMath::Quad::Error::InvalidInput')
+ok 175 - simpson invalid detail
+ok 176 - reason supplied
+ok 177 - Math::RiceMath::Quad::Error::InvalidInput=HASH->isa('Math::RiceMath::Quad::Error::InvalidInput')
+ok 178 - qag invalid detail
+ok 179 - reason supplied
+ok 180 - Math::RiceMath::Quad::Error::InvalidInput=HASH->isa('Math::RiceMath::Quad::Error::InvalidInput')
+ok 181 - qags invalid detail
+ok 182 - reason supplied
+ok 183 - Math::RiceMath::Quad::Error::InvalidInput=HASH->isa('Math::RiceMath::Quad::Error::InvalidInput')
+ok 184 - gauss_legendre invalid detail
+ok 185 - reason supplied
+ok 186 - Math::RiceMath::Quad::Error::InvalidInput=HASH->isa('Math::RiceMath::Quad::Error::InvalidInput')
+ok 187 - trapezoid invalid detail
+ok 188 - reason supplied
+ok 189 - Math::RiceMath::Quad::Error::InvalidInput=HASH->isa('Math::RiceMath::Quad::Error::InvalidInput')
+ok 190 - trapezoid_x invalid detail
+ok 191 - reason supplied
+ok 192 - Math::RiceMath::Quad::Error::InvalidInput=HASH->isa('Math::RiceMath::Quad::Error::InvalidInput')
+ok 193 - simpson invalid detail
+ok 194 - reason supplied
+ok 195 - Math::RiceMath::Quad::Error::InvalidInput=HASH->isa('Math::RiceMath::Quad::Error::InvalidInput')
+ok 196 - Math::RiceMath::Quad::Error::NullPointer=HASH->isa('Math::RiceMath::Quad::Error::NullPointer')
+ok 197 - null detail
+ok 198 - adaptive_simpson documented
+ok 199 - adaptive_simpson_f32 documented
+ok 200 - exp_sinh documented
+ok 201 - exp_sinh_f32 documented
+ok 202 - gauss_legendre documented
+ok 203 - gauss_legendre_f32 documented
+ok 204 - gauss_kronrod documented
+ok 205 - gauss_kronrod_f32 documented
+ok 206 - qag documented
+ok 207 - qag_f32 documented
+ok 208 - qags documented
+ok 209 - qags_f32 documented
+ok 210 - qagp documented
+ok 211 - qagp_f32 documented
+ok 212 - qagi documented
+ok 213 - qagi_f32 documented
+ok 214 - romberg documented
+ok 215 - romberg_f32 documented
+ok 216 - trapezoid documented
+ok 217 - trapezoid_f32 documented
+ok 218 - trapezoid_x documented
+ok 219 - trapezoid_x_f32 documented
+ok 220 - simpson documented
+ok 221 - simpson_f32 documented
+ok 222 - sinh_sinh documented
+ok 223 - sinh_sinh_f32 documented
+ok 224 - tanh_sinh documented
+ok 225 - tanh_sinh_f32 documented
+1..225
+ok
+perl/t/10-replay.t .. 
+# Seeded srand with seed '20261223' from local date.
+# Replayed 4916 R lines; 0 differences
+ok 1 - all statuses, result bits and error detail fields agree
+ok 2 - R count equals END
+ok 3 - every public function has a line
+ok 4 - reference is not empty
+ok 5 - missing reference fails
+ok 6 - failure names variable
+1..6
+ok
+perl/t/20-docs.t .... 
+# Seeded srand with seed '20261223' from local date.
+ok 1 - Given the checkout, the Perl guide exists
+ok 2 - Given the checkout, the example exists
+ok 3 - The Perl block equals the checked script
+ok 4 - The marked expected output block exists
+ok 5 - The example exits successfully
+ok 6 - Output line counts match
+ok 7 - Example output line 1
+ok 8 - Example output line 2
+ok 9 - Example output line 3
+ok 10 - Example output line 4
+ok 11 - Example output line 5
+ok 12 - Example output line 6
+ok 13 - Example output line 7
+ok 14 - Export adaptive_simpson appears in the guide
+ok 15 - Export adaptive_simpson_f32 appears in the guide
+ok 16 - Export exp_sinh appears in the guide
+ok 17 - Export exp_sinh_f32 appears in the guide
+ok 18 - Export gauss_legendre appears in the guide
+ok 19 - Export gauss_legendre_f32 appears in the guide
+ok 20 - Export gauss_kronrod appears in the guide
+ok 21 - Export gauss_kronrod_f32 appears in the guide
+ok 22 - Export qag appears in the guide
+ok 23 - Export qag_f32 appears in the guide
+ok 24 - Export qags appears in the guide
+ok 25 - Export qags_f32 appears in the guide
+ok 26 - Export qagp appears in the guide
+ok 27 - Export qagp_f32 appears in the guide
+ok 28 - Export qagi appears in the guide
+ok 29 - Export qagi_f32 appears in the guide
+ok 30 - Export romberg appears in the guide
+ok 31 - Export romberg_f32 appears in the guide
+ok 32 - Export trapezoid appears in the guide
+ok 33 - Export trapezoid_f32 appears in the guide
+ok 34 - Export trapezoid_x appears in the guide
+ok 35 - Export trapezoid_x_f32 appears in the guide
+ok 36 - Export simpson appears in the guide
+ok 37 - Export simpson_f32 appears in the guide
+ok 38 - Export sinh_sinh appears in the guide
+ok 39 - Export sinh_sinh_f32 appears in the guide
+ok 40 - Export tanh_sinh appears in the guide
+ok 41 - Export tanh_sinh_f32 appears in the guide
+ok 42 - Each function section has an example
+ok 43 - Example qag exits successfully
+ok 44 - Example qag prints the text on the page
+ok 45 - Example qags exits successfully
+ok 46 - Example qags prints the text on the page
+ok 47 - Example qagp exits successfully
+ok 48 - Example qagp prints the text on the page
+ok 49 - Example qagi exits successfully
+ok 50 - Example qagi prints the text on the page
+ok 51 - Example tanh_sinh exits successfully
+ok 52 - Example tanh_sinh prints the text on the page
+ok 53 - Example exp_sinh exits successfully
+ok 54 - Example exp_sinh prints the text on the page
+ok 55 - Example sinh_sinh exits successfully
+ok 56 - Example sinh_sinh prints the text on the page
+ok 57 - Example romberg exits successfully
+ok 58 - Example romberg prints the text on the page
+ok 59 - Example adaptive_simpson exits successfully
+ok 60 - Example adaptive_simpson prints the text on the page
+ok 61 - Example gauss_legendre exits successfully
+ok 62 - Example gauss_legendre prints the text on the page
+ok 63 - Example gauss_kronrod exits successfully
+ok 64 - Example gauss_kronrod prints the text on the page
+ok 65 - Example trapezoid exits successfully
+ok 66 - Example trapezoid prints the text on the page
+ok 67 - Example trapezoid_x exits successfully
+ok 68 - Example trapezoid_x prints the text on the page
+ok 69 - Example simpson exits successfully
+ok 70 - Example simpson prints the text on the page
+1..70
+ok
+perl/t/21-dist.t .... 
+# Seeded srand with seed '20261223' from local date.
+ok 1 - Every manifest entry exists
+ok 2 - Every distribution file is in the manifest
+ok 3 - Temporary dist: /usr/bin/perl Makefile.PL
+ok 4 - Temporary dist: make distcheck
+ok 5 - The manifest is complete
+ok 6 - Temporary dist: make dist
+ok 7 - One distribution tarball was built
+ok 8 - Tarball includes examples/example.pl
+ok 9 - Tarball includes t/20-docs.t
+ok 10 - Tarball includes t/21-dist.t
+ok 11 - The dist check leaves no files in the source tree
+1..11
+ok
+perl/t/22-pod.t ..... 
+# Seeded srand with seed '20261223' from local date.
+ok 1 - Module POD syntax {
+    ok 1 - lib/ contains modules
+    ok 2 - /home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/perl/lib/Math/RiceMath/Quad.pm has 0 POD errors
+    ok 3 - /home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/perl/lib/Math/RiceMath/Quad.pm has 0 POD warnings
+    ok 4 - /home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/perl/lib/Math/RiceMath/Quad/Error.pm has 0 POD errors
+    ok 5 - /home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/perl/lib/Math/RiceMath/Quad/Error.pm has 0 POD warnings
+    ok 6 - /home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/perl/lib/Math/RiceMath/Quad/FFI.pm has 0 POD errors
+    ok 7 - /home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/perl/lib/Math/RiceMath/Quad/FFI.pm has 0 POD warnings
+    1..7
+}
+ok 2 - CPAN sections and export coverage {
+    ok 1 - The 13 =head1 sections exist in order
+    ok 2 - POD links to justanyone.com
+    ok 3 - DESCRIPTION names the native library correctly
+    ok 4 - POD gives the tolerance domain
+    ok 5 - POD gives the evaluation budget domain
+    ok 6 - POD gives the relative tolerance floor for zero absolute tolerance
+    ok 7 - EXPORT_OK is not empty
+    ok 8 - =head2 adaptive_simpson has documentation
+    ok 9 - adaptive_simpson has a call form
+    ok 10 - adaptive_simpson has a usage example
+    ok 11 - =head2 adaptive_simpson_f32 has documentation
+    ok 12 - adaptive_simpson_f32 has a call form
+    ok 13 - adaptive_simpson_f32 has a usage example
+    ok 14 - =head2 exp_sinh has documentation
+    ok 15 - exp_sinh has a call form
+    ok 16 - exp_sinh has a usage example
+    ok 17 - =head2 exp_sinh_f32 has documentation
+    ok 18 - exp_sinh_f32 has a call form
+    ok 19 - exp_sinh_f32 has a usage example
+    ok 20 - =head2 gauss_legendre has documentation
+    ok 21 - gauss_legendre has a call form
+    ok 22 - gauss_legendre has a usage example
+    ok 23 - =head2 gauss_legendre_f32 has documentation
+    ok 24 - gauss_legendre_f32 has a call form
+    ok 25 - gauss_legendre_f32 has a usage example
+    ok 26 - =head2 gauss_kronrod has documentation
+    ok 27 - gauss_kronrod has a call form
+    ok 28 - gauss_kronrod has a usage example
+    ok 29 - =head2 gauss_kronrod_f32 has documentation
+    ok 30 - gauss_kronrod_f32 has a call form
+    ok 31 - gauss_kronrod_f32 has a usage example
+    ok 32 - =head2 qag has documentation
+    ok 33 - qag has a call form
+    ok 34 - qag has a usage example
+    ok 35 - =head2 qag_f32 has documentation
+    ok 36 - qag_f32 has a call form
+    ok 37 - qag_f32 has a usage example
+    ok 38 - =head2 qags has documentation
+    ok 39 - qags has a call form
+    ok 40 - qags has a usage example
+    ok 41 - =head2 qags_f32 has documentation
+    ok 42 - qags_f32 has a call form
+    ok 43 - qags_f32 has a usage example
+    ok 44 - =head2 qagp has documentation
+    ok 45 - qagp has a call form
+    ok 46 - qagp has a usage example
+    ok 47 - =head2 qagp_f32 has documentation
+    ok 48 - qagp_f32 has a call form
+    ok 49 - qagp_f32 has a usage example
+    ok 50 - =head2 qagi has documentation
+    ok 51 - qagi has a call form
+    ok 52 - qagi has a usage example
+    ok 53 - =head2 qagi_f32 has documentation
+    ok 54 - qagi_f32 has a call form
+    ok 55 - qagi_f32 has a usage example
+    ok 56 - =head2 romberg has documentation
+    ok 57 - romberg has a call form
+    ok 58 - romberg has a usage example
+    ok 59 - =head2 romberg_f32 has documentation
+    ok 60 - romberg_f32 has a call form
+    ok 61 - romberg_f32 has a usage example
+    ok 62 - =head2 trapezoid has documentation
+    ok 63 - trapezoid has a call form
+    ok 64 - trapezoid has a usage example
+    ok 65 - =head2 trapezoid_f32 has documentation
+    ok 66 - trapezoid_f32 has a call form
+    ok 67 - trapezoid_f32 has a usage example
+    ok 68 - =head2 trapezoid_x has documentation
+    ok 69 - trapezoid_x has a call form
+    ok 70 - trapezoid_x has a usage example
+    ok 71 - =head2 trapezoid_x_f32 has documentation
+    ok 72 - trapezoid_x_f32 has a call form
+    ok 73 - trapezoid_x_f32 has a usage example
+    ok 74 - =head2 simpson has documentation
+    ok 75 - simpson has a call form
+    ok 76 - simpson has a usage example
+    ok 77 - =head2 simpson_f32 has documentation
+    ok 78 - simpson_f32 has a call form
+    ok 79 - simpson_f32 has a usage example
+    ok 80 - =head2 sinh_sinh has documentation
+    ok 81 - sinh_sinh has a call form
+    ok 82 - sinh_sinh has a usage example
+    ok 83 - =head2 sinh_sinh_f32 has documentation
+    ok 84 - sinh_sinh_f32 has a call form
+    ok 85 - sinh_sinh_f32 has a usage example
+    ok 86 - =head2 tanh_sinh has documentation
+    ok 87 - tanh_sinh has a call form
+    ok 88 - tanh_sinh has a usage example
+    ok 89 - =head2 tanh_sinh_f32 has documentation
+    ok 90 - tanh_sinh_f32 has a call form
+    ok 91 - tanh_sinh_f32 has a usage example
+    1..91
+}
+ok 3 - Runnable SYNOPSIS {
+    ok 1 - SYNOPSIS enables strict
+    ok 2 - SYNOPSIS enables warnings
+    ok 3 - SYNOPSIS does not just print VERSION
+    ok 4 - SYNOPSIS calls an integration function
+    ok 5 - The extracted SYNOPSIS exits 0
+    ok 6 - The SYNOPSIS prints non-empty output
+    ok 7 - SYNOPSIS prints the adaptive result
+    ok 8 - SYNOPSIS prints the fixed rule result
+    ok 9 - SYNOPSIS prints the sampled result
+    1..9
+}
+ok 4 - Changes exists
+ok 5 - Changes mentions 0.1.2
+1..5
+ok
+All tests successful.
+Files=7, Tests=364,  8 wallclock secs ( 0.09 usr  0.02 sys +  6.81 cusr  0.59 csys =  7.51 CPU)
+Result: PASS
+
+== Perl: standalone tarball test outside the repository
+Checking if your kit is complete...
+Looks good
+Generating a Unix-style Makefile
+Writing Makefile for Math::RiceMath::Quad
+Writing MYMETA.yml and MYMETA.json
+"/usr/bin/perl" "-MExtUtils::Manifest=fullcheck" -e fullcheck
+rm -rf Math-RiceMath-Quad-v0.1.2
+"/usr/bin/perl" "-MExtUtils::Manifest=manicopy,maniread" \
+	-e "manicopy(maniread(),'Math-RiceMath-Quad-v0.1.2', 'best');"
+mkdir Math-RiceMath-Quad-v0.1.2
+mkdir Math-RiceMath-Quad-v0.1.2/t
+mkdir Math-RiceMath-Quad-v0.1.2/lib
+mkdir Math-RiceMath-Quad-v0.1.2/lib/Math
+mkdir Math-RiceMath-Quad-v0.1.2/lib/Math/RiceMath
+mkdir Math-RiceMath-Quad-v0.1.2/lib/Math/RiceMath/Quad
+mkdir Math-RiceMath-Quad-v0.1.2/examples
+mkdir Math-RiceMath-Quad-v0.1.2/t/lib
+Generating META.yml
+Generating META.json
+tar cvf Math-RiceMath-Quad-v0.1.2.tar Math-RiceMath-Quad-v0.1.2
+Math-RiceMath-Quad-v0.1.2/
+Math-RiceMath-Quad-v0.1.2/META.json
+Math-RiceMath-Quad-v0.1.2/META.yml
+Math-RiceMath-Quad-v0.1.2/README.md
+Math-RiceMath-Quad-v0.1.2/.perltidyrc
+Math-RiceMath-Quad-v0.1.2/Changes
+Math-RiceMath-Quad-v0.1.2/examples/
+Math-RiceMath-Quad-v0.1.2/examples/example.pl
+Math-RiceMath-Quad-v0.1.2/LICENSE
+Math-RiceMath-Quad-v0.1.2/MANIFEST
+Math-RiceMath-Quad-v0.1.2/.perlcriticrc
+Math-RiceMath-Quad-v0.1.2/lib/
+Math-RiceMath-Quad-v0.1.2/lib/Math/
+Math-RiceMath-Quad-v0.1.2/lib/Math/RiceMath/
+Math-RiceMath-Quad-v0.1.2/lib/Math/RiceMath/Quad.pm
+Math-RiceMath-Quad-v0.1.2/lib/Math/RiceMath/Quad/
+Math-RiceMath-Quad-v0.1.2/lib/Math/RiceMath/Quad/FFI.pm
+Math-RiceMath-Quad-v0.1.2/lib/Math/RiceMath/Quad/Error.pm
+Math-RiceMath-Quad-v0.1.2/t/
+Math-RiceMath-Quad-v0.1.2/t/00-dist.t
+Math-RiceMath-Quad-v0.1.2/t/20-docs.t
+Math-RiceMath-Quad-v0.1.2/t/22-pod.t
+Math-RiceMath-Quad-v0.1.2/t/lib/
+Math-RiceMath-Quad-v0.1.2/t/lib/Replay.pm
+Math-RiceMath-Quad-v0.1.2/t/lib/RiceMathProbe.pm
+Math-RiceMath-Quad-v0.1.2/t/02-part2.t
+Math-RiceMath-Quad-v0.1.2/t/01-smoke.t
+Math-RiceMath-Quad-v0.1.2/t/10-replay.t
+Math-RiceMath-Quad-v0.1.2/t/21-dist.t
+Math-RiceMath-Quad-v0.1.2/Makefile.PL
+rm -rf Math-RiceMath-Quad-v0.1.2
+gzip --best Math-RiceMath-Quad-v0.1.2.tar
+Created Math-RiceMath-Quad-v0.1.2.tar.gz
+Checking if your kit is complete...
+Looks good
+Generating a Unix-style Makefile
+Writing Makefile for Math::RiceMath::Quad
+Writing MYMETA.yml and MYMETA.json
+cp lib/Math/RiceMath/Quad/Error.pm blib/lib/Math/RiceMath/Quad/Error.pm
+cp lib/Math/RiceMath/Quad/FFI.pm blib/lib/Math/RiceMath/Quad/FFI.pm
+cp lib/Math/RiceMath/Quad.pm blib/lib/Math/RiceMath/Quad.pm
+PERL_DL_NONLAZY=1 "/usr/bin/perl" "-MExtUtils::Command::MM" "-MTest::Harness" "-e" "undef *Test::Harness::Switches; test_harness(0, 'blib/lib', 'blib/arch')" t/*.t
+t/00-dist.t .... ok
+t/01-smoke.t ... ok
+t/02-part2.t ... ok
+t/10-replay.t .. skipped: RICEMATH_QUAD_RESULTS must name an existing fixture_results.tsv
+t/20-docs.t .... skipped: docs/perl.md (outside perl/) not present: repository checkout required
+t/21-dist.t .... skipped: repository checkout required
+t/22-pod.t ..... ok
+All tests successful.
+Files=7, Tests=263,  1 wallclock secs ( 0.07 usr  0.02 sys +  1.29 cusr  0.19 csys =  1.57 CPU)
+Result: PASS
+
+== COBOL: lint of the test data tool
+All checks passed!
+
+== COBOL: build and replay of the fixture cases over the static C library (cobol/)
+<command-line>: warning: ‘_FORTIFY_SOURCE’ redefined
+<command-line>: note: this is the location of the previous definition
+cobol replay: 0000000035 checks, 0000000000 failures
+COBOL OK
+
+== COBOL: example of cobol/README.md, output as in the page
+<command-line>: warning: ‘_FORTIFY_SOURCE’ redefined
+<command-line>: note: this is the location of the previous definition
+
+== R:install the package from a copy and run testthat (r/)
+* installing *source* package ‘ricemathquad’ ...
+** this is package ‘ricemathquad’ version ‘0.1.1’
+** using staged installation
+** libs
+using C compiler: ‘gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0’
+gcc -I"/usr/share/R/include" -DNDEBUG -I"/home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/capi/include"      -fpic  -g -O2 -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffile-prefix-map=/build/r-base-gvLXiX/r-base-4.5.2=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -fdebug-prefix-map=/build/r-base-gvLXiX/r-base-4.5.2=/usr/src/r-base-4.5.2-1ubuntu2 -Wdate-time -D_FORTIFY_SOURCE=3  -c ricemathquad.c -o ricemathquad.o
+gcc -shared -L/usr/lib/R/lib -Wl,-Bsymbolic-functions -Wl,--package-metadata=%7B%22type%22:%22deb%22%2C%22os%22:%22ubuntu%22%2C%22name%22:%22r-base%22%2C%22version%22:%224.5.2-1ubuntu2%22%2C%22architecture%22:%22amd64%22%7D -flto=auto -ffat-lto-objects -Wl,-z,relro -o ricemathquad.so ricemathquad.o -L/home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/target/release -lricemath_quad_capi -Wl,-rpath,/home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/target/release -L/usr/lib/R/lib -lR
+installing to /tmp/skybuild-worker-demand-c8ed4a4419b14c35b9691469572f41cf/tmp.22btz48wGW/00LOCK-tmp.FUMvthbFBJ/00new/ricemathquad/libs
+** R
+** byte-compile and prepare package for lazy loading
+** help
+*** installing help indices
+** building package indices
+** testing if installed package can be loaded from temporary location
+** checking absolute paths in shared objects and dynamic libraries
+** testing if installed package can be loaded from final location
+** testing if installed package keeps a record of temporary installation path
+* DONE (ricemathquad)
+quad: .......................................
+
+══ DONE ════════════════════════════════════════════════════════════════════════
+
+== Excel: functions.json matches the JSDoc
+
+== Excel: tsc --strict --noEmit
+
+== Excel: eslint (typescript-eslint strict) and prettier --check
