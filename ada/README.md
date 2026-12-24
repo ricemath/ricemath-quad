@@ -13,4 +13,4 @@ Both are in the generic package `Ricemath_Quad.Generic_Qags`. Instantiate it wit
 
 **Errors:** `Invalid_Input` for bad options or a bad limit (`Qagi`: a NaN limit, equal limits or two finite limits). `Non_Finite_Value` when `F` returns NaN or infinity. An error in `F` does not cross the call.
 
-**Tests:** `tests/quad_tests.adb` compares both functions with the reference files of `tests/fixtures/` and checks one invalid input. The real outputs of these tests are the ones of that run; this page prints none that was not produced.
+**Tests:** `tests/quad_tests.adb` compares both functions with the reference files of `tests/fixtures/` and checks one invalid input. Example: `Qags` on x^3 over [0, 2] gives 4 within the tolerance (the same case as the Rust example of `qags`).
