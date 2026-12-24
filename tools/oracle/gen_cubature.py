@@ -44,14 +44,17 @@ def residuals(n: int, a, b, c):
 
 
 def solve_radii() -> tuple[Fr, Fr, Fr]:
-    """Solve for the squared radii a, b, c with the x^6 equation at n = 3 and n = 4."""
+    """Solve the moment equations for the squared radii a, b, c.
 
-    def eqs(a, c):
-        b = (mp.mpf(4) / 135) / (mp.mpf(1) / 9 - 1 / (27 * c))
-        return residuals(3, a, b, c)[4], residuals(4, a, b, c)[4]
-
-    a, c = mp.findroot(eqs, (mp.mpf("0.13"), mp.mpf("0.47")))
+    The equations leave one parameter free: c, the squared vertex radius (the equations of
+    x^4 y^2 and x^2 y^2 give b and the weight of the (e_i +- e_j) points from c, and the x^6
+    equation then gives a; the n-dependent parts cancel). This row fixes c = 9/19, a design
+    choice that is not derived: it gives b = 9/10 and positive weights for n = 2 to 8. The
+    script solves for a (mpmath findroot) and checks the rational form exactly.
+    """
+    c = mp.mpf(9) / 19
     b = (mp.mpf(4) / 135) / (mp.mpf(1) / 9 - 1 / (27 * c))
+    a = mp.findroot(lambda t: residuals(3, t, b, c)[4], mp.mpf("0.13"))
     return tuple(Fr(mp.nstr(v, 40)).limit_denominator(10**6) for v in (a, b, c))  # type: ignore
 
 
