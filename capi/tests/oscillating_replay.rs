@@ -1,5 +1,12 @@
 //! C ABI replay of `tests/fixtures/oscillatory.tsv` through the four oscillating exports,
 //! with the tolerance of `tests/oscillatory.rs`, plus invalid input and callback checks.
+#![allow(
+    clippy::borrow_as_ptr,
+    clippy::cast_possible_truncation,
+    clippy::items_after_statements,
+    clippy::multiple_unsafe_ops_per_block,
+    clippy::undocumented_unsafe_blocks
+)]
 use core::ffi::c_void;
 use ricemath_quad_capi::*;
 
