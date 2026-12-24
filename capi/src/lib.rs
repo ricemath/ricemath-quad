@@ -444,10 +444,10 @@ adaptive_exports!(
 );
 macro_rules! oscillating_exports {
     ($t:ty, $osin:ident, $ocos:ident, $fsin:ident, $fcos:ident) => {
-        adaptive_export!($t, $osin, (omega: $t), |f, o| ricemath_quad::ooura_sin(f, omega, &o));
-        adaptive_export!($t, $ocos, (omega: $t), |f, o| ricemath_quad::ooura_cos(f, omega, &o));
-        adaptive_export!($t, $fsin, (a: $t, b: $t, omega: $t), |f, o| ricemath_quad::filon_sin(f, a, b, omega, &o));
-        adaptive_export!($t, $fcos, (a: $t, b: $t, omega: $t), |f, o| ricemath_quad::filon_cos(f, a, b, omega, &o));
+        adaptive_export!($t, $osin, (omega: $t), |f, o| ricemath_quad::ooura::ooura_sin(f, omega, &o));
+        adaptive_export!($t, $ocos, (omega: $t), |f, o| ricemath_quad::ooura::ooura_cos(f, omega, &o));
+        adaptive_export!($t, $fsin, (a: $t, b: $t, omega: $t), |f, o| ricemath_quad::filon::filon_sin(f, a, b, omega, &o));
+        adaptive_export!($t, $fcos, (a: $t, b: $t, omega: $t), |f, o| ricemath_quad::filon::filon_cos(f, a, b, omega, &o));
     };
 }
 oscillating_exports!(f64, rm_quad_ooura_sin, rm_quad_ooura_cos, rm_quad_filon_sin, rm_quad_filon_cos);
