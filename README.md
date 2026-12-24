@@ -825,7 +825,9 @@ pub fn filon_cos<T: Float, F: FnMut(T) -> T>(
 use ricemath_quad::{filon_cos, Options};
 fn main() {
     let options = Options::<f64>::default();
-    let area = filon_cos(|x: f64| 1.0, 0.0, 1.0, 100.0, &options).unwrap();
+    let area =
+        filon_cos(|_| 1.0_f64, 0.0, 1.0, 100.0, &options)
+            .unwrap();
     println!("area = {:.6}", area.value);
 }
 ```
