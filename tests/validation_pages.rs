@@ -1,5 +1,7 @@
 #![doc = "Checks that validation pages agree with specs, fixtures and measured results."]
 mod common;
+#[path = "common/oscillatory.rs"]
+mod osc;
 
 use core::fmt::Write as _;
 use std::{collections::BTreeMap, fs, path::PathBuf};
@@ -199,6 +201,22 @@ fn belongs(name: &str, entry: &str) -> bool {
     }
 }
 
+/// The four oscillating-integral rules are not in the report example: their fixture rows are
+/// replayed here (tests/fixtures/oscillatory.tsv) and the table is checked against that.
+fn osc_entry(name: &str) -> Option<Entry> {
+    if !(name.starts_with("ooura_") || name.starts_with("filon_")) {
+        return None;
+    }
+    let cases = osc::cases(name);
+    let worst = cases.iter().map(osc::Case::ratio).fold(0.0, f64::max);
+    Some(Entry {
+        name: name.to_owned(),
+        kind: "f64".to_owned(),
+        rows: cases.len(),
+        ratio: Some(format!("{worst:.3e}")),
+    })
+}
+
 fn table(name: &str) -> Vec<Entry> {
     let text = page(name);
     let mut lines = section(&text, "Fixture rows").lines();
@@ -238,6 +256,10 @@ fn table(name: &str) -> Vec<Entry> {
         keys.sort();
         keys
     };
+    if let Some(own) = osc_entry(name) {
+        assert_eq!(keys(&entries), keys(&[own]), "{name}: table entries");
+        return entries;
+    }
     let expected: Vec<_> = report()
         .into_iter()
         .filter(|e| belongs(name, &e.name))
@@ -248,6 +270,9 @@ fn table(name: &str) -> Vec<Entry> {
 }
 
 fn fixture_count(entry: &Entry) -> usize {
+    if let Some(own) = osc_entry(&entry.name) {
+        return own.rows;
+    }
     let base = if entry.name.starts_with("gl") || entry.name.starts_with("gk") {
         "rules"
     } else if entry.name == "sequences" {
@@ -282,6 +307,10 @@ fn row_counts_match_fixtures() {
         for e in table(&name) {
             let at = format!("docs/validation/{name}.md: {} {}", e.name, e.kind);
             assert_eq!(e.rows, fixture_count(&e), "{at}: fixture count");
+            if let Some(own) = osc_entry(&e.name) {
+                assert_eq!(e.ratio, own.ratio, "{at}: largest error / tol");
+                continue;
+            }
             let r = report
                 .iter()
                 .find(|r| r.name == e.name && r.kind == e.kind)
@@ -335,6 +364,9 @@ fn largest_errors_match() {
     let report = report();
     for (name, _) in specs() {
         for e in table(&name) {
+            if osc_entry(&e.name).is_some() {
+                continue;
+            }
             let r = report
                 .iter()
                 .find(|r| r.name == e.name && r.kind == e.kind)
