@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rust: new module `cubature` with `cubature` (adaptive integral over a box of 2 to 8 dimensions), `nested2`, `nested3`, `triangle_sym2`, `tetrahedron_sym2`, `triangle_gauss`, `tetrahedron_gauss`, `genz_malik_rule` and `genz_malik_box`. No other language has them yet.
 - Rust: new functions `ooura_sin`, `ooura_cos` (integrals of f(x) sin(wx) and f(x) cos(wx) from 0 to infinity) and `filon_sin`, `filon_cos` (the same on a finite range). No other language has them yet.
 - The SIMD kernels now need the `simd` feature. A default build uses plain scalar code and has no unsafe code.
 - A C library (static and shared) with a header and 36 functions. It gives the same results as the Rust library, bit for bit. Build it from a checkout of this repository.
