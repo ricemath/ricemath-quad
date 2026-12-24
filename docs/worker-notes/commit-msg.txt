@@ -1,0 +1,7 @@
+QUAD-OSCILLATING-AND-MULTIDIMENSIONAL-C-BINDINGS: MATLAB page for the nine new functions
+
+The gate failed in matlab/tests/test_docs.m: no section for ooura_sin and
+the other new functions. Add index rows and sections with checked examples
+to docs/matlab.md.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
