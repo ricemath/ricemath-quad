@@ -4202,3 +4202,35 @@ test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 
 running 4 tests
 test cases::dispatch_matches_scalar_rules ... ok
+test batch_paths_have_equal_bits ... ok
+test cases::odd_lane_counts ... ok
+test cases::special_values ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.52s
+
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.02s
+
+== C library: header is valid C99 and C++11, and each declared function links
+
+== C library: C99 smoke test
+C smoke: 204 checks
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== C library: every example block of docs/c-api.md runs and prints what the page shows
+capi page: ok (18 examples, 16 functions)
+
+== Java: required tools, Java 22 API, strict compiler and javadoc
+
+== Java: header coverage, fixture replay, errors, callbacks, threads, loader and user page
+   Compiling ricemath-quad-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/capi)
+    Finished `release` profile [optimized] target(s) in 4.59s
+Java coverage OK: 40 C functions
+Java replay OK: 986 fixture calls, exact bits in both precisions
+Java behavior OK: errors, callbacks, rules, QAGP and 4 threads
+Java page OK: every function and both executable examples
+Java loader OK: property, environment, jar, system path and missing library
+
+== C#: required tools, restore with no package source, strict build, format check
