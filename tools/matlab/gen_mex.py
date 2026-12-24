@@ -32,6 +32,7 @@ def wrapper(name: str, arity: int) -> str:
 # C type -> (setup line or "", call expression, consumes a user argument).
 ARGUMENTS = {
     "rm_quad_fn": ("cb.handle = callback_arg({item});", "trampoline", True),
+    "rm_quad_fn_n": ("cb.handle = callback_arg({item});", "trampoline_n", True),
     "double": ("", "real_arg({item})", True),
     "uint32_t": ("", "u32_arg({item})", True),
     "const rm_quad_options *": ("rm_quad_options opt = options_arg({item});", "&opt", True),

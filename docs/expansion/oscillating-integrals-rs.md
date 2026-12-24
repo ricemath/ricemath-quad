@@ -52,3 +52,7 @@ forms and exact integration by parts). Test: `tests/oscillatory.rs` at `epsabs =
   names in `RUST_ONLY`; a binding task removes the names it covers.
 - QUADPACK `qawo`/`qawf`: not built; these rules cover the same job.
 - Filon degree: fixed at 4, so polynomials of higher degree are not exact on one panel.
+
+## Languages
+
+Rust and the C library (`rm_quad_ooura_sin`, `rm_quad_ooura_cos`, `rm_quad_filon_sin`, `rm_quad_filon_cos`, with `_f32`) have these functions. The other languages do not yet.

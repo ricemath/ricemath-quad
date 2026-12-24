@@ -37,6 +37,7 @@ public static class Program
 #endif
         Run("coverage of the header", () => Coverage(root));
         Run("replay of the fixtures", () => Replay(tsv));
+        Run("oscillating and multidimensional", OscillatingAndMulti);
         Run("errors", Errors);
         Run("callback exception", CallbackException);
         Run("four threads", Threads);
@@ -46,6 +47,33 @@ public static class Program
         Run("user page", () => Page(root));
         Console.WriteLine(failures == 0 ? "C# tests OK" : $"C# tests FAILED: {failures}");
         return failures == 0 ? 0 : 1;
+    }
+
+    private static void Near(double actual, double expected, double tol, string what) =>
+        Check(Math.Abs(actual - expected) <= tol, $"{what}: {actual} != {expected}");
+
+    private static void OscillatingAndMulti()
+    {
+        var o = new Options(1e-11, 1e-11, 200000);
+        Near(Quad.OouraSin(x => 1.0 / x, 1.0, o).Value, Math.PI / 2, 1e-9, "ooura sin");
+        Near(Quad.OouraCos(x => 1.0 / (1.0 + x * x), 1.0, o).Value, Math.PI / 2 / Math.E, 1e-9, "ooura cos");
+        Near(Quad.FilonCos(x => 1.0, 0.0, 1.0, 10.0, o).Value, Math.Sin(10.0) / 10.0, 1e-9, "filon cos");
+        Near(Quad.FilonSin(x => 1.0f, 0.0f, 1.0f, 2.0f, Quad.OptionsDefaultF32()).Value, (1.0 - Math.Cos(2.0)) / 2.0, 1e-5, "filon sin f32");
+        bool bad = false;
+        try { Quad.OouraSin(x => x, 0.0, o); } catch (QuadException) { bad = true; }
+        Check(bad, "ooura omega 0 must fail");
+        var cube = Quad.Cubature(x => Math.Exp(x[0] + x[1] + x[2]), new double[] { 0, 0, 0 }, new double[] { 1, 1, 1 }, 100,
+            new Options(0.0, 1e-8, 1000000));
+        Near(cube.Value, Math.Pow(Math.E - 1.0, 3), 1e-6, "cubature");
+        Near(Quad.TriangleSym2(x => 1.0, new double[] { 0, 0, 1, 0, 0, 1 }), 0.5, 1e-14, "triangle");
+        Near(Quad.TetrahedronGauss(x => 1.0f, new float[] { 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1 }, 4), 1.0 / 6, 1e-6, "tetrahedron f32");
+        bad = false;
+        try { Quad.Cubature(x => 1.0, new double[] { 0.0 }, new double[] { 1.0 }, 100, o); } catch (QuadException) { bad = true; }
+        Check(bad, "one dimension must fail");
+        bool thrown = false;
+        try { Quad.Cubature(x => throw new InvalidOperationException("callback"), new double[] { 0, 0 }, new double[] { 1, 1 }, 50, o); }
+        catch (InvalidOperationException) { thrown = true; }
+        Check(thrown, "callback exception must reach the caller");
     }
 
     // ---- coverage -------------------------------------------------------------------------
@@ -67,7 +95,7 @@ public static class Program
         string readme = File.ReadAllText(Path.Combine(root, "csharp/README.md"));
         var names = Regex.Matches(header, @"^\s*(?:int32_t|uint32_t|const char \*)\s*(rm_quad_\w+)\(", RegexOptions.Multiline)
             .Select(m => m.Groups[1].Value).ToList();
-        Check(names.Count == 40, $"header functions: {names.Count}");
+        Check(names.Count == 58, $"header functions: {names.Count}");
         var methods = typeof(Quad).GetMethods(BindingFlags.Public | BindingFlags.Static).ToList();
         foreach (string n in names)
         {

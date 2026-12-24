@@ -63,3 +63,7 @@ Reference: `tests/fixtures/cubature.tsv` (exact rational moment solution; mpmath
 - Higher-degree symmetric rules on the triangle and tetrahedron: their constants cannot be derived in closed form here without a solver in the crate; the Gauss collapsed rules cover higher degree.
 - An infinite limit in `nested2`, `nested3` and the simplex rules: not supported (`InvalidInput`); `cubature` supports it on a box.
 - Root re-exports and `capi/`, other languages: next tasks.
+
+## Languages
+
+Rust and the C library have `cubature` (`rm_quad_cubature`, boxes limit 25, 50 or 100) and the four simplex rules, each with `_f32`. `nested2`, `nested3` and `genz_malik_box` are not in the C library yet; the other languages do not have any of these functions yet.

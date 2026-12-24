@@ -29,6 +29,26 @@ public static class Quad
         return r;
     }
 
+    private static T Go<T>(IntegrandN f, Run<T> call)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        using var cb = new CallbackN(f);
+        var d = default(NativeDetail);
+        int code = call(cb.Function, cb.Context, out T r, ref d);
+        cb.Finish(code, ref d);
+        return r;
+    }
+
+    private static T Go<T>(IntegrandNF32 f, Run<T> call)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        using var cb = new CallbackNF32(f);
+        var d = default(NativeDetail);
+        int code = call(cb.Function, cb.Context, out T r, ref d);
+        cb.Finish(code, ref d);
+        return r;
+    }
+
     private static void Check(int code, ref NativeDetail d)
     {
         if (code != 0) throw new QuadException(code, ref d);
@@ -303,5 +323,157 @@ public static class Quad
         var d = default(NativeDetail);
         Check(Native.EpsilonLimitF32(in MemoryMarshal.GetReference(terms), (nuint)terms.Length, out ExtrapolationF32 r, ref d), ref d);
         return r;
+    }
+
+    /// <summary>Integral of f(x) sin(omega x) from 0 to infinity; omega is above 0.</summary>
+    /// <param name="f">The function.</param> <param name="omega">Angular frequency.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static Integral OouraSin(Integrand f, double omega, Options options) =>
+        Go<Integral>(f, (nint fn, nint c, out Integral r, ref NativeDetail d) => Native.OouraSin(fn, c, omega, in options, out r, ref d));
+
+    /// <summary>Integral of f(x) cos(omega x) from 0 to infinity; omega is above 0.</summary>
+    /// <param name="f">The function.</param> <param name="omega">Angular frequency.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static Integral OouraCos(Integrand f, double omega, Options options) =>
+        Go<Integral>(f, (nint fn, nint c, out Integral r, ref NativeDetail d) => Native.OouraCos(fn, c, omega, in options, out r, ref d));
+
+    /// <summary>Integral of f(x) sin(omega x) over a finite range.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param> <param name="omega">Angular frequency.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static Integral FilonSin(Integrand f, double a, double b, double omega, Options options) =>
+        Go<Integral>(f, (nint fn, nint c, out Integral r, ref NativeDetail d) => Native.FilonSin(fn, c, a, b, omega, in options, out r, ref d));
+
+    /// <summary>Integral of f(x) cos(omega x) over a finite range.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param> <param name="omega">Angular frequency.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static Integral FilonCos(Integrand f, double a, double b, double omega, Options options) =>
+        Go<Integral>(f, (nint fn, nint c, out Integral r, ref NativeDetail d) => Native.FilonCos(fn, c, a, b, omega, in options, out r, ref d));
+
+    /// <summary>Adaptive cubature on a box of 2 to 8 dimensions.</summary>
+    /// <param name="f">The function of the point.</param> <param name="lower">Lower limits.</param> <param name="upper">Upper limits.</param>
+    /// <param name="limit">Box list size: 25, 50 or 100.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static Integral Cubature(IntegrandN f, ReadOnlySpan<double> lower, ReadOnlySpan<double> upper, uint limit, Options options)
+    {
+        double[] lo = lower.ToArray();
+        double[] hi = upper.ToArray();
+        return Go<Integral>(f, (nint fn, nint c, out Integral r, ref NativeDetail d) =>
+            Native.Cubature(fn, c, (uint)lo.Length, in MemoryMarshal.GetReference(lo.AsSpan()), in MemoryMarshal.GetReference(hi.AsSpan()), limit, in options, out r, ref d));
+    }
+
+    /// <summary>Degree 2 rule on a triangle: 3 corners of 2 values.</summary>
+    /// <param name="f">The function of the point.</param> <param name="vertices">The corners, row by row.</param> 
+    /// <returns>The integral over the shape.</returns>
+    public static double TriangleSym2(IntegrandN f, ReadOnlySpan<double> vertices)
+    {
+        double[] v = vertices.ToArray();
+        return Go<double>(f, (nint fn, nint c, out double r, ref NativeDetail d) =>
+            Native.TriangleSym2(fn, c, in MemoryMarshal.GetReference(v.AsSpan()), out r, ref d));
+    }
+
+    /// <summary>Degree 2 rule on a tetrahedron: 4 corners of 3 values.</summary>
+    /// <param name="f">The function of the point.</param> <param name="vertices">The corners, row by row.</param> 
+    /// <returns>The integral over the shape.</returns>
+    public static double TetrahedronSym2(IntegrandN f, ReadOnlySpan<double> vertices)
+    {
+        double[] v = vertices.ToArray();
+        return Go<double>(f, (nint fn, nint c, out double r, ref NativeDetail d) =>
+            Native.TetrahedronSym2(fn, c, in MemoryMarshal.GetReference(v.AsSpan()), out r, ref d));
+    }
+
+    /// <summary>Gauss rule on a triangle: 3 corners of 2 values.</summary>
+    /// <param name="f">The function of the point.</param> <param name="vertices">The corners, row by row.</param> <param name="order">Gauss order.</param> 
+    /// <returns>The integral over the shape.</returns>
+    public static double TriangleGauss(IntegrandN f, ReadOnlySpan<double> vertices, uint order)
+    {
+        double[] v = vertices.ToArray();
+        return Go<double>(f, (nint fn, nint c, out double r, ref NativeDetail d) =>
+            Native.TriangleGauss(fn, c, in MemoryMarshal.GetReference(v.AsSpan()), order, out r, ref d));
+    }
+
+    /// <summary>Gauss rule on a tetrahedron: 4 corners of 3 values.</summary>
+    /// <param name="f">The function of the point.</param> <param name="vertices">The corners, row by row.</param> <param name="order">Gauss order.</param> 
+    /// <returns>The integral over the shape.</returns>
+    public static double TetrahedronGauss(IntegrandN f, ReadOnlySpan<double> vertices, uint order)
+    {
+        double[] v = vertices.ToArray();
+        return Go<double>(f, (nint fn, nint c, out double r, ref NativeDetail d) =>
+            Native.TetrahedronGauss(fn, c, in MemoryMarshal.GetReference(v.AsSpan()), order, out r, ref d));
+    }
+
+    /// <summary>Integral of f(x) sin(omega x) from 0 to infinity; omega is above 0.</summary>
+    /// <param name="f">The function.</param> <param name="omega">Angular frequency.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static IntegralF32 OouraSin(IntegrandF32 f, float omega, OptionsF32 options) =>
+        Go<IntegralF32>(f, (nint fn, nint c, out IntegralF32 r, ref NativeDetail d) => Native.OouraSinF32(fn, c, omega, in options, out r, ref d));
+
+    /// <summary>Integral of f(x) cos(omega x) from 0 to infinity; omega is above 0.</summary>
+    /// <param name="f">The function.</param> <param name="omega">Angular frequency.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static IntegralF32 OouraCos(IntegrandF32 f, float omega, OptionsF32 options) =>
+        Go<IntegralF32>(f, (nint fn, nint c, out IntegralF32 r, ref NativeDetail d) => Native.OouraCosF32(fn, c, omega, in options, out r, ref d));
+
+    /// <summary>Integral of f(x) sin(omega x) over a finite range.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param> <param name="omega">Angular frequency.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static IntegralF32 FilonSin(IntegrandF32 f, float a, float b, float omega, OptionsF32 options) =>
+        Go<IntegralF32>(f, (nint fn, nint c, out IntegralF32 r, ref NativeDetail d) => Native.FilonSinF32(fn, c, a, b, omega, in options, out r, ref d));
+
+    /// <summary>Integral of f(x) cos(omega x) over a finite range.</summary>
+    /// <param name="f">The function.</param> <param name="a">Lower end.</param> <param name="b">Upper end.</param> <param name="omega">Angular frequency.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static IntegralF32 FilonCos(IntegrandF32 f, float a, float b, float omega, OptionsF32 options) =>
+        Go<IntegralF32>(f, (nint fn, nint c, out IntegralF32 r, ref NativeDetail d) => Native.FilonCosF32(fn, c, a, b, omega, in options, out r, ref d));
+
+    /// <summary>Adaptive cubature on a box of 2 to 8 dimensions.</summary>
+    /// <param name="f">The function of the point.</param> <param name="lower">Lower limits.</param> <param name="upper">Upper limits.</param>
+    /// <param name="limit">Box list size: 25, 50 or 100.</param> <param name="options">Tolerances.</param>
+    /// <returns>The integral.</returns>
+    public static IntegralF32 Cubature(IntegrandNF32 f, ReadOnlySpan<float> lower, ReadOnlySpan<float> upper, uint limit, OptionsF32 options)
+    {
+        float[] lo = lower.ToArray();
+        float[] hi = upper.ToArray();
+        return Go<IntegralF32>(f, (nint fn, nint c, out IntegralF32 r, ref NativeDetail d) =>
+            Native.CubatureF32(fn, c, (uint)lo.Length, in MemoryMarshal.GetReference(lo.AsSpan()), in MemoryMarshal.GetReference(hi.AsSpan()), limit, in options, out r, ref d));
+    }
+
+    /// <summary>Degree 2 rule on a triangle: 3 corners of 2 values.</summary>
+    /// <param name="f">The function of the point.</param> <param name="vertices">The corners, row by row.</param> 
+    /// <returns>The integral over the shape.</returns>
+    public static float TriangleSym2(IntegrandNF32 f, ReadOnlySpan<float> vertices)
+    {
+        float[] v = vertices.ToArray();
+        return Go<float>(f, (nint fn, nint c, out float r, ref NativeDetail d) =>
+            Native.TriangleSym2F32(fn, c, in MemoryMarshal.GetReference(v.AsSpan()), out r, ref d));
+    }
+
+    /// <summary>Degree 2 rule on a tetrahedron: 4 corners of 3 values.</summary>
+    /// <param name="f">The function of the point.</param> <param name="vertices">The corners, row by row.</param> 
+    /// <returns>The integral over the shape.</returns>
+    public static float TetrahedronSym2(IntegrandNF32 f, ReadOnlySpan<float> vertices)
+    {
+        float[] v = vertices.ToArray();
+        return Go<float>(f, (nint fn, nint c, out float r, ref NativeDetail d) =>
+            Native.TetrahedronSym2F32(fn, c, in MemoryMarshal.GetReference(v.AsSpan()), out r, ref d));
+    }
+
+    /// <summary>Gauss rule on a triangle: 3 corners of 2 values.</summary>
+    /// <param name="f">The function of the point.</param> <param name="vertices">The corners, row by row.</param> <param name="order">Gauss order.</param> 
+    /// <returns>The integral over the shape.</returns>
+    public static float TriangleGauss(IntegrandNF32 f, ReadOnlySpan<float> vertices, uint order)
+    {
+        float[] v = vertices.ToArray();
+        return Go<float>(f, (nint fn, nint c, out float r, ref NativeDetail d) =>
+            Native.TriangleGaussF32(fn, c, in MemoryMarshal.GetReference(v.AsSpan()), order, out r, ref d));
+    }
+
+    /// <summary>Gauss rule on a tetrahedron: 4 corners of 3 values.</summary>
+    /// <param name="f">The function of the point.</param> <param name="vertices">The corners, row by row.</param> <param name="order">Gauss order.</param> 
+    /// <returns>The integral over the shape.</returns>
+    public static float TetrahedronGauss(IntegrandNF32 f, ReadOnlySpan<float> vertices, uint order)
+    {
+        float[] v = vertices.ToArray();
+        return Go<float>(f, (nint fn, nint c, out float r, ref NativeDetail d) =>
+            Native.TetrahedronGaussF32(fn, c, in MemoryMarshal.GetReference(v.AsSpan()), order, out r, ref d));
     }
 }

@@ -126,6 +126,24 @@ internal static partial class Native
     [LibraryImport(L, EntryPoint = "rm_quad_qags")] internal static partial int Qags(nint f, nint c, double a, double b, uint limit, in Options o, out Integral r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_qagi")] internal static partial int Qagi(nint f, nint c, double a, double b, uint limit, in Options o, out Integral r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_qagp")] internal static partial int Qagp(nint f, nint c, double a, double b, in double p, nuint np, uint limit, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_ooura_sin")] internal static partial int OouraSin(nint f, nint c, double w, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_ooura_cos")] internal static partial int OouraCos(nint f, nint c, double w, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_filon_sin")] internal static partial int FilonSin(nint f, nint c, double a, double b, double w, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_filon_cos")] internal static partial int FilonCos(nint f, nint c, double a, double b, double w, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_cubature")] internal static partial int Cubature(nint f, nint c, uint dim, in double lo, in double hi, uint limit, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_triangle_sym2")] internal static partial int TriangleSym2(nint f, nint c, in double v, out double r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_tetrahedron_sym2")] internal static partial int TetrahedronSym2(nint f, nint c, in double v, out double r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_triangle_gauss")] internal static partial int TriangleGauss(nint f, nint c, in double v, uint order, out double r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_tetrahedron_gauss")] internal static partial int TetrahedronGauss(nint f, nint c, in double v, uint order, out double r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_ooura_sin_f32")] internal static partial int OouraSinF32(nint f, nint c, float w, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_ooura_cos_f32")] internal static partial int OouraCosF32(nint f, nint c, float w, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_filon_sin_f32")] internal static partial int FilonSinF32(nint f, nint c, float a, float b, float w, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_filon_cos_f32")] internal static partial int FilonCosF32(nint f, nint c, float a, float b, float w, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_cubature_f32")] internal static partial int CubatureF32(nint f, nint c, uint dim, in float lo, in float hi, uint limit, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_triangle_sym2_f32")] internal static partial int TriangleSym2F32(nint f, nint c, in float v, out float r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_tetrahedron_sym2_f32")] internal static partial int TetrahedronSym2F32(nint f, nint c, in float v, out float r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_triangle_gauss_f32")] internal static partial int TriangleGaussF32(nint f, nint c, in float v, uint order, out float r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_tetrahedron_gauss_f32")] internal static partial int TetrahedronGaussF32(nint f, nint c, in float v, uint order, out float r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_tanh_sinh")] internal static partial int TanhSinh(nint f, nint c, double a, double b, in Options o, out Integral r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_exp_sinh")] internal static partial int ExpSinh(nint f, nint c, double a, double b, in Options o, out Integral r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_sinh_sinh")] internal static partial int SinhSinh(nint f, nint c, in Options o, out Integral r, ref NativeDetail d);
@@ -157,4 +175,72 @@ internal static partial class Native
     [LibraryImport(L, EntryPoint = "rm_quad_gauss_legendre_order")] internal static partial uint GaussLegendreOrder(uint index);
     [LibraryImport(L, EntryPoint = "rm_quad_pair_points")] internal static partial uint PairPoints(uint pair);
     [LibraryImport(L, EntryPoint = "rm_quad_version")] internal static partial nint Version();
+}
+
+/// <summary>Holds a several-variable double callback for the length of one C call.</summary>
+internal sealed unsafe class CallbackN : IDisposable
+{
+    private readonly IntegrandN _f;
+    private GCHandle _handle;
+    private ExceptionDispatchInfo? _error;
+
+    internal CallbackN(IntegrandN f)
+    {
+        _f = f;
+        _handle = GCHandle.Alloc(this);
+    }
+
+    internal nint Function => (nint)(delegate* unmanaged[Cdecl]<double*, nuint, nint, double>)&Trampoline;
+    internal nint Context => GCHandle.ToIntPtr(_handle);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static double Trampoline(double* x, nuint n, nint ctx)
+    {
+        var self = (CallbackN)GCHandle.FromIntPtr(ctx).Target!;
+        if (self._error is not null) return double.NaN;
+        try { return self._f(new ReadOnlySpan<double>(x, (int)n)); }
+        catch (Exception e) { self._error = ExceptionDispatchInfo.Capture(e); return double.NaN; }
+    }
+
+    internal void Finish(int code, ref NativeDetail detail)
+    {
+        _error?.Throw();
+        if (code != 0) throw new QuadException(code, ref detail);
+    }
+
+    public void Dispose() => _handle.Free();
+}
+
+/// <summary>Holds a several-variable float callback for the length of one C call.</summary>
+internal sealed unsafe class CallbackNF32 : IDisposable
+{
+    private readonly IntegrandNF32 _f;
+    private GCHandle _handle;
+    private ExceptionDispatchInfo? _error;
+
+    internal CallbackNF32(IntegrandNF32 f)
+    {
+        _f = f;
+        _handle = GCHandle.Alloc(this);
+    }
+
+    internal nint Function => (nint)(delegate* unmanaged[Cdecl]<float*, nuint, nint, float>)&Trampoline;
+    internal nint Context => GCHandle.ToIntPtr(_handle);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static float Trampoline(float* x, nuint n, nint ctx)
+    {
+        var self = (CallbackNF32)GCHandle.FromIntPtr(ctx).Target!;
+        if (self._error is not null) return float.NaN;
+        try { return self._f(new ReadOnlySpan<float>(x, (int)n)); }
+        catch (Exception e) { self._error = ExceptionDispatchInfo.Capture(e); return float.NaN; }
+    }
+
+    internal void Finish(int code, ref NativeDetail detail)
+    {
+        _error?.Throw();
+        if (code != 0) throw new QuadException(code, ref detail);
+    }
+
+    public void Dispose() => _handle.Free();
 }

@@ -20,12 +20,49 @@ public final class BehaviorTest {
         near(Quad.qagp(x -> Math.abs(x - 0.25), 0.0, 1.0, new double[]{0.25}, 50, o).value(), 0.3125, 1e-14);
         near(Quad.qagp(x -> Math.abs(x - 0.25f), 0.0f, 1.0f, new float[]{0.25f}, 50, f).value(), 0.3125, 1e-6);
     }
+    private static void oscillatingAndMulti() {
+        var o = new Quad.Options(1e-11, 1e-11, 200000);
+        var f = Quad.optionsDefaultF32();
+        near(Quad.oouraSin(x -> 1.0 / x, 1.0, o).value(), Math.PI / 2, 1e-9);
+        near(Quad.oouraCos(x -> 1.0 / (1.0 + x * x), 1.0, o).value(), Math.PI / 2 / Math.E, 1e-9);
+        near(Quad.filonSin(x -> x, 0.0, 1.0, 10.0, o).value(), (Math.sin(10.0) - 10.0 * Math.cos(10.0)) / 100.0, 1e-9);
+        near(Quad.filonCos(x -> 1.0, 0.0, 1.0, 10.0, o).value(), Math.sin(10.0) / 10.0, 1e-9);
+        near(Quad.oouraSin(x -> 1.0f / x, 1.0f, f).value(), Math.PI / 2, 1e-3);
+        near(Quad.filonSin(x -> 1.0f, 0.0f, 1.0f, 2.0f, f).value(), (1.0 - Math.cos(2.0)) / 2.0, 1e-5);
+        boolean rejected = false;
+        try { Quad.oouraSin(x -> x, 0.0, o); } catch (QuadException e) { rejected = true; }
+        check(rejected, "ooura omega 0 must fail");
+        var cube = Quad.cubature(x -> Math.exp(x[0] + x[1] + x[2]), new double[]{0, 0, 0}, new double[]{1, 1, 1}, 100,
+            new Quad.Options(0.0, 1e-8, 1000000));
+        near(cube.value(), Math.pow(Math.E - 1.0, 3), 1e-6);
+        var cubeF = Quad.cubature(x -> x[0] * x[1], new float[]{0f, 0f}, new float[]{1f, 1f}, 50, f);
+        near(cubeF.value(), 0.25, 1e-5);
+        var tri = new double[]{0, 0, 1, 0, 0, 1};
+        near(Quad.triangleSym2(x -> 1.0, tri), 0.5, 1e-14);
+        near(Quad.triangleGauss(x -> x[0], tri, 4), 1.0 / 6, 1e-14);
+        var tet = new double[]{0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1};
+        near(Quad.tetrahedronSym2(x -> 1.0, tet), 1.0 / 6, 1e-14);
+        near(Quad.tetrahedronGauss(x -> 1.0, tet, 4), 1.0 / 6, 1e-14);
+        near(Quad.triangleSym2(x -> 1.0f, new float[]{0, 0, 1, 0, 0, 1}), 0.5, 1e-6);
+        near(Quad.tetrahedronGauss(x -> 1.0f, new float[]{0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1}, 4), 1.0 / 6, 1e-6);
+        boolean bad = false;
+        try { Quad.cubature(x -> 1.0, new double[]{0.0}, new double[]{1.0}, 100, o); } catch (QuadException e) { bad = true; }
+        check(bad, "one dimension must fail");
+        bad = false;
+        try { Quad.triangleGauss(x -> 1.0, tri, 0); } catch (QuadException e) { bad = true; }
+        check(bad, "order 0 must fail");
+        boolean thrown = false;
+        try { Quad.cubature(x -> { throw new IllegalStateException("callback"); }, new double[]{0, 0}, new double[]{1, 1}, 50, o); }
+        catch (IllegalStateException e) { thrown = true; }
+        check(thrown, "callback exception must reach the caller");
+    }
     /** Runs behavioral checks.
      * @param args unused
      * @throws Exception if a thread fails
      */
     public static void main(String[] args) throws Exception {
         solve();
+        oscillatingAndMulti();
         var options = Quad.optionsDefault();
         for (int i = 0; i < Quad.gaussLegendreOrderCount(); i++) {
             int n = (int) Quad.gaussLegendreOrder(i);

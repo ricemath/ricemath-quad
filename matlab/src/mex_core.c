@@ -158,6 +158,25 @@ static double trampoline(double x, void *ctx)
     mxDestroyArray(in[1]);
     return value;
 }
+/* Point callback: the handle gets a column vector of n values; an error gives NaN. */
+static double trampoline_n(const double *x, size_t n, void *ctx)
+{
+    Callback *cb = ctx;
+    mxArray *in[2];
+    mxArray *out = NULL;
+    double value = NAN;
+    in[0] = cb->handle;
+    in[1] = mxCreateDoubleMatrix((mwSize)n, 1, mxREAL);
+    (void)memcpy(mxGetPr(in[1]), x, n * sizeof(double));
+    if (mexCallMATLAB(1, &out, 2, in, "feval") == 0 && out != NULL) {
+        if (mxIsDouble(out) && !mxIsComplex(out) && mxGetNumberOfElements(out) == 1) {
+            value = mxGetScalar(out);
+        }
+        mxDestroyArray(out);
+    }
+    mxDestroyArray(in[1]);
+    return value;
+}
 static mxArray *callback_arg(const mxArray *input)
 {
     if (!mxIsClass(input, "function_handle")) {
