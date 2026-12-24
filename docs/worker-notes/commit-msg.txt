@@ -1,3 +1,0 @@
-go: add Genz-Malik cubature (rule, box, adaptive Cubature) with fixture replay test
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

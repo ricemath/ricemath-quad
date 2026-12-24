@@ -1,3 +1,0 @@
-- Findings: .git-msg scratch files are already absent from the head (bdf10e39); nothing tracked there. No scope change needed.
-- Go has oscillating functions (go/oscillating.go). Added go/cubature.go (rule, box, adaptive Cubature) and go/cubature_test.go replaying tests/fixtures/cubature.tsv; 3 tests pass.
-- Not done: Go nested2/nested3/simplex rules, Go page text, Ada, wasm, Excel, website pages, CHANGELOG. Next run continues in that order.
