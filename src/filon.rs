@@ -113,8 +113,16 @@ fn moments<T: Float>(theta: T) -> ([T; 5], [T; 5]) {
         for k in 1..5_usize {
             let even = k % 2 == 0;
             let kk = T::from_u32(k as u32);
-            s[k] = (if even { T::ZERO } else { -T::from_u32(2) * cs / theta }) + kk / theta * c[k - 1];
-            c[k] = (if even { T::from_u32(2) * sn / theta } else { T::ZERO }) - kk / theta * s[k - 1];
+            s[k] = (if even {
+                T::ZERO
+            } else {
+                -T::from_u32(2) * cs / theta
+            }) + kk / theta * c[k - 1];
+            c[k] = (if even {
+                T::from_u32(2) * sn / theta
+            } else {
+                T::ZERO
+            }) - kk / theta * s[k - 1];
         }
         // k = 0 sine moment is 0 (odd integrand)
     }
@@ -196,7 +204,11 @@ fn filon<T: Float, F: FnMut(T) -> T>(
     if a == b {
         return Ok(result);
     }
-    let (lo, hi, sign) = if a < b { (a, b, T::ONE) } else { (b, a, -T::ONE) };
+    let (lo, hi, sign) = if a < b {
+        (a, b, T::ONE)
+    } else {
+        (b, a, -T::ONE)
+    };
     let r = T::from_f64(core::f64::consts::FRAC_1_SQRT_2);
     let nodes = [T::ONE, r, T::ZERO, -r, -T::ONE];
     let total = hi - lo;

@@ -19,8 +19,6 @@ FINITE_WS = ["0", "1e-3", "0.1", "1", "10", "100", "1000"]
 
 def poly_exact(coef, w, a, b, cosine):
     """Integral over [a, b] of p(x) sin(wx) or cos(wx), p given by coefficients c0..cn."""
-    if w == 0:
-        return mp.polyval(coef[::-1], b) - mp.polyval(coef[::-1], a) if cosine is None else None
     derivs, cur = [], list(coef)
     while cur:
         derivs.append(cur)
@@ -77,9 +75,6 @@ def main():
                 if w == 0 and not cosine:
                     continue
                 if w == 0:
-                    v = mp.polyval([mp.mpf(c) for c in coef[::-1]], mp.mpf(b)) - \
-                        mp.polyval([mp.mpf(c) for c in coef[::-1]], mp.mpf(a))
-                    # antiderivative evaluated through the plain integral
                     v = mp.quad(lambda x: mp.polyval([mp.mpf(c) for c in coef[::-1]], x),
                                 [mp.mpf(a), mp.mpf(b)])
                 else:
