@@ -318,7 +318,7 @@ func cubCount(n int) uint32 {
 	if n > math.MaxUint32 {
 		return math.MaxUint32
 	}
-	return uint32(n)
+	return uint32(n & math.MaxUint32)
 }
 
 // Cubature integrates f over a box of 2 to 8 dimensions. maxBoxes is the largest number of boxes (at least 1).

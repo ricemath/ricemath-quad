@@ -49,9 +49,38 @@ func TestNestedReplay(t *testing.T) {
 	}
 }
 
+func checkTriMono(t *testing.T, key string, e []float64, sum, want float64) {
+	unit := [3][2]float64{{0, 0}, {1, 0}, {0, 1}}
+	f := func(x, y float64) float64 { return math.Pow(x, e[0]) * math.Pow(y, e[1]) }
+	g, err := TriangleGauss(f, unit, 4)
+	if err != nil || math.Abs(g-want) > 1e-15 {
+		t.Errorf("%s gauss %g %v want %g", key, g, err, want)
+	}
+	if sum <= 2 {
+		s, err := TriangleSym2(f, unit)
+		if err != nil || math.Abs(s-want) > 1e-15 {
+			t.Errorf("%s sym2 %g %v want %g", key, s, err, want)
+		}
+	}
+}
+
+func checkTetMono(t *testing.T, key string, e []float64, sum, want float64) {
+	tet := [4][3]float64{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}}
+	f := func(x, y, z float64) float64 { return math.Pow(x, e[0]) * math.Pow(y, e[1]) * math.Pow(z, e[2]) }
+	g, err := TetrahedronGauss(f, tet, 4)
+	if err != nil || math.Abs(g-want) > 1e-15 {
+		t.Errorf("%s gauss %g %v want %g", key, g, err, want)
+	}
+	if sum <= 2 {
+		s, err := TetrahedronSym2(f, tet)
+		if err != nil || math.Abs(s-want) > 1e-15 {
+			t.Errorf("%s sym2 %g %v want %g", key, s, err, want)
+		}
+	}
+}
+
 func TestSimplexReplay(t *testing.T) {
 	tri := [3][2]float64{{0, 0}, {2, 0}, {1, 3}}
-	unit := [3][2]float64{{0, 0}, {1, 0}, {0, 1}}
 	tet := [4][3]float64{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}}
 	table, err := fixture.Read(repoPath(t, "tests/fixtures/cubature.tsv"))
 	if err != nil {
@@ -77,30 +106,10 @@ func TestSimplexReplay(t *testing.T) {
 		}
 		want, _ := strconv.ParseFloat(row[2], 64)
 		if pre == "trimono_" {
-			f := func(x, y float64) float64 { return math.Pow(x, e[0]) * math.Pow(y, e[1]) }
-			g, err := TriangleGauss(f, unit, 4)
-			if err != nil || math.Abs(g-want) > 1e-15 {
-				t.Errorf("%s gauss %g %v want %g", row[0], g, err, want)
-			}
-			if sum <= 2 {
-				s, err := TriangleSym2(f, unit)
-				if err != nil || math.Abs(s-want) > 1e-15 {
-					t.Errorf("%s sym2 %g %v want %g", row[0], s, err, want)
-				}
-			}
+			checkTriMono(t, row[0], e, sum, want)
 			tris++
 		} else {
-			f := func(x, y, z float64) float64 { return math.Pow(x, e[0]) * math.Pow(y, e[1]) * math.Pow(z, e[2]) }
-			g, err := TetrahedronGauss(f, tet, 4)
-			if err != nil || math.Abs(g-want) > 1e-15 {
-				t.Errorf("%s gauss %g %v want %g", row[0], g, err, want)
-			}
-			if sum <= 2 {
-				s, err := TetrahedronSym2(f, tet)
-				if err != nil || math.Abs(s-want) > 1e-15 {
-					t.Errorf("%s sym2 %g %v want %g", row[0], s, err, want)
-				}
-			}
+			checkTetMono(t, row[0], e, sum, want)
 			tets++
 		}
 	}
