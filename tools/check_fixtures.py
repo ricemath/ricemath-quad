@@ -13,7 +13,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIX = ROOT / "tests" / "fixtures"
-HEADER = "# generator: tools/oracle/gen_fixtures.py "
+HEADER = ("# generator: tools/oracle/gen_fixtures.py ", "# generator: tools/oracle/gen_oscillatory.py ")
 
 
 def check_entry(digest: str, rows: str, rel: str, path: pathlib.Path) -> list[str]:
