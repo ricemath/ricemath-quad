@@ -1,0 +1,3 @@
+- Findings: .git-msg scratch files are already absent from the head (bdf10e39); nothing tracked there. No scope change needed.
+- Go has oscillating functions (go/oscillating.go). Cubature is not in Go yet. Plan: port src cubature to go/cubature.go with a test on tests/fixtures/cubature.tsv.
+- Then Ada, wasm, Excel if time allows; commit after each.
