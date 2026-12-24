@@ -6,23 +6,23 @@ use ricemath_quad::{Options, Status, filon_cos, filon_sin, ooura_cos, ooura_sin}
 const ROWS: &str = include_str!("../fixtures/oscillatory.tsv");
 
 /// The tolerance of the documentation: |value - o| <= 1e-8 * max(1, |o|).
-pub const REL_TOL: f64 = 1e-8;
+pub(crate) const REL_TOL: f64 = 1e-8;
 
-pub struct Case {
-    pub label: String,
-    pub value: f64,
-    pub o: f64,
-    pub converged: bool,
+pub(crate) struct Case {
+    pub(crate) label: String,
+    pub(crate) value: f64,
+    pub(crate) o: f64,
+    pub(crate) converged: bool,
 }
 
 impl Case {
     /// The error in units of the documented tolerance.
-    pub fn ratio(&self) -> f64 {
+    pub(crate) fn ratio(&self) -> f64 {
         (self.value - self.o).abs() / (REL_TOL * self.o.abs().max(1.0))
     }
 }
 
-pub fn options() -> Options<f64> {
+pub(crate) fn options() -> Options<f64> {
     let mut o = Options::<f64>::default();
     o.epsabs = 1e-11;
     o.epsrel = 1e-11;
@@ -43,7 +43,7 @@ fn f(family: &str, x: f64) -> f64 {
 }
 
 /// The rows of one function (`ooura_sin`, `ooura_cos`, `filon_sin` or `filon_cos`).
-pub fn cases(name: &str) -> Vec<Case> {
+pub(crate) fn cases(name: &str) -> Vec<Case> {
     let (half_line, kind) = match name {
         "ooura_sin" => (true, "sin"),
         "ooura_cos" => (true, "cos"),
