@@ -72,6 +72,10 @@ pub struct CubBox<T> {
 impl<T: Float> CubBox<T> {
     /// An empty box, to fill a slice for [`cubature`].
     ///
+    /// # Usage
+    ///
+    /// `CubBox::new()` has no argument; fill a slice with it and pass the slice to [`cubature`].
+    ///
     /// # Examples
     ///
     /// ```
@@ -79,6 +83,9 @@ impl<T: Float> CubBox<T> {
     /// let boxes = [CubBox::<f64>::new(); 64];
     /// assert_eq!(boxes.len(), 64);
     /// ```
+    ///
+    /// # See also
+    /// - [`cubature`]: the integration that uses the slice.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -143,6 +150,10 @@ fn frac<T: Float>(p: u32, q: u32) -> T {
 /// assert!(points > 0.0 && (r.w7[0] - r.w5[0]).abs() > 0.0);
 /// assert!(genz_malik_rule::<f64>(1).is_err());
 /// ```
+///
+/// # See also
+/// - [`genz_malik_box`]: one application of the pair on a box.
+/// - [`cubature`]: the adaptive integration that uses it.
 pub fn genz_malik_rule<T: Float>(n: usize) -> Result<GenzMalikRule<T>, Error<T>> {
     if !(2..=MAX_DIMENSION).contains(&n) {
         return Err(Error::InvalidInput {
@@ -427,6 +438,10 @@ pub struct BoxEstimate<T> {
 /// assert!((r.value - 1.0).abs() < 1e-14);
 /// assert_eq!(r.evaluations, 17);
 /// ```
+///
+/// # See also
+/// - [`cubature`]: adaptive integration over a box.
+/// - [`genz_malik_rule`]: the weights of the pair.
 pub fn genz_malik_box<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     lower: &[T],
@@ -478,6 +493,10 @@ pub fn genz_malik_box<T: Float, F: FnMut(&[T]) -> T>(
 /// let exact = (1.0_f64.exp() - 1.0).powi(2);
 /// assert!((r.value - exact).abs() < 1e-8);
 /// ```
+///
+/// # See also
+/// - [`genz_malik_box`]: a single application of the rule.
+/// - [`nested2`]: nested integration with limits that depend on outer variables.
 pub fn cubature<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     lower: &[T],
@@ -672,6 +691,10 @@ fn finish<T: Float>(
 ///                 &mut Workspace::<f64, 50>::new()).unwrap();
 /// assert!((r.value - 0.5).abs() < 1e-12);
 /// ```
+///
+/// # See also
+/// - [`nested3`]: the same in 3 dimensions.
+/// - [`cubature`]: a box with constant limits.
 pub fn nested2<T, F, G, H, const N: usize, const M: usize>(
     mut f: F,
     a: T,
@@ -710,6 +733,10 @@ where
     finish(&nest, r, 0)
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "four limit functions, three work areas"
+)]
 /// Nested integration in 3 dimensions: `y` between `ylo(x)` and `yhi(x)`, `z` between
 /// `zlo(x, y)` and `zhi(x, y)`.
 ///
@@ -733,10 +760,10 @@ where
 ///                 &Options::default(), &mut w.0, &mut w.1, &mut w.2).unwrap();
 /// assert!((r.value - 1.0 / 6.0).abs() < 1e-12);
 /// ```
-#[expect(
-    clippy::too_many_arguments,
-    reason = "four limit functions and three work areas"
-)]
+///
+/// # See also
+/// - [`nested2`]: the same in 2 dimensions.
+/// - [`cubature`]: a box with constant limits.
 pub fn nested3<T, F, G1, H1, G2, H2, const N: usize, const M: usize, const K: usize>(
     mut f: F,
     a: T,
@@ -824,6 +851,10 @@ fn call<T: Float>(x: T, v: T) -> Result<T, Error<T>> {
 /// let v = triangle_sym2(|x: f64, y: f64| x * y, [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]).unwrap();
 /// assert!((v - 1.0 / 24.0).abs() < 1e-15);
 /// ```
+///
+/// # See also
+/// - [`triangle_gauss`]: higher degree on a triangle.
+/// - [`tetrahedron_sym2`]: the same in 3 dimensions.
 pub fn triangle_sym2<T: Float, F: FnMut(T, T) -> T>(
     mut f: F,
     v: [[T; 2]; 3],
@@ -865,6 +896,10 @@ fn triangle_area<T: Float>(v: &[[T; 2]; 3]) -> T {
 /// let r = tetrahedron_sym2(|x: f64, y: f64, z: f64| x + y + z, v).unwrap();
 /// assert!((r - 0.125).abs() < 1e-15);
 /// ```
+///
+/// # See also
+/// - [`tetrahedron_gauss`]: higher degree on a tetrahedron.
+/// - [`triangle_sym2`]: the same in 2 dimensions.
 pub fn tetrahedron_sym2<T: Float, F: FnMut(T, T, T) -> T>(
     mut f: F,
     v: [[T; 3]; 4],
@@ -922,6 +957,10 @@ fn tetra_volume<T: Float>(v: &[[T; 3]; 4]) -> T {
 /// let v = triangle_gauss(|x: f64, y: f64| x * x * y, [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]], 3).unwrap();
 /// assert!((v - 1.0 / 60.0).abs() < 1e-15);
 /// ```
+///
+/// # See also
+/// - [`triangle_sym2`]: the degree 2 rule with three calls.
+/// - [`tetrahedron_gauss`]: the same in 3 dimensions.
 pub fn triangle_gauss<T: Float, F: FnMut(T, T) -> T>(
     mut f: F,
     v: [[T; 2]; 3],
@@ -985,6 +1024,10 @@ pub fn triangle_gauss<T: Float, F: FnMut(T, T) -> T>(
 /// let r = tetrahedron_gauss(|x: f64, y: f64, z: f64| x * y * z, v, 3).unwrap();
 /// assert!((r - 1.0 / 720.0).abs() < 1e-15);
 /// ```
+///
+/// # See also
+/// - [`tetrahedron_sym2`]: the degree 2 rule with four calls.
+/// - [`triangle_gauss`]: the same in 2 dimensions.
 pub fn tetrahedron_gauss<T: Float, F: FnMut(T, T, T) -> T>(
     mut f: F,
     v: [[T; 3]; 4],
