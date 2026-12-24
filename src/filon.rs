@@ -192,6 +192,18 @@ fn panel<T: Float, F: FnMut(T) -> T>(
     Ok(half * sum)
 }
 
+fn check<T: Float>(a: T, b: T, omega: T, options: &Options<T>) -> Result<(), Error<T>> {
+    options.validate()?;
+    check_finite_limits(a, b)?;
+    if omega.is_finite() {
+        Ok(())
+    } else {
+        Err(Error::InvalidInput {
+            reason: "omega must be finite",
+        })
+    }
+}
+
 fn filon<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
@@ -200,13 +212,7 @@ fn filon<T: Float, F: FnMut(T) -> T>(
     options: &Options<T>,
     cosine: bool,
 ) -> Result<Integral<T>, Error<T>> {
-    options.validate()?;
-    check_finite_limits(a, b)?;
-    if !omega.is_finite() {
-        return Err(Error::InvalidInput {
-            reason: "omega must be finite",
-        });
-    }
+    check(a, b, omega, options)?;
     let mut result = Integral {
         value: T::ZERO,
         abserr: T::ZERO,
