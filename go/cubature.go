@@ -43,8 +43,10 @@ func NewGenzMalikRule[T Float](n int) (GenzMalikRule[T], error) {
 	q2 := (s2*b*b - b*s4) / det / 2
 	q3 := (a*s4 - a*a*s2) / det / 2
 	q1 := one - 2*nn*(q2+q3) - 2*nn*(nn-one)*p4
-	return GenzMalikRule[T]{Dimension: n, A: a, B: b, C: c,
-		W7: [5]T{w1, w2, w3, w4, w5v}, W5: [4]T{q1, q2, q3, p4}}, nil
+	return GenzMalikRule[T]{
+		Dimension: n, A: a, B: b, C: c,
+		W7: [5]T{w1, w2, w3, w4, w5v}, W5: [4]T{q1, q2, q3, p4},
+	}, nil
 }
 
 type axisKind int
