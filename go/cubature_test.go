@@ -11,6 +11,8 @@ import (
 )
 
 // TestCubatureReplay reads tests/fixtures/cubature.tsv in place with the tolerances of tests/cubature.rs.
+//
+//nolint:gocyclo // one table-driven replay of every fixture kind
 func TestCubatureReplay(t *testing.T) {
 	table, err := fixture.Read(repoPath(t, "tests/fixtures/cubature.tsv"))
 	if err != nil {
@@ -40,7 +42,7 @@ func TestCubatureReplay(t *testing.T) {
 			}
 			weights++
 		case strings.HasPrefix(key, "mono_"):
-			var e []int
+			e := make([]int, 0, 8)
 			for _, s := range strings.Split(key[5:], "_") {
 				p, _ := strconv.Atoi(s)
 				e = append(e, p)
@@ -99,7 +101,7 @@ func TestCubatureInfiniteAndReversed(t *testing.T) {
 }
 
 func TestCubatureInvalidInput(t *testing.T) {
-	g := func(x []float64) float64 { return 1 }
+	g := func(_ []float64) float64 { return 1 }
 	opts := DefaultOptions[float64]()
 	if _, err := Cubature(g, []float64{0}, []float64{1}, opts, 10); !errors.Is(err, ErrInvalidInput) {
 		t.Errorf("one dimension: %v", err)
@@ -110,7 +112,7 @@ func TestCubatureInvalidInput(t *testing.T) {
 	if _, err := Cubature(g, []float64{0, 0}, []float64{1, 1}, opts, 0); !errors.Is(err, ErrInvalidInput) {
 		t.Errorf("no boxes: %v", err)
 	}
-	bad := func(x []float64) float64 { return math.NaN() }
+	bad := func(_ []float64) float64 { return math.NaN() }
 	if _, err := Cubature(bad, []float64{0, 0}, []float64{1, 1}, opts, 10); !errors.Is(err, ErrNonFiniteValue) {
 		t.Errorf("NaN value: %v", err)
 	}

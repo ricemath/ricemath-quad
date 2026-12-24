@@ -94,6 +94,7 @@ func (m *cubMapping[T]) eval(f func([]T) T, t *cubArr[T]) (T, error) {
 	return v, nil
 }
 
+//nolint:funlen // one pass over the rule points mirrors the Rust code line for line
 func cubApply[T Float](m *cubMapping[T], f func([]T) T, rule *GenzMalikRule[T], center, half *cubArr[T]) (value, errEst T, axis int, err error) {
 	n := rule.Dimension
 	r2, r3, r5 := sqrt(rule.A), sqrt(rule.B), sqrt(rule.C)
@@ -180,7 +181,7 @@ func cubApply[T Float](m *cubMapping[T], f func([]T) T, rule *GenzMalikRule[T], 
 }
 
 func cubPoints(n int) uint32 {
-	u := uint32(n)
+	u := uint32(n) //nolint:gosec // n is the dimension, validated to be small
 	return uint32(1)<<u + 2*u*u + 2*u + 1
 }
 
@@ -194,7 +195,8 @@ func cubMappingFor[T Float](lower, upper []T) (m cubMapping[T], c, h cubArr[T], 
 	inf := T(math.Inf(1))
 	for i := 0; i < n; i++ {
 		lo, hi := lower[i], upper[i]
-		if lo != lo || hi != hi || lo == inf || hi == -inf {
+		if lo != lo || hi != hi || //nolint:gocritic // NaN test for a generic float type
+			lo == inf || hi == -inf {
 			return m, c, h, 0, &InvalidInputError{"a limit is NaN, or a lower limit is +infinity, or an upper limit is -infinity"}
 		}
 		switch lf, hf := finite(lo), finite(hi); {
@@ -258,6 +260,8 @@ type cubBox[T Float] struct {
 
 // Cubature integrates f over a box of 2 to 8 dimensions. maxBoxes is the largest number of boxes (at least 1).
 // Limits may be infinite. Reversed limits give the negative.
+//
+//nolint:funlen // the loop mirrors the Rust code line for line
 func Cubature[T Float](f func([]T) T, lower, upper []T, opts Options[T], maxBoxes int) (Integral[T], error) {
 	var r Integral[T]
 	if err := opts.Validate(); err != nil {
@@ -328,5 +332,5 @@ func Cubature[T Float](f func([]T) T, lower, upper []T, opts Options[T], maxBoxe
 		boxes = append(boxes, hi)
 	}
 	total, errSum, _ := totals()
-	return Integral[T]{Value: sign * total, Abserr: errSum, Evaluations: evaluations, Steps: uint32(len(boxes)), Status: status}, nil
+	return Integral[T]{Value: sign * total, Abserr: errSum, Evaluations: evaluations, Steps: uint32(len(boxes)), Status: status}, nil //nolint:gosec // box count is bounded by maxBoxes
 }
