@@ -225,6 +225,114 @@ points is a double[] strictly inside the bounds, ordered toward b, with fewer th
 
 **It fails when:** Inputs break the stated limits or a sample is not finite.
 
+### oouraSin
+
+**In plain words:** Adds up f(x) sin(omega x) from 0 to infinity.
+
+**Call:** `oouraSin(f, omega, options) → Integral`
+
+**Inputs:** omega is above 0, in radians per X unit.
+
+**Result:** The value and error estimate are in the units of f times the units of the integration variable. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite. An exception thrown by f reaches the caller.
+
+### oouraCos
+
+**In plain words:** Adds up f(x) cos(omega x) from 0 to infinity.
+
+**Call:** `oouraCos(f, omega, options) → Integral`
+
+**Inputs:** omega is above 0, in radians per X unit.
+
+**Result:** The value and error estimate are in the units of f times the units of the integration variable. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite. An exception thrown by f reaches the caller.
+
+### filonSin
+
+**In plain words:** Adds up f(x) sin(omega x) over a finite range, also for large omega.
+
+**Call:** `filonSin(f, a, b, omega, options) → Integral`
+
+**Inputs:** a and b are finite; omega is finite and may be zero or negative.
+
+**Result:** The value and error estimate are in the units of f times the units of the integration variable. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite. An exception thrown by f reaches the caller.
+
+### filonCos
+
+**In plain words:** Adds up f(x) cos(omega x) over a finite range, also for large omega.
+
+**Call:** `filonCos(f, a, b, omega, options) → Integral`
+
+**Inputs:** a and b are finite; omega is finite and may be zero or negative.
+
+**Result:** The value and error estimate are in the units of f times the units of the integration variable. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite. An exception thrown by f reaches the caller.
+
+### cubature
+
+**In plain words:** Adds up a function of 2 to 8 variables over a box.
+
+**Call:** `cubature(f, lower, upper, limit, options) → Integral`
+
+**Inputs:** f takes a double[] point. lower and upper have one value per dimension. limit is 25, 50 or 100 boxes.
+
+**Result:** The value and error estimate are in the units of f times the units of the integration variable. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite. An exception thrown by f reaches the caller.
+
+### triangleSym2
+
+**In plain words:** Integrates a function of 2 variables over a triangle with a degree 2 rule.
+
+**Call:** `triangleSym2(f, vertices) → double`
+
+**Inputs:** vertices holds 3 corners of 2 values, row by row.
+
+**Result:** The value and error estimate are in the units of f times the units of the integration variable. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite. An exception thrown by f reaches the caller.
+
+### tetrahedronSym2
+
+**In plain words:** Integrates a function of 3 variables over a tetrahedron with a degree 2 rule.
+
+**Call:** `tetrahedronSym2(f, vertices) → double`
+
+**Inputs:** vertices holds 4 corners of 3 values, row by row.
+
+**Result:** The value and error estimate are in the units of f times the units of the integration variable. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite. An exception thrown by f reaches the caller.
+
+### triangleGauss
+
+**In plain words:** Integrates over a triangle with a Gauss rule of higher degree.
+
+**Call:** `triangleGauss(f, vertices, order) → double`
+
+**Inputs:** vertices holds 3 corners of 2 values. order is the Gauss order, 1 or more.
+
+**Result:** The value and error estimate are in the units of f times the units of the integration variable. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite. An exception thrown by f reaches the caller.
+
+### tetrahedronGauss
+
+**In plain words:** Integrates over a tetrahedron with a Gauss rule of higher degree.
+
+**Call:** `tetrahedronGauss(f, vertices, order) → double`
+
+**Inputs:** vertices holds 4 corners of 3 values. order is the Gauss order, 1 or more.
+
+**Result:** The value and error estimate are in the units of f times the units of the integration variable. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite. An exception thrown by f reaches the caller.
+
 ### tanhSinh
 
 **In plain words:** Adds up the area under a curve when the curve is smooth inside but may blow up at an end. It never asks `f` for a value at the ends.
