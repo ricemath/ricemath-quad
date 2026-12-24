@@ -32,7 +32,7 @@ func oscillatoryFamily(t *testing.T, name string) func(float64) float64 {
 
 // TestOscillatoryReplay reads the common reference file in place and uses the 1e-8 tolerance of the Rust test.
 func TestOscillatoryReplay(t *testing.T) {
-	table, err := fixture.Read("../tests/fixtures/oscillatory.tsv")
+	table, err := fixture.Read(repoPath(t, "tests/fixtures/oscillatory.tsv"))
 	if err != nil {
 		t.Fatal(err)
 	}
