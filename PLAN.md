@@ -35,9 +35,11 @@ binding's declarations and documentation for its actual inventory. Nothing is pu
 
 Done after 0.1 (Rust only): the Ooura rule for Fourier integrals on a half-line and the adaptive Filon-type rule on a finite range (`ooura_sin`, `ooura_cos`, `filon_sin`, `filon_cos`).
 
+Done after 0.1 (Rust only): integrals in 2 to 8 dimensions (`cubature` with the pair of degree 7 and 5), nested integration in 2 and 3 dimensions (`nested2`, `nested3`), and rules on a triangle and a tetrahedron (`triangle_sym2`, `tetrahedron_sym2`, `triangle_gauss`, `tetrahedron_gauss`) in the module `cubature`; see `docs/expansion/cubature-rs.md`.
+
 Later, not in 0.1: QUADPACK `qawo`/`qawf` (Fourier; the Rust rules above cover the same job with another method), `qaws` (algebraic and
 log weights), `qawc` (Cauchy principal value), `qng`; Gauss-Jacobi, Gauss-Laguerre and Gauss-Hermite
-rules; vector-valued integrands; multidimensional integration; the platform
+rules; vector-valued integrands; the platform
 matrix of the owner decision of 2026-11-28 (a row of its own after 0.1).
 
 ## Design points

@@ -1,0 +1,25 @@
+name: cubature
+module: cubature
+status: implemented
+row: QUAD-CUBATURE-RS
+signature: "pub fn cubature<T: Float, F: FnMut(&[T]) -> T>(mut f: F, lower: &[T], upper: &[T], options: &Options<T>, boxes: &mut [CubBox<T>]) -> Result<Integral<T>, Error<T>>"
+summary: "Adaptive integration over a box of 2 to 8 dimensions with the pair of degree 7 and 5; the caller gives the memory for the boxes; infinite limits use a documented substitution."
+method: "the box with the largest error estimate |I7 - I5| is split along the axis with the largest fourth difference; 2^n + 2n^2 + 2n + 1 calls per rule application"
+quadpack: "none"
+fixture: cubature/exp_sum
+citations:
+  - source: "Genz and Malik, adaptive rule of degree 7 and 5 for a box (cited by name; the equations are derived here)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational moment equations and mpmath at 60 digits (tools/oracle/gen_cubature.py), tests/fixtures/cubature.tsv; weights to 1e-14, monomials of the degree of the rule to 1e-14, smooth, peaked and corner-singular functions in 2, 3 and 5 dimensions with the true error below the estimate"
+    test: tests/cubature.rs
+  - route: X
+    what: "second reference: closed forms (products of one-dimensional integrals, the Gaussian over the plane, exp(-x-y) over the quadrant) and mpmath.quad for the nested and simplex rows"
+    test: tests/cubature.rs
+  - route: P
+    what: "properties: invalid input for each limited argument, a full list of boxes gives the best value, reversed limits, the evaluation limit, f32"
+    test: tests/cubature.rs
+evaluations: "2^n + 2 n^2 + 2 n + 1 for the first box, then twice that per split; within max_evaluations"
+types: [f32, f64]

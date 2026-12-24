@@ -314,6 +314,128 @@ Functions for a curve multiplied by a sine or cosine wave, for example `sin(x) /
 **More detail:** It works like [filon_sin](#filon_sin). For example, `f(x) = 1` on 0 to 1 with `omega = 100` gives `sin(100) / 100`. In Rust: `filon_cos(|_| 1.0_f64, 0.0, 1.0, 100.0, &Options::default())?`.  
 **How it fits:** Use [filon_sin](#filon_sin) for the sine, and [ooura_cos](#ooura_cos) when the range has no end.
 
+## Integrals in 2 or more dimensions
+
+Functions for an integral over a box, over a region whose limits depend on the outer variables, or over a triangle or a tetrahedron. They live in the module `cubature`. A box of 2 to 8 dimensions is the job of [cubature](#cubature). Above 6 dimensions, or for a rough function, a quasi-Monte Carlo library (`qmc`) is the better choice. The functions with no `_u` variant have no first-order rule that is useful here, because the closures give values only. These functions are in Rust only for now.
+
+### cubature
+**In plain words:** Adds up a function of 2 to 8 variables over a box, and splits the box where the estimate of the error is largest.  
+**Inputs:**
+- `f`: the function. It takes the point as a slice and must be finite at every point that is tried.
+- `lower`, `upper`: the corners of the box. A limit may be infinite; the range is then mapped to a finite one.
+- `options`: the accuracy you want.
+- `boxes`: memory for the list of boxes. It gives the largest number of boxes.
+
+**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
+**It fails when:** the lengths of `lower` and `upper` differ or are not 2 to 8, a limit is NaN, `boxes` is empty, an option is not valid, or `f` returns NaN or infinity. A full `boxes` or the evaluation limit gives the best value with a `Status` other than `Converged`.  
+**Method:** It applies a rule of degree 7 and a rule of degree 5 on each box and splits the box with the largest difference.  
+**More detail:** Each box takes 2^n + 2 n^2 + 2 n + 1 calls (17 for n = 2, 401 for n = 8). The rule is exact for every polynomial of total degree 7 or less. The box is split along the axis with the largest fourth difference. For example, `exp(x + y)` on the unit square gives `(e - 1)^2` with an error below 1e-8. In Rust: `cubature(|x: &[f64]| (x[0] + x[1]).exp(), &[0.0, 0.0], &[1.0, 1.0], &Options::default(), &mut boxes)?`.  
+**How it fits:** Use [genz_malik_box](#genz_malik_box) for one rule application, [nested2](#nested2) when the limits depend on the outer variable, and [qag](#qag) in one dimension.
+
+### genz_malik_rule
+**In plain words:** Gives the points and weights of the rule that [cubature](#cubature) uses, for one number of dimensions.  
+**Inputs:**
+- `n`: the number of dimensions, 2 to 8.
+
+**Result:** A `GenzMalikRule` with the squared radii and the weights.  
+**It fails when:** `n` is below 2 or above 8.  
+**Method:** It solves the moment equations of the monomials up to degree 6 for the weights.  
+**More detail:** The squared radii are 9/70, 9/10 and 9/19. For example, in Rust: `genz_malik_rule::<f64>(3)?`.  
+**How it fits:** Use it to check the rule. [cubature](#cubature) calls it.
+
+### genz_malik_box
+**In plain words:** Applies the rule of degree 7 and 5 once on a box and tells how far off the value may be.  
+**Inputs:**
+- `f`: the function. It takes the point as a slice.
+- `lower`, `upper`: the finite corners of the box, 2 to 8 numbers each.
+
+**Result:** A `BoxEstimate` with the value, an error estimate, the axis with the largest fourth difference and the number of calls.  
+**It fails when:** the lengths differ or are not 2 to 8, a limit is not finite, or `f` returns NaN or infinity.  
+**Method:** It uses the centre, 4 n points on the axes, 2 n (n - 1) points on the diagonals of the planes and the 2^n corners.  
+**More detail:** The value is exact for every polynomial of total degree 7 or less. For example, `x * y` on 0 to 1 and 0 to 2 gives 1 with 17 calls. In Rust: `genz_malik_box(|x: &[f64]| x[0] * x[1], &[0.0, 0.0], &[1.0, 2.0])?`.  
+**How it fits:** Use [cubature](#cubature) when you need the error to meet a tolerance.
+
+### nested2
+**In plain words:** Adds up `f(x, y)` for `x` between two numbers and `y` between two limits that are functions of `x`.  
+**Inputs:**
+- `f`: the function of `x` and `y`.
+- `a`, `b`: the finite ends of the `x` range.
+- `lower`, `upper`: the limits of `y` as functions of `x`.
+- `options`: the accuracy you want.
+- `outer`, `inner`: memory for the two integrations.
+
+**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
+**It fails when:** a limit is not finite, an option is not valid, or `f` returns NaN or infinity.  
+**Method:** It integrates over `y` for each `x` that the outer integration tries, with the 21 point Gauss-Kronrod rule.  
+**More detail:** The inner tolerance is a tenth of the outer one. The evaluation limit applies to each one-dimensional integration, not to the total. For example, `f = 1` with `y` from 0 to `x` and `x` from 0 to 1 gives 1/2. In Rust: `nested2(|x, y| x * y, 0.0, 1.0, |_| 0.0, |x| x, &Options::default(), &mut outer, &mut inner)?`.  
+**How it fits:** Use [nested3](#nested3) for 3 variables and [cubature](#cubature) for a box.
+
+### nested3
+**In plain words:** Adds up `f(x, y, z)` where `y` and `z` have limits that depend on the outer variables.  
+**Inputs:**
+- `f`: the function of `x`, `y` and `z`.
+- `a`, `b`: the finite ends of the `x` range.
+- `ylo`, `yhi`: the limits of `y` as functions of `x`.
+- `zlo`, `zhi`: the limits of `z` as functions of `x` and `y`.
+- `options`: the accuracy you want.
+- `outer`, `middle`, `inner`: memory for the three integrations.
+
+**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
+**It fails when:** a limit is not finite, an option is not valid, or `f` returns NaN or infinity.  
+**Method:** It nests three integrations with the 21 point Gauss-Kronrod rule.  
+**More detail:** The cost is the product of the three one-dimensional costs. For example, `f = 1` with `0 <= z <= y <= x <= 1` gives 1/6. In Rust: `nested3(|x, y, z| x + y * z, 0.0, 1.0, |_| 0.0, |x| x, |_, _| 0.0, |_, y| y, &options, &mut w1, &mut w2, &mut w3)?`.  
+**How it fits:** Use [nested2](#nested2) for 2 variables.
+
+### triangle_sym2
+**In plain words:** Adds up a function over a triangle with a symmetric rule of degree 2.  
+**Inputs:**
+- `f`: the function of the coordinates.
+- `v`: the 3 corners, each as `[x, y]`.
+
+**Result:** The value of the integral, in the units of `f` times area or volume.  
+**It fails when:** a corner is not finite, or `f` returns NaN or infinity.  
+**Method:** It uses the middle of each edge with equal weights.  
+**More detail:** It is exact for every polynomial of total degree 2 or less and takes 3 calls. For example, `x * y` on the unit triangle gives 1/24.  
+**How it fits:** Use [triangle_gauss](#triangle_gauss) for a higher degree.
+
+### tetrahedron_sym2
+**In plain words:** Adds up a function over a tetrahedron with a symmetric rule of degree 2.  
+**Inputs:**
+- `f`: the function of the coordinates.
+- `v`: the 4 corners, each as `[x, y, z]`.
+
+**Result:** The value of the integral, in the units of `f` times area or volume.  
+**It fails when:** a corner is not finite, or `f` returns NaN or infinity.  
+**Method:** It uses four points with equal weights; each has the barycentric coordinates (1 - 3 s, s, s, s) with s = (5 - sqrt 5) / 20.  
+**More detail:** It is exact for every polynomial of total degree 2 or less and takes 4 calls. For example, `x + y + z` on the unit tetrahedron gives 1/8.  
+**How it fits:** Use [tetrahedron_gauss](#tetrahedron_gauss) for a higher degree.
+
+### triangle_gauss
+**In plain words:** Adds up a function over a triangle by mapping a square or cube onto it and using the Gauss-Legendre rule.  
+**Inputs:**
+- `f`: the function of the coordinates.
+- `v`: the 3 corners, each as `[x, y]`.
+- `order`: the number of points in each direction. It must be an order that [gauss_legendre](#gauss_legendre) has.
+
+**Result:** The value of the integral, in the units of `f` times area or volume.  
+**It fails when:** a corner is not finite, `order` has no table, or `f` returns NaN or infinity.  
+**Method:** It collapses one side of the unit square or cube to a point and multiplies by the factor of the map.  
+**More detail:** It is exact for every polynomial of total degree 2 * order - 2 or less. For example, `x * x * y` on the unit triangle with order 3 gives 1/60.  
+**How it fits:** Use [triangle_sym2](#triangle_sym2) for 3 calls.
+
+### tetrahedron_gauss
+**In plain words:** Adds up a function over a tetrahedron by mapping a square or cube onto it and using the Gauss-Legendre rule.  
+**Inputs:**
+- `f`: the function of the coordinates.
+- `v`: the 4 corners, each as `[x, y, z]`.
+- `order`: the number of points in each direction. It must be an order that [gauss_legendre](#gauss_legendre) has.
+
+**Result:** The value of the integral, in the units of `f` times area or volume.  
+**It fails when:** a corner is not finite, `order` has no table, or `f` returns NaN or infinity.  
+**Method:** It collapses one side of the unit square or cube to a point and multiplies by the factor of the map.  
+**More detail:** It is exact for every polynomial of total degree 2 * order - 3 or less. For example, `x * y * z` on the unit tetrahedron with order 3 gives 1/720.  
+**How it fits:** Use [tetrahedron_sym2](#tetrahedron_sym2) for 4 calls.
+
 ## Measured data
 
 Functions for a list of measured values, when you have no function.

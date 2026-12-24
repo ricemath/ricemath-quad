@@ -85,6 +85,7 @@ mod workspace;
 
 pub mod adaptive_simpson;
 pub mod batch;
+pub mod cubature;
 pub mod exp_sinh;
 pub mod extrapolation;
 pub mod filon;

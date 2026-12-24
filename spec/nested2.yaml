@@ -1,0 +1,25 @@
+name: nested2
+module: cubature
+status: implemented
+row: QUAD-CUBATURE-RS
+signature: "pub fn nested2<T, F, G, H, const N: usize, const M: usize>(mut f: F, a: T, b: T, mut lower: G, mut upper: H, options: &Options<T>, outer: &mut Workspace<T, N>, inner: &mut Workspace<T, M>) -> Result<Integral<T>, Error<T>> where T: Float, F: FnMut(T, T) -> T, G: FnMut(T) -> T, H: FnMut(T) -> T,"
+summary: "Nested integration in 2 dimensions with limits that are functions of the outer variable."
+method: "qag with the pair of 21 points on the outer and the inner variable; inner tolerance a tenth of the outer"
+quadpack: "none"
+fixture: cubature/nested2
+citations:
+  - source: "Genz and Malik, adaptive rule of degree 7 and 5 for a box (cited by name; the equations are derived here)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational moment equations and mpmath at 60 digits (tools/oracle/gen_cubature.py), tests/fixtures/cubature.tsv; weights to 1e-14, monomials of the degree of the rule to 1e-14, smooth, peaked and corner-singular functions in 2, 3 and 5 dimensions with the true error below the estimate"
+    test: tests/cubature.rs
+  - route: X
+    what: "second reference: closed forms (products of one-dimensional integrals, the Gaussian over the plane, exp(-x-y) over the quadrant) and mpmath.quad for the nested and simplex rows"
+    test: tests/cubature.rs
+  - route: P
+    what: "properties: invalid input for each limited argument, a full list of boxes gives the best value, reversed limits, the evaluation limit, f32"
+    test: tests/cubature.rs
+evaluations: "about 441 or more calls per outer panel node set; each level stops at options.max_evaluations"
+types: [f32, f64]
