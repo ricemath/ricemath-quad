@@ -396,12 +396,12 @@ function checkReleaseWorkflow(workflow) {
   assert.equal((workflow.match(/secrets\./g) ?? []).length, 0);
   const publishSteps = publish.split(/^      - /m).slice(1);
   const cargoSteps = publishSteps.filter((step) =>
-    /^        run: cargo publish --locked$/m.test(step),
+    /^run: cargo publish --locked$/m.test(step),
   );
   assert.equal(cargoSteps.length, 1);
   assert.match(
     cargoSteps[0],
-    /^if: steps\.exists\.outputs\.found == 'false'\n        run: cargo publish --locked\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}\n?$/,
+    /^run: cargo publish --locked\n        if: steps\.exists\.outputs\.found == 'false'\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}\n?$/,
   );
   const uses = workflow.split("\n").filter((line) => line.includes("uses:"));
   assert.equal(uses.length, 5);
