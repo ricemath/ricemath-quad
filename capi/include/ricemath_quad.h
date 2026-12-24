@@ -326,6 +326,39 @@ int32_t rm_quad_filon_sin_f32(rm_quad_fn_f32 f, void *ctx, float a, float b, flo
 int32_t rm_quad_filon_cos_f32(rm_quad_fn_f32 f, void *ctx, float a, float b, float omega,
     const rm_quad_options_f32 *options, rm_quad_integral_f32 *out, rm_quad_error_detail *detail);
 
+/* Multidimensional callback: point x of n values, then the context. */
+typedef double (*rm_quad_fn_n)(const double *x, size_t n, void *ctx);
+typedef float (*rm_quad_fn_n_f32)(const float *x, size_t n, void *ctx);
+
+/* Adaptive Genz-Malik cubature on a box of 2 to 8 dimensions; limit is 50, 200 or 1000 boxes.
+ * lower and upper hold dimension values. Returns 0, 2, 3, 5, 6 or 7. */
+int32_t rm_quad_cubature(rm_quad_fn_n f, void *ctx, uint32_t dimension,
+    const double *lower, const double *upper, uint32_t limit,
+    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error_detail *detail);
+int32_t rm_quad_cubature_f32(rm_quad_fn_n_f32 f, void *ctx, uint32_t dimension,
+    const float *lower, const float *upper, uint32_t limit,
+    const rm_quad_options_f32 *options, rm_quad_integral_f32 *out, rm_quad_error_detail *detail);
+
+/* Degree 2 rule on a triangle (3 corners of 2 values) or tetrahedron (4 corners of 3 values). */
+int32_t rm_quad_triangle_sym2(rm_quad_fn_n f, void *ctx, const double *vertices,
+    double *out, rm_quad_error_detail *detail);
+int32_t rm_quad_tetrahedron_sym2(rm_quad_fn_n f, void *ctx, const double *vertices,
+    double *out, rm_quad_error_detail *detail);
+int32_t rm_quad_triangle_sym2_f32(rm_quad_fn_n_f32 f, void *ctx, const float *vertices,
+    float *out, rm_quad_error_detail *detail);
+int32_t rm_quad_tetrahedron_sym2_f32(rm_quad_fn_n_f32 f, void *ctx, const float *vertices,
+    float *out, rm_quad_error_detail *detail);
+
+/* Gauss rule of the given order on a triangle or tetrahedron (same corner layout). */
+int32_t rm_quad_triangle_gauss(rm_quad_fn_n f, void *ctx, const double *vertices,
+    uint32_t order, double *out, rm_quad_error_detail *detail);
+int32_t rm_quad_tetrahedron_gauss(rm_quad_fn_n f, void *ctx, const double *vertices,
+    uint32_t order, double *out, rm_quad_error_detail *detail);
+int32_t rm_quad_triangle_gauss_f32(rm_quad_fn_n_f32 f, void *ctx, const float *vertices,
+    uint32_t order, float *out, rm_quad_error_detail *detail);
+int32_t rm_quad_tetrahedron_gauss_f32(rm_quad_fn_n_f32 f, void *ctx, const float *vertices,
+    uint32_t order, float *out, rm_quad_error_detail *detail);
+
 #ifdef __cplusplus
 }
 #endif
