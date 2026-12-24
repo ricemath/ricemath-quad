@@ -193,12 +193,9 @@ func filonMoments[T Float](theta T) (c, s [5]T) {
 
 // mulLinear returns p * (s - root) for a polynomial of degree at most 3.
 func mulLinear[T Float](p [5]T, root T) (out [5]T) {
-	for i := range out {
-		var prev T
-		if i > 0 {
-			prev = p[i-1]
-		}
-		out[i] = prev - root*p[i]
+	out[0] = -root * p[0]
+	for i := range 4 {
+		out[i+1] = p[i] - root*p[i+1]
 	}
 	return out
 }
@@ -247,16 +244,33 @@ func filonPanel[T Float](f func(T) T, lo, hi, omega T, cosine bool, nodes [5]T) 
 	return half * sum, nil
 }
 
-func filon[T Float](f func(T) T, a, b, omega T, opts Options[T], cosine bool) (Integral[T], error) {
-	r := Integral[T]{Status: StatusConverged}
+type filonItem[T Float] struct{ lo, hi, est, err T }
+
+// filonPendingErr adds the error estimates of the open panels to the finished error.
+func filonPendingErr[T Float](done T, open []filonItem[T]) T {
+	for _, p := range open {
+		done += p.err
+	}
+	return done
+}
+
+func filonCheck[T Float](a, b, omega T, opts Options[T]) error {
 	if err := opts.Validate(); err != nil {
-		return r, err
+		return err
 	}
 	if err := checkFiniteLimits(a, b); err != nil {
-		return r, err
+		return err
 	}
 	if !finite(omega) {
-		return r, &InvalidInputError{"omega must be finite"}
+		return &InvalidInputError{"omega must be finite"}
+	}
+	return nil
+}
+
+func filon[T Float](f func(T) T, a, b, omega T, opts Options[T], cosine bool) (Integral[T], error) {
+	r := Integral[T]{Status: StatusConverged}
+	if err := filonCheck(a, b, omega, opts); err != nil {
+		return r, err
 	}
 	if a == b {
 		return r, nil
@@ -273,9 +287,8 @@ func filon[T Float](f func(T) T, a, b, omega T, opts Options[T], cosine bool) (I
 		return r, err
 	}
 	r.Evaluations = 5
-	type item struct{ lo, hi, est, err T }
-	var stack [filonDepth]item
-	stack[0] = item{lo, hi, first, fabs(first)}
+	var stack [filonDepth]filonItem[T]
+	stack[0] = filonItem[T]{lo, hi, first, fabs(first)}
 	top, done, doneErr, pending := 1, T(0), T(0), first
 	for top > 0 {
 		top--
@@ -284,11 +297,7 @@ func filon[T Float](f func(T) T, a, b, omega T, opts Options[T], cosine bool) (I
 		if r.Evaluations+10 > opts.MaxEvaluations {
 			top++
 			pending += est
-			e := doneErr
-			for _, p := range stack[:top] {
-				e += p.err
-			}
-			r.Value, r.Abserr, r.Status = sign*(done+pending), e, StatusEvaluationLimit
+			r.Value, r.Abserr, r.Status = sign*(done+pending), filonPendingErr(doneErr, stack[:top]), StatusEvaluationLimit
 			return r, nil
 		}
 		mid := 0.5 * (l + h)
@@ -312,8 +321,8 @@ func filon[T Float](f func(T) T, a, b, omega T, opts Options[T], cosine bool) (I
 				r.Status = StatusSubdivisionLimit
 			}
 		} else {
-			stack[top] = item{l, mid, left, diff}
-			stack[top+1] = item{mid, h, right, diff}
+			stack[top] = filonItem[T]{l, mid, left, diff}
+			stack[top+1] = filonItem[T]{mid, h, right, diff}
 			top += 2
 			pending += left + right
 		}
