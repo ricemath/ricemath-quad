@@ -244,6 +244,29 @@ func filonPanel[T Float](f func(T) T, lo, hi, omega T, cosine bool, nodes [5]T) 
 	return half * sum, nil
 }
 
+// orderLimits returns the limits in increasing order and the sign of the swap.
+func orderLimits[T Float](a, b T) (T, T, T) {
+	if a > b {
+		return b, a, -1
+	}
+	return a, b, 1
+}
+
+// filonNodes returns the five Chebyshev-Lobatto nodes of a panel.
+func filonNodes[T Float]() [5]T {
+	root := T(math.Sqrt2 / 2)
+	return [5]T{1, root, 0, -root, -1}
+}
+
+// filonPair evaluates the two half panels of [l, h].
+func filonPair[T Float](f func(T) T, l, mid, h, omega T, cosine bool, nodes [5]T) (left, right T, err error) {
+	if left, err = filonPanel(f, l, mid, omega, cosine, nodes); err != nil {
+		return 0, 0, err
+	}
+	right, err = filonPanel(f, mid, h, omega, cosine, nodes)
+	return left, right, err
+}
+
 type filonItem[T Float] struct{ lo, hi, est, err T }
 
 // filonPendingErr adds the error estimates of the open panels to the finished error.
@@ -275,12 +298,8 @@ func filon[T Float](f func(T) T, a, b, omega T, opts Options[T], cosine bool) (I
 	if a == b {
 		return r, nil
 	}
-	lo, hi, sign := a, b, T(1)
-	if a > b {
-		lo, hi, sign = b, a, -1
-	}
-	root := T(math.Sqrt2 / 2)
-	nodes := [5]T{1, root, 0, -root, -1}
+	lo, hi, sign := orderLimits(a, b)
+	nodes := filonNodes[T]()
 	total := hi - lo
 	first, err := filonPanel(f, lo, hi, omega, cosine, nodes)
 	if err != nil {
@@ -301,11 +320,7 @@ func filon[T Float](f func(T) T, a, b, omega T, opts Options[T], cosine bool) (I
 			return r, nil
 		}
 		mid := 0.5 * (l + h)
-		left, err := filonPanel(f, l, mid, omega, cosine, nodes)
-		if err != nil {
-			return r, err
-		}
-		right, err := filonPanel(f, mid, h, omega, cosine, nodes)
+		left, right, err := filonPair(f, l, mid, h, omega, cosine, nodes)
 		if err != nil {
 			return r, err
 		}
