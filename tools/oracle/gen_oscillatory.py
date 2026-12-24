@@ -2,11 +2,13 @@
 
 Only mpmath is needed (60 digits). The values are closed forms, or an integral of a
 polynomial times a sine or cosine by exact repeated integration by parts; none of the
-crate code is used. Usage: python3 tools/oracle/gen_oscillatory.py > tests/data/oscillatory.tsv
+crate code is used. Usage: python3 -I tools/oracle/gen_oscillatory.py (writes tests/fixtures/oscillatory.tsv and
+its lines of tests/fixtures/MANIFEST)
 """
 
+import hashlib
+import pathlib
 import platform
-import sys
 
 import mpmath as mp
 
@@ -88,7 +90,20 @@ def main():
                              finite_rational(w, mp.mpf(0), mp.mpf(4), cosine)))
     for fam, kind, ws, a, b, v in rows:
         out.append("\t".join([fam, kind, ws, a, b, mp.nstr(v, 25)]))
-    sys.stdout.write("\n".join(out) + "\n")
+    root = pathlib.Path(__file__).resolve().parent.parent.parent
+    fixture = root / "tests" / "fixtures" / "oscillatory.tsv"
+    fixture.write_text("\n".join(out) + "\n", encoding="utf-8")
+    entries = {
+        "tests/fixtures/oscillatory.tsv": (fixture, len(rows)),
+        "tools/oracle/gen_oscillatory.py": (pathlib.Path(__file__), 0),
+    }
+    manifest = root / "tests" / "fixtures" / "MANIFEST"
+    kept = [ln for ln in manifest.read_text(encoding="utf-8").splitlines()
+            if ln.startswith("#") or ln.split()[-1] not in entries]
+    for rel, (path, n) in entries.items():
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        kept.append(f"{digest}  {n}  {rel}")
+    manifest.write_text("\n".join(kept) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

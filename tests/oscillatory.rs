@@ -1,10 +1,10 @@
 //! Reference rows and API checks for `ooura_sin`, `ooura_cos`, `filon_sin` and `filon_cos`.
-//! The reference values are in `tests/data/oscillatory.tsv`, made by
+//! The reference values are in `tests/fixtures/oscillatory.tsv`, made by
 //! `tools/oracle/gen_oscillatory.py` (mpmath, 60 digits; no crate code).
 
 use ricemath_quad::{Error, Options, Status, filon_cos, filon_sin, ooura_cos, ooura_sin};
 
-const ROWS: &str = include_str!("data/oscillatory.tsv");
+const ROWS: &str = include_str!("fixtures/oscillatory.tsv");
 
 fn options() -> Options<f64> {
     let mut o = Options::<f64>::default();
