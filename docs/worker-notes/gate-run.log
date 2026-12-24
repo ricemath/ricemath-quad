@@ -4349,3 +4349,26 @@ ok 4 - no line names ricemath-quad-rust
 0 issues.
 
 == Go: tests with the race detector, benchmarks once
+ok  	ricemath.com/quad	49.278s
+ok  	ricemath.com/quad/cgo	50.317s
+?   	ricemath.com/quad/internal/catalog	[no test files]
+?   	ricemath.com/quad/internal/fixture	[no test files]
+ok  	ricemath.com/quad/internal/generated	1.168s
+PASS
+ok  	ricemath.com/quad	0.016s
+goos: linux
+goarch: amd64
+pkg: ricemath.com/quad/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkQAGSGo-88              	       1	     45580 ns/op
+BenchmarkQAGSCgo-88             	       1	    158052 ns/op
+BenchmarkGaussLegendreGo-88     	       1	      2869 ns/op
+BenchmarkGaussLegendreCgo-88    	       1	     23000 ns/op
+PASS
+ok  	ricemath.com/quad/cgo	0.010s
+?   	ricemath.com/quad/internal/catalog	[no test files]
+?   	ricemath.com/quad/internal/fixture	[no test files]
+PASS
+ok  	ricemath.com/quad/internal/generated	0.005s
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
