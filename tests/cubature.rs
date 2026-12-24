@@ -145,9 +145,8 @@ fn smooth_peaked_and_corner_functions() {
             r.abserr,
             r.status
         );
-        // The corner singularity in 5 dimensions is the listed exception (docs/expansion/cubature-rs.md).
         assert!(
-            n == 5 || (r.value - o).abs() <= r.abserr + 1e-12,
+            (r.value - o).abs() <= r.abserr + 1e-12,
             "corner n={n}: error above the estimate"
         );
     }
