@@ -838,6 +838,454 @@ area = -0.005064
 
 **Method:** It replaces `f` on each piece by a degree 4 polynomial and integrates it times the wave exactly; a piece is split when the estimates differ.
 
+### cubature
+
+**In plain words:** Adds up a function of 2 to 8 variables over a box, and splits the box where the estimate of the error is largest.
+
+**Call:**
+
+```rust,ignore
+pub fn cubature<T: Float, F: FnMut(&[T]) -> T>(
+    f: F,
+    lower: &[T],
+    upper: &[T],
+    options: &Options<T>,
+    boxes: &mut [CubBox<T>],
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+- `f`: type `F: FnMut(&[T]) -> T`; unit X → Y. Function of the point. Finite at each point that is tried.
+- `lower`: type `&[T]`; unit X. Lower corner, 2 to 8 numbers. A limit may be minus infinity.
+- `upper`: type `&[T]`; unit X. Upper corner, same length. A limit may be plus infinity.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget.
+- `boxes`: type `&mut [CubBox<T>]`; unit boxes. Your memory for the list of boxes; at least 1.
+
+**Result:** `Result<Integral<T>, Error<T>>`. The fields are the same as in [qag](#qag); `steps` counts boxes. `value` and `abserr` use the unit of `f` times the box volume; counts and status have no unit.
+
+**Errors:** `InvalidInput`: use 2 to 8 limits in each of `lower` and `upper`, no NaN limit, a nonempty `boxes` and valid options with room for one rule application. `NonFiniteValue`: make `f` finite at all tried points. A full `boxes` or the call budget gives the best value and a status other than `Converged`.
+
+**Example:**
+
+```rust
+use ricemath_quad::cubature::{cubature, CubBox};
+use ricemath_quad::Options;
+fn main() {
+    let mut boxes = vec![CubBox::<f64>::new(); 200];
+    let options = Options::<f64>::default();
+    let area = cubature(
+        |x: &[f64]| (x[0] + x[1]).exp(),
+        &[0.0, 0.0],
+        &[1.0, 1.0],
+        &options,
+        &mut boxes,
+    )
+    .unwrap();
+    println!("value = {:.6}", area.value);
+}
+```
+
+```text
+value = 2.952492
+```
+
+**Method:** It applies a rule of degree 7 with an embedded rule of degree 5 on a box, and splits the box with the largest error along the axis with the largest fourth difference. The error of a box is the gap between the two rules.
+
+### genz_malik_rule
+
+**In plain words:** Gives the points and weights of the rule that [cubature](#cubature) uses, for one number of dimensions.
+
+**Call:**
+
+```rust,ignore
+pub fn genz_malik_rule<T: Float>(
+    n: usize,
+) -> Result<GenzMalikRule<T>, Error<T>>;
+```
+
+**Inputs:**
+
+- `n`: type `usize`; unit dimensions. Number of dimensions, 2 to 8.
+
+**Result:** `Result<GenzMalikRule<T>, Error<T>>`. The squared radii and the weights of the rule; all have no unit.
+
+**Errors:** `InvalidInput`: use `n` from 2 to 8.
+
+**Example:**
+
+```rust
+use ricemath_quad::cubature::genz_malik_rule;
+fn main() {
+    let rule = genz_malik_rule::<f64>(3).unwrap();
+    println!("c = {:.6}", rule.c);
+}
+```
+
+```text
+c = 0.473684
+```
+
+**Method:** It solves the moment equations of the monomials up to degree 6 for the weights.
+
+### genz_malik_box
+
+**In plain words:** Applies the rule of degree 7 and 5 once on a box and tells how far off the value may be.
+
+**Call:**
+
+```rust,ignore
+pub fn genz_malik_box<T: Float, F: FnMut(&[T]) -> T>(
+    f: F,
+    lower: &[T],
+    upper: &[T],
+) -> Result<BoxEstimate<T>, Error<T>>;
+```
+
+**Inputs:**
+
+- `f`: type `F: FnMut(&[T]) -> T`; unit X → Y. Function of the point.
+- `lower`: type `&[T]`; unit X. Finite lower corner, 2 to 8 numbers.
+- `upper`: type `&[T]`; unit X. Finite upper corner, same length.
+
+**Result:** `Result<BoxEstimate<T>, Error<T>>`. `value` and `error` use the unit of `f` times the box volume; `axis` and `evaluations` have no unit.
+
+**Errors:** `InvalidInput`: use 2 to 8 finite limits in each of `lower` and `upper`. `NonFiniteValue`: make `f` finite at all tried points.
+
+**Example:**
+
+```rust
+use ricemath_quad::cubature::genz_malik_box;
+fn main() {
+    let r = genz_malik_box(
+        |x: &[f64]| x[0] * x[1],
+        &[0.0, 0.0],
+        &[1.0, 2.0],
+    )
+    .unwrap();
+    println!("value = {:.6}, calls = {}", r.value, r.evaluations);
+}
+```
+
+```text
+value = 1.000000, calls = 17
+```
+
+**Method:** It applies the rule of degree 7 and the rule of degree 5 once; the gap between them is the error estimate.
+
+### nested2
+
+**In plain words:** Adds up `f(x, y)` for `x` between two numbers and `y` between two limits that are functions of `x`.
+
+**Call:**
+
+```rust,ignore
+pub fn nested2<T, F, G, H, const N: usize, const M: usize>(
+    f: F,
+    a: T,
+    b: T,
+    lower: G,
+    upper: H,
+    options: &Options<T>,
+    outer: &mut Workspace<T, N>,
+    inner: &mut Workspace<T, M>,
+) -> Result<Integral<T>, Error<T>>
+where
+    F: FnMut(T, T) -> T,
+    G: FnMut(T) -> T,
+    H: FnMut(T) -> T;
+```
+
+**Inputs:**
+
+- `f`: type `F: FnMut(T, T) -> T`; unit X, X → Y. Function of `x` and `y`.
+- `a`, `b`: type `T`; unit X. Finite ends of the `x` range.
+- `lower`, `upper`: type `G`, `H: FnMut(T) -> T`; unit X → X. Finite limits of `y` for each `x`.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget for each level.
+- `outer`, `inner`: type `&mut Workspace<T, N>`, `&mut Workspace<T, M>`; unit subintervals. Your memory for the two levels.
+
+**Result:** `Result<Integral<T>, Error<T>>`. The fields are the same as in [qag](#qag); `evaluations` counts calls of `f`. `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput`: use finite `a`, `b` and finite limits from the two functions, and valid options. `NonFiniteValue`: make `f` finite at all tried points.
+
+**Example:**
+
+```rust
+use ricemath_quad::cubature::nested2;
+use ricemath_quad::{Options, Workspace};
+fn main() {
+    let options = Options::<f64>::default();
+    let mut outer = Workspace::<f64, 50>::new();
+    let mut inner = Workspace::<f64, 50>::new();
+    let r = nested2(
+        |x: f64, y: f64| x * y,
+        0.0,
+        1.0,
+        |_| 0.0,
+        |x| x,
+        &options,
+        &mut outer,
+        &mut inner,
+    )
+    .unwrap();
+    println!("value = {:.6}", r.value);
+}
+```
+
+```text
+value = 0.125000
+```
+
+**Method:** It integrates over `y` for each `x` that the outer integration tries, both with the Gauss-Kronrod pair of 21 points.
+
+### nested3
+
+**In plain words:** Adds up `f(x, y, z)` where `y` and `z` have limits that depend on the outer variables.
+
+**Call:**
+
+```rust,ignore
+pub fn nested3<T, F, G1, H1, G2, H2, const N: usize, const M: usize, const K: usize>(
+    f: F,
+    a: T,
+    b: T,
+    ylo: G1,
+    yhi: H1,
+    zlo: G2,
+    zhi: H2,
+    options: &Options<T>,
+    outer: &mut Workspace<T, N>,
+    middle: &mut Workspace<T, M>,
+    inner: &mut Workspace<T, K>,
+) -> Result<Integral<T>, Error<T>>
+where
+    F: FnMut(T, T, T) -> T,
+    G1: FnMut(T) -> T,
+    H1: FnMut(T) -> T,
+    G2: FnMut(T, T) -> T,
+    H2: FnMut(T, T) -> T;
+```
+
+**Inputs:**
+
+- `f`: type `F: FnMut(T, T, T) -> T`; unit X, X, X → Y. Function of `x`, `y` and `z`.
+- `a`, `b`: type `T`; unit X. Finite ends of the `x` range.
+- `ylo`, `yhi`: type `G1`, `H1: FnMut(T) -> T`; unit X → X. Finite limits of `y`.
+- `zlo`, `zhi`: type `G2`, `H2: FnMut(T, T) -> T`; unit X, X → X. Finite limits of `z`.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget for each level.
+- `outer`, `middle`, `inner`: type `&mut Workspace<T, N>`, `&mut Workspace<T, M>`, `&mut Workspace<T, K>`; unit subintervals. Your memory for the three levels.
+
+**Result:** `Result<Integral<T>, Error<T>>`. The fields are the same as in [qag](#qag); `evaluations` counts calls of `f`. `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput`: use finite `a`, `b` and finite limits from the four functions, and valid options. `NonFiniteValue`: make `f` finite at all tried points.
+
+**Example:**
+
+```rust
+use ricemath_quad::cubature::nested3;
+use ricemath_quad::{Options, Workspace};
+fn main() {
+    let options = Options::<f64>::default();
+    let mut w1 = Workspace::<f64, 20>::new();
+    let mut w2 = Workspace::<f64, 20>::new();
+    let mut w3 = Workspace::<f64, 20>::new();
+    let r = nested3(
+        |_, _, _| 1.0,
+        0.0,
+        1.0,
+        |_| 0.0,
+        |x| x,
+        |_, _| 0.0,
+        |_, y| y,
+        &options,
+        &mut w1,
+        &mut w2,
+        &mut w3,
+    )
+    .unwrap();
+    println!("value = {:.6}", r.value);
+}
+```
+
+```text
+value = 0.166667
+```
+
+**Method:** It nests three integrations with the Gauss-Kronrod pair of 21 points.
+
+### triangle_sym2
+
+**In plain words:** Adds up a function over a triangle with a symmetric rule of degree 2.
+
+**Call:**
+
+```rust,ignore
+pub fn triangle_sym2<T: Float, F: FnMut(T, T) -> T>(
+    f: F,
+    v: [[T; 2]; 3],
+) -> Result<T, Error<T>>;
+```
+
+**Inputs:**
+
+- `f`: type `F: FnMut(T, T) -> T`; unit X, X → Y. Function of the point.
+- `v`: type `[[T; 2]; 3]`; unit X. The three corners, each `[x, y]`. Finite.
+
+**Result:** `Result<T, Error<T>>`. The value of the integral, in the unit of `f` times the area or the volume.
+
+**Errors:** `InvalidInput`: use finite corners. `NonFiniteValue`: make `f` finite at all tried points.
+
+**Example:**
+
+```rust
+use ricemath_quad::cubature::triangle_sym2;
+fn main() {
+    let corners = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]];
+    let v = triangle_sym2(|x: f64, y: f64| x * y, corners).unwrap();
+    println!("value = {:.6}", v);
+}
+```
+
+```text
+value = 0.041667
+```
+
+**Method:** It uses the middle of each edge with equal weights; it is exact for degree 2.
+
+### tetrahedron_sym2
+
+**In plain words:** Adds up a function over a tetrahedron with a symmetric rule of degree 2.
+
+**Call:**
+
+```rust,ignore
+pub fn tetrahedron_sym2<T: Float, F: FnMut(T, T, T) -> T>(
+    f: F,
+    v: [[T; 3]; 4],
+) -> Result<T, Error<T>>;
+```
+
+**Inputs:**
+
+- `f`: type `F: FnMut(T, T, T) -> T`; unit X, X, X → Y. Function of the point.
+- `v`: type `[[T; 3]; 4]`; unit X. The four corners, each `[x, y, z]`. Finite.
+
+**Result:** `Result<T, Error<T>>`. The value of the integral, in the unit of `f` times the area or the volume.
+
+**Errors:** `InvalidInput`: use finite corners. `NonFiniteValue`: make `f` finite at all tried points.
+
+**Example:**
+
+```rust
+use ricemath_quad::cubature::tetrahedron_sym2;
+fn main() {
+    let corners = [
+        [0.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0],
+    ];
+    let f = |x: f64, y: f64, z: f64| x + y + z;
+    let v = tetrahedron_sym2(f, corners).unwrap();
+    println!("value = {:.6}", v);
+}
+```
+
+```text
+value = 0.125000
+```
+
+**Method:** It uses four symmetric points with equal weights; it is exact for degree 2.
+
+### triangle_gauss
+
+**In plain words:** Adds up a function over a triangle by mapping a square or cube onto it and using the Gauss-Legendre rule.
+
+**Call:**
+
+```rust,ignore
+pub fn triangle_gauss<T: Float, F: FnMut(T, T) -> T>(
+    f: F,
+    v: [[T; 2]; 3],
+    order: u32,
+) -> Result<T, Error<T>>;
+```
+
+**Inputs:**
+
+- `f`: type `F: FnMut(T, T) -> T`; unit X, X → Y. Function of the point.
+- `v`: type `[[T; 2]; 3]`; unit X. The three corners, each `[x, y]`. Finite.
+- `order`: type `u32`; unit points. Points in each direction; an order of `GAUSS_LEGENDRE_ORDERS`.
+
+**Result:** `Result<T, Error<T>>`. The value of the integral, in the unit of `f` times the area or the volume.
+
+**Errors:** `InvalidInput`: use finite corners and an order that has a table. `NonFiniteValue`: make `f` finite at all tried points.
+
+**Example:**
+
+```rust
+use ricemath_quad::cubature::triangle_gauss;
+fn main() {
+    let corners = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]];
+    let f = |x: f64, y: f64| x * x * y;
+    let v = triangle_gauss(f, corners, 3).unwrap();
+    println!("value = {:.6}", v);
+}
+```
+
+```text
+value = 0.016667
+```
+
+**Method:** It maps the unit square onto the triangle and uses Gauss-Legendre in both directions; it is exact up to degree `2 * order - 2`.
+
+### tetrahedron_gauss
+
+**In plain words:** Adds up a function over a tetrahedron by mapping a square or cube onto it and using the Gauss-Legendre rule.
+
+**Call:**
+
+```rust,ignore
+pub fn tetrahedron_gauss<T: Float, F: FnMut(T, T, T) -> T>(
+    f: F,
+    v: [[T; 3]; 4],
+    order: u32,
+) -> Result<T, Error<T>>;
+```
+
+**Inputs:**
+
+- `f`: type `F: FnMut(T, T, T) -> T`; unit X, X, X → Y. Function of the point.
+- `v`: type `[[T; 3]; 4]`; unit X. The four corners, each `[x, y, z]`. Finite.
+- `order`: type `u32`; unit points. Points in each direction; an order of `GAUSS_LEGENDRE_ORDERS`.
+
+**Result:** `Result<T, Error<T>>`. The value of the integral, in the unit of `f` times the area or the volume.
+
+**Errors:** `InvalidInput`: use finite corners and an order that has a table. `NonFiniteValue`: make `f` finite at all tried points.
+
+**Example:**
+
+```rust
+use ricemath_quad::cubature::tetrahedron_gauss;
+fn main() {
+    let corners = [
+        [0.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0],
+    ];
+    let f = |x: f64, y: f64, z: f64| x * y * z;
+    let v = tetrahedron_gauss(f, corners, 3).unwrap();
+    println!("value = {:.6}", v);
+}
+```
+
+```text
+value = 0.001389
+```
+
+**Method:** It maps the unit cube onto the tetrahedron and uses Gauss-Legendre in all directions; it is exact up to degree `2 * order - 3`.
+
 ### romberg
 
 **In plain words:** Adds up the area under a smooth curve with a few calls of `f`. Use it when `f` has a finite value at both ends and no sharp points.
