@@ -3,76 +3,37 @@
 //! `tools/oracle/gen_oscillatory.py` (mpmath, 60 digits; no crate code).
 
 use ricemath_quad::{Error, Options, Status, filon_cos, filon_sin, ooura_cos, ooura_sin};
+#[path = "common/oscillatory.rs"]
+mod osc;
 
-const ROWS: &str = include_str!("fixtures/oscillatory.tsv");
+use osc::options;
 
-fn options() -> Options<f64> {
-    let mut o = Options::<f64>::default();
-    o.epsabs = 1e-11;
-    o.epsrel = 1e-11;
-    o.max_evaluations = 200_000;
-    o
-}
-
-fn f(family: &str, x: f64) -> f64 {
-    match family {
-        "inv_x" => 1.0 / x,
-        "inv_sqrt_x" => 1.0 / libm::sqrt(x),
-        "rational" => 1.0 / (1.0 + x * x),
-        "poly_x" => x,
-        "poly_quartic" => 1.0 - 2.0 * x + 3.0 * x * x + 0.5 * x * x * x * x,
-        "exp" => libm::exp(x),
-        other => panic!("unknown family {other}"),
-    }
-}
-
-/// Maximum of |value - o| / max(1, |o|) over the rows of one group, and the row count.
-fn run(half_line: bool) -> (f64, usize, Vec<String>) {
-    let (mut worst, mut count, mut bad) = (0.0_f64, 0, Vec::new());
-    for line in ROWS.lines().filter(|l| !l.starts_with('#')).skip(1) {
-        let c: Vec<&str> = line.split('\t').collect();
-        let (family, kind, w) = (c[0], c[1], c[2].parse::<f64>().unwrap());
-        if (c[4] == "inf") != half_line {
-            continue;
-        }
-        let o: f64 = c[5].parse().unwrap();
-        let (a, b) = (
-            c[3].parse::<f64>().unwrap(),
-            c[4].parse::<f64>().unwrap_or(0.0),
+#[test]
+fn rows_match_mpmath() {
+    // Given the mpmath rows, when each rule runs, then it converges within the documented tolerance.
+    for (name, least) in [
+        ("ooura_sin", 14),
+        ("ooura_cos", 7),
+        ("filon_sin", 20),
+        ("filon_cos", 25),
+    ] {
+        let cases = osc::cases(name);
+        let worst = cases.iter().map(osc::Case::ratio).fold(0.0, f64::max);
+        println!(
+            "{name}: {} rows, worst error / tolerance {worst:e}",
+            cases.len()
         );
-        let g = |x: f64| f(family, x);
-        let r = match (half_line, kind) {
-            (true, "sin") => ooura_sin(g, w, &options()),
-            (true, _) => ooura_cos(g, w, &options()),
-            (false, "sin") => filon_sin(g, a, b, w, &options()),
-            (false, _) => filon_cos(g, a, b, w, &options()),
+        assert!(cases.len() >= least, "{name}: {} rows", cases.len());
+        for c in &cases {
+            assert!(
+                c.converged && c.ratio() <= 1.0,
+                "{name} {}: {} vs {}",
+                c.label,
+                c.value,
+                c.o
+            );
         }
-        .unwrap();
-        let err = (r.value - o).abs() / o.abs().max(1.0);
-        if r.status != Status::Converged || err > 1e-8 {
-            bad.push(format!(
-                "{family} {kind} w={w}: value {} o {o} status {:?}",
-                r.value, r.status
-            ));
-        }
-        worst = worst.max(err);
-        count += 1;
     }
-    (worst, count, bad)
-}
-
-#[test]
-fn half_line_rows_match_mpmath() {
-    let (worst, count, bad) = run(true);
-    println!("ooura worst relative error {worst:e} over {count} rows");
-    assert!(count >= 20 && bad.is_empty(), "{bad:#?}");
-}
-
-#[test]
-fn finite_rows_match_mpmath() {
-    let (worst, count, bad) = run(false);
-    println!("filon worst relative error {worst:e} over {count} rows");
-    assert!(count >= 30 && bad.is_empty(), "{bad:#?}");
 }
 
 #[test]
