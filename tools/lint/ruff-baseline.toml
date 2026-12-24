@@ -1,4 +1,3 @@
 extend = "ruff.toml"
 
 [lint.extend-per-file-ignores]
-"tools/oracle/gen_cubature.py" = ["ANN001", "ANN201", "ANN202", "B905", "D103", "E501", "FBT003", "PERF401", "PGH003", "PLR0913", "PLR0917", "RUF005"]
