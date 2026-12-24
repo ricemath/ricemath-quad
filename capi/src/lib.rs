@@ -450,8 +450,20 @@ macro_rules! oscillating_exports {
         adaptive_export!($t, $fcos, (a: $t, b: $t, omega: $t), |f, o| ricemath_quad::filon::filon_cos(f, a, b, omega, &o));
     };
 }
-oscillating_exports!(f64, rm_quad_ooura_sin, rm_quad_ooura_cos, rm_quad_filon_sin, rm_quad_filon_cos);
-oscillating_exports!(f32, rm_quad_ooura_sin_f32, rm_quad_ooura_cos_f32, rm_quad_filon_sin_f32, rm_quad_filon_cos_f32);
+oscillating_exports!(
+    f64,
+    rm_quad_ooura_sin,
+    rm_quad_ooura_cos,
+    rm_quad_filon_sin,
+    rm_quad_filon_cos
+);
+oscillating_exports!(
+    f32,
+    rm_quad_ooura_sin_f32,
+    rm_quad_ooura_cos_f32,
+    rm_quad_filon_sin_f32,
+    rm_quad_filon_cos_f32
+);
 macro_rules! qagp_exports {
     ($($t:ty, $name:ident);* $(;)?) => { $(
         /// Applies QAGP with interior break points and a stack workspace.
