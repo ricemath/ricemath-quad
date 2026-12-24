@@ -325,11 +325,14 @@ fn f32_runs() {
     assert!((r.value - 0.25).abs() < 1e-5);
 }
 
+fn bad<V>(r: Result<V, Error<f64>>) -> bool {
+    matches!(r, Err(Error::InvalidInput { .. }))
+}
+
 #[test]
 fn invalid_inputs() {
     let o = Options::<f64>::default();
     let mut boxes = [CubBox::<f64>::new(); 10];
-    let bad = |r: Result<_, Error<f64>>| matches!(r, Err(Error::InvalidInput { .. }));
     let f = |x: &[f64]| x[0];
     assert!(bad(cubature(f, &[0.0], &[1.0], &o, &mut boxes).map(|_| ())));
     assert!(bad(
