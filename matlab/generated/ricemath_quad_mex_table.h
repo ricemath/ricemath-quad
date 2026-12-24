@@ -293,12 +293,13 @@ static mxArray *call_cubature(const mxArray *const *a)
     Callback cb = {NULL};
     rm_quad_error_detail detail;
     (void)memset(&detail, 0, sizeof(detail));
-    const Slice s0 = slice_arg(a[1]);
-    const Slice s1 = slice_arg(a[2]);
-    rm_quad_options opt = options_arg(a[4]);
+    cb.handle = callback_arg(a[0]);
+    const Slice s0 = slice_arg(a[2]);
+    const Slice s1 = slice_arg(a[3]);
+    rm_quad_options opt = options_arg(a[5]);
     rm_quad_integral out;
     (void)memset(&out, 0, sizeof(out));
-    const int32_t code = rm_quad_cubature(&out, &cb, u32_arg(a[0]), s0.data, s1.data, u32_arg(a[3]), &opt, &out, &detail);
+    const int32_t code = rm_quad_cubature(trampoline_n, &cb, u32_arg(a[1]), s0.data, s1.data, u32_arg(a[4]), &opt, &out, &detail);
     release_callback(&cb);
     check_detail(code, &detail);
     return out_rm_quad_integral(&out);
@@ -308,9 +309,10 @@ static mxArray *call_triangle_sym2(const mxArray *const *a)
     Callback cb = {NULL};
     rm_quad_error_detail detail;
     (void)memset(&detail, 0, sizeof(detail));
-    const Slice s0 = slice_arg(a[0]);
+    cb.handle = callback_arg(a[0]);
+    const Slice s0 = slice_arg(a[1]);
     double out = 0.0;
-    const int32_t code = rm_quad_triangle_sym2(&out, &cb, s0.data, &out, &detail);
+    const int32_t code = rm_quad_triangle_sym2(trampoline_n, &cb, s0.data, &out, &detail);
     release_callback(&cb);
     check_detail(code, &detail);
     return number_array(out, false);
@@ -320,9 +322,10 @@ static mxArray *call_tetrahedron_sym2(const mxArray *const *a)
     Callback cb = {NULL};
     rm_quad_error_detail detail;
     (void)memset(&detail, 0, sizeof(detail));
-    const Slice s0 = slice_arg(a[0]);
+    cb.handle = callback_arg(a[0]);
+    const Slice s0 = slice_arg(a[1]);
     double out = 0.0;
-    const int32_t code = rm_quad_tetrahedron_sym2(&out, &cb, s0.data, &out, &detail);
+    const int32_t code = rm_quad_tetrahedron_sym2(trampoline_n, &cb, s0.data, &out, &detail);
     release_callback(&cb);
     check_detail(code, &detail);
     return number_array(out, false);
@@ -332,9 +335,10 @@ static mxArray *call_triangle_gauss(const mxArray *const *a)
     Callback cb = {NULL};
     rm_quad_error_detail detail;
     (void)memset(&detail, 0, sizeof(detail));
-    const Slice s0 = slice_arg(a[0]);
+    cb.handle = callback_arg(a[0]);
+    const Slice s0 = slice_arg(a[1]);
     double out = 0.0;
-    const int32_t code = rm_quad_triangle_gauss(&out, &cb, s0.data, u32_arg(a[1]), &out, &detail);
+    const int32_t code = rm_quad_triangle_gauss(trampoline_n, &cb, s0.data, u32_arg(a[2]), &out, &detail);
     release_callback(&cb);
     check_detail(code, &detail);
     return number_array(out, false);
@@ -344,9 +348,10 @@ static mxArray *call_tetrahedron_gauss(const mxArray *const *a)
     Callback cb = {NULL};
     rm_quad_error_detail detail;
     (void)memset(&detail, 0, sizeof(detail));
-    const Slice s0 = slice_arg(a[0]);
+    cb.handle = callback_arg(a[0]);
+    const Slice s0 = slice_arg(a[1]);
     double out = 0.0;
-    const int32_t code = rm_quad_tetrahedron_gauss(&out, &cb, s0.data, u32_arg(a[1]), &out, &detail);
+    const int32_t code = rm_quad_tetrahedron_gauss(trampoline_n, &cb, s0.data, u32_arg(a[2]), &out, &detail);
     release_callback(&cb);
     check_detail(code, &detail);
     return number_array(out, false);
@@ -383,9 +388,9 @@ static const Wide wide_entries[] = {
     {"ooura_cos", 3, call_ooura_cos},
     {"filon_sin", 5, call_filon_sin},
     {"filon_cos", 5, call_filon_cos},
-    {"cubature", 5, call_cubature},
-    {"triangle_sym2", 1, call_triangle_sym2},
-    {"tetrahedron_sym2", 1, call_tetrahedron_sym2},
-    {"triangle_gauss", 2, call_triangle_gauss},
-    {"tetrahedron_gauss", 2, call_tetrahedron_gauss},
+    {"cubature", 6, call_cubature},
+    {"triangle_sym2", 2, call_triangle_sym2},
+    {"tetrahedron_sym2", 2, call_tetrahedron_sym2},
+    {"triangle_gauss", 3, call_triangle_gauss},
+    {"tetrahedron_gauss", 3, call_tetrahedron_gauss},
 };

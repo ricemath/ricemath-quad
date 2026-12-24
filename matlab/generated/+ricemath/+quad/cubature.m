@@ -1,6 +1,6 @@
 function [result, err] = cubature(varargin)
 % CUBATURE Call the C library cubature function.
-% Usage: result = ricemath.quad.cubature(arg1, arg2, arg3, arg4, arg5);
+% Usage: result = ricemath.quad.cubature(arg1, arg2, arg3, arg4, arg5, arg6);
 % Inputs: real double values or vectors, options structs, function handles.
 % Outputs: C result, with C struct field names and input shape.
 % Errors: ricemath:quad:<C kind name>; [result, err] returns err instead.

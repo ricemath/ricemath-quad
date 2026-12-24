@@ -1,6 +1,6 @@
 function [result, err] = tetrahedron_sym2(varargin)
 % TETRAHEDRON_SYM2 Call the C library tetrahedron_sym2 function.
-% Usage: result = ricemath.quad.tetrahedron_sym2(value);
+% Usage: result = ricemath.quad.tetrahedron_sym2(arg1, arg2);
 % Inputs: real double values or vectors, options structs, function handles.
 % Outputs: C result, with C struct field names and input shape.
 % Errors: ricemath:quad:<C kind name>; [result, err] returns err instead.
