@@ -91,7 +91,7 @@ fn moments<T: Float>(theta: T) -> ([T; 5], [T; 5]) {
     let mut c = [T::ZERO; 5];
     let mut s = [T::ZERO; 5];
     if theta.abs() < T::from_u32(4) {
-        for k in 0..5_u32 {
+        for (k, (ck, sk)) in (0_u32..).zip(c.iter_mut().zip(s.iter_mut())) {
             // term = theta^m / m!; the sign cycle of i^m is (+, +, -, -)
             let mut term = T::ONE;
             for m in 0..60_u32 {
@@ -99,52 +99,65 @@ fn moments<T: Float>(theta: T) -> ([T; 5], [T; 5]) {
                     let integral = T::from_u32(2) / T::from_u32(k + m + 1);
                     let signed = if (m / 2) % 2 == 0 { term } else { -term };
                     if m % 2 == 0 {
-                        c[k as usize] += signed * integral;
+                        *ck += signed * integral;
                     } else {
-                        s[k as usize] += signed * integral;
+                        *sk += signed * integral;
                     }
                 }
                 term = term * theta / T::from_u32(m + 1);
             }
         }
     } else {
+        // Integration by parts: C_k = (1 + (-1)^k) sin / theta - k/theta S_(k-1) and
+        // S_k = -(1 - (-1)^k) cos / theta + k/theta C_(k-1).
         let (sn, cs) = (theta.sin(), theta.cos());
-        c[0] = T::from_u32(2) * sn / theta;
-        for k in 1..5_usize {
-            let even = k % 2 == 0;
-            let kk = T::from_u32(k as u32);
-            s[k] = (if even {
-                T::ZERO
+        let two = T::from_u32(2);
+        let (mut prev_c, mut prev_s) = (T::ZERO, T::ZERO);
+        for (k, (ck, sk)) in (0_u32..).zip(c.iter_mut().zip(s.iter_mut())) {
+            if k == 0 {
+                *ck = two * sn / theta;
             } else {
-                -T::from_u32(2) * cs / theta
-            }) + kk / theta * c[k - 1];
-            c[k] = (if even {
-                T::from_u32(2) * sn / theta
-            } else {
-                T::ZERO
-            }) - kk / theta * s[k - 1];
+                let ratio = T::from_u32(k) / theta;
+                let even = k % 2 == 0;
+                *sk = (if even { T::ZERO } else { -two * cs / theta }) + ratio * prev_c;
+                *ck = (if even { two * sn / theta } else { T::ZERO }) - ratio * prev_s;
+            }
+            (prev_c, prev_s) = (*ck, *sk);
         }
-        // k = 0 sine moment is 0 (odd integrand)
     }
     (c, s)
 }
 
-/// The monomial coefficients (in `s`) of the interpolant through the five nodes.
-fn coefficients<T: Float>(y: [T; 5], nodes: &[T; 5]) -> [T; 5] {
-    let mut d = y;
-    for level in 1..5 {
-        for i in (level..5).rev() {
-            d[i] = (d[i] - d[i - 1]) / (nodes[i] - nodes[i - level]);
-        }
+/// `p * (s - root)` for a polynomial of degree at most 3 (coefficients from degree 0).
+fn mul_linear<T: Float>(p: &[T; 5], root: T) -> [T; 5] {
+    let mut out = [T::ZERO; 5];
+    let zero = T::ZERO;
+    let shifted = core::iter::once(&zero).chain(p.iter());
+    for (o, (cur, prev)) in out.iter_mut().zip(p.iter().zip(shifted)) {
+        *o = *prev - root * *cur;
     }
+    out
+}
+
+/// The monomial coefficients (in `s`) of the interpolant through the five nodes.
+fn coefficients<T: Float>(y: &[T; 5], nodes: &[T; 5]) -> [T; 5] {
     let mut poly = [T::ZERO; 5];
-    poly[0] = d[4];
-    for k in (0..4).rev() {
-        // poly = poly * (s - nodes[k]) + d[k]
-        for j in (1..5).rev() {
-            poly[j] = poly[j - 1] - nodes[k] * poly[j];
+    for (j, (yj, xj)) in y.iter().zip(nodes).enumerate() {
+        let mut basis = [T::ZERO; 5];
+        if let Some(first) = basis.first_mut() {
+            *first = *yj;
         }
-        poly[0] = d[k] - nodes[k] * poly[0];
+        for (i, xi) in nodes.iter().enumerate() {
+            if i != j {
+                basis = mul_linear(&basis, *xi);
+                for b in &mut basis {
+                    *b = *b / (*xj - *xi);
+                }
+            }
+        }
+        for (p, b) in poly.iter_mut().zip(basis) {
+            *p += b;
+        }
     }
     poly
 }
@@ -164,16 +177,16 @@ fn panel<T: Float, F: FnMut(T) -> T>(
     for (v, s) in y.iter_mut().zip(nodes) {
         *v = eval(f, centre + half * *s)?;
     }
-    let poly = coefficients(y, nodes);
+    let poly = coefficients(&y, nodes);
     let (c, s) = moments(omega * half);
     let (sc, cc) = ((omega * centre).sin(), (omega * centre).cos());
     let mut sum = T::ZERO;
-    for k in 0..5 {
-        sum += poly[k]
+    for (p, (ck, sk)) in poly.iter().zip(c.iter().zip(s.iter())) {
+        sum += *p
             * if cosine {
-                cc * c[k] - sc * s[k]
+                cc * *ck - sc * *sk
             } else {
-                sc * c[k] + cc * s[k]
+                sc * *ck + cc * *sk
             };
     }
     Ok(half * sum)
@@ -216,20 +229,24 @@ fn filon<T: Float, F: FnMut(T) -> T>(
     result.evaluations = 5;
     // stack of (lo, hi, estimate, error bound)
     let mut stack = [(T::ZERO, T::ZERO, T::ZERO, T::ZERO); DEPTH];
-    stack[0] = (lo, hi, first, first.abs());
+    if let Some(slot) = stack.first_mut() {
+        *slot = (lo, hi, first, first.abs());
+    }
     let mut top = 1_usize;
     let mut done = T::ZERO;
     let mut done_err = T::ZERO;
     let mut pending = first;
     while top > 0 {
         top -= 1;
-        let (l, h, est, _) = stack[top];
+        let Some(&(l, h, est, _)) = stack.get(top) else {
+            break;
+        };
         pending -= est;
         if result.evaluations + 10 > options.max_evaluations {
             top += 1;
             pending += est;
             let mut err = done_err;
-            for p in &stack[..top] {
+            for p in stack.iter().take(top) {
                 err += p.3;
             }
             result.value = sign * (done + pending);
@@ -254,8 +271,13 @@ fn filon<T: Float, F: FnMut(T) -> T>(
             }
         } else {
             let e = diff;
-            stack[top] = (l, mid, left, e);
-            stack[top + 1] = (mid, h, right, e);
+            for (slot, panel) in stack
+                .iter_mut()
+                .skip(top)
+                .zip([(l, mid, left), (mid, h, right)])
+            {
+                *slot = (panel.0, panel.1, panel.2, e);
+            }
             top += 2;
             pending += left + right;
         }

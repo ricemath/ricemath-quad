@@ -108,11 +108,6 @@ fn ooura<T: Float, F: FnMut(T) -> T>(
             reason: "omega must be finite and above 0",
         });
     }
-    let pi = T::from_f64(core::f64::consts::PI);
-    let b = T::from_f64(0.25);
-    let two = T::from_u32(2);
-    let q_max = T::from_f64(0.7) * T::from_u32(T::MANTISSA_DIGITS) + T::from_u32(3);
-    let shift = if cosine { T::HALF } else { T::ZERO };
     let mut result = Integral {
         value: T::ZERO,
         abserr: T::MAX,
@@ -122,51 +117,12 @@ fn ooura<T: Float, F: FnMut(T) -> T>(
     };
     let mut h = T::from_f64(0.4);
     loop {
-        let wh = omega * h;
-        let m = pi / wh;
-        let a = b / (T::ONE + (T::ONE + m).ln() / (T::from_u32(4) * wh)).sqrt();
-        let c0 = two + a + b;
-        let mut sum = T::ZERO;
-        let mut used = 0_u32;
-        for side in [1_i32, -1] {
-            let mut n = if side > 0 { 0_i32 } else { -1 };
-            let mut small = 0;
-            loop {
-                let count = T::from_u32(n.unsigned_abs());
-                let t = (if n < 0 { -count } else { count } + shift) * h;
-                let node = if t == T::ZERO {
-                    // limits at t = 0: p = 1 / c0, p' = (c0^2 - (b - a)) / (2 c0^2)
-                    Some((T::ONE / c0, (c0 * c0 - (b - a)) / (two * c0 * c0), T::ZERO))
-                } else {
-                    map(t, a, b)
-                };
-                let Some((p, dp, q)) = node else { break };
-                if side > 0 && q > q_max {
-                    break;
-                }
-                if result.evaluations + used >= options.max_evaluations {
-                    result.evaluations += used;
-                    return Ok(result);
-                }
-                let x = m * p;
-                let arg = omega * x;
-                let w = if cosine { arg.cos() } else { arg.sin() };
-                let term = eval(&mut f, x)? * w * dp;
-                used += 1;
-                sum += term;
-                if term.abs() <= T::EPSILON * sum.abs() {
-                    small += 1;
-                    if small >= 2 {
-                        break;
-                    }
-                } else {
-                    small = 0;
-                }
-                n += side;
-            }
-        }
+        let (sum, used, hit_limit) = level(&mut f, omega, options, cosine, h, result.evaluations)?;
         result.evaluations += used;
-        let value = sum * m * h;
+        if hit_limit {
+            return Ok(result);
+        }
+        let value = sum * T::from_f64(core::f64::consts::PI) / omega;
         if !value.is_finite() {
             result.status = Status::BadIntegrand;
             return Ok(result);
@@ -188,4 +144,64 @@ fn ooura<T: Float, F: FnMut(T) -> T>(
         }
         h *= T::HALF;
     }
+}
+
+/// One level with step `h`: the plain sum of the terms, the calls made, and whether the
+/// evaluation budget stopped it. The integral is the sum times `M h = pi / omega`.
+fn level<T: Float, F: FnMut(T) -> T>(
+    f: &mut F,
+    omega: T,
+    options: &Options<T>,
+    cosine: bool,
+    h: T,
+    before: u32,
+) -> Result<(T, u32, bool), Error<T>> {
+    let pi = T::from_f64(core::f64::consts::PI);
+    let b = T::from_f64(0.25);
+    let two = T::from_u32(2);
+    let q_max = T::from_f64(0.7) * T::from_u32(T::MANTISSA_DIGITS) + T::from_u32(3);
+    let shift = if cosine { T::HALF } else { T::ZERO };
+    let wh = omega * h;
+    let m = pi / wh;
+    let a = b / (T::ONE + (T::ONE + m).ln() / (T::from_u32(4) * wh)).sqrt();
+    let c0 = two + a + b;
+    let mut sum = T::ZERO;
+    let mut used = 0_u32;
+    for side in [1_i32, -1] {
+        let mut n = if side > 0 { 0_i32 } else { -1 };
+        let mut small = 0;
+        loop {
+            let count = T::from_u32(n.unsigned_abs());
+            let t = (if n < 0 { -count } else { count } + shift) * h;
+            let node = if t == T::ZERO {
+                // limits at t = 0: p = 1 / c0, p' = (c0^2 - (b - a)) / (2 c0^2)
+                Some((T::ONE / c0, (c0 * c0 - (b - a)) / (two * c0 * c0), T::ZERO))
+            } else {
+                map(t, a, b)
+            };
+            let Some((p, dp, q)) = node else { break };
+            if side > 0 && q > q_max {
+                break;
+            }
+            if before + used >= options.max_evaluations {
+                return Ok((sum, used, true));
+            }
+            let x = m * p;
+            let arg = omega * x;
+            let w = if cosine { arg.cos() } else { arg.sin() };
+            let term = eval(f, x)? * w * dp;
+            used += 1;
+            sum += term;
+            if term.abs() <= T::EPSILON * sum.abs() {
+                small += 1;
+                if small >= 2 {
+                    break;
+                }
+            } else {
+                small = 0;
+            }
+            n += side;
+        }
+    }
+    Ok((sum, used, false))
 }
