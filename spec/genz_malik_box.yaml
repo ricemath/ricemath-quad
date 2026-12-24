@@ -1,0 +1,25 @@
+name: genz_malik_box
+module: cubature
+status: implemented
+row: QUAD-CUBATURE-RS
+signature: "pub fn genz_malik_box<T: Float, F: FnMut(&[T]) -> T>(mut f: F, lower: &[T], upper: &[T]) -> Result<BoxEstimate<T>, Error<T>>"
+summary: "One application of the pair of degree 7 and 5 on a finite box."
+method: "the rule of cubature on one box: value of degree 7, error |I7 - I5|, axis of the largest fourth difference"
+quadpack: "none"
+fixture: cubature/mono_7_0
+citations:
+  - source: "Genz and Malik, adaptive rule of degree 7 and 5 for a box (cited by name; the equations are derived here)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational moment equations and mpmath at 60 digits (tools/oracle/gen_cubature.py), tests/fixtures/cubature.tsv; weights to 1e-14, monomials of the degree of the rule to 1e-14, smooth, peaked and corner-singular functions in 2, 3 and 5 dimensions with the true error below the estimate"
+    test: tests/cubature.rs
+  - route: X
+    what: "second reference: closed forms (products of one-dimensional integrals, the Gaussian over the plane, exp(-x-y) over the quadrant) and mpmath.quad for the nested and simplex rows"
+    test: tests/cubature.rs
+  - route: P
+    what: "properties: invalid input for each limited argument, a full list of boxes gives the best value, reversed limits, the evaluation limit, f32"
+    test: tests/cubature.rs
+evaluations: "2^n + 2 n^2 + 2 n + 1"
+types: [f32, f64]

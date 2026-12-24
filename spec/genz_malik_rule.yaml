@@ -1,0 +1,25 @@
+name: genz_malik_rule
+module: cubature
+status: implemented
+row: QUAD-CUBATURE-RS
+signature: "pub fn genz_malik_rule<T: Float>(n: usize) -> Result<GenzMalikRule<T>, Error<T>>"
+summary: "Weights and squared radii of the pair of degree 7 and 5 for dimension 2 to 8."
+method: "moment equations of 1, x^2, x^4, x^2y^2, x^6, x^4y^2, x^2y^2z^2 (degree 7) and 1, x^2, x^4, x^2y^2 (degree 5) solved for the weights with radii a = 9/70, b = 9/10, c = 9/19"
+quadpack: "none"
+fixture: cubature/w7_1
+citations:
+  - source: "Genz and Malik, adaptive rule of degree 7 and 5 for a box (cited by name; the equations are derived here)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational moment equations and mpmath at 60 digits (tools/oracle/gen_cubature.py), tests/fixtures/cubature.tsv; weights to 1e-14, monomials of the degree of the rule to 1e-14, smooth, peaked and corner-singular functions in 2, 3 and 5 dimensions with the true error below the estimate"
+    test: tests/cubature.rs
+  - route: X
+    what: "second reference: closed forms (products of one-dimensional integrals, the Gaussian over the plane, exp(-x-y) over the quadrant) and mpmath.quad for the nested and simplex rows"
+    test: tests/cubature.rs
+  - route: P
+    what: "properties: invalid input for each limited argument, a full list of boxes gives the best value, reversed limits, the evaluation limit, f32"
+    test: tests/cubature.rs
+evaluations: "0 calls"
+types: [f32, f64]

@@ -1,0 +1,25 @@
+name: triangle_gauss
+module: cubature
+status: implemented
+row: QUAD-CUBATURE-RS
+signature: "pub fn triangle_gauss<T: Float, F: FnMut(T, T) -> T>(mut f: F, v: [[T; 2]; 3], order: u32) -> Result<T, Error<T>>"
+summary: "Gauss-Legendre rule on a triangle by the collapsed square."
+method: "x = u, y = s (1 - u), factor (1 - u); Gauss-Legendre of the given order in both variables; exact to total degree 2 order - 2"
+quadpack: "none"
+fixture: cubature/tri_exp
+citations:
+  - source: "Genz and Malik, adaptive rule of degree 7 and 5 for a box (cited by name; the equations are derived here)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational moment equations and mpmath at 60 digits (tools/oracle/gen_cubature.py), tests/fixtures/cubature.tsv; weights to 1e-14, monomials of the degree of the rule to 1e-14, smooth, peaked and corner-singular functions in 2, 3 and 5 dimensions with the true error below the estimate"
+    test: tests/cubature.rs
+  - route: X
+    what: "second reference: closed forms (products of one-dimensional integrals, the Gaussian over the plane, exp(-x-y) over the quadrant) and mpmath.quad for the nested and simplex rows"
+    test: tests/cubature.rs
+  - route: P
+    what: "properties: invalid input for each limited argument, a full list of boxes gives the best value, reversed limits, the evaluation limit, f32"
+    test: tests/cubature.rs
+evaluations: "order^2"
+types: [f32, f64]
