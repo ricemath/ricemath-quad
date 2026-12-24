@@ -1,5 +1,0 @@
-quad go: OouraSin, OouraCos, FilonSin, FilonCos
-
-Native port of the Rust oscillating rules, with a replay of tests/fixtures/oscillatory.tsv.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
