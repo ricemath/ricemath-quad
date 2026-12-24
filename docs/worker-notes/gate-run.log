@@ -4234,3 +4234,28 @@ Java page OK: every function and both executable examples
 Java loader OK: property, environment, jar, system path and missing library
 
 == C#: required tools, restore with no package source, strict build, format check
+  Determining projects to restore...
+  Restored /home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/csharp/src/RiceMath.Quad.csproj (in 213 ms).
+  Restored /home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/csharp/tests/RiceMath.Quad.Tests.csproj (in 262 ms).
+  RiceMath.Quad -> /home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/target/csharp/bin/RiceMath.Quad/Release/net10.0/RiceMath.Quad.dll
+  RiceMath.Quad.Tests -> /home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/target/csharp/bin/RiceMath.Quad.Tests/Release/net10.0/RiceMath.Quad.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:09.11
+
+== C#: header coverage, fixture replay, errors, callbacks, threads, loader and user page
+    Finished `release` profile [optimized] target(s) in 0.02s
+ok   coverage of the header
+ok   replay of the fixtures
+ok   errors
+ok   callback exception
+ok   four threads
+ok   loader message
+ok   user page
+C# tests OK
+
+== C#: NuGet package for this platform, version check, replay from the package only
+    Finished `release` profile [optimized] target(s) in 0.01s
