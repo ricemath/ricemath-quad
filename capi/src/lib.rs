@@ -545,10 +545,22 @@ macro_rules! cubature_exports {
             ricemath_quad::cubature::tetrahedron_gauss(|x, y, z| cb(&[x, y, z]), v, order));
     };
 }
-cubature_exports!(f64, rm_quad_cubature, rm_quad_triangle_sym2, rm_quad_tetrahedron_sym2,
-    rm_quad_triangle_gauss, rm_quad_tetrahedron_gauss);
-cubature_exports!(f32, rm_quad_cubature_f32, rm_quad_triangle_sym2_f32, rm_quad_tetrahedron_sym2_f32,
-    rm_quad_triangle_gauss_f32, rm_quad_tetrahedron_gauss_f32);
+cubature_exports!(
+    f64,
+    rm_quad_cubature,
+    rm_quad_triangle_sym2,
+    rm_quad_tetrahedron_sym2,
+    rm_quad_triangle_gauss,
+    rm_quad_tetrahedron_gauss
+);
+cubature_exports!(
+    f32,
+    rm_quad_cubature_f32,
+    rm_quad_triangle_sym2_f32,
+    rm_quad_tetrahedron_sym2_f32,
+    rm_quad_triangle_gauss_f32,
+    rm_quad_tetrahedron_gauss_f32
+);
 macro_rules! qagp_exports {
     ($($t:ty, $name:ident);* $(;)?) => { $(
         /// Applies QAGP with interior break points and a stack workspace.
