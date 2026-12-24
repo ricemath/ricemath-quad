@@ -32,6 +32,15 @@ fn check_levels(text: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn check_targets(text: &str) -> Result<(), String> {
+    for target in TARGETS {
+        if !text.contains(&format!("target: {target}\n")) {
+            return Err(format!("missing target: {target}"));
+        }
+    }
+    Ok(())
+}
+
 fn check_workflow(text: &str) -> Result<(), String> {
     for required in [
         "on:\n  push:\n    tags: ['v*', 'c-v*']\n  workflow_dispatch:",
@@ -56,11 +65,7 @@ fn check_workflow(text: &str) -> Result<(), String> {
             return Err(format!("missing workflow contract: {required}"));
         }
     }
-    for target in TARGETS {
-        if !text.contains(&format!("target: {target}\n")) {
-            return Err(format!("missing target: {target}"));
-        }
-    }
+    check_targets(text)?;
     check_levels(text)?;
     let mut in_release = false;
     let mut release = Vec::new();
