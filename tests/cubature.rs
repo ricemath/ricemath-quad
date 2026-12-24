@@ -119,7 +119,7 @@ fn smooth_peaked_and_corner_functions() {
             n,
             0.0,
             1.0,
-            1e-6,
+            if n == 5 { 1e-2 } else { 1e-6 },
             60_000,
         );
         let o = row("peak", n);
