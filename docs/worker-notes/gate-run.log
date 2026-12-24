@@ -3001,3 +3001,46 @@ all doctests ran in 0.78s; merged doctests compilation took 0.76s
     Checking ricemath-quad v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.26s
    Compiling ricemath-quad v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 00s
+     Running unittests src/lib.rs (target/debug/build/ricemath-quad/3c2f7585598a7e0b/out/ricemath_quad-3c2f7585598a7e0b)
+
+running 41 tests
+test extrapolation::mutation_tests::settled_history_error_includes_all_three_estimates ... ok
+test float::tests::from_f64_rounds_to_nearest_even ... ok
+test float::tests::min_max_and_flags ... ok
+test gauss::tests::errors ... ok
+test float::tests::libm_functions_are_used ... ok
+test kronrod::tests::pair_facts ... ok
+test options::tests::defaults ... ok
+test gauss::tests::counts_and_symmetry ... ok
+test options::tests::tolerance_rule ... ok
+test kronrod::tests::counts_symmetry_and_errors ... ok
+test options::tests::validate_rejects_bad_fields ... ok
+test outcome::tests::errors_display ... ok
+test outcome::tests::limits_and_values ... ok
+test outcome::tests::status_codes ... ok
+test qagi::mutation_tests::whole_line_visits_opposite_nodes_in_pairs ... ok
+test qags::tests::equal_epsilon_error_keeps_the_previous_estimate ... ok
+test qags::tests::extrapolation_stagnation_requires_six_strictly_small_errors ... ok
+test qags::tests::extrapolated_zero_distinguishes_cancellation_from_divergence ... ok
+test qags::tests::finish_adds_correction_and_compares_relative_errors_strictly ... ok
+test qags::tests::finish_divergence_boundaries_are_strict ... ok
+test qagi::mutation_tests::subnormal_error_survives_zero_deviation ... ok
+test qags::tests::partition_records_both_child_levels_and_error_order ... ok
+test qags::tests::prepare_preserves_selection_until_large_intervals_are_exhausted ... ok
+test qags::tests::prepare_scan_boundaries_and_equal_large_error ... ok
+test qagi::mutation_tests::mapped_polynomials_match_finite_rule ... ok
+test qags::tests::prepare_selected_width_equal_to_small_enters_extrapolation ... ok
+test qags::tests::prepare_tracks_only_errors_on_strictly_large_children ... ok
+test simd::tests::other_overrides_preserve_cpu_detection ... ok
+test simd::tests::scalar_override_skips_simd_detection ... ok
+test qags::tests::roundoff_counters_require_both_unsaturated_children ... ok
+test qags::tests::increasing_errors_trigger_twenty_late_roundoff_events ... ok
+test tanh_sinh::mutation_tests::all_three_probes_must_be_strictly_inside ... ok
+test tanh_sinh::mutation_tests::boundary_power_is_not_extrapolated ... ok
+test tanh_sinh::mutation_tests::fit_accepts_only_stable_integrable_growth ... ok
+test tanh_sinh::mutation_tests::node_stops_for_zero_distance_or_subnormal_weight ... ok
+test tanh_sinh::mutation_tests::tail_radius_is_strict ... ok
+test tests::version_is_set ... ok
+test workspace::tests::empty_and_filled ... ok
+test qagi::mutation_tests::underflow_floor_boundary ... ok
