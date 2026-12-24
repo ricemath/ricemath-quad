@@ -96,7 +96,7 @@ def check_rule(n: int, a: Fr, b: Fr, c: Fr, w: list[Fr], v: list[Fr]) -> None:
             total += weights[4] * 2**n * c ** (sum(exps) // 2)
         return total
 
-    for exps in [(), (2,), (4,), (2, 2), (6,), (4, 2), (2, 2, 2)]:
+    for exps in ((), (2,), (4,), (2, 2), (6,), (4, 2), (2, 2, 2)):
         if len(exps) > n:
             continue
         want = moment(*exps)
@@ -125,14 +125,14 @@ def _pair_sum(n: int, r2: Fr, exps: tuple) -> Fr:
 
 
 def dec(x) -> str:
-    return mp.nstr(mp.mpf(x.numerator) / x.denominator if isinstance(x, Fr) else x, 30)
+    return str(mp.nstr(mp.mpf(x.numerator) / x.denominator if isinstance(x, Fr) else x, 30))
 
 
 def rule_rows() -> list[tuple]:
     a, b, c = solve_radii()
-    rows = [("radius_a", 0, mp.mpf(a.numerator) / a.denominator, f"{a}"),
-            ("radius_b", 0, mp.mpf(b.numerator) / b.denominator, f"{b}"),
-            ("radius_c", 0, mp.mpf(c.numerator) / c.denominator, f"{c}")]
+    rows = [("radius_a", 0, mp.mpf(a.numerator) / a.denominator, str(a)),
+            ("radius_b", 0, mp.mpf(b.numerator) / b.denominator, str(b)),
+            ("radius_c", 0, mp.mpf(c.numerator) / c.denominator, str(c))]
     for n in DIMS:
         w, v = exact_weights(n, a, b, c)
         check_rule(n, a, b, c, w, v)
@@ -146,10 +146,10 @@ def rule_rows() -> list[tuple]:
 def box_rows() -> list[tuple]:
     rows = []
     for n in (2, 3, 5):
-        rows.append(("exp_sum", n, (mp.e - 1) ** n, ""))
-        rows.append(("peak", n, (mp.sqrt(mp.pi) / 5 * mp.erf(mp.mpf("2.5"))) ** n, ""))
+        rows.extend((("exp_sum", n, (mp.e - 1) ** n, ""),
+                     ("peak", n, (mp.sqrt(mp.pi) / 5 * mp.erf(mp.mpf("2.5"))) ** n, "")))
         rows.append(("corner", n, mp.mpf(2) ** n, ""))
-    for exps in [(7, 0), (3, 4), (2, 5), (1, 1), (6, 0), (4, 2), (0, 0, 7), (2, 2, 2), (3, 2, 2), (5, 1, 1)]:
+    for exps in ((7, 0), (3, 4), (2, 5), (1, 1), (6, 0), (4, 2), (0, 0, 7), (2, 2, 2), (3, 2, 2), (5, 1, 1)):
         want = mp.mpf(1)
         for e in exps:
             want /= e + 1
@@ -170,15 +170,17 @@ def simplex_rows() -> list[tuple]:
         x, y = 2 * u + v, 3 * v
         return mp.exp(mp.mpf("0.3") * x - mp.mpf("0.2") * y) * 6
 
-    rows.append(("tri_exp", 2, mp.quad(lambda u: mp.quad(lambda v: tri(u, v), [0, 1 - u]), [0, 1]), ""))
-    rows.append(("tet_exp", 3, mp.quad(lambda u: mp.quad(lambda v: mp.quad(
-        lambda w: mp.exp(u + v + w), [0, 1 - u - v]), [0, 1 - u]), [0, 1]), ""))
-    for i in range(0, 5):
-        for j in range(0, 5 - i):
+    rows.extend((
+        ("tri_exp", 2, mp.quad(lambda u: mp.quad(lambda v: tri(u, v), [0, 1 - u]), [0, 1]), ""),
+        ("tet_exp", 3, mp.quad(lambda u: mp.quad(lambda v: mp.quad(
+            lambda w: mp.exp(u + v + w), [0, 1 - u - v]), [0, 1 - u]), [0, 1]), ""),
+    ))
+    for i in range(5):
+        for j in range(5 - i):
             rows.append((f"trimono_{i}_{j}", 2, mp.mpf(factorial(i) * factorial(j)) / factorial(i + j + 2), ""))
-    for i in range(0, 4):
-        for j in range(0, 4 - i):
-            for k in range(0, 4 - i - j):
+    for i in range(4):
+        for j in range(4 - i):
+            for k in range(4 - i - j):
                 rows.append((f"tetmono_{i}_{j}_{k}", 3,
                              mp.mpf(factorial(i) * factorial(j) * factorial(k)) / factorial(i + j + k + 3), ""))
     return rows
@@ -190,10 +192,10 @@ def main() -> None:
         with mp.workdps(22):  # nested mpmath.quad at 22 digits: enough for 1e-15 tests
             rows += nested_rows() + simplex_rows()
         out = [
-            f"# generator: tools/oracle/gen_cubature.py 1.0; python {platform.python_version()}; "
-            f"mpmath {mp.__version__}; 60 digits",
-            "# o: exact rational solution of the moment equations (rule rows), closed forms (box), "
-            "mpmath.quad nested (nested, simplex)",
+            (f"# generator: tools/oracle/gen_cubature.py 1.0; python {platform.python_version()}; "
+             f"mpmath {mp.__version__}; 60 digits"),
+            ("# o: exact rational solution of the moment equations (rule rows), closed forms (box), "
+             "mpmath.quad nested (nested, simplex)"),
             "key\tn\to\tnote",
         ]
         for key, n, v, note in rows:
@@ -214,5 +216,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    comb  # noqa: B018
     main()
