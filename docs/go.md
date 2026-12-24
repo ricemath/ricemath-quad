@@ -20,7 +20,7 @@ arguments and returns round to the selected type.
 See `spec/*.yaml` and `PROVENANCE.md` for sources and reading status. Unread papers/books use
 `read: none`; absent locators use `missing`. Route labels and indirect citations do not claim direct reading.
 
-The pure Go port in `go/` provides the release 0.1 integration routines of the Rust crate, except `qagp`. It uses the standard library only and supports both `float32` and `float64`.
+The pure Go port in `go/` provides the release 0.1 integration routines of the Rust crate, including `qagp`. It uses the standard library only and supports both `float32` and `float64`.
 
 ## Status
 
@@ -65,6 +65,7 @@ type set is `~float32 | ~float64`, so named types are accepted too.
 | `qag` | `QAG` |
 | `qags` | `QAGS` |
 | `qagi` | `QAGI` |
+| `qagp` | `QAGP` |
 | `tanh_sinh` | `TanhSinh` |
 | `exp_sinh` | `ExpSinh` |
 | `sinh_sinh` | `SinhSinh` |

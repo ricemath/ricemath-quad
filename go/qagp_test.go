@@ -55,7 +55,11 @@ func qagpReplay[T Float](t *testing.T) {
 			continue
 		}
 		col := strings.Split(line, "\t")
-		num := func(i int) float64 { v, e := strconv.ParseFloat(col[i], 64); ruleCheck(t, e == nil, "number %q", col[i]); return v }
+		num := func(i int) float64 {
+			v, e := strconv.ParseFloat(col[i], 64)
+			ruleCheck(t, e == nil, "number %q", col[i])
+			return v
+		}
 		var points []T
 		for _, s := range strings.Split(col[4], ",") {
 			v, _ := strconv.ParseFloat(s, 64)
