@@ -208,6 +208,9 @@ fn osc_entry(name: &str) -> Option<Entry> {
         return None;
     }
     let cases = osc::cases(name);
+    for c in &cases {
+        assert!(c.converged, "{name} {}", c.label);
+    }
     let worst = cases.iter().map(osc::Case::ratio).fold(0.0, f64::max);
     Some(Entry {
         name: name.to_owned(),
