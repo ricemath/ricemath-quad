@@ -133,6 +133,10 @@ Signatures below are declarations. Each Example is a complete program.
 - [`tanh_sinh`](#tanh_sinh): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); options. [Tanh-sinh](https://github.com/ricemath/ricemath-quad/blob/main/spec/tanh_sinh.yaml); finite range; endpoint singularities are permitted.
 - [`exp_sinh`](#exp_sinh): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); options. [Exp-sinh](https://github.com/ricemath/ricemath-quad/blob/main/spec/exp_sinh.yaml); exactly one infinite limit.
 - [`sinh_sinh`](#sinh_sinh): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; options. [Sinh-sinh](https://github.com/ricemath/ricemath-quad/blob/main/spec/sinh_sinh.yaml); whole real line, no limit arguments.
+- [`ooura_sin`](#ooura_sin): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `omega` (rad/X); options. [Ooura Sin](https://github.com/ricemath/ricemath-quad/blob/main/spec/ooura_sin.yaml); Ooura double exponential rule; half-line, `omega` above 0.
+- [`ooura_cos`](#ooura_cos): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `omega` (rad/X); options. [Ooura Cos](https://github.com/ricemath/ricemath-quad/blob/main/spec/ooura_cos.yaml); Ooura double exponential rule; half-line, `omega` above 0.
+- [`filon_sin`](#filon_sin): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); `omega` (rad/X); options. [Filon Sin](https://github.com/ricemath/ricemath-quad/blob/main/spec/filon_sin.yaml); Adaptive Filon-type rule; finite range, any finite `omega`.
+- [`filon_cos`](#filon_cos): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); `omega` (rad/X); options. [Filon Cos](https://github.com/ricemath/ricemath-quad/blob/main/spec/filon_cos.yaml); Adaptive Filon-type rule; finite range, any finite `omega`.
 - [`romberg`](#romberg): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); options. [Romberg](https://github.com/ricemath/ricemath-quad/blob/main/spec/romberg.yaml); trapezoid refinement and Richardson extrapolation.
 - [`adaptive_simpson`](#adaptive_simpson): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); options. [Adaptive Simpson](https://github.com/ricemath/ricemath-quad/blob/main/spec/adaptive_simpson.yaml); finite range with error correction.
 - [`trapezoid`](#trapezoid): returns `Result<T, Error<T>>`: value (I); inputs `y` (Y); `dx` (X). [Composite trapezoid](https://github.com/ricemath/ricemath-quad/blob/main/spec/trapezoid.yaml); samples at equal spacing.
@@ -659,6 +663,180 @@ area = 3.141593; converged = true
 ```
 
 **Method:** It changes the variable with a double exponential map and uses a trapezoid sum.
+
+### ooura_sin
+
+**In plain words:** Adds up `f(x)` times `sin(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / x`.
+
+**Call:**
+
+```rust,ignore
+pub fn ooura_sin<T: Float, F: FnMut(T) -> T>(
+    f: F,
+    omega: T,
+    options: &Options<T>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Curve that multiplies the wave. Finite at each point above 0 and fading for large `x`.
+- `omega`: type `T`; unit rad/X. Finite and above 0.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget.
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput`: use `omega` finite and above 0, and valid options. `NonFiniteValue`: make the closure finite at all tried points.
+
+**Example:**
+
+```rust
+use ricemath_quad::{ooura::ooura_sin, Options};
+fn main() {
+    let options = Options::<f64>::default();
+    let area = ooura_sin(|x: f64| 1.0 / x, 1.0, &options).unwrap();
+    println!("area = {:.6}", area.value);
+}
+```
+
+```text
+area = 1.570796
+```
+
+**Method:** It changes the variable with the double exponential map of Ooura and uses a trapezoid sum; the error estimate is the difference of two levels.
+
+### ooura_cos
+
+**In plain words:** Adds up `f(x)` times `cos(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / (1 + x * x)`.
+
+**Call:**
+
+```rust,ignore
+pub fn ooura_cos<T: Float, F: FnMut(T) -> T>(
+    f: F,
+    omega: T,
+    options: &Options<T>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Curve that multiplies the wave. Finite at each point above 0 and fading for large `x`.
+- `omega`: type `T`; unit rad/X. Finite and above 0.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget.
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput`: use `omega` finite and above 0, and valid options. `NonFiniteValue`: make the closure finite at all tried points.
+
+**Example:**
+
+```rust
+use ricemath_quad::{ooura::ooura_cos, Options};
+fn main() {
+    let options = Options::<f64>::default();
+    let area =
+        ooura_cos(|x: f64| 1.0 / (1.0 + x * x), 1.0, &options)
+            .unwrap();
+    println!("area = {:.6}", area.value);
+}
+```
+
+```text
+area = 0.577864
+```
+
+**Method:** It changes the variable with the double exponential map of Ooura and uses a trapezoid sum; the error estimate is the difference of two levels.
+
+### filon_sin
+
+**In plain words:** Adds up `f(x)` times `sin(omega * x)` over a finite range. Use it for a fast wave where a plain rule would need very many points.
+
+**Call:**
+
+```rust,ignore
+pub fn filon_sin<T: Float, F: FnMut(T) -> T>(
+    f: F,
+    a: T,
+    b: T,
+    omega: T,
+    options: &Options<T>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Curve that multiplies the wave. Return finite values at each point tried.
+- `a`, `b`: type `T`; unit X. Finite ends of the range; `a > b` gives the negative.
+- `omega`: type `T`; unit rad/X. Finite; zero is allowed.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget.
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput`: use finite limits and `omega`, and valid options. `NonFiniteValue`: make the closure finite at all tried points.
+
+**Example:**
+
+```rust
+use ricemath_quad::{filon::filon_sin, Options};
+fn main() {
+    let options = Options::<f64>::default();
+    let area = filon_sin(|x: f64| x, 0.0, 1.0, 10.0, &options).unwrap();
+    println!("area = {:.6}", area.value);
+}
+```
+
+```text
+area = 0.078467
+```
+
+**Method:** It replaces `f` on each piece by a degree 4 polynomial and integrates it times the wave exactly; a piece is split when the estimates differ.
+
+### filon_cos
+
+**In plain words:** Adds up `f(x)` times `cos(omega * x)` over a finite range. With `omega = 0` it is the plain integral of `f`.
+
+**Call:**
+
+```rust,ignore
+pub fn filon_cos<T: Float, F: FnMut(T) -> T>(
+    f: F,
+    a: T,
+    b: T,
+    omega: T,
+    options: &Options<T>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Curve that multiplies the wave. Return finite values at each point tried.
+- `a`, `b`: type `T`; unit X. Finite ends of the range; `a > b` gives the negative.
+- `omega`: type `T`; unit rad/X. Finite; zero is allowed.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget.
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput`: use finite limits and `omega`, and valid options. `NonFiniteValue`: make the closure finite at all tried points.
+
+**Example:**
+
+```rust
+use ricemath_quad::{filon::filon_cos, Options};
+fn main() {
+    let options = Options::<f64>::default();
+    let area =
+        filon_cos(|_| 1.0_f64, 0.0, 1.0, 100.0, &options)
+            .unwrap();
+    println!("area = {:.6}", area.value);
+}
+```
+
+```text
+area = -0.005064
+```
+
+**Method:** It replaces `f` on each piece by a degree 4 polynomial and integrates it times the wave exactly; a piece is split when the estimates differ.
 
 ### romberg
 
