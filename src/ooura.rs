@@ -29,7 +29,7 @@ use crate::{Error, Float, Integral, Options, Status};
 /// # Examples
 ///
 /// ```
-/// use ricemath_quad::{ooura_sin, Options};
+/// use ricemath_quad::{ooura::ooura_sin, Options};
 /// // The integral of sin(x) / x from 0 to infinity is pi / 2.
 /// let r = ooura_sin(|x: f64| 1.0 / x, 1.0, &Options::default())?;
 /// assert!(r.is_converged());
@@ -66,7 +66,7 @@ pub fn ooura_sin<T: Float, F: FnMut(T) -> T>(
 /// # Examples
 ///
 /// ```
-/// use ricemath_quad::{ooura_cos, Options};
+/// use ricemath_quad::{ooura::ooura_cos, Options};
 /// // The integral of cos(x) / (1 + x^2) from 0 to infinity is pi / (2 e).
 /// let r = ooura_cos(|x: f64| 1.0 / (1.0 + x * x), 1.0, &Options::default())?;
 /// let exact = core::f64::consts::FRAC_PI_2 / core::f64::consts::E;

@@ -32,7 +32,7 @@ const DEPTH: usize = 64;
 /// # Examples
 ///
 /// ```
-/// use ricemath_quad::{filon_sin, Options};
+/// use ricemath_quad::{filon::filon_sin, Options};
 /// // The integral of x sin(10 x) from 0 to 1 is sin(10) / 100 - cos(10) / 10.
 /// let r = filon_sin(|x: f64| x, 0.0, 1.0, 10.0, &Options::default())?;
 /// let exact = libm::sin(10.0) / 100.0 - libm::cos(10.0) / 10.0;
@@ -71,7 +71,7 @@ pub fn filon_sin<T: Float, F: FnMut(T) -> T>(
 /// # Examples
 ///
 /// ```
-/// use ricemath_quad::{filon_cos, Options};
+/// use ricemath_quad::{filon::filon_cos, Options};
 /// // The integral of cos(100 x) from 0 to 1 is sin(100) / 100.
 /// let r = filon_cos(|_| 1.0_f64, 0.0, 1.0, 100.0, &Options::default())?;
 /// assert!((r.value - libm::sin(100.0) / 100.0).abs() < 1e-12);

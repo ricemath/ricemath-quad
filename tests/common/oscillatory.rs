@@ -1,7 +1,9 @@
 //! Replay of the reference rows of `tests/fixtures/oscillatory.tsv` through the four
 //! oscillating-integral rules. Included by path from the two test files that use it.
 
-use ricemath_quad::{Options, Status, filon_cos, filon_sin, ooura_cos, ooura_sin};
+use ricemath_quad::filon::{filon_cos, filon_sin};
+use ricemath_quad::ooura::{ooura_cos, ooura_sin};
+use ricemath_quad::{Options, Status};
 
 const ROWS: &str = include_str!("../fixtures/oscillatory.tsv");
 

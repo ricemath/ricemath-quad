@@ -2,7 +2,9 @@
 //! The reference values are in `tests/fixtures/oscillatory.tsv`, made by
 //! `tools/oracle/gen_oscillatory.py` (mpmath, 60 digits; no crate code).
 
-use ricemath_quad::{Error, Options, Status, filon_cos, filon_sin, ooura_cos, ooura_sin};
+use ricemath_quad::filon::{filon_cos, filon_sin};
+use ricemath_quad::ooura::{ooura_cos, ooura_sin};
+use ricemath_quad::{Error, Options, Status};
 #[path = "common/oscillatory.rs"]
 mod osc;
 

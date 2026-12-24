@@ -691,7 +691,7 @@ pub fn ooura_sin<T: Float, F: FnMut(T) -> T>(
 **Example:**
 
 ```rust
-use ricemath_quad::{ooura_sin, Options};
+use ricemath_quad::{ooura::ooura_sin, Options};
 fn main() {
     let options = Options::<f64>::default();
     let area = ooura_sin(|x: f64| 1.0 / x, 1.0, &options).unwrap();
@@ -732,7 +732,7 @@ pub fn ooura_cos<T: Float, F: FnMut(T) -> T>(
 **Example:**
 
 ```rust
-use ricemath_quad::{ooura_cos, Options};
+use ricemath_quad::{ooura::ooura_cos, Options};
 fn main() {
     let options = Options::<f64>::default();
     let area =
@@ -778,7 +778,7 @@ pub fn filon_sin<T: Float, F: FnMut(T) -> T>(
 **Example:**
 
 ```rust
-use ricemath_quad::{filon_sin, Options};
+use ricemath_quad::{filon::filon_sin, Options};
 fn main() {
     let options = Options::<f64>::default();
     let area = filon_sin(|x: f64| x, 0.0, 1.0, 10.0, &options).unwrap();
@@ -822,7 +822,7 @@ pub fn filon_cos<T: Float, F: FnMut(T) -> T>(
 **Example:**
 
 ```rust
-use ricemath_quad::{filon_cos, Options};
+use ricemath_quad::{filon::filon_cos, Options};
 fn main() {
     let options = Options::<f64>::default();
     let area =
