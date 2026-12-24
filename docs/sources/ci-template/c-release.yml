@@ -35,34 +35,68 @@ jobs:
             os: ubuntu-24.04
             shared: so
             static: a
+            level: baseline
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-24.04-arm
             shared: so
             static: a
+            level: baseline
           - target: x86_64-apple-darwin
             os: macos-15-intel
             shared: dylib
             static: a
+            level: baseline
           - target: aarch64-apple-darwin
             os: macos-15
             shared: dylib
             static: a
+            level: baseline
           - target: x86_64-pc-windows-msvc
             os: windows-2025
             shared: dll
             static: lib
+            level: baseline
+          - target: aarch64-pc-windows-msvc
+            os: windows-11-arm
+            shared: dll
+            static: lib
+            level: baseline
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            shared: so
+            static: a
+            level: x86-64-v3
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            shared: so
+            static: a
+            level: x86-64-v4
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            shared: dll
+            static: lib
+            level: x86-64-v3
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            shared: dll
+            static: lib
+            level: x86-64-v4
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: bash
     env:
       TARGET: ${{ matrix.target }}
+      LEVEL: ${{ matrix.level }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
         with:
           toolchain: 1.100.1
           targets: ${{ matrix.target }}
+      - name: Set the processor level flags
+        if: matrix.level != 'baseline'
+        run: echo "RUSTFLAGS=-C target-cpu=${LEVEL} -C target-feature=-fma" >> "$GITHUB_ENV"
       - name: Fetch locked dependencies before the offline build
         run: cargo fetch --locked --target "$TARGET"
       - name: Build the C libraries
@@ -76,6 +110,7 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' capi/Cargo.toml)
           package="${LIB_CAPI_PACKAGE}-${version}-${TARGET}"
+          if [[ "$LEVEL" != baseline ]]; then package="${package}-${LEVEL}"; fi
           echo "PACKAGE=$package" >> "$GITHUB_ENV"
           mkdir -p "$package/include" "$package/lib" dist
           cp capi/include/"$LIB_HEADER" "$package/include/"
@@ -105,11 +140,33 @@ jobs:
         shell: pwsh
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $arch = if ($env:TARGET -like 'aarch64*') { 'arm64' } else { 'x64' }
+          $component = if ($arch -eq 'arm64') { 'Microsoft.VisualStudio.Component.VC.Tools.ARM64' } else { 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64' }
+          $vs = & $vswhere -latest -products '*' -requires $component -property installationPath
           if (-not $vs) { throw 'MSVC was not found' }
           $env:PATH = "$pwd\$env:PACKAGE\lib;$env:PATH"
-          & cmd.exe /c "`"$vs\Common7\Tools\VsDevCmd.bat`" -arch=x64 && cl /nologo /W3 /I $env:PACKAGE\include capi\tests\smoke.c $env:PACKAGE\lib\$($env:LIB_CAPI_FILE).dll.lib /Fe:target\capi-smoke.exe && target\capi-smoke.exe"
+          & cmd.exe /c "`"$vs\Common7\Tools\VsDevCmd.bat`" -arch=$arch -host_arch=$arch && cl /nologo /W3 /I $env:PACKAGE\include capi\tests\smoke.c $env:PACKAGE\lib\$($env:LIB_CAPI_FILE).dll.lib /Fe:target\capi-smoke.exe && target\capi-smoke.exe"
           if ($LASTEXITCODE -ne 0) { throw 'C DLL smoke check failed' }
+      - name: Check the processor level and replay the archive build
+        if: matrix.level != 'baseline'
+        run: |
+          mkdir -p target/cpu-probe dist
+          rustc --edition 2021 -O tests/c-archives/cpu.rs -o target/cpu-probe/cpu
+          if [[ "$LEVEL" == x86-64-v4 ]] && ! target/cpu-probe/cpu "$LEVEL"; then
+            echo "${TARGET} ${LEVEL}: built and not run" > "dist/not-run-${TARGET}-${LEVEL}.txt"
+            exit 0
+          fi
+          target/cpu-probe/cpu "$LEVEL" || { echo "ERROR: this runner lacks $LEVEL" >&2; exit 1; }
+          # Baseline results first, then the same code with the level flags and no fused multiply-add.
+          saved="$RUSTFLAGS"
+          unset RUSTFLAGS
+          cargo run --locked --quiet -p "$LIB_WASM_PACKAGE" --features catalog --example "$LIB_REPLAY_EXAMPLE" --target-dir target/baseline > catalog_results.tsv
+          export RUSTFLAGS="$saved"
+          cargo build --locked --release -p "$LIB_CAPI_PACKAGE" --features catalog --target "$TARGET" --target-dir target/catalog
+          lib=$(find "target/catalog/$TARGET/release" -maxdepth 1 \( -name 'lib*.so' -o -name '*.dll' \) | head -n 1)
+          python -m pip install --quiet pytest
+          # python/tests/test_replay.py uses the ctypes layer on RICEMATH_QUAD_LIB, not the pyo3 module.
+          RICEMATH_QUAD_LIB="$PWD/$lib" RICEMATH_QUAD_CATALOG="$PWD/catalog_results.tsv" PYTHONPATH="$PWD/python" python -m pytest -q -p no:cacheprovider --rootdir . python/tests/test_replay.py
       - name: Pack with stable entry order and timestamps
         run: |
           python - <<'PY'
@@ -146,7 +203,7 @@ jobs:
       - name: Test the archive and check its size
         run: |
           limit=$((2 * 1024 * 1024 * 1024))
-          for f in dist/*; do
+          for f in dist/*.tar.gz dist/*.zip; do
             size=$(wc -c < "$f")
             [ "$size" -lt "$limit" ] || { echo "ERROR: $f is 2 GiB or more" >&2; exit 1; }
             case "$f" in
@@ -160,7 +217,7 @@ jobs:
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: c-archive-${{ matrix.target }}
+          name: c-archive-${{ matrix.target }}-${{ matrix.level }}
           path: dist/*
           if-no-files-found: error
 
@@ -186,13 +243,14 @@ jobs:
           test "${tag_version#v}" = "$version"
           test "$capi_version" = "$version"
           cd dist
-          for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-apple-darwin aarch64-apple-darwin x86_64-pc-windows-msvc; do
+          for entry in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-apple-darwin aarch64-apple-darwin x86_64-pc-windows-msvc aarch64-pc-windows-msvc x86_64-unknown-linux-gnu-x86-64-v3 x86_64-unknown-linux-gnu-x86-64-v4 x86_64-pc-windows-msvc-x86-64-v3 x86_64-pc-windows-msvc-x86-64-v4; do
             extension=tar.gz
-            if [[ "$target" == *windows* ]]; then extension=zip; fi
-            test -s "${LIB_CAPI_PACKAGE}-${version}-${target}.${extension}"
+            if [[ "$entry" == *windows* ]]; then extension=zip; fi
+            test -s "${LIB_CAPI_PACKAGE}-${version}-${entry}.${extension}"
           done
           archives=(*.tar.gz *.zip)
-          test "${#archives[@]}" -eq 5
+          test "${#archives[@]}" -eq 10
+          if compgen -G 'not-run-*.txt' > /dev/null; then cat not-run-*.txt > ../not-run.txt; fi
           sha256sum *.tar.gz *.zip > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - name: Attach the verified archives to the tag release
@@ -200,5 +258,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes 'Prebuilt C libraries. Verify the archives with SHA256SUMS.txt.'
+          notes='Prebuilt C libraries. Verify the archives with SHA256SUMS.txt.'
+          if [ -s not-run.txt ]; then notes="$notes"$'\n\n'"$(cat not-run.txt)"; fi
+          gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes "$notes"
           gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.zip dist/SHA256SUMS.txt --clobber

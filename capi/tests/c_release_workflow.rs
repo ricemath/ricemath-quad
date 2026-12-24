@@ -46,7 +46,11 @@ fn check_workflow(text: &str) -> Result<(), String> {
         return Err(format!("expected 10 matrix entries, found {entries}"));
     }
     for level in ["x86-64-v3", "x86-64-v4"] {
-        if text.matches(&format!("            level: {level}\n")).count() != 2 {
+        if text
+            .matches(&format!("            level: {level}\n"))
+            .count()
+            != 2
+        {
             return Err(format!("level {level} needs a Linux and a Windows entry"));
         }
     }
@@ -179,9 +183,17 @@ fn level_and_count_changes_are_rejected() -> Result<(), Box<dyn core::error::Err
     // Given a weaker count, a lost -fma flag or a lost matrix entry, when checked, then it fails.
     assert!(check_workflow(&text.replace("-eq 10", "-eq 5")).is_err());
     assert!(check_workflow(&text.replace("-fma", "+fma")).is_err());
-    assert!(check_workflow(&text.replacen("            level: x86-64-v4\n", "            level: baseline\n", 1)).is_err());
+    assert!(
+        check_workflow(&text.replacen(
+            "            level: x86-64-v4\n",
+            "            level: baseline\n",
+            1
+        ))
+        .is_err()
+    );
     // Given the docs, the normal archive is listed before the level archives.
-    let docs = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/c-api.md"))?;
+    let docs =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/c-api.md"))?;
     let normal = docs.find("| `ricemath-quad-capi-<version>-<target>` |");
     let v3 = docs.find("| `ricemath-quad-capi-<version>-<target>-x86-64-v3` |");
     assert!(normal.is_some() && v3.is_some() && normal < v3);
