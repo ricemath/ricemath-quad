@@ -4374,3 +4374,18 @@ ok  	ricemath.com/quad/internal/generated	0.005s
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
 
 == Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/quad	2.393s
+?   	ricemath.com/quad/cgo	[no test files]
+?   	ricemath.com/quad/internal/catalog	[no test files]
+?   	ricemath.com/quad/internal/fixture	[no test files]
+ok  	ricemath.com/quad/internal/generated	0.005s
+
+== Ada: build with warnings as errors (ada/)
+
+== Ada: gnatformat --check
+
+== Ada: gnatcheck
+
+== Ada: gnatprove level 2, silver, SPARK units
+
+== Ada: AUnit tests for Float and Long_Float
