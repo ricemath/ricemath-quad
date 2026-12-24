@@ -145,6 +145,7 @@ fn ooura<T: Float, F: FnMut(T) -> T>(
                     break;
                 }
                 if result.evaluations + used >= options.max_evaluations {
+                    result.evaluations += used;
                     return Ok(result);
                 }
                 let x = m * p;
