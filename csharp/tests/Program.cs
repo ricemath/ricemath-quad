@@ -67,7 +67,7 @@ public static class Program
         string readme = File.ReadAllText(Path.Combine(root, "csharp/README.md"));
         var names = Regex.Matches(header, @"^\s*(?:int32_t|uint32_t|const char \*)\s*(rm_quad_\w+)\(", RegexOptions.Multiline)
             .Select(m => m.Groups[1].Value).ToList();
-        Check(names.Count == 40, $"header functions: {names.Count}");
+        Check(names.Count == 58, $"header functions: {names.Count}");
         var methods = typeof(Quad).GetMethods(BindingFlags.Public | BindingFlags.Static).ToList();
         foreach (string n in names)
         {
