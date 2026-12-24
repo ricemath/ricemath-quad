@@ -50,7 +50,7 @@ fn detail() -> RmQuadErrorDetail {
     unsafe { core::mem::zeroed() }
 }
 
-/// Which export to call: 0 ooura_sin, 1 ooura_cos, 2 filon_sin, 3 filon_cos.
+/// Which export to call: 0 Ooura sine, 1 Ooura cosine, 2 Filon sine, 3 Filon cosine.
 fn call(which: u32, f: RmQuadFn<f64>, k: &mut u32, a: f64, b: f64, w: f64) -> (i32, f64) {
     let ctx = core::ptr::from_mut(k).cast::<c_void>();
     let (o, mut out, mut d) = (OPTIONS, BLANK, detail());
