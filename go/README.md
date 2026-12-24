@@ -10,7 +10,7 @@ The Go package `quad` is a port of the Rust crate `ricemath-quad`. It uses the G
 
 ## Install
 
-The Go module has no release today, so `go get` does not work yet. Build it from a checkout:
+Install it with `go get ricemath.com/quad@v0.1.2`. To build it from a checkout instead:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-quad.git
@@ -605,7 +605,7 @@ The `Abserr` of the Gauss-Kronrod rules can differ in the last bits from Rust, b
 
 ## Release notes
 
-- **0.1.2:** the first Go version. It has `GaussLegendre`, `GaussKronrod`, `QAG`, `QAGS`, `QAGI`, `TanhSinh`, `ExpSinh`, `SinhSinh`, `Romberg`, `AdaptiveSimpson`, `Trapezoid`, `TrapezoidX` and `Simpson`. The Go module has no release in a package registry today.
+- **0.1.2:** the first Go version. It has `GaussLegendre`, `GaussKronrod`, `QAG`, `QAGS`, `QAGI`, `TanhSinh`, `ExpSinh`, `SinhSinh`, `Romberg`, `AdaptiveSimpson`, `Trapezoid`, `TrapezoidX` and `Simpson`. It is on proxy.golang.org, so `go get ricemath.com/quad@v0.1.2` works.
 
 The full list of changes is in [CHANGELOG.md](https://github.com/ricemath/ricemath-quad/blob/main/CHANGELOG.md). The Go changes are in [go/CHANGELOG.md](https://github.com/ricemath/ricemath-quad/blob/main/go/CHANGELOG.md).
 

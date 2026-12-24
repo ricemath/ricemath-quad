@@ -613,7 +613,7 @@ The tests compare each function in both precisions with the results of the Rust 
 
 ## Release notes
 
-- **0.1.1:** the first Perl version. It is in this repository. It is not on CPAN. It wraps the C library with `f64` and `f32` functions: `adaptive_simpson`, `exp_sinh`, `gauss_kronrod`, `gauss_legendre`, `qag`, `qagi`, `qagp`, `qags`, `romberg`, `simpson`, `sinh_sinh`, `tanh_sinh`, `trapezoid` and `trapezoid_x`.
+- **0.1.1:** the first Perl version. It is on CPAN, so `cpanm Math::RiceMath::Quad` works. It is also in this repository. It wraps the C library with `f64` and `f32` functions: `adaptive_simpson`, `exp_sinh`, `gauss_kronrod`, `gauss_legendre`, `qag`, `qagi`, `qagp`, `qags`, `romberg`, `simpson`, `sinh_sinh`, `tanh_sinh`, `trapezoid` and `trapezoid_x`.
 
 The full list of changes is in [CHANGELOG.md](https://github.com/ricemath/ricemath-quad/blob/main/CHANGELOG.md).
 
@@ -647,7 +647,7 @@ See `spec/*.yaml` and `PROVENANCE.md` for sources and reading status. Unread pap
 
 ### Status
 
-`Math::RiceMath::Quad` version 0.1.2 is in `perl/`; it is not on CPAN.
+`Math::RiceMath::Quad` version 0.1.2 is on CPAN: `cpanm Math::RiceMath::Quad` installs it. The source is in `perl/`.
 It wraps the C library in both f64 and f32. The gate checks the example below,
 the distribution tarball, and fixture replay against the Rust core.
 

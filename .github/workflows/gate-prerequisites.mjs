@@ -362,11 +362,11 @@ const releaseWorkflow = readFileSync(
 );
 function checkReleaseWorkflow(workflow) {
   assert.match(workflow, /^name: release$/m);
-  assert.match(workflow, /^on:\n  push:\n    tags: \["v\*"\]\n\npermissions:/m);
-  assert.doesNotMatch(
+  assert.match(
     workflow,
-    /pull_request|workflow_dispatch|schedule|branches/,
+    /^on:\n  push:\n    tags: \["v\*"\]\n  workflow_dispatch:\n\npermissions:/m,
   );
+  assert.doesNotMatch(workflow, /pull_request|schedule|branches/);
   assert.match(workflow, /^permissions:\n  contents: read$/m);
   assert.deepEqual(
     [
@@ -381,15 +381,19 @@ function checkReleaseWorkflow(workflow) {
     workflow.indexOf("  publish-crate:"),
   );
   const publish = workflow.slice(workflow.indexOf("  publish-crate:"));
-  assert.doesNotMatch(workflow, /id-token|crates-io-auth-action/);
   assert.match(publish, /needs: check/);
   assert.match(publish, /environment: crates-io/);
-  assert.match(publish, /^    permissions:\n      contents: read$/m);
-  assert.match(check, /run: nice -n 10 tools\/gate\.sh/);
+  assert.match(publish, /^    permissions:\n      contents: read\n      id-token: write$/m);
+  assert.doesNotMatch(check, /tools\/gate\.sh|id-token/);
+  assert.match(check, /run: cargo test --workspace --locked --release/);
   assert.match(check, /test "\$\{GITHUB_REF_NAME\}" = "v\$\{v\}"/);
-  assert.match(check, /run: cargo publish --dry-run --locked/);
+  assert.match(check, /run: cargo package --locked/);
   assert.match(publish, /id: exists/);
-  assert.equal((workflow.match(/secrets\./g) ?? []).length, 1);
+  assert.match(
+    publish,
+    /uses: rust-lang\/crates-io-auth-action@[0-9a-f]{40} # v1\.0\.6/,
+  );
+  assert.equal((workflow.match(/secrets\./g) ?? []).length, 0);
   const publishSteps = publish.split(/^      - /m).slice(1);
   const cargoSteps = publishSteps.filter((step) =>
     /^        run: cargo publish --locked$/m.test(step),
@@ -397,33 +401,36 @@ function checkReleaseWorkflow(workflow) {
   assert.equal(cargoSteps.length, 1);
   assert.match(
     cargoSteps[0],
-    /^if: steps\.exists\.outputs\.found == 'false'\n        run: cargo publish --locked\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}\n?$/,
+    /^if: steps\.exists\.outputs\.found == 'false'\n        run: cargo publish --locked\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}\n?$/,
   );
   const uses = workflow.split("\n").filter((line) => line.includes("uses:"));
-  assert.equal(uses.length, 6);
+  assert.equal(uses.length, 5);
   for (const line of uses)
     assert.match(line, /uses: [\w/-]+@[0-9a-f]{40} # \S+/);
 }
 
-test("Given release.yml, when checked, then only the conditional publish step uses the organization secret", () => {
+test("Given release.yml, when checked, then it uses trusted publishing with no stored secret", () => {
   checkReleaseWorkflow(releaseWorkflow);
 });
 
-for (const location of ["job", "second step"])
-  test(`Given the release token moved to the ${location}, when checked, then it fails`, () => {
+for (const location of ["job", "second step", "check job"])
+  test(`Given a stored release token in the ${location}, when checked, then it fails`, () => {
     const tokenEnv =
       "        env:\n          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n";
-    let workflow = releaseWorkflow.replace(tokenEnv, "");
-    assert.notEqual(workflow, releaseWorkflow);
+    let workflow = releaseWorkflow;
     if (location === "job") {
       workflow = workflow.replace(
         "  publish-crate:\n",
         "  publish-crate:\n    env:\n      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n",
       );
-    } else {
+    } else if (location === "second step") {
       workflow += "      - run: echo ready\n" + tokenEnv;
+    } else {
+      workflow = workflow.replace(
+        "      - run: cargo package --locked\n",
+        "      - run: cargo package --locked\n      - run: nice -n 10 tools/gate.sh\n",
+      );
     }
-    assert.equal((workflow.match(/secrets\./g) ?? []).length, 1);
     assert.throws(() => checkReleaseWorkflow(workflow), assert.AssertionError);
   });
 
