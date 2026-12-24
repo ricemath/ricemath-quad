@@ -36,7 +36,7 @@ fn rows_match_reference() {
     for line in ROWS.lines().filter(|l| !l.starts_with('#')).skip(1) {
         let c: Vec<&str> = line.split('\t').collect();
         let mut k = names.iter().position(|n| *n == c[0]).unwrap() as u32;
-        let ctx = (&mut k as *mut u32).cast::<c_void>();
+        let ctx = core::ptr::from_mut(&mut k).cast::<c_void>();
         let w: f64 = c[2].parse().unwrap();
         let a: f64 = c[3].parse().unwrap();
         let b: f64 = c[4].parse().unwrap_or(0.0);
@@ -62,7 +62,7 @@ fn rows_match_reference() {
 fn invalid_inputs_and_bad_callback() {
     let (o, mut out, mut d) = (options(), blank(), unsafe { core::mem::zeroed::<RmQuadErrorDetail>() });
     let mut k = 0u32;
-    let ctx = (&mut k as *mut u32).cast::<c_void>();
+    let ctx = core::ptr::from_mut(&mut k).cast::<c_void>();
     // SAFETY: all pointers are valid for the call.
     unsafe {
         // omega 0 is invalid for Ooura.
@@ -71,12 +71,11 @@ fn invalid_inputs_and_bad_callback() {
         assert_ne!(rm_quad_filon_sin(None, ctx, 0.0, 1.0, 1.0, &o, &mut out, &mut d), 0);
         // NaN from the callback returns a code, no unwinding.
         assert_ne!(rm_quad_filon_cos(Some(nan), ctx, 0.0, 1.0, 1.0, &o, &mut out, &mut d), 0);
-        // f32 export is reachable.
-        let mut o32 = core::mem::zeroed::<RmQuadOptions<f32>>();
-        assert_eq!(rm_quad_defaults_probe(&mut o32), 0);
+        // f32 export is reachable and rejects omega 0.
+        unsafe extern "C" fn one(_: f32, _: *mut c_void) -> f32 { 1.0 }
+        let o32 = RmQuadOptions::<f32> { epsabs: 1e-5, epsrel: 1e-5, max_evaluations: 100_000 };
+        let mut out32 = RmQuadIntegral::<f32> { value: 0.0, abserr: 0.0, evaluations: 0, steps: 0, status: -1 };
+        assert_ne!(rm_quad_ooura_cos_f32(Some(one), ctx, 0.0, &o32, &mut out32, &mut d), 0);
+        assert_eq!(rm_quad_filon_sin_f32(Some(one), ctx, 0.0, 1.0, 0.0, &o32, &mut out32, &mut d), 0);
     }
-}
-unsafe fn rm_quad_defaults_probe(o: &mut RmQuadOptions<f32>) -> i32 {
-    // SAFETY: o is valid.
-    unsafe { rm_quad_options_defaults_f32(o) }
 }
