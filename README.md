@@ -735,7 +735,9 @@ pub fn ooura_cos<T: Float, F: FnMut(T) -> T>(
 use ricemath_quad::{ooura_cos, Options};
 fn main() {
     let options = Options::<f64>::default();
-    let area = ooura_cos(|x: f64| 1.0 / (1.0 + x * x), 1.0, &options).unwrap();
+    let area =
+        ooura_cos(|x: f64| 1.0 / (1.0 + x * x), 1.0, &options)
+            .unwrap();
     println!("area = {:.6}", area.value);
 }
 ```
