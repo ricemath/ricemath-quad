@@ -1,0 +1,11 @@
+QUAD-FORTRAN-COBOL-FUNCTIONS-GATE-TESTS-USER-PAGE: gate runs the Fortran tests
+
+- tools/gate.sh: new step builds and runs all tests of fortran/ (fpm and gfortran are
+  required tools, a missing tool is an error) and checks the example output of the page.
+- fortran/test/test_calls.f90: the gate showed 6 wrong expectations. One sample gives area 0
+  (the Rust rule says so) and trapezoid_x of y = x over 0, 1, 3 is 4.5. The tests now say so
+  and use an empty list for the invalid input. The binding and the reference data are unchanged.
+- COBOL: the one missing function, qagp, is not missing by accident. It takes a callback and
+  cobol/README.md already says that COBOL cannot pass a callback. Nothing to add.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
