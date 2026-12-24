@@ -735,7 +735,7 @@ where
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "four limit functions, three work areas"
+    reason = "stays: public signature of nested3 (integrand, two bounds, four limit functions, options, three work areas); changing it would break the public API"
 )]
 /// Nested integration in 3 dimensions: `y` between `ylo(x)` and `yhi(x)`, `z` between
 /// `zlo(x, y)` and `zhi(x, y)`.
