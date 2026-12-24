@@ -115,6 +115,26 @@ public final class Quad {
          */
         float apply(float x);
     }
+    /** A real-valued integrand of several variables.
+     */
+    @FunctionalInterface
+    public interface FunctionN {
+        /** Evaluates the integrand.
+         * @param x point coordinates, one per dimension
+         * @return integrand value
+         */
+        double apply(double[] x);
+    }
+    /** A float integrand of several variables.
+     */
+    @FunctionalInterface
+    public interface FunctionNF32 {
+        /** Evaluates the integrand.
+         * @param x point coordinates, one per dimension
+         * @return integrand value
+         */
+        float apply(float[] x);
+    }
 
     private static final Linker LINKER = Linker.nativeLinker();
     private static final ValueLayout SIZE = LINKER.canonicalLayouts().get("size_t") instanceof ValueLayout v ? v : JAVA_LONG;
@@ -209,6 +229,32 @@ public final class Quad {
                     MethodType.methodType(t, t, MemorySegment.class)).bindTo(this);
                 return LINKER.upcallStub(handle, FunctionDescriptor.of(single ? JAVA_FLOAT : JAVA_DOUBLE,
                     single ? JAVA_FLOAT : JAVA_DOUBLE, ADDRESS), arena);
+            } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+        }
+        double sampleN(MemorySegment x, long n, MemorySegment context) {
+            if (failure != null) return Double.NaN;
+            try {
+                double[] p = x.reinterpret(8 * n).toArray(JAVA_DOUBLE);
+                return ((FunctionN) function).apply(p);
+            } catch (Throwable e) { failure = e; return Double.NaN; }
+        }
+        float sampleNF32(MemorySegment x, long n, MemorySegment context) {
+            if (failure != null) return Float.NaN;
+            try {
+                float[] p = x.reinterpret(4 * n).toArray(JAVA_FLOAT);
+                return ((FunctionNF32) function).apply(p);
+            } catch (Throwable e) { failure = e; return Float.NaN; }
+        }
+        MemorySegment callbackN() {
+            Objects.requireNonNull(function, "f");
+            try {
+                Class<?> t = single ? float.class : double.class;
+                Class<?> sz = SIZE.byteSize() == 4 ? int.class : long.class;
+                var handle = MethodHandles.lookup().findVirtual(Call.class, single ? "sampleNF32" : "sampleN",
+                    MethodType.methodType(t, MemorySegment.class, long.class, MemorySegment.class)).bindTo(this)
+                    .asType(MethodType.methodType(t, MemorySegment.class, sz, MemorySegment.class));
+                return LINKER.upcallStub(handle, FunctionDescriptor.of(single ? JAVA_FLOAT : JAVA_DOUBLE,
+                    ADDRESS, SIZE, ADDRESS), arena);
             } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
         }
         MemorySegment array(Object values) {
@@ -681,4 +727,240 @@ public final class Quad {
      * @return the requested metadata
      */
     public static String statusName(Status status) { return text("status_name", status.ordinal()); }
+    /** Calls the Ooura sine integral of f(x) sin(omega x) from 0 to infinity.
+     * @param f curve, in output units per input unit
+     * @param omega angular frequency, above zero, in radians per input unit
+     * @param options accuracy and callback budget
+     * @return the computed value and any error estimate
+     */
+    public static Integral oouraSin(Function f, double omega, Options options) {
+        try (Call c = new Call(false, f)) {
+            c.run("ooura_sin", c.callback(), MemorySegment.NULL, omega, c.options(options));
+            return new Integral(c.out.get(JAVA_DOUBLE, 0), c.out.get(JAVA_DOUBLE, 8), c.unsigned(16), c.unsigned(20), Status.values()[c.out.get(JAVA_INT, 24)]);
+        }
+    }
+    /** Calls the Ooura cosine integral of f(x) cos(omega x) from 0 to infinity.
+     * @param f curve, in output units per input unit
+     * @param omega angular frequency, above zero, in radians per input unit
+     * @param options accuracy and callback budget
+     * @return the computed value and any error estimate
+     */
+    public static Integral oouraCos(Function f, double omega, Options options) {
+        try (Call c = new Call(false, f)) {
+            c.run("ooura_cos", c.callback(), MemorySegment.NULL, omega, c.options(options));
+            return new Integral(c.out.get(JAVA_DOUBLE, 0), c.out.get(JAVA_DOUBLE, 8), c.unsigned(16), c.unsigned(20), Status.values()[c.out.get(JAVA_INT, 24)]);
+        }
+    }
+    /** Calls the Filon-type integral of f(x) sin(omega x) over a finite range.
+     * @param f curve, in output units per input unit
+     * @param a start coordinate
+     * @param b end coordinate
+     * @param omega angular frequency in radians per input unit
+     * @param options accuracy and callback budget
+     * @return the computed value and any error estimate
+     */
+    public static Integral filonSin(Function f, double a, double b, double omega, Options options) {
+        try (Call c = new Call(false, f)) {
+            c.run("filon_sin", c.callback(), MemorySegment.NULL, a, b, omega, c.options(options));
+            return new Integral(c.out.get(JAVA_DOUBLE, 0), c.out.get(JAVA_DOUBLE, 8), c.unsigned(16), c.unsigned(20), Status.values()[c.out.get(JAVA_INT, 24)]);
+        }
+    }
+    /** Calls the Filon-type integral of f(x) cos(omega x) over a finite range.
+     * @param f curve, in output units per input unit
+     * @param a start coordinate
+     * @param b end coordinate
+     * @param omega angular frequency in radians per input unit
+     * @param options accuracy and callback budget
+     * @return the computed value and any error estimate
+     */
+    public static Integral filonCos(Function f, double a, double b, double omega, Options options) {
+        try (Call c = new Call(false, f)) {
+            c.run("filon_cos", c.callback(), MemorySegment.NULL, a, b, omega, c.options(options));
+            return new Integral(c.out.get(JAVA_DOUBLE, 0), c.out.get(JAVA_DOUBLE, 8), c.unsigned(16), c.unsigned(20), Status.values()[c.out.get(JAVA_INT, 24)]);
+        }
+    }
+    /** Calls the adaptive cubature on a box of 2 to 8 dimensions.
+     * @param f integrand of the point
+     * @param lower lower limit of each dimension
+     * @param upper upper limit of each dimension
+     * @param limit box list capacity: 25, 50 or 100
+     * @param options accuracy and callback budget
+     * @return the computed value and any error estimate
+     */
+    public static Integral cubature(FunctionN f, double[] lower, double[] upper, int limit, Options options) {
+        Objects.requireNonNull(lower, "lower");
+        Objects.requireNonNull(upper, "upper");
+        try (Call c = new Call(false, f)) {
+            c.run("cubature", c.callbackN(), MemorySegment.NULL, lower.length, c.array(lower), c.array(upper), limit, c.options(options));
+            return new Integral(c.out.get(JAVA_DOUBLE, 0), c.out.get(JAVA_DOUBLE, 8), c.unsigned(16), c.unsigned(20), Status.values()[c.out.get(JAVA_INT, 24)]);
+        }
+    }
+    /** Calls the degree 2 rule on a triangle.
+     * @param f integrand of the point
+     * @param vertices corners row by row: 6 values
+     * @return the integral over the shape
+     */
+    public static double triangleSym2(FunctionN f, double[] vertices) {
+        Objects.requireNonNull(vertices, "vertices");
+        try (Call c = new Call(false, f)) {
+            c.run("triangle_sym2", c.callbackN(), MemorySegment.NULL, c.array(vertices));
+            return c.out.get(JAVA_DOUBLE, 0);
+        }
+    }
+    /** Calls the degree 2 rule on a tetrahedron.
+     * @param f integrand of the point
+     * @param vertices corners row by row: 12 values
+     * @return the integral over the shape
+     */
+    public static double tetrahedronSym2(FunctionN f, double[] vertices) {
+        Objects.requireNonNull(vertices, "vertices");
+        try (Call c = new Call(false, f)) {
+            c.run("tetrahedron_sym2", c.callbackN(), MemorySegment.NULL, c.array(vertices));
+            return c.out.get(JAVA_DOUBLE, 0);
+        }
+    }
+    /** Calls the Gauss rule on a triangle.
+     * @param f integrand of the point
+     * @param vertices corners row by row: 6 values
+     * @param order Gauss order
+     * @return the integral over the shape
+     */
+    public static double triangleGauss(FunctionN f, double[] vertices, int order) {
+        Objects.requireNonNull(vertices, "vertices");
+        try (Call c = new Call(false, f)) {
+            c.run("triangle_gauss", c.callbackN(), MemorySegment.NULL, c.array(vertices), order);
+            return c.out.get(JAVA_DOUBLE, 0);
+        }
+    }
+    /** Calls the Gauss rule on a tetrahedron.
+     * @param f integrand of the point
+     * @param vertices corners row by row: 12 values
+     * @param order Gauss order
+     * @return the integral over the shape
+     */
+    public static double tetrahedronGauss(FunctionN f, double[] vertices, int order) {
+        Objects.requireNonNull(vertices, "vertices");
+        try (Call c = new Call(false, f)) {
+            c.run("tetrahedron_gauss", c.callbackN(), MemorySegment.NULL, c.array(vertices), order);
+            return c.out.get(JAVA_DOUBLE, 0);
+        }
+    }
+    /** Calls the Ooura sine integral of f(x) sin(omega x) from 0 to infinity.
+     * @param f curve, in output units per input unit
+     * @param omega angular frequency, above zero, in radians per input unit
+     * @param options accuracy and callback budget
+     * @return the computed value and any error estimate
+     */
+    public static IntegralF32 oouraSin(FunctionF32 f, float omega, OptionsF32 options) {
+        try (Call c = new Call(true, f)) {
+            c.run("ooura_sin", c.callback(), MemorySegment.NULL, omega, c.options(options));
+            return new IntegralF32(c.out.get(JAVA_FLOAT, 0), c.out.get(JAVA_FLOAT, 4), c.unsigned(8), c.unsigned(12), Status.values()[c.out.get(JAVA_INT, 16)]);
+        }
+    }
+    /** Calls the Ooura cosine integral of f(x) cos(omega x) from 0 to infinity.
+     * @param f curve, in output units per input unit
+     * @param omega angular frequency, above zero, in radians per input unit
+     * @param options accuracy and callback budget
+     * @return the computed value and any error estimate
+     */
+    public static IntegralF32 oouraCos(FunctionF32 f, float omega, OptionsF32 options) {
+        try (Call c = new Call(true, f)) {
+            c.run("ooura_cos", c.callback(), MemorySegment.NULL, omega, c.options(options));
+            return new IntegralF32(c.out.get(JAVA_FLOAT, 0), c.out.get(JAVA_FLOAT, 4), c.unsigned(8), c.unsigned(12), Status.values()[c.out.get(JAVA_INT, 16)]);
+        }
+    }
+    /** Calls the Filon-type integral of f(x) sin(omega x) over a finite range.
+     * @param f curve, in output units per input unit
+     * @param a start coordinate
+     * @param b end coordinate
+     * @param omega angular frequency in radians per input unit
+     * @param options accuracy and callback budget
+     * @return the computed value and any error estimate
+     */
+    public static IntegralF32 filonSin(FunctionF32 f, float a, float b, float omega, OptionsF32 options) {
+        try (Call c = new Call(true, f)) {
+            c.run("filon_sin", c.callback(), MemorySegment.NULL, a, b, omega, c.options(options));
+            return new IntegralF32(c.out.get(JAVA_FLOAT, 0), c.out.get(JAVA_FLOAT, 4), c.unsigned(8), c.unsigned(12), Status.values()[c.out.get(JAVA_INT, 16)]);
+        }
+    }
+    /** Calls the Filon-type integral of f(x) cos(omega x) over a finite range.
+     * @param f curve, in output units per input unit
+     * @param a start coordinate
+     * @param b end coordinate
+     * @param omega angular frequency in radians per input unit
+     * @param options accuracy and callback budget
+     * @return the computed value and any error estimate
+     */
+    public static IntegralF32 filonCos(FunctionF32 f, float a, float b, float omega, OptionsF32 options) {
+        try (Call c = new Call(true, f)) {
+            c.run("filon_cos", c.callback(), MemorySegment.NULL, a, b, omega, c.options(options));
+            return new IntegralF32(c.out.get(JAVA_FLOAT, 0), c.out.get(JAVA_FLOAT, 4), c.unsigned(8), c.unsigned(12), Status.values()[c.out.get(JAVA_INT, 16)]);
+        }
+    }
+    /** Calls the adaptive cubature on a box of 2 to 8 dimensions.
+     * @param f integrand of the point
+     * @param lower lower limit of each dimension
+     * @param upper upper limit of each dimension
+     * @param limit box list capacity: 25, 50 or 100
+     * @param options accuracy and callback budget
+     * @return the computed value and any error estimate
+     */
+    public static IntegralF32 cubature(FunctionNF32 f, float[] lower, float[] upper, int limit, OptionsF32 options) {
+        Objects.requireNonNull(lower, "lower");
+        Objects.requireNonNull(upper, "upper");
+        try (Call c = new Call(true, f)) {
+            c.run("cubature", c.callbackN(), MemorySegment.NULL, lower.length, c.array(lower), c.array(upper), limit, c.options(options));
+            return new IntegralF32(c.out.get(JAVA_FLOAT, 0), c.out.get(JAVA_FLOAT, 4), c.unsigned(8), c.unsigned(12), Status.values()[c.out.get(JAVA_INT, 16)]);
+        }
+    }
+    /** Calls the degree 2 rule on a triangle.
+     * @param f integrand of the point
+     * @param vertices corners row by row: 6 values
+     * @return the integral over the shape
+     */
+    public static float triangleSym2(FunctionNF32 f, float[] vertices) {
+        Objects.requireNonNull(vertices, "vertices");
+        try (Call c = new Call(true, f)) {
+            c.run("triangle_sym2", c.callbackN(), MemorySegment.NULL, c.array(vertices));
+            return c.out.get(JAVA_FLOAT, 0);
+        }
+    }
+    /** Calls the degree 2 rule on a tetrahedron.
+     * @param f integrand of the point
+     * @param vertices corners row by row: 12 values
+     * @return the integral over the shape
+     */
+    public static float tetrahedronSym2(FunctionNF32 f, float[] vertices) {
+        Objects.requireNonNull(vertices, "vertices");
+        try (Call c = new Call(true, f)) {
+            c.run("tetrahedron_sym2", c.callbackN(), MemorySegment.NULL, c.array(vertices));
+            return c.out.get(JAVA_FLOAT, 0);
+        }
+    }
+    /** Calls the Gauss rule on a triangle.
+     * @param f integrand of the point
+     * @param vertices corners row by row: 6 values
+     * @param order Gauss order
+     * @return the integral over the shape
+     */
+    public static float triangleGauss(FunctionNF32 f, float[] vertices, int order) {
+        Objects.requireNonNull(vertices, "vertices");
+        try (Call c = new Call(true, f)) {
+            c.run("triangle_gauss", c.callbackN(), MemorySegment.NULL, c.array(vertices), order);
+            return c.out.get(JAVA_FLOAT, 0);
+        }
+    }
+    /** Calls the Gauss rule on a tetrahedron.
+     * @param f integrand of the point
+     * @param vertices corners row by row: 12 values
+     * @param order Gauss order
+     * @return the integral over the shape
+     */
+    public static float tetrahedronGauss(FunctionNF32 f, float[] vertices, int order) {
+        Objects.requireNonNull(vertices, "vertices");
+        try (Call c = new Call(true, f)) {
+            c.run("tetrahedron_gauss", c.callbackN(), MemorySegment.NULL, c.array(vertices), order);
+            return c.out.get(JAVA_FLOAT, 0);
+        }
+    }
 }
