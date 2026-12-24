@@ -1045,7 +1045,10 @@ value = 0.125000
 **Call:**
 
 ```rust,ignore
-pub fn nested3<T, F, G1, H1, G2, H2, const N: usize, const M: usize, const K: usize>(
+pub fn nested3<
+    T, F, G1, H1, G2, H2,
+    const N: usize, const M: usize, const K: usize,
+>(
     f: F,
     a: T,
     b: T,
