@@ -41,12 +41,12 @@ const DEPTH: usize = 64;
 /// ```
 ///
 /// # How it fits
-/// Use [`filon_cos`] for the cosine weight, [`crate::ooura_sin()`] for a half-line and
+/// Use [`filon_cos`] for the cosine weight, [`crate::ooura::ooura_sin()`] for a half-line and
 /// [`crate::qags()`] when the weight does not oscillate.
 ///
 /// # See also
 ///
-/// [`filon_cos`] is the cosine weight; [`crate::ooura_sin()`] is the half-line rule.
+/// [`filon_cos`] is the cosine weight; [`crate::ooura::ooura_sin()`] is the half-line rule.
 pub fn filon_sin<T: Float, F: FnMut(T) -> T>(
     f: F,
     a: T,
@@ -83,7 +83,7 @@ pub fn filon_sin<T: Float, F: FnMut(T) -> T>(
 ///
 /// # See also
 ///
-/// [`filon_sin`] is the sine weight; [`crate::ooura_cos()`] is the half-line rule.
+/// [`filon_sin`] is the sine weight; [`crate::ooura::ooura_cos()`] is the half-line rule.
 pub fn filon_cos<T: Float, F: FnMut(T) -> T>(
     f: F,
     a: T,

@@ -38,12 +38,12 @@ use crate::{Error, Float, Integral, Options, Status};
 /// ```
 ///
 /// # How it fits
-/// Use [`ooura_cos`] for the cosine weight, [`crate::filon_sin()`] on a finite range and
+/// Use [`ooura_cos`] for the cosine weight, [`crate::filon::filon_sin()`] on a finite range and
 /// [`crate::qagi()`] for non-oscillating integrands.
 ///
 /// # See also
 ///
-/// [`ooura_cos`] is the cosine weight; [`crate::filon_sin()`] is the finite-range rule.
+/// [`ooura_cos`] is the cosine weight; [`crate::filon::filon_sin()`] is the finite-range rule.
 pub fn ooura_sin<T: Float, F: FnMut(T) -> T>(
     f: F,
     omega: T,
@@ -79,7 +79,7 @@ pub fn ooura_sin<T: Float, F: FnMut(T) -> T>(
 ///
 /// # See also
 ///
-/// [`ooura_sin`] is the sine weight; [`crate::filon_cos()`] is the finite-range rule.
+/// [`ooura_sin`] is the sine weight; [`crate::filon::filon_cos()`] is the finite-range rule.
 pub fn ooura_cos<T: Float, F: FnMut(T) -> T>(
     f: F,
     omega: T,
