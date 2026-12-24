@@ -48,18 +48,18 @@ fn weights_match_exact_solution() {
     // Given the exact rational weights of the generator, when the crate builds them, then they agree.
     for n in 2..=8 {
         let r = genz_malik_rule::<f64>(n).unwrap();
-        for i in 0..5 {
+        for (i, got) in r.w7.iter().enumerate() {
             let want = row(&format!("w7_{}", i + 1), n);
             assert!(
-                (r.w7[i] - want).abs() <= 1e-14 * want.abs().max(1.0),
+                (got - want).abs() <= 1e-14 * want.abs().max(1.0),
                 "w7_{} n={n}",
                 i + 1
             );
         }
-        for i in 0..4 {
+        for (i, got) in r.w5.iter().enumerate() {
             let want = row(&format!("w5_{}", i + 1), n);
             assert!(
-                (r.w5[i] - want).abs() <= 1e-14 * want.abs().max(1.0),
+                (got - want).abs() <= 1e-14 * want.abs().max(1.0),
                 "w5_{} n={n}",
                 i + 1
             );
@@ -319,7 +319,7 @@ fn simplex_rules() {
 
 #[test]
 fn f32_runs() {
-    let mut boxes = [CubBox::<f32>::new(); 400];
+    let mut boxes = vec![CubBox::<f32>::new(); 400];
     let r = cubature(
         |x: &[f32]| x[0] * x[1],
         &[0.0, 0.0],
@@ -331,7 +331,7 @@ fn f32_runs() {
     assert!((r.value - 0.25).abs() < 1e-5);
 }
 
-fn bad<V>(r: Result<V, Error<f64>>) -> bool {
+fn bad<V>(r: &Result<V, Error<f64>>) -> bool {
     matches!(r, Err(Error::InvalidInput { .. }))
 }
 
@@ -340,14 +340,14 @@ fn invalid_inputs() {
     let o = Options::<f64>::default();
     let mut boxes = [CubBox::<f64>::new(); 10];
     let f = |x: &[f64]| x[0];
-    assert!(bad(cubature(f, &[0.0], &[1.0], &o, &mut boxes).map(|_| ())));
+    assert!(bad(&cubature(f, &[0.0], &[1.0], &o, &mut boxes).map(|_| ())));
     assert!(bad(
-        cubature(f, &[0.0; 9], &[1.0; 9], &o, &mut boxes).map(|_| ())
+        &cubature(f, &[0.0; 9], &[1.0; 9], &o, &mut boxes).map(|_| ())
     ));
     assert!(bad(
-        cubature(f, &[0.0; 2], &[1.0; 3], &o, &mut boxes).map(|_| ())
+        &cubature(f, &[0.0; 2], &[1.0; 3], &o, &mut boxes).map(|_| ())
     ));
-    assert!(bad(cubature(
+    assert!(bad(&cubature(
         f,
         &[0.0, f64::NAN],
         &[1.0; 2],
@@ -355,7 +355,7 @@ fn invalid_inputs() {
         &mut boxes
     )
     .map(|_| ())));
-    assert!(bad(cubature(
+    assert!(bad(&cubature(
         f,
         &[f64::INFINITY, 0.0],
         &[1.0; 2],
@@ -364,28 +364,35 @@ fn invalid_inputs() {
     )
     .map(|_| ())));
     assert!(bad(
-        cubature(f, &[0.0; 2], &[1.0; 2], &o, &mut []).map(|_| ())
+        &cubature(f, &[0.0; 2], &[1.0; 2], &o, &mut []).map(|_| ())
     ));
     let mut neg = o;
     neg.epsrel = -1.0;
     assert!(bad(
-        cubature(f, &[0.0; 2], &[1.0; 2], &neg, &mut boxes).map(|_| ())
+        &cubature(f, &[0.0; 2], &[1.0; 2], &neg, &mut boxes).map(|_| ())
     ));
     let mut few = o;
     few.max_evaluations = 5;
     assert!(bad(
-        cubature(f, &[0.0; 2], &[1.0; 2], &few, &mut boxes).map(|_| ())
+        &cubature(f, &[0.0; 2], &[1.0; 2], &few, &mut boxes).map(|_| ())
     ));
-    assert!(bad(genz_malik_rule::<f64>(9).map(|_| ())));
+    assert!(bad(&genz_malik_rule::<f64>(9).map(|_| ())));
     assert!(bad(
-        genz_malik_box(f, &[0.0; 2], &[f64::INFINITY, 1.0]).map(|_| ())
+        &genz_malik_box(f, &[0.0; 2], &[f64::INFINITY, 1.0]).map(|_| ())
     ));
     assert!(matches!(
         cubature(|_: &[f64]| f64::NAN, &[0.0; 2], &[1.0; 2], &o, &mut boxes),
         Err(Error::NonFiniteValue { .. })
     ));
+}
+
+#[test]
+fn invalid_nested_inputs() {
+    let o = Options::<f64>::default();
+    let mut neg = o;
+    neg.epsrel = -1.0;
     let mut w = (Workspace::<f64, 50>::new(), Workspace::<f64, 50>::new());
-    assert!(bad(nested2(
+    assert!(bad(&nested2(
         |x, y| x + y,
         f64::NAN,
         1.0,
@@ -396,7 +403,7 @@ fn invalid_inputs() {
         &mut w.1
     )
     .map(|_| ())));
-    assert!(bad(nested2(
+    assert!(bad(&nested2(
         |x, y| x + y,
         0.0,
         1.0,
@@ -407,7 +414,7 @@ fn invalid_inputs() {
         &mut w.1
     )
     .map(|_| ())));
-    assert!(bad(nested2(
+    assert!(bad(&nested2(
         |x, y| x + y,
         0.0,
         1.0,
@@ -431,14 +438,18 @@ fn invalid_inputs() {
         ),
         Err(Error::NonFiniteValue { .. })
     ));
+}
+
+#[test]
+fn invalid_simplex_inputs() {
     let tri = [[0.0, 0.0], [1.0, 0.0], [f64::NAN, 1.0]];
-    assert!(bad(triangle_sym2(|x, y| x + y, tri)));
-    assert!(bad(triangle_gauss(
+    assert!(bad(&triangle_sym2(|x, y| x + y, tri)));
+    assert!(bad(&triangle_gauss(
         |x, y| x + y,
         [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]],
         21
     )));
-    assert!(bad(tetrahedron_sym2(
+    assert!(bad(&tetrahedron_sym2(
         |x, y, z| x + y + z,
         [
             [0.0, 0.0, 0.0],
@@ -447,7 +458,7 @@ fn invalid_inputs() {
             [0.0, 0.0, 1.0]
         ]
     )));
-    assert!(bad(tetrahedron_gauss(
+    assert!(bad(&tetrahedron_gauss(
         |x, y, z| x + y + z,
         [[0.0; 3], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
         0

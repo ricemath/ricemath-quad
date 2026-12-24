@@ -672,10 +672,6 @@ fn finish<T: Float>(
 ///                 &mut Workspace::<f64, 50>::new()).unwrap();
 /// assert!((r.value - 0.5).abs() < 1e-12);
 /// ```
-#[expect(
-    clippy::too_many_arguments,
-    reason = "two limit functions and two work areas"
-)]
 pub fn nested2<T, F, G, H, const N: usize, const M: usize>(
     mut f: F,
     a: T,
