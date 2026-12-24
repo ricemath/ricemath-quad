@@ -63,3 +63,8 @@ Reference: `tests/fixtures/cubature.tsv` (exact rational moment solution; mpmath
 - Higher-degree symmetric rules on the triangle and tetrahedron: their constants cannot be derived in closed form here without a solver in the crate; the Gauss collapsed rules cover higher degree.
 - An infinite limit in `nested2`, `nested3` and the simplex rules: not supported (`InvalidInput`); `cubature` supports it on a box.
 - Root re-exports and `capi/`, other languages: next tasks.
+
+## Languages that have the functions now
+
+- Go: `NewGenzMalikRule`, `GenzMalikBox`, `Cubature` (`go/cubature.go`, test `go/cubature_test.go`).
+- Go `Nested2`, `Nested3`, the simplex rules, Ada, WebAssembly and the Excel add-in: not yet.
