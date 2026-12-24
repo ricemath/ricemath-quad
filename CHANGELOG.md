@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- C library: the release has archives for Windows on ARM64 and for x86-64-v3 and x86-64-v4 (Linux and Windows). The normal archives stay baseline.
 - C library: new exports `rm_quad_ooura_sin`, `rm_quad_ooura_cos`, `rm_quad_filon_sin`, `rm_quad_filon_cos`, `rm_quad_cubature`, `rm_quad_triangle_sym2`, `rm_quad_tetrahedron_sym2`, `rm_quad_triangle_gauss` and `rm_quad_tetrahedron_gauss`, each for `double` and `float`. The other languages do not have them yet.
 - Rust: new module `cubature` with `cubature` (adaptive integral over a box of 2 to 8 dimensions), `nested2`, `nested3`, `triangle_sym2`, `tetrahedron_sym2`, `triangle_gauss`, `tetrahedron_gauss`, `genz_malik_rule` and `genz_malik_box`. No other language has them yet.
 - Rust: new functions `ooura_sin`, `ooura_cos` (integrals of f(x) sin(wx) and f(x) cos(wx) from 0 to infinity) and `filon_sin`, `filon_cos` (the same on a finite range). No other language has them yet.
