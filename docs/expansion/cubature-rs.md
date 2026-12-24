@@ -67,4 +67,5 @@ Reference: `tests/fixtures/cubature.tsv` (exact rational moment solution; mpmath
 ## Languages that have the functions now
 
 - Go: `NewGenzMalikRule`, `GenzMalikBox`, `Cubature` (`go/cubature.go`, test `go/cubature_test.go`).
-- Go `Nested2`, `Nested3`, the simplex rules, Ada, WebAssembly and the Excel add-in: not yet.
+- Go: `Nested2`, `Nested3`, `TriangleSym2`, `TetrahedronSym2`, `TriangleGauss`, `TetrahedronGauss` (`go/cubature_nested.go`, test `go/cubature_nested_test.go`).
+- Ada, WebAssembly and the Excel add-in: not yet.

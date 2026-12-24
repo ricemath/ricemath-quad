@@ -143,7 +143,7 @@ fmt.Printf("%.10f\n", f.Value) // 0.0784669418
 
 The tests of `go/oscillating_test.go` read `tests/fixtures/oscillatory.tsv` in place and use the tolerance of the Rust test, `1e-8 * max(1, |reference|)`.
 `oscillatory.tsv` rows are replayed at `epsabs = epsrel = 1e-11`. The Go results agree with Rust to the fixture tolerance, not bit for bit, because
-Go's `math` functions differ from libm in the last bits. Multidimensional integrals (`cubature` and related functions) are not in the Go package yet.
+Go's `math` functions differ from libm in the last bits. The Go package has `Cubature`, `GenzMalikBox`, `NewGenzMalikRule`, `Nested2`, `Nested3`, `TriangleSym2`, `TetrahedronSym2`, `TriangleGauss` and `TetrahedronGauss`.
 
 ## Results and bits
 
