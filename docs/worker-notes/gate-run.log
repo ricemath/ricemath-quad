@@ -4493,3 +4493,37 @@ All checks passed!
    Compiling ricemath-quad v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work)
    Compiling pyo3-macros v0.30.1
    Compiling ricemath-quad-pyo3 v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 25.85s
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options bindings from pyproject.toml
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
+   Compiling ricemath-quad-pyo3 v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156538-85d02f1c0b4d4cbe8dfea909049ca264/demand-c8ed4a4419b14c35b9691469572f41cf-20261223-234056/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 13.65s
+📦 Built wheel for abi3 Python ≥ 3.11 to target/pyo3/wheels/ricemath_quad_pyo3-0.1.2-cp311-abi3-manylinux_2_34_x86_64.whl
+..............................................................           [100%]
+62 passed in 5.44s
+
+== Perl: perl -c and podchecker (perl/)
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/Quad/Error.pm syntax OK
+perl/lib/Math/RiceMath/Quad/FFI.pm syntax OK
+perl/lib/Math/RiceMath/Quad.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/01-smoke.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/22-pod.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+perl/t/lib/RiceMathProbe.pm syntax OK
+perl/lib/Math/RiceMath/Quad/Error.pm pod syntax OK.
+perl/lib/Math/RiceMath/Quad/FFI.pm pod syntax OK.
+perl/lib/Math/RiceMath/Quad.pm pod syntax OK.
+perl/t/lib/Replay.pm pod syntax OK.
+perl/t/lib/RiceMathProbe.pm pod syntax OK.
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
