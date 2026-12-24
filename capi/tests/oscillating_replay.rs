@@ -5,7 +5,8 @@
     clippy::cast_possible_truncation,
     clippy::items_after_statements,
     clippy::multiple_unsafe_ops_per_block,
-    clippy::undocumented_unsafe_blocks
+    clippy::undocumented_unsafe_blocks,
+    reason = "test code calls C exports with local valid pointers"
 )]
 use core::ffi::c_void;
 use ricemath_quad_capi::*;
