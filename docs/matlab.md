@@ -130,6 +130,15 @@ See [Errors](#errors) for both forms.
 | [`trapezoid_x`](#trapezoid_x) | Adds up the area under a line of measured values when the distance between values changes. |
 | [`simpson`](#simpson) | Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than trapezoid. |
 | [`epsilon_limit`](#epsilon_limit) | Guesses the limit of a series of numbers that get closer and closer to it. |
+| [`ooura_sin`](#ooura_sin) | Adds up the area under a curve times a sine wave, from 0 to infinity. |
+| [`ooura_cos`](#ooura_cos) | Adds up the area under a curve times a cosine wave, from 0 to infinity. |
+| [`filon_sin`](#filon_sin) | Adds up the area under a curve times a sine wave between two points. |
+| [`filon_cos`](#filon_cos) | Adds up the area under a curve times a cosine wave between two points. |
+| [`cubature`](#cubature) | Adds up the volume under a function of 2 to 8 variables on a box. |
+| [`triangle_sym2`](#triangle_sym2) | Adds up a function over a triangle with a fixed low-degree rule. |
+| [`tetrahedron_sym2`](#tetrahedron_sym2) | Adds up a function over a tetrahedron with a fixed low-degree rule. |
+| [`triangle_gauss`](#triangle_gauss) | Adds up a function over a triangle with a Gauss rule of a chosen order. |
+| [`tetrahedron_gauss`](#tetrahedron_gauss) | Adds up a function over a tetrahedron with a Gauss rule of a chosen order. |
 
 ### `options_default`
 
