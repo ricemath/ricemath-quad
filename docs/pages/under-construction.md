@@ -9,11 +9,6 @@ These languages have no package yet. Each section says what you can use now.
 
 Under construction. The package for Kotlin will let you find integrals (areas under curves) from Kotlin code with the same functions as the Rust library. Until then, use the C page. See the [function list](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/functions.md) for what each function does.
 
-<a id="fortran"></a>
-## Fortran
-
-Under construction. The package for Fortran will let you find integrals (areas under curves) from Fortran code with the same functions as the Rust library. Until then, use the C page. See the [function list](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/functions.md) for what each function does.
-
 <a id="matlab"></a>
 ## MATLAB and Octave
 
