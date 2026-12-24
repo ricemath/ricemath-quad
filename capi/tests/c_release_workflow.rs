@@ -12,6 +12,26 @@ const TARGETS: [&str; 6] = [
     "aarch64-pc-windows-msvc",
 ];
 
+fn check_levels(text: &str) -> Result<(), String> {
+    let entries = text.matches("            level: ").count();
+    if entries != 10 {
+        return Err(format!("expected 10 matrix entries, found {entries}"));
+    }
+    for level in ["x86-64-v3", "x86-64-v4"] {
+        if text
+            .matches(&format!("            level: {level}\n"))
+            .count()
+            != 2
+        {
+            return Err(format!("level {level} needs a Linux and a Windows entry"));
+        }
+    }
+    if text.contains("target-cpu=native") {
+        return Err("never target-cpu=native".into());
+    }
+    Ok(())
+}
+
 fn check_workflow(text: &str) -> Result<(), String> {
     for required in [
         "on:\n  push:\n    tags: ['v*', 'c-v*']\n  workflow_dispatch:",
@@ -41,22 +61,7 @@ fn check_workflow(text: &str) -> Result<(), String> {
             return Err(format!("missing target: {target}"));
         }
     }
-    let entries = text.matches("            level: ").count();
-    if entries != 10 {
-        return Err(format!("expected 10 matrix entries, found {entries}"));
-    }
-    for level in ["x86-64-v3", "x86-64-v4"] {
-        if text
-            .matches(&format!("            level: {level}\n"))
-            .count()
-            != 2
-        {
-            return Err(format!("level {level} needs a Linux and a Windows entry"));
-        }
-    }
-    if text.contains("target-cpu=native") {
-        return Err("never target-cpu=native".into());
-    }
+    check_levels(text)?;
     let mut in_release = false;
     let mut release = Vec::new();
     for line in text.lines() {
