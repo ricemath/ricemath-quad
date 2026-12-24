@@ -15,7 +15,7 @@ import hashlib
 import pathlib
 import platform
 from fractions import Fraction as Fr
-from math import comb, factorial
+from math import factorial
 
 import mpmath as mp
 
