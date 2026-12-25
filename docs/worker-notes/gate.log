@@ -4461,3 +4461,61 @@ test common::replay::mutation_tests::kronrod_report_preserves_normalized_error .
 test common::replay::mutation_tests::parsing_and_failure_aggregation ... ok
 test common::replay::mutation_tests::legendre_tolerance_boundary ... ok
 test common::replay::mutation_tests::kronrod_deviation_tolerance_boundary ... ok
+test common::replay::mutation_tests::correct_kernels_pass_all_routes ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_samples_and_sequences ... ok
+test common::replay::mutation_tests::routine_accepts_reference_error_at_tolerance ... ok
+test common::replay::mutation_tests::routine_honesty_respects_noise_scale ... ok
+test common::replay::mutation_tests::run_validation_boundaries ... ok
+test common::replay::mutation_tests::unexpected_convergence_is_counted ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_fixed_rules ... ok
+test common::replay::mutation_tests::x_allowances_keep_the_oracle_discrepancy ... ok
+test common::replay::mutation_tests::routine_error_estimate_boundaries ... ok
+test common::replay::mutation_tests::replay_rejects_corrupt_routines ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.72s
+
+     Running tests/batch_kernels.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-quad/b9dbb085af3492dc/out/batch_kernels-b9dbb085af3492dc)
+
+running 4 tests
+test cases::dispatch_matches_scalar_rules ... ok
+test batch_paths_have_equal_bits ... ok
+test cases::special_values ... ok
+test cases::odd_lane_counts ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.01s
+
+== C library: header equals exports
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.273s
+
+OK
+header equals exports: 84 functions
+
+== C library: header is valid C99 and C++11, and each declared function links
+
+== C library: C99 smoke test
+C smoke: 204 checks
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== C library: every example block of docs/c-api.md runs and prints what the page shows
+capi page: ok (18 examples, 16 functions)
+
+== Java: required tools, Java 22 API, strict compiler and javadoc
+
+== Java: header coverage, fixture replay, errors, callbacks, threads, loader and user page
+    Finished `release` profile [optimized] target(s) in 0.01s
+Java coverage OK: 84 C functions
+Java sampled OK: 40 cases, 10 peaks
+Java replay OK: 986 fixture calls, exact bits in both precisions
+Java behavior OK: errors, callbacks, rules, QAGP and 4 threads
+Java page OK: every function and both executable examples
+Java loader OK: property, environment, jar, system path and missing library
+
+== C#: required tools, restore with no package source, strict build, format check
+  Determining projects to restore...
