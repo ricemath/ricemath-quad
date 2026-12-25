@@ -778,7 +778,6 @@ is
       return Adaptive ((F, True, 0.0, 0), A, B, 21, Opts, Capacity);
    end Qags;
 
-
    Qagp_Points : aliased constant String := "points";
 
    function Qagp
@@ -795,7 +794,10 @@ is
       Count   : Natural;
       S       : State (Capacity);
       First   : Rule_Estimate :=
-        (Result => 0.0, Abserr => 0.0, Resabs => 0.0, Resasc => 0.0,
+        (Result      => 0.0,
+         Abserr      => 0.0,
+         Resabs      => 0.0,
+         Resasc      => 0.0,
          Evaluations => 0);
       Lo      : Real;
       Hi      : Real;

@@ -4,41 +4,58 @@ with Fixture_Support;
 with Ricemath_Quad.Generic_Gauss;
 with Ricemath_Quad.Generic_Kronrod;
 with Ricemath_Quad.Generic_Qags;
-with Ricemath_Quad.Generic_Types;
 with Ricemath_Quad.Long_Float_Helpers;
 with Ricemath_Quad.Long_Float_Types;
 
 package body Qagp_Tests is
    use AUnit.Assertions;
    use Fixture_Support;
+   use type Ricemath_Quad.Status;
    package Types renames Ricemath_Quad.Long_Float_Types;
    package Gauss is new
      Ricemath_Quad.Generic_Gauss
-       (Long_Float, Types, Ricemath_Quad.Long_Float_Helpers);
+       (Long_Float,
+        Types,
+        Ricemath_Quad.Long_Float_Helpers);
    package Kronrod is new
      Ricemath_Quad.Generic_Kronrod
-       (Long_Float, Types, Ricemath_Quad.Long_Float_Helpers, Gauss);
+       (Long_Float,
+        Types,
+        Ricemath_Quad.Long_Float_Helpers,
+        Gauss);
    package Qags is new
      Ricemath_Quad.Generic_Qags
-       (Long_Float, Types, Ricemath_Quad.Long_Float_Helpers, Gauss, Kronrod);
+       (Long_Float,
+        Types,
+        Ricemath_Quad.Long_Float_Helpers,
+        Gauss,
+        Kronrod);
 
    --  The family under test and its parameters (set by the row).
    Kind   : String (1 .. 6) := "smooth";
    Centre : Long_Float := 0.5;
    Power  : Long_Float := 0.0;
 
+   function Infinity return Long_Float;
+   function Infinity return Long_Float is
+      V : Long_Float := Long_Float'Last;
+   begin
+      V := V * 2.0;
+      return V;
+   end Infinity;
+
    function Func (X : Long_Float) return Long_Float;
    function Func (X : Long_Float) return Long_Float is
       D : constant Long_Float := abs (X - Centre);
    begin
       if Kind = "power " then
-         return D**Power;
+         return Ada.Numerics.Long_Elementary_Functions."**" (D, Power);
       elsif Kind = "log   " then
          return Ada.Numerics.Long_Elementary_Functions.Log (D);
       elsif Kind = "jump  " then
          return (if X < Centre then 1.0 else 3.0);
       elsif Kind = "nonfin" then
-         return Long_Float'Last * 2.0;
+         return Infinity;
       end if;
       return X * X;
    end Func;
@@ -76,10 +93,17 @@ package body Qagp_Tests is
             Opts : constant Types.Options :=
               (Epsabs          => Num (Field (Columns, Data, "epsabs")),
                Epsrel          => Num (Field (Columns, Data, "epsrel")),
-               Max_Evaluations => Natural (Long_Float'Floor (Num (Field (Columns, Data, "max_evals")))));
+               Max_Evaluations =>
+                 Natural
+                   (Long_Float'Floor
+                      (Num (Field (Columns, Data, "max_evals")))));
             R    : constant Types.Outcome :=
               Qags.Qagp
-                (Func'Access, 0.0, 1.0, [Num (Field (Columns, Data, "points"))], Opts);
+                (Func'Access,
+                 0.0,
+                 1.0,
+                 [Num (Field (Columns, Data, "points"))],
+                 Opts);
          begin
             Assert (R.Ok, Family & ": error");
             Assert
@@ -101,7 +125,7 @@ package body Qagp_Tests is
    procedure Test_Invalid (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Opts : constant Types.Options := Types.Default_Options;
-      Inf  : constant Long_Float := Long_Float'Last * 2.0;
+      Inf  : constant Long_Float := Infinity;
    begin
       Kind := "smooth";
       Assert
