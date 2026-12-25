@@ -544,7 +544,7 @@ test("Given platform workflows, when compared, then release jobs use the pinned 
   }
 });
 test("Given wheel jobs, when replayed, then both paths use this library's fixture tests", () => {
-  const wheels = workflowText("wheels.yml").split("\n  publish:")[0];
+  const wheels = workflowText("wheels.yml").split("\n  sdist:")[0];
   assert.doesNotMatch(wheels, /roots|wheel_replay\.py/);
   for (const file of ["test_replay.py", "test_parity.py", "test_readme.py"])
     assert.equal(wheels.split(file).length - 1, 2, file);

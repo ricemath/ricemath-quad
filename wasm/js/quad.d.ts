@@ -44,6 +44,8 @@ export interface RuleEstimate {
 }
 export interface Extrapolation { value: number; abserr: number; }
 export type Integrand = (x: number) => number;
+/** Point of a multidimensional integrand: one number per dimension. */
+export type Point = number[];
 export type Samples = number[] | Float64Array | Float32Array | Int32Array | Uint32Array |
   Int16Array | Uint16Array | Int8Array | Uint8Array | Uint8ClampedArray;
 export interface Integrators {
@@ -56,6 +58,16 @@ export interface Integrators {
   sinhSinh(f: Integrand, options?: Options): Integral;
   romberg(f: Integrand, a: number, b: number, options?: Options): Integral;
   adaptiveSimpson(f: Integrand, a: number, b: number, options?: Options): Integral;
+  /** Integral of f(x) sin(omega x) from 0 to infinity; omega is finite and above 0. */
+  oouraSin(f: Integrand, omega: number, options?: Options): Integral;
+  /** Integral of f(x) cos(omega x) from 0 to infinity; omega is finite and above 0. */
+  oouraCos(f: Integrand, omega: number, options?: Options): Integral;
+  /** Integral of f(x) sin(omega x) from a to b. */
+  filonSin(f: Integrand, a: number, b: number, omega: number, options?: Options): Integral;
+  /** Integral of f(x) cos(omega x) from a to b. */
+  filonCos(f: Integrand, a: number, b: number, omega: number, options?: Options): Integral;
+  /** Integral over the box lower..upper of 2 to 8 dimensions; options.limit is 25, 50 (default) or 100 boxes. */
+  cubature(f: (x: Point) => number, lower: Samples, upper: Samples, options?: Options): Integral;
   gaussLegendre(f: Integrand, a: number, b: number, n: number): number;
   gaussKronrod(f: Integrand, a: number, b: number, pair: number): RuleEstimate;
   trapezoid(y: Samples, dx: number): number;

@@ -2,6 +2,7 @@
 """ctypes declarations matching capi/include/ricemath_quad.h."""
 
 import ctypes as ct
+import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -19,18 +20,23 @@ def load() -> ct.CDLL:
     bundled = Path(__file__).resolve().parent / "_lib" / filename
     default = Path(__file__).resolve().parents[2] / "target/release" / filename
     override = os.environ.get("RICEMATH_QUAD_LIB")
+    # Last place: the file of the pyo3 module, which keeps the C functions (found, not imported).
+    spec = importlib.util.find_spec(f"{__package__}._native_pyo3")
+    module_file = spec.origin if spec is not None else None
     if override is not None:
         candidate = override
     elif bundled.is_file():
         candidate = str(bundled)
-    else:
+    elif default.is_file() or module_file is None:
         candidate = str(default)
+    else:
+        candidate = module_file
     try:
         return ct.CDLL(candidate)
     except OSError as error:
         message = (
             f"Cannot load RICEMATH_QUAD_LIB={override!r}; wheel library: {bundled}; "
-            f"repository library: {default}"
+            f"repository library: {default}; pyo3 module file: {module_file}"
         )
         raise LibraryNotFoundError(message) from error
 

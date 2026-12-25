@@ -159,6 +159,16 @@ export async function load(source) {
         options.epsrel === undefined ? fallback.epsrel : options.epsrel,
         options.maxEvaluations === undefined ? fallback.maxEvaluations : options.maxEvaluations), integral);
     }
+    /** @param {number} routine @param {Integrand} f @param {number} a @param {number} b
+     * @param {number} omega @param {Options} [options] */
+    function oscillating(routine, f, a, b, omega, options = {}) {
+      if (options.maxEvaluations !== undefined) uint(options.maxEvaluations);
+      const fallback = defaults();
+      return callback(f, handle => fn('oscillating')(routine, handle, a, b, omega,
+        options.epsabs === undefined ? fallback.epsabs : options.epsabs,
+        options.epsrel === undefined ? fallback.epsrel : options.epsrel,
+        options.maxEvaluations === undefined ? fallback.maxEvaluations : options.maxEvaluations), integral);
+    }
     /** @template T
      * @param {Samples[]} inputs @param {(...pointersAndLength: number[]) => number} call
      * @param {() => T} read @returns {T} */
@@ -201,6 +211,22 @@ export async function load(source) {
       sinhSinh: (f, options) => integrate(5, f, 0, 0, options),
       romberg: (f, a, b, options) => integrate(6, f, a, b, options),
       adaptiveSimpson: (f, a, b, options) => integrate(7, f, a, b, options),
+      oouraSin: (f, omega, options) => oscillating(0, f, 0, 0, omega, options),
+      oouraCos: (f, omega, options) => oscillating(1, f, 0, 0, omega, options),
+      filonSin: (f, a, b, omega, options) => oscillating(2, f, a, b, omega, options),
+      filonCos: (f, a, b, omega, options) => oscillating(3, f, a, b, omega, options),
+      cubature(f, lower, upper, options = {}) {
+        if (lower.length !== upper.length) throw invalid('lower and upper must have equal lengths');
+        const limit = uint(options.limit === undefined ? 50 : options.limit);
+        if (options.maxEvaluations !== undefined) uint(options.maxEvaluations);
+        const fallback = defaults();
+        return arrays([lower, upper], (pl, pu, n) => callback(
+          /** @type {Integrand} */ (at => f(Array.from(new Floats(exports.memory.buffer, at, n)))),
+          handle => fn('cubature')(handle, n, pl, pu, limit,
+            options.epsabs === undefined ? fallback.epsabs : options.epsabs,
+            options.epsrel === undefined ? fallback.epsrel : options.epsrel,
+            options.maxEvaluations === undefined ? fallback.maxEvaluations : options.maxEvaluations), () => 0), integral);
+      },
       gaussLegendre(f, a, b, n) {
         uint(n);
         return callback(f, h => fn('gauss_legendre')(h, a, b, n), scalar);

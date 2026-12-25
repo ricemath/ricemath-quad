@@ -3,6 +3,9 @@
 ## Unreleased
 
 - C library, Java, C# and Python (ctypes and pyo3): the 13 `sampled` functions for measured data with uncertainty (weights, running integrals, `simpson_x`, integrals with uncertainty, peak area), each for `double` and `float`. Perl, MATLAB/Octave, R, Fortran, COBOL and the Excel XLL do not have them yet.
+- Python: the workflow `wheels.yml` builds a source package and wheels for free-threaded Python 3.14t, as artifacts named `extra-*` (not published). The pyo3 module has the features `abi3` (default) and `free-threaded`.
+- Go: new functions `OouraSin`, `OouraCos`, `FilonSin` and `FilonCos` for integrals of oscillating functions.
+- WebAssembly and JavaScript: new functions `oouraSin`, `oouraCos`, `filonSin`, `filonCos` and `cubature` in `quad.f64` and `quad.f32`.
 - Rust: new functions in `sampled` for measured data: `weights_trapezoid_x`, `cumulative_trapezoid`, `cumulative_trapezoid_x`, `weights_simpson_x`, `simpson_x`, `cumulative_simpson_x`, `weights_between`, `trapezoid_x_u`, `simpson_x_u`, `trapezoid_xy_u`, `integral_u_cov`, `integral_u_with_common` and `peak_area_with_baseline` (weights, running integrals, Simpson for uneven spacing, exact uncertainty of the area). No other language has them yet.
 - Rust: new module `principal_value` with `cauchy_pv` and `cauchy_pv_infinite` (Cauchy principal value of an integral of f(x)/(x - c)). No other language has them yet.
 - Go: new function `QAGP` (integral with known rough points). Ada: new functions `Qags` and `Qagi` in `Ricemath_Quad.Generic_Qags` (adaptive integrals with extrapolation, finite and infinite ranges).
