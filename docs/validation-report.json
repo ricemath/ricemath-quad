@@ -90,5 +90,20 @@
   {"name":"trapezoid","type":"f32","rows":64},
   {"name":"trapezoid_x","type":"f32","rows":40},
   {"name":"simpson","type":"f32","rows":64},
-  {"name":"sequences","type":"f32","rows":7}
+  {"name":"sequences","type":"f32","rows":7},
+  {"name":"cubature","type":"f64","rows":9,"max_o_ratio":9.991e-1},
+  {"name":"genz_malik_box","type":"f64","rows":10,"max_o_ratio":4.163e-3},
+  {"name":"genz_malik_rule","type":"f64","rows":64,"max_o_ratio":2.226e-1},
+  {"name":"nested2","type":"f64","rows":1,"max_o_ratio":2.776e-8},
+  {"name":"nested3","type":"f64","rows":1,"max_o_ratio":2.776e-8},
+  {"name":"tetrahedron_gauss","type":"f64","rows":21,"max_o_ratio":2.776e-2},
+  {"name":"tetrahedron_sym2","type":"f64","rows":10,"max_o_ratio":3.469e-3},
+  {"name":"triangle_gauss","type":"f64","rows":16,"max_o_ratio":1.110e-1},
+  {"name":"triangle_sym2","type":"f64","rows":6,"max_o_ratio":0.000e0},
+  {"name":"ooura_sin","type":"f64","rows":16,"max_o_ratio":3.353e-6},
+  {"name":"ooura_cos","type":"f64","rows":7,"max_o_ratio":3.144e-8},
+  {"name":"filon_sin","type":"f64","rows":23,"max_o_ratio":5.695e-6},
+  {"name":"filon_cos","type":"f64","rows":27,"max_o_ratio":4.260e-6},
+  {"name":"cauchy_pv","type":"f64","rows":31,"error_rows":4,"max_o_ratio":6.224e-3},
+  {"name":"cauchy_pv_infinite","type":"f64","rows":5,"error_rows":1,"max_o_ratio":4.310e-6}
 ]
