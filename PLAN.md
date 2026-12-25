@@ -37,6 +37,8 @@ Done after 0.1 (Rust only): the Ooura rule for Fourier integrals on a half-line 
 
 Done after 0.1 (Rust only): integrals in 2 to 8 dimensions (`cubature` with the pair of degree 7 and 5), nested integration in 2 and 3 dimensions (`nested2`, `nested3`), and rules on a triangle and a tetrahedron (`triangle_sym2`, `tetrahedron_sym2`, `triangle_gauss`, `tetrahedron_gauss`) in the module `cubature`; see `docs/expansion/cubature-rs.md`.
 
+Done after 0.1 (Rust only): sampled data with weights, running integrals, Simpson for uneven spacing, exact uncertainty and peak area over a baseline (13 functions in `sampled`; see `docs/expansion/sampled-data-with-uncertainty-rs.md`).
+
 Done after 0.1 (Rust only): the Cauchy principal value of an integral of f(x)/(x - c) (`cauchy_pv` on a finite range, `cauchy_pv_infinite` on the whole line) in the module `principal_value`; see `docs/expansion/cauchy-principal-value.md`.
 
 Later, not in 0.1: QUADPACK `qawo`/`qawf` (Fourier; the Rust rules above cover the same job with another method), `qaws` (algebraic and

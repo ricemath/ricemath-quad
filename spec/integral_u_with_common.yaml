@@ -1,0 +1,27 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: integral_u_with_common
+module: sampled
+status: implemented
+row: QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS
+signature: "pub fn integral_u_with_common<T: Float>(weights: &[T], y: &[T], u_y: &[T], u_common: T) -> Result<(T, T), Error<T>>"
+summary: "Integral sum w y with independent uncertainties and one common systematic uncertainty on all samples."
+method: "u^2 = sum w_i^2 u_i^2 + (u_common sum w_i)^2"
+quadpack: "none"
+fixture: samples/all
+citations:
+  - source: "task text of QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS (full correlation of a common error, derived for this task)"
+    locator: "missing"
+    read: via
+    via: "the task text; no source code of another library was read"
+validation:
+  - route: O
+    what: "exact fractions (tools/oracle/gen_sampled.py, tests/data/sampled_cases.tsv, common = 0.05); the fixture key above names the nearest existing fixture file of the checker; |u - o| <= 1e-13 u"
+    test: tests/sampled_data.rs
+  - route: X
+    what: "hand case: u_y = 0, u_common = 1, weights (0.5, 1.5, 1) give u = 3"
+    test: tests/sampled_data.rs
+  - route: P
+    what: "a negative uncertainty or common uncertainty, or mismatched lengths gives InvalidInput"
+    test: tests/sampled_data.rs
+evaluations: "none (sampled data)"
+types: [f32, f64]

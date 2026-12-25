@@ -1,0 +1,27 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: weights_trapezoid_x
+module: sampled
+status: implemented
+row: QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS
+signature: "pub fn weights_trapezoid_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error<T>>"
+summary: "Trapezoid weights w with I = sum w_i y_i for points x."
+method: "w_0 = (x_1 - x_0)/2, w_i = (x_{i+1} - x_{i-1})/2, w_{n-1} = (x_{n-1} - x_{n-2})/2"
+quadpack: "none"
+fixture: samples/all
+citations:
+  - source: "task text of QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS (piecewise-linear integration, derived for this task)"
+    locator: "missing"
+    read: via
+    via: "the task text; no source code of another library was read"
+validation:
+  - route: O
+    what: "exact fractions (tools/oracle/gen_sampled.py, tests/data/sampled_cases.tsv); the fixture key above names the nearest existing fixture file of the checker; |w - o| <= 1e-13 max|w|"
+    test: tests/sampled_data.rs
+  - route: X
+    what: "hand case of the task text: x = (0, 1, 3) gives (0.5, 1.5, 1.0)"
+    test: tests/sampled_data.rs
+  - route: P
+    what: "x not strictly rising, fewer than two points, a non-finite point or a wrong output length gives InvalidInput"
+    test: tests/sampled_data.rs
+evaluations: "none (sampled data)"
+types: [f32, f64]

@@ -1,0 +1,27 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: cumulative_trapezoid_x
+module: sampled
+status: implemented
+row: QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS
+signature: "pub fn cumulative_trapezoid_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Result<(), Error<T>>"
+summary: "Running trapezoid integral of samples at uneven points."
+method: "out[0] = 0, out[i] = out[i-1] + (x_i - x_{i-1})(y_{i-1} + y_i)/2"
+quadpack: "none"
+fixture: samples/all
+citations:
+  - source: "task text of QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS (piecewise-linear integration, derived for this task)"
+    locator: "missing"
+    read: via
+    via: "the task text; no source code of another library was read"
+validation:
+  - route: O
+    what: "exact fractions (tools/oracle/gen_sampled.py, tests/data/sampled_cases.tsv); the fixture key above names the nearest existing fixture file of the checker; |y - o| <= 1e-13 scale"
+    test: tests/sampled_data.rs
+  - route: X
+    what: "hand case: x = (0, 1, 3), y = (1, 2, 4) gives (0, 1.5, 7.5)"
+    test: tests/sampled_data.rs
+  - route: P
+    what: "x not rising, different lengths, a wrong output length or a non-finite sample gives InvalidInput"
+    test: tests/sampled_data.rs
+evaluations: "none (sampled data)"
+types: [f32, f64]
