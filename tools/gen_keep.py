@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Write python/pyo3/src/keep.rs from the C header, or check that the file is current.
 
@@ -16,6 +15,7 @@ from pathlib import Path
 HEADER = Path("capi/include/ricemath_quad.h")
 CATALOG = Path("capi/src/catalog.rs")
 TARGET = Path("python/pyo3/src/keep.rs")
+PREFIX = "    AtomicPtr::new(ricemath_quad_capi::"
 
 
 def names(text: str) -> list[str]:
@@ -36,10 +36,8 @@ def catalog_names(text: str) -> list[str]:
 
 def render(functions: list[str], catalog: list[str]) -> str:
     """Return the text of keep.rs for the given function names."""
-    items = "\n".join(f"    AtomicPtr::new(ricemath_quad_capi::{n} as *mut ())," for n in functions)
-    extra = "\n".join(
-        f"    AtomicPtr::new(ricemath_quad_capi::catalog::{n} as *mut ())," for n in catalog
-    )
+    items = "\n".join(f"{PREFIX}{n} as *mut ())," for n in functions)
+    extra = "\n".join(f"{PREFIX}catalog::{n} as *mut ())," for n in catalog)
     return (
         "//! Pointers to every exported C function, so the linker keeps them in the module file.\n"
         "//! Made by `tools/gen_keep.py` from `capi/include/ricemath_quad.h`. Do not edit by hand.\n"
@@ -54,16 +52,22 @@ def render(functions: list[str], catalog: list[str]) -> str:
     )
 
 
+def current(root: Path) -> bool:
+    """Return True when keep.rs under root is what the header and the catalog module give."""
+    text = render(names((root / HEADER).read_text()), catalog_names((root / CATALOG).read_text()))
+    return (root / TARGET).is_file() and (root / TARGET).read_text() == text
+
+
 def main() -> int:
     """Write the file, or with --check compare it."""
-    text = render(names(HEADER.read_text()), catalog_names(CATALOG.read_text()))
     if "--check" in sys.argv[1:]:
-        if not TARGET.is_file() or TARGET.read_text() != text:
+        if not current(Path()):
             print(f"{TARGET} is not current: run python3 -I tools/gen_keep.py", file=sys.stderr)
             return 1
         return 0
-    TARGET.write_text(text)
+    TARGET.write_text(render(names(HEADER.read_text()), catalog_names(CATALOG.read_text())))
     return 0
 
 
-sys.exit(main())
+if __name__ == "__main__":
+    sys.exit(main())

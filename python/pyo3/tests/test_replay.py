@@ -3,6 +3,7 @@
 """Given Rust fixture calls, when the pyo3 package replays them, then all result bits agree."""
 
 import ctypes as ct
+import importlib.util
 import math
 import os
 import struct
@@ -68,9 +69,10 @@ def library() -> ct.CDLL:
     filename = os.environ.get("RICEMATH_QUAD_LIB")
     if not filename:
         # The source package carries the catalog callbacks in the pyo3 module file itself.
-        from pyrmathquad import _native  # noqa: PLC0415
-
-        return ct.CDLL(_native.lib._name)  # noqa: SLF001 - new handle, no argtypes
+        spec = importlib.util.find_spec("pyrmathquad._native_pyo3")
+        if spec is None or not spec.origin:
+            pytest.fail("RICEMATH_QUAD_LIB is unset and the pyo3 module file is not found")
+        filename = spec.origin
     return ct.CDLL(filename)
 
 
