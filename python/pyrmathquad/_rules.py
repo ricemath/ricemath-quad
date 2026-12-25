@@ -61,10 +61,7 @@ def _defaults(suffix: str) -> Options:
     """Read the native default tolerances and budget."""
     output = getattr(native, "rm_quad_options" + suffix)()
     detail = native.rm_quad_error_detail()
-    check(
-        getattr(native.lib, "rm_quad_options_default" + suffix)(ct.byref(output)),
-        detail,
-    )
+    check(getattr(native.lib, "rm_quad_options_default" + suffix)(ct.byref(output)), detail)
     return Options(output.epsabs, output.epsrel, output.max_evaluations)
 
 
@@ -83,9 +80,7 @@ def _call(
             value = f(x)
             if isinstance(value, Real):
                 return float(value)
-        except (
-            _CALLBACK_ERROR
-        ) as error:  # Callback exceptions must never cross the C ABI.
+        except _CALLBACK_ERROR as error:  # Callback exceptions must never cross the C ABI.
             errors.append(error)
         else:
             errors.append(TypeError("callback must return a real number"))
@@ -112,9 +107,7 @@ def _call_native(
     scalar = ct.c_float if suffix else ct.c_double
     # The ctypes output struct depends on the rule name, so its type is only known at run time.
     output: Any = (
-        scalar()
-        if name == "gauss_legendre"
-        else getattr(native, "rm_quad_" + kind + suffix)()
+        scalar() if name == "gauss_legendre" else getattr(native, "rm_quad_" + kind + suffix)()
     )
     if not name.startswith("gauss_"):
         options = cast("Options", arguments.pop() or _defaults(suffix))

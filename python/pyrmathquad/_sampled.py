@@ -31,9 +31,7 @@ def _call(
     detail = native.rm_quad_error_detail()
     # The ctypes output is a struct for epsilon_limit and a scalar otherwise, so type it as Any.
     output: Any = (
-        getattr(native, "rm_quad_extrapolation" + suffix)()
-        if name == "epsilon_limit"
-        else scalar()
+        getattr(native, "rm_quad_extrapolation" + suffix)() if name == "epsilon_limit" else scalar()
     )
     arguments: list[object] = [array, len(y)]
     if name == "trapezoid_x":
@@ -84,8 +82,4 @@ def gauss_legendre_orders() -> tuple[int, ...]:
 
 def pair_points(pair: int) -> int:
     """Return the Kronrod point count, or zero for an invalid pair."""
-    return (
-        native.lib.rm_quad_pair_points(pair)
-        if 0 <= pair <= ct.c_uint32(-1).value
-        else 0
-    )
+    return native.lib.rm_quad_pair_points(pair) if 0 <= pair <= ct.c_uint32(-1).value else 0

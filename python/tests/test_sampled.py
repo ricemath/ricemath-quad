@@ -18,11 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def rows(name: str) -> list[dict[str, str]]:
     """Read generated TSV columns by their header names."""
     text = (ROOT / "tests/fixtures" / name).read_text().splitlines()
-    return list(
-        csv.DictReader(
-            (line for line in text if not line.startswith("#")), delimiter="\t"
-        )
-    )
+    return list(csv.DictReader((line for line in text if not line.startswith("#")), delimiter="\t"))
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
@@ -63,13 +59,8 @@ def test_errors(suffix: str) -> None:
             with pytest.raises(quad.InvalidInputError, match=reason) as caught:
                 function(samples, samples if name == "trapezoid_x" else 1)
             expected = (reason, quad.InvalidInputError("").code, "invalid_input")
-            expect(
-                (caught.value.reason, caught.value.code, caught.value.code_name)
-                == expected
-            )
-        with pytest.raises(
-            quad.InvalidInputError, match="samples and spacing must be finite"
-        ):
+            expect((caught.value.reason, caught.value.code, caught.value.code_name) == expected)
+        with pytest.raises(quad.InvalidInputError, match="samples and spacing must be finite"):
             function([1], [math.inf] if name == "trapezoid_x" else math.inf)
     reason = "coordinates and samples must have equal lengths"
     with pytest.raises(quad.InvalidInputError, match=reason):

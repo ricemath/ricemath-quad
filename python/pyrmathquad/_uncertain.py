@@ -38,7 +38,7 @@ _SPECS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
 _COUNTS = ("i_start", "i_end", "n_base")
 
 
-def _pair_type(suffix: str, scalar: Any) -> Any:
+def _pair_type(suffix: str, scalar: type) -> type:
     return type(
         f"rm_quad_uncertain{suffix}",
         (ct.Structure,),
@@ -46,7 +46,7 @@ def _pair_type(suffix: str, scalar: Any) -> Any:
     )
 
 
-def _pointer_to(values: Sequence[float], scalar: Any, keep: list[Any]) -> Any:
+def _pointer_to(values: Sequence[float], scalar: type, keep: list[object]) -> object:
     """Return a pointer to the values; a matching NumPy array is not copied."""
     wanted = "float32" if scalar is ct.c_float else "float64"
     if np is not None and isinstance(values, np.ndarray):

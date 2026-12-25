@@ -27,9 +27,7 @@ def test_gauss(fmt: str, suffix: str, lanes: int, order: int) -> None:
         expect(first % CHUNK == 0 and len(xs) <= CHUNK)
         return [x * x * x - x for x in xs]
 
-    getattr(quad, "gauss_legendre_batch" + suffix)(
-        f, memoryview(a), b, order, out, codes
-    )
+    getattr(quad, "gauss_legendre_batch" + suffix)(f, memoryview(a), b, order, out, codes)
     scalar = getattr(quad, "gauss_legendre" + suffix)
     expected = array(fmt, [scalar(lambda x: x * x * x - x, 0, c, order) for c in b])
     expect(out.tobytes() == expected.tobytes() and not any(codes))
@@ -54,9 +52,7 @@ def test_samples(fmt: str, suffix: str, lanes: int) -> None:
         dx = array(fmt, [d for _, d in rows])
         out, code = array(fmt, [0] * len(rows)), array("i", [0] * len(rows))
         getattr(quad, rule + "_batch" + suffix)(memoryview(y), len(rows), dx, out, code)
-        expected = array(
-            fmt, [getattr(quad, rule + suffix)(array(fmt, ys), d) for ys, d in rows]
-        )
+        expected = array(fmt, [getattr(quad, rule + suffix)(array(fmt, ys), d) for ys, d in rows])
         expect(out.tobytes() == expected.tobytes() and not any(code))
 
 
@@ -64,8 +60,7 @@ def test_samples(fmt: str, suffix: str, lanes: int) -> None:
 def test_faults(fmt: str, suffix: str) -> None:
     """Given malformed buffers or callbacks, when called, then outputs stay untouched."""
     gl, sample = [
-        getattr(quad, name + suffix)
-        for name in ("gauss_legendre_batch", "simpson_batch")
+        getattr(quad, name + suffix) for name in ("gauss_legendre_batch", "simpson_batch")
     ]
     a, out, code = array(fmt, [0]), array(fmt, [SENTINEL]), array("i", [SENTINEL])
 
@@ -86,17 +81,10 @@ def test_faults(fmt: str, suffix: str) -> None:
             sample(y, series, array(fmt, [1] * series), *buffers)
         expect((caught.value.len, caught.value.series) == (1, series))
     strided = memoryview(array(fmt, range(4)))[::2]
-    for bad in (
-        memoryview(out).toreadonly(),
-        array("f" if fmt == "d" else "d", [0]),
-        strided,
-    ):
+    for bad in (memoryview(out).toreadonly(), array("f" if fmt == "d" else "d", [0]), strided):
         with pytest.raises(BufferError):
             gl(fail, a, a, 5, bad, code)
-    for callback, exception in [
-        (lambda *_: [], ValueError),
-        (lambda *_: ["bad"], TypeError),
-    ]:
+    for callback, exception in [(lambda *_: [], ValueError), (lambda *_: ["bad"], TypeError)]:
         with pytest.raises(exception):
             gl(callback, a, array(fmt, [1]), 5, out, code)
     with pytest.raises(RuntimeError):
@@ -106,8 +94,4 @@ def test_faults(fmt: str, suffix: str) -> None:
     expect(vars(caught.value) == {"argument": "dx", "expected": 1, "found": 0})
     expect(out[0] == SENTINEL and code[0] == SENTINEL)
     gl(lambda *_: [math.nan], a, array(fmt, [1]), 5, out, code)
-    expect(
-        math.isnan(out[0])
-        and code[0] == NONFINITE
-        and isinstance(quad.batch_kernel(), str)
-    )
+    expect(math.isnan(out[0]) and code[0] == NONFINITE and isinstance(quad.batch_kernel(), str))

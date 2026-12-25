@@ -50,12 +50,7 @@ def test_example_runs_and_prints_the_documented_output(
 ) -> None:
     """Given each Python block, when run alone, then its output matches the next block."""
     # The source-only fallback has no batch API; run these examples with the wheel too.
-    batch_calls = {
-        "gauss_legendre_batch",
-        "trapezoid_batch",
-        "simpson_batch",
-        "batch_kernel",
-    }
+    batch_calls = {"gauss_legendre_batch", "trapezoid_batch", "simpson_batch", "batch_kernel"}
     if any(f"quad.{name}(" in code and not hasattr(quad, name) for name in batch_calls):
         pytest.skip("batch examples require the installed wheel")
     script = tmp_path / "readme_example.py"
@@ -131,9 +126,7 @@ def test_no_repository_work_text() -> None:
 def test_every_function_has_a_complete_section() -> None:
     """Given the stubs, when read, then every function has a complete documented family."""
     sections = dict(
-        re.findall(
-            r"^### (\w+)\n(.*?)(?=^### |^## |\Z)", README, re.MULTILINE | re.DOTALL
-        )
+        re.findall(r"^### (\w+)\n(.*?)(?=^### |^## |\Z)", README, re.MULTILINE | re.DOTALL)
     )
     for node in public_functions():
         if not isinstance(node, ast.FunctionDef):
@@ -143,15 +136,7 @@ def test_every_function_has_a_complete_section() -> None:
         body = sections[name]
         assert node.name in body
         assert f"](#{name.replace('_', '-')})" in README or f"](#{name})" in README
-        for label in (
-            "In plain words",
-            "Call",
-            "Inputs",
-            "Result",
-            "Errors",
-            "Example",
-            "Method",
-        ):
+        for label in ("In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"):
             assert f"**{label}:**" in body, (name, label)
         assert "| Name | Type | Unit | Meaning | Limits |" in body
 
@@ -169,9 +154,7 @@ def test_shared_plain_words_and_footer() -> None:
     """Given the page, when checked, then its shared text matches and the footer ends it."""
     root = PYTHON_DIR.parent
     page_check = runpy.run_path(str(root / "tools" / "check_pages.py"))
-    reference = page_check["sections"](
-        (root / "docs" / "pages" / "functions.md").read_text()
-    )
+    reference = page_check["sections"]((root / "docs" / "pages" / "functions.md").read_text())
     sections = page_check["sections"](README)
     for name in sections:
         if name in reference and name != "functions":
@@ -193,9 +176,7 @@ def test_call_signatures_match_the_type_stubs() -> None:
     documented = {
         node.name: node
         for call in calls
-        for node in ast.parse(
-            "\n".join("def " + line + ": ..." for line in call.splitlines())
-        ).body
+        for node in ast.parse("\n".join("def " + line + ": ..." for line in call.splitlines())).body
         if isinstance(node, ast.FunctionDef)
     }
     aliases = {
@@ -211,9 +192,7 @@ def test_call_signatures_match_the_type_stubs() -> None:
         if not isinstance(node, ast.FunctionDef):
             continue
         call = documented[node.name]
-        assert [arg.arg for arg in call.args.args] == [
-            arg.arg for arg in node.args.args
-        ]
+        assert [arg.arg for arg in call.args.args] == [arg.arg for arg in node.args.args]
         for actual, expected in zip(
             [arg.annotation for arg in call.args.args] + [call.returns],
             [arg.annotation for arg in node.args.args] + [node.returns],
@@ -224,9 +203,7 @@ def test_call_signatures_match_the_type_stubs() -> None:
             annotation = ast.unparse(expected)
             assert ast.unparse(actual) == aliases.get(annotation, annotation)
         assert len(call.args.defaults) == len(node.args.defaults)
-        for actual, expected in zip(
-            call.args.defaults, node.args.defaults, strict=True
-        ):
+        for actual, expected in zip(call.args.defaults, node.args.defaults, strict=True):
             if isinstance(expected, ast.Constant) and expected.value is Ellipsis:
                 continue
             assert ast.dump(actual) == ast.dump(expected)

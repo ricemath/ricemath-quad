@@ -15,10 +15,7 @@ from pyrmathquad import _native_pyo3 as quad  # pyright: ignore[reportMissingMod
 ctypes = SimpleNamespace(
     **{n: getattr(_sampled, n) for n in dir(_sampled) if not n.startswith("_")}
     | {n: getattr(_rules, n) for n in _rules.exports}
-    | {
-        n: getattr(_errors, n)
-        for n in ("QuadError", "InvalidInputError", "NonFiniteValueError")
-    }
+    | {n: getattr(_errors, n) for n in ("QuadError", "InvalidInputError", "NonFiniteValueError")}
 )
 
 expect = TestCase().assertTrue
@@ -32,21 +29,12 @@ def test_rules(suffix: str) -> None:
         infinite = name in {"qagi", "exp_sinh", "sinh_sinh"}
         f = (lambda x: 1 / (1 + x * x)) if infinite else (lambda x: x * x * x - x)
         args = [] if name == "sinh_sinh" else [0, math.inf if infinite else 2]
-        args += (
-            [5 if name == "gauss_legendre" else 2] if name.startswith("gauss_") else []
-        )
+        args += [5 if name == "gauss_legendre" else 2] if name.startswith("gauss_") else []
         a, b = [getattr(m, name + suffix)(f, *args) for m in (quad, ctypes)]
         pairs = (
-            [(a, b)]
-            if isinstance(b, float)
-            else [(getattr(a, k), v) for k, v in vars(b).items()]
+            [(a, b)] if isinstance(b, float) else [(getattr(a, k), v) for k, v in vars(b).items()]
         )
-        expect(
-            all(
-                struct.pack("d", float(x)) == struct.pack("d", float(y))
-                for x, y in pairs
-            )
-        )
+        expect(all(struct.pack("d", float(x)) == struct.pack("d", float(y)) for x, y in pairs))
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])

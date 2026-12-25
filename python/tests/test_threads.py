@@ -41,10 +41,7 @@ def snapshot(call: Callable, precision: str) -> tuple:
     except quad.QuadError as error:
         return (error.code,)
     values = (result,) if isinstance(result, float) else astuple(result)
-    return (
-        0,
-        *(bits(value) if isinstance(value, float) else int(value) for value in values),
-    )
+    return (0, *(bits(value) if isinstance(value, float) else int(value) for value in values))
 
 
 def replay_work(catalog: tuple[dict, list]) -> list[tuple[Callable, str]]:
@@ -73,10 +70,7 @@ def replay_work(catalog: tuple[dict, list]) -> list[tuple[Callable, str]]:
             # A fixed rule uses the same catalog problem, with no adaptive options.
             work.extend(
                 (
-                    (
-                        case_call(fields, problem, callback, ct.byref(context)),
-                        precision,
-                    ),
+                    (case_call(fields, problem, callback, ct.byref(context)), precision),
                     (
                         partial(
                             _call_native,
@@ -161,15 +155,7 @@ def test_document_api_and_example_output() -> None:
     document = (root / "docs/python.md").read_text()
     for name in vars(quad)["__all__"]:
         expect(f"`{name}`" in document, name)
-    for section in (
-        "Status",
-        "Why ctypes",
-        "Setup",
-        "API",
-        "Callbacks",
-        "Equal bits",
-        "Example",
-    ):
+    for section in ("Status", "Why ctypes", "Setup", "API", "Callbacks", "Equal bits", "Example"):
         expect(f"## {section}\n" in document, section)
     c_document = (root / "docs/c-api.md").read_text()
     python_lines = document.split("```text\n")[1].split("```")[0].splitlines()
@@ -178,8 +164,5 @@ def test_document_api_and_example_output() -> None:
     # The success lines agree; the error line differs: C prints the full code and position.
     expect(python_lines[:-1] == c_lines[:-2])
     expect(python_lines[-1] == "error: 3 invalid_input: limit must be 50, 200 or 1000")
-    expect(
-        c_lines[-2]
-        == "error: 1283 invalid_input position 4: limit must be 50, 200 or 1000"
-    )
+    expect(c_lines[-2] == "error: 1283 invalid_input position 4: limit must be 50, 200 or 1000")
     expect(c_lines[-1] == "detail: limit: limit must be 50, 200 or 1000")

@@ -25,9 +25,7 @@ def wheel_names(folder: str) -> tuple[Path, list[str]]:
 def has_module(names: list[str]) -> bool:
     """Return True when names hold exactly one compiled pyrmathquad._native_pyo3."""
     module = [
-        n
-        for n in names
-        if n.startswith("pyrmathquad/_native_pyo3") and n.endswith((".so", ".pyd"))
+        n for n in names if n.startswith("pyrmathquad/_native_pyo3") and n.endswith((".so", ".pyd"))
     ]
     return len(module) == 1
 

@@ -89,9 +89,7 @@ def main() -> int:
     sys.stdout.write("| function | ctypes ns/call | pyo3 ns/call | ratio |" + "\n")
     sys.stdout.write("|---|---|---|---|" + "\n")
     for name, first, second in table:
-        sys.stdout.write(
-            f"| {name} | {first:.0f} | {second:.0f} | {first / second:.2f} |\n"
-        )
+        sys.stdout.write(f"| {name} | {first:.0f} | {second:.0f} | {first / second:.2f} |\n")
     sys.stdout.write(
         f"Machine: {platform.machine()}, Python {platform.python_version()}, "
         f"batch_kernel {p.batch_kernel()}\n",

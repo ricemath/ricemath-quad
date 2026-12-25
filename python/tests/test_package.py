@@ -23,9 +23,7 @@ def test_package(tmp_path: Path) -> None:
     for module in ("_errors", "_missing", "_native", "_sampled"):
         tree.body.extend(ast.parse((package / f"{module}.py").read_text()).body)
     declarations = {
-        node.name: node
-        for node in tree.body
-        if isinstance(node, (ast.ClassDef, ast.FunctionDef))
+        node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
     }
     for name in quad.__all__:
         node = declarations[name]
@@ -42,9 +40,7 @@ def test_package(tmp_path: Path) -> None:
         expect(list(inspect.signature(getattr(quad, name)).parameters) == parameters)
     expect((ROOT / "python/pyrmathquad/py.typed").is_file())
     manifest = (ROOT / "Cargo.toml").read_text().splitlines()
-    version = next(
-        line.split(chr(34))[1] for line in manifest if line.startswith("version = ")
-    )
+    version = next(line.split(chr(34))[1] for line in manifest if line.startswith("version = "))
     expect(quad.__version__ == version)
     expect(quad.gauss_legendre_orders() == (*range(1, 21), 24, 32, 40, 48, 64, 96, 128))
     expect([quad.pair_points(i) for i in range(7)] == [0, 15, 21, 31, 41, 51, 61])
