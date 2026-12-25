@@ -78,6 +78,8 @@ type set is `~float32 | ~float64`, so named types are accepted too.
 | `ooura::ooura_cos` | `OouraCos` |
 | `filon::filon_sin` | `FilonSin` |
 | `filon::filon_cos` | `FilonCos` |
+| `principal_value::cauchy_pv` | `CauchyPV` |
+| `principal_value::cauchy_pv_infinite` | `CauchyPVInfinite` |
 | `Float` | `Float` |
 | `Options<T>`, `Options::default` | `Options[T]`, `DefaultOptions` |
 | `Options::tolerance`, `Options::validate` | `Tolerance`, `Validate` methods |
@@ -145,6 +147,33 @@ fmt.Printf("%.10f\n", f.Value) // 0.0784669418
 The tests of `go/oscillating_test.go` read `tests/fixtures/oscillatory.tsv` in place and use the tolerance of the Rust test, `1e-8 * max(1, |reference|)`.
 `oscillatory.tsv` rows are replayed at `epsabs = epsrel = 1e-11`. The Go results agree with Rust to the fixture tolerance, not bit for bit, because
 Go's `math` functions differ from libm in the last bits. The Go package has `Cubature`, `GenzMalikBox`, `NewGenzMalikRule`, `Nested2`, `Nested3`, `TriangleSym2`, `TetrahedronSym2`, `TriangleGauss` and `TetrahedronGauss`.
+
+## Cauchy principal value
+
+`CauchyPV(f, a, b, c, opts, work)` finds the Cauchy principal value of the integral of `f(x) / (x - c)` from `a` to `b`. Give `f` without the factor
+`1 / (x - c)`. `a` is below `b`, and `c` is a finite pole. If `c` is outside `[a, b]` the integral is an ordinary one. The value and `Abserr` are in units of
+`f` times units of `x`. `Evaluations` counts calls of `f`; a difference quotient counts two. `CauchyPVInfinite(f, c, opts, work)` does the same on the whole line.
+Both return an `Integral`. An invalid option, a limit that is not finite, `a >= b`, `c == a`, `c == b` or a pole that is not finite gives `ErrInvalidInput`.
+A NaN or infinite value of `f` gives `ErrNonFiniteValue`. Both functions are native Go ports of the Rust functions. Go has no `_f32` name: use `CauchyPV[float32]`.
+
+The plain call comes first. The example below is `ExampleCauchyPV` of [go/example_test.go](../go/example_test.go): the principal value of `1 / (x - 0.25)` on `[0, 1]` is `ln(3)`.
+
+```go
+work := quad.NewWorkspace[float64](quad.DefaultCapacity)
+r, err := quad.CauchyPV(func(float64) float64 { return 1 }, 0, 1, 0.25,
+	quad.DefaultOptions[float64](), work)
+if err != nil {
+	panic(err)
+}
+fmt.Printf("cauchy_pv: %.9f %s\n", r.Value, r.Status)
+```
+
+<!-- expected output of go/example_test.go -->
+```text
+cauchy_pv: 1.098612289 Converged
+```
+
+The tests of `go/principal_value_test.go` read `tests/fixtures/principal_value.tsv` in place and use the tolerance of `tests/principal_value.rs`.
 
 ## Results and bits
 

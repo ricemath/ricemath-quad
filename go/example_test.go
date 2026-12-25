@@ -71,6 +71,21 @@ func ExampleQAGS() {
 	// qags: 2 Converged evaluations 231 steps 6
 }
 
+func ExampleCauchyPV() {
+	// docs:start
+	work := quad.NewWorkspace[float64](quad.DefaultCapacity)
+	r, err := quad.CauchyPV(func(float64) float64 { return 1 }, 0, 1, 0.25,
+		quad.DefaultOptions[float64](), work)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("cauchy_pv: %.9f %s\n", r.Value, r.Status)
+	// docs:end
+
+	// Output:
+	// cauchy_pv: 1.098612289 Converged
+}
+
 func ExampleTanhSinh() {
 	r, err := quad.TanhSinh(func(x float64) float64 { return x * x },
 		0, 1, quad.DefaultOptions[float64]())
