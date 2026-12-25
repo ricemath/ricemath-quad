@@ -85,29 +85,14 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
     callback = rm_quad_fn_f32 if suffix else rm_quad_fn
     rule_names = (
         "gauss_legendre gauss_kronrod qag qags qagi tanh_sinh "
-        "exp_sinh sinh_sinh romberg adaptive_simpson"
+        "exp_sinh sinh_sinh romberg adaptive_simpson cauchy_pv cauchy_pv_infinite"
     )
-    pv_names = "cauchy_pv cauchy_pv_infinite"
-    for name in pv_names.split():
-        count = 3 if name == "cauchy_pv" else 1
-        function = getattr(lib, f"rm_quad_{name}{suffix}")
-        function.argtypes, function.restype = (
-            [
-                callback,
-                ct.c_void_p,
-                *[scalar] * count,
-                ct.c_uint32,
-                options_pointer,
-                ct.POINTER(globals()[f"rm_quad_integral{suffix}"]),
-                error_pointer,
-            ],
-            ct.c_int32,
-        )
     for name in rule_names.split():
-        arguments = [callback, ct.c_void_p] + ([] if name == "sinh_sinh" else [scalar, scalar])
+        count = {"sinh_sinh": 0, "cauchy_pv": 3, "cauchy_pv_infinite": 1}.get(name, 2)
+        arguments = [callback, ct.c_void_p] + [scalar] * count
         if name in ("gauss_legendre", "gauss_kronrod", "qag"):
             arguments += [ct.c_uint32]
-        if name in ("qag", "qags", "qagi"):
+        if name in ("qag", "qags", "qagi") or name.startswith("cauchy_pv"):
             arguments += [ct.c_uint32]
         kind = "rule" if name == "gauss_kronrod" else "integral"
         output = (
