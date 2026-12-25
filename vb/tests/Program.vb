@@ -145,7 +145,7 @@ Module Program
                     If code <> 0 Then Continue For
                     If isF32 Then
                         Dim o32 As New OptionsF32(F(row(4)), F(row(5)), budget)
-                        Same(Fields(Quad.Qag(cb32, F(p(4)), F(p(5)), Pair.Gk21, 50UI, o32)), row, 8, line)
+                        Same(Fields(Quad.Qag(cb32, CSng(D(p(4))), CSng(D(p(5))), Pair.Gk21, 50UI, o32)), row, 8, line)
                     Else
                         Dim o As New Options(D(row(4)), D(row(5)), budget)
                         Same(Fields(Quad.Qag(cb, D(p(4)), D(p(5)), Pair.Gk21, 50UI, o)), row, 8, line)
