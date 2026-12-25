@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Visual Basic: examples and a test program in `vb/` over the C# assembly `RiceMath.Quad` (no second wrapper), run by the gate, and a user page `vb/README.md`; Visual Basic has its page and no longer says "under construction".
 - Swift: a package `RiceMathQuad` in `swift/` over the C library (throwing functions, `Double` and `Float` forms, `Sendable` results, an error enum), with tests and a user page `swift/README.md` in the gate; Swift has its page and no longer says "under construction".
 - Gate: when the Ada gnatcheck step fails, the gate prints each finding (file, line, column and rule text) from `gnatcheck.out`, and it deletes an old `gnatcheck.out` before the run.
 - Ada: new package `Generic_Cubature` with `Cubature` (adaptive integral over a box of 2 to 8 dimensions). The Ada coverage test has no exception for it now.
