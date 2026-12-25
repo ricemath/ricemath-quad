@@ -55,7 +55,9 @@ def test_cases_replay() -> None:
         close(value, float(r[10]), scale)
         close(unc, float(r[14]), float(r[14]))
         close(quad.trapezoid_xy_u(x, ux, y, uy)[1], float(r[17]), float(r[17]))
-        close(quad.integral_u_with_common(wt, y, uy, 0.05)[1], float(r[16]), float(r[16]))
+        close(
+            quad.integral_u_with_common(wt, y, uy, 0.05)[1], float(r[16]), float(r[16])
+        )
         if r[6] != "-":
             ref = float(r[15])
             close(quad.integral_u_cov(wt, y, nums(r[6]))[1], ref, max(ref, 1e-3))
@@ -72,7 +74,9 @@ def test_peaks_and_equal_spacing() -> None:
     assert quad.cumulative_trapezoid([1.0, 1.0, 1.0], 0.5) == [0.0, 0.5, 1.0]
     for r in rows("between"):
         x, want = nums(r[2]), nums(r[5])
-        close_all(quad.weights_between(x, float(r[3]), float(r[4])), want, max(map(abs, want)))
+        close_all(
+            quad.weights_between(x, float(r[3]), float(r[4])), want, max(map(abs, want))
+        )
 
 
 def test_float_and_numpy() -> None:
@@ -85,7 +89,9 @@ def test_float_and_numpy() -> None:
         numpy.array([0.0, 1.0, 3.0]), numpy.array([1.0, 2.0, 4.0]), numpy.full(3, 0.1)
     )
     assert value == 7.5
-    assert isinstance(quad.weights_trapezoid_x(numpy.array([0.0, 1.0, 3.0])), numpy.ndarray)
+    assert isinstance(
+        quad.weights_trapezoid_x(numpy.array([0.0, 1.0, 3.0])), numpy.ndarray
+    )
 
 
 def test_invalid_input() -> None:

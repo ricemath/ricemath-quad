@@ -70,7 +70,9 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
     }
     abi = {"f": scalar, "u": ct.c_uint32, "i": ct.c_int32}
     for name, schema in schemas.items():
-        fields = [(key, abi[tag]) for key, tag in (item.split(":") for item in schema.split())]
+        fields = [
+            (key, abi[tag]) for key, tag in (item.split(":") for item in schema.split())
+        ]
         typename = f"rm_quad_{name}{suffix}"
         globals()[typename] = type(typename, (ct.Structure,), {"_fields_": fields})
     pointer = ct.POINTER(scalar)

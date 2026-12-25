@@ -11,7 +11,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 PYTHON_DIR = ROOT / "python"
-DOCS = {name: ROOT / "docs" / f"python-{name}.md" for name in ("install", "wheels", "notes")}
+DOCS = {
+    name: ROOT / "docs" / f"python-{name}.md" for name in ("install", "wheels", "notes")
+}
 BASE = "https://github.com/ricemath/ricemath-quad/blob/main/"
 URL_KEYS = {
     "Install": BASE + "docs/python-install.md",
@@ -47,9 +49,9 @@ def test_relative_links_point_to_files(name: str) -> None:
 
 def test_project_urls_are_absolute() -> None:
     """Given pyproject.toml, when it is read, then it has the URL keys with https URLs."""
-    urls = tomllib.loads((PYTHON_DIR / "pyproject.toml").read_text(encoding="utf-8"))["project"][
-        "urls"
-    ]
+    urls = tomllib.loads((PYTHON_DIR / "pyproject.toml").read_text(encoding="utf-8"))[
+        "project"
+    ]["urls"]
     for key, value in URL_KEYS.items():
         assert urls[key] == value
 

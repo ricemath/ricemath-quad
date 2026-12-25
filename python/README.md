@@ -1136,7 +1136,9 @@ trapezoid_x_u_f32(x: Sequence[float], y: Sequence[float], u_y: Sequence[float]) 
 ```python
 import pyrmathquad as quad
 
-value, uncertainty = quad.trapezoid_x_u([0.0, 1.0, 3.0], [1.0, 2.0, 4.0], [0.1, 0.1, 0.1])
+value, uncertainty = quad.trapezoid_x_u(
+    [0.0, 1.0, 3.0], [1.0, 2.0, 4.0], [0.1, 0.1, 0.1]
+)
 print(f"area: {value:.6f} +- {uncertainty:.6f}")
 ```
 
@@ -1253,7 +1255,9 @@ integral_u_with_common_f32(weights: Sequence[float], y: Sequence[float], u_y: Se
 ```python
 import pyrmathquad as quad
 
-result = quad.integral_u_with_common([0.5, 1.5, 1.0], [1.0, 2.0, 4.0], [0.1, 0.1, 0.1], 0.05)
+result = quad.integral_u_with_common(
+    [0.5, 1.5, 1.0], [1.0, 2.0, 4.0], [0.1, 0.1, 0.1], 0.05
+)
 print(f"{result[0]:.6f} +- {result[1]:.6f}")
 ```
 
@@ -1292,7 +1296,9 @@ trapezoid_xy_u_f32(x: Sequence[float], u_x: Sequence[float], y: Sequence[float],
 ```python
 import pyrmathquad as quad
 
-result = quad.trapezoid_xy_u([0.0, 1.0, 3.0], [0.1, 0.1, 0.1], [1.0, 2.0, 4.0], [0.1, 0.1, 0.1])
+result = quad.trapezoid_xy_u(
+    [0.0, 1.0, 3.0], [0.1, 0.1, 0.1], [1.0, 2.0, 4.0], [0.1, 0.1, 0.1]
+)
 print(f"{result[0]:.6f} +- {result[1]:.6f}")
 ```
 
@@ -1538,7 +1544,9 @@ import pyrmathquad as quad
 
 a, b = array("d", [0.0, 0.0]), array("d", [2.0, 3.0])
 areas, codes = array("d", [0.0, 0.0]), array("i", [0, 0])
-quad.gauss_legendre_batch(lambda first, xs: [2.0 * x for x in xs], a, b, 4, areas, codes)
+quad.gauss_legendre_batch(
+    lambda first, xs: [2.0 * x for x in xs], a, b, 4, areas, codes
+)
 print([round(value, 6) for value in areas])
 print(list(codes))
 ```
@@ -1761,7 +1769,9 @@ from array import array
 import pyrmathquad as quad
 
 try:
-    quad.trapezoid_batch(array("d", [1.0, 2.0]), 1, array("d"), array("d", [0.0]), array("i", [0]))
+    quad.trapezoid_batch(
+        array("d", [1.0, 2.0]), 1, array("d"), array("d", [0.0]), array("i", [0])
+    )
 except quad.LengthMismatchError as error:
     print(isinstance(error, ValueError))
     print(error.argument, error.expected, error.found)

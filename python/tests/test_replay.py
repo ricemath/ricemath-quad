@@ -98,7 +98,9 @@ def compare(
         failures.append(f"{at}: fields {fields} != {expected}")
 
 
-def case_call(fields: list[str], problem: tuple, callback: object, ctx: object = None) -> Callable:
+def case_call(
+    fields: list[str], problem: tuple, callback: object, ctx: object = None
+) -> Callable:
     """Prepare the package call using the fixture's options and workspace size."""
     precision, _, routine, ea, er, budget, *_ = fields
     suffix = "_f32" if precision == "f32" else ""
@@ -140,7 +142,9 @@ def test_fixture_calls_native_callbacks(catalog: tuple[dict, list]) -> None:
             at = f"samples {routine} {precision}"
         else:
             _, terms, code, *expected = fields
-            call = partial(getattr(quad, "epsilon_limit" + suffix), numbers(terms, precision))
+            call = partial(
+                getattr(quad, "epsilon_limit" + suffix), numbers(terms, precision)
+            )
             at = f"sequence epsilon_limit {precision}"
         compare((at, precision), code, expected, call, failures)
     expect(len(routines) == ROUTINE_COUNT)
@@ -169,7 +173,10 @@ def test_python_callbacks_arithmetic_families(catalog: tuple[dict, list]) -> Non
         )
         covered.add((family, precision))
     expect(
-        covered == {(family, precision) for family in ARITHMETIC for precision in ("f64", "f32")},
+        covered
+        == {
+            (family, precision) for family in ARITHMETIC for precision in ("f64", "f32")
+        },
     )
     expect(not failures, "\n".join(failures[:10]))
 
@@ -179,7 +186,11 @@ def test_catalog_invalid_context(suffix: str) -> None:
     """Given null or out-of-range context, when called, then NaN becomes native detail."""
     callback_type = native.rm_quad_fn_f32 if suffix else native.rm_quad_fn
     callback = callback_type(("rm_quad_catalog_f" + suffix, native.lib))
-    for context in (None, ct.byref(ct.c_uint32(PROBLEM_COUNT)), ct.byref(ct.c_uint32(2**32 - 1))):
+    for context in (
+        None,
+        ct.byref(ct.c_uint32(PROBLEM_COUNT)),
+        ct.byref(ct.c_uint32(2**32 - 1)),
+    ):
         with pytest.raises(quad.NonFiniteValueError) as caught:
             _call_native("gauss_legendre", suffix, callback, context, 0, 1, 1)
         expect(caught.value.x == MIDPOINT)

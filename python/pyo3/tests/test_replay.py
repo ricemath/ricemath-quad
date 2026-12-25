@@ -71,7 +71,9 @@ def library() -> ct.CDLL:
         # The source package carries the catalog callbacks in the pyo3 module file itself.
         spec = importlib.util.find_spec("pyrmathquad._native_pyo3")
         if spec is None or not spec.origin:
-            pytest.fail("RICEMATH_QUAD_LIB is unset and the pyo3 module file is not found")
+            pytest.fail(
+                "RICEMATH_QUAD_LIB is unset and the pyo3 module file is not found"
+            )
         filename = spec.origin
     return ct.CDLL(filename)
 
@@ -79,7 +81,9 @@ def library() -> ct.CDLL:
 def native_callback(lib: ct.CDLL, precision: str) -> Callable:
     """Return the catalog callback of the C library as a ctypes function."""
     scalar, suffix = (ct.c_float, "_f32") if precision == "f32" else (ct.c_double, "")
-    return ct.CFUNCTYPE(scalar, scalar, ct.c_void_p)(("rm_quad_catalog_f" + suffix, lib))
+    return ct.CFUNCTYPE(scalar, scalar, ct.c_void_p)(
+        ("rm_quad_catalog_f" + suffix, lib)
+    )
 
 
 def callback(lib: ct.CDLL, precision: str, index: int) -> Callable[[float], float]:
@@ -108,7 +112,9 @@ def replay_line(kind: str, fields: list[str], problems: dict, lib: ct.CDLL) -> t
             args.append(quad.Pair.GK21)
         if routine in {"qag", "qags", "qagi"}:
             args.append(50)
-        options = quad.Options(number(ea, precision), number(er, precision), int(budget))
+        options = quad.Options(
+            number(ea, precision), number(er, precision), int(budget)
+        )
         function, f = (
             getattr(quad, routine + suffix),
             callback(lib, precision, int(index)),
@@ -141,7 +147,9 @@ def test_fixture_calls_pyo3() -> None:
     expect(len(calls) > 0 and not failures, "\n".join(failures[:10]))
 
 
-def reference_gl(lib: ct.CDLL, precision: str, index: int, ends: tuple, n: int) -> tuple:
+def reference_gl(
+    lib: ct.CDLL, precision: str, index: int, ends: tuple, n: int
+) -> tuple:
     """Run the C library Gauss-Legendre rule, return its code and value bits."""
     scalar, suffix = (ct.c_float, "_f32") if precision == "f32" else (ct.c_double, "")
     function = getattr(lib, "rm_quad_gauss_legendre" + suffix)
@@ -160,10 +168,15 @@ def reference_gl(lib: ct.CDLL, precision: str, index: int, ends: tuple, n: int) 
 def gauss_lanes(precision: str, problems: dict, lib: ct.CDLL) -> list[str]:
     """Check Gauss-Legendre lanes of the finite catalog problems against the C library."""
     fmt, _, suffix = FORMAT[precision]
-    lanes = [i for i, (_, a, b) in problems.items() if math.isfinite(a) and math.isfinite(b)]
+    lanes = [
+        i for i, (_, a, b) in problems.items() if math.isfinite(a) and math.isfinite(b)
+    ]
     expect(len(lanes) > 0)
     funcs = [callback(lib, precision, int(i)) for i in lanes]
-    ends = [(array(fmt, [problems[i][1]])[0], array(fmt, [problems[i][2]])[0]) for i in lanes]
+    ends = [
+        (array(fmt, [problems[i][1]])[0], array(fmt, [problems[i][2]])[0])
+        for i in lanes
+    ]
     a, b = (array(fmt, [e[j] for e in ends]) for j in (0, 1))
     failures = []
     for n in quad.gauss_legendre_orders():
@@ -188,7 +201,11 @@ def sample_lanes(precision: str, calls: list) -> list[str]:
     fmt, _, suffix = FORMAT[precision]
     groups, failures = {}, []
     for kind, fields in calls:
-        if kind == "S" and fields[0] == precision and fields[1] in {"trapezoid", "simpson"}:
+        if (
+            kind == "S"
+            and fields[0] == precision
+            and fields[1] in {"trapezoid", "simpson"}
+        ):
             _, rule, dx, _, ys, code, *expected = fields
             y = numbers(ys, precision)
             groups.setdefault((rule, len(y)), []).append(
@@ -199,13 +216,17 @@ def sample_lanes(precision: str, calls: list) -> list[str]:
         dx = array(fmt, [d for _, d, _, _ in group])
         out, code = array(fmt, [0] * len(group)), array("i", [0] * len(group))
         try:
-            getattr(quad, rule + "_batch" + suffix)(memoryview(y), len(group), dx, out, code)
+            getattr(quad, rule + "_batch" + suffix)(
+                memoryview(y), len(group), dx, out, code
+            )
         except quad.SampleLayoutError:
             continue
         for k, (_, _, want, expected) in enumerate(group):
             got = expected if code[k] else [bits(out[k], precision)]
             if code[k] != want or got != expected:
-                failures.append(f"samples {rule} {size} lane {k} {precision}: {code[k]} != {want}")
+                failures.append(
+                    f"samples {rule} {size} lane {k} {precision}: {code[k]} != {want}"
+                )
     return failures
 
 

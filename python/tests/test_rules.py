@@ -43,7 +43,11 @@ EXPECTED = {
 def invoke(name: str, f: object) -> object:
     """Call each rule on its reference interval, order or pair."""
     base = name.removesuffix("_f32")
-    args = [] if base == "sinh_sinh" else [0, math.inf if base in ("qagi", "exp_sinh") else 2]
+    args = (
+        []
+        if base == "sinh_sinh"
+        else [0, math.inf if base in ("qagi", "exp_sinh") else 2]
+    )
     if base in ("gauss_legendre", "gauss_kronrod"):
         args += [8 if base == "gauss_legendre" else quad.Pair.GK21]
     return getattr(quad, name)(f, *args)
@@ -69,7 +73,9 @@ def test_rust_bits(name: str) -> None:
     result = invoke(name, integrand)
     fields = (result,) if isinstance(result, float) else astuple(result)
     bits = [
-        struct.unpack("<I" if single else "<Q", struct.pack("<f" if single else "<d", v))[0]
+        struct.unpack(
+            "<I" if single else "<Q", struct.pack("<f" if single else "<d", v)
+        )[0]
         if isinstance(v, float)
         else int(v)
         for v in fields
@@ -99,7 +105,9 @@ def test_rust_bits(name: str) -> None:
 
 def test_example() -> None:
     """Given C example integrands, when printed, then all four documented lines match."""
-    document = (Path(__file__).resolve().parents[2] / "docs/c-api.md").read_text().splitlines()
+    document = (
+        (Path(__file__).resolve().parents[2] / "docs/c-api.md").read_text().splitlines()
+    )
     for name, b in (("qags", 1), ("qagi", math.inf), ("tanh_sinh_f32", 1)):
 
         def integrand(x: float, name: str = name) -> float:
@@ -128,7 +136,9 @@ def test_options_and_status(suffix: str) -> None:
     with pytest.raises(FrozenInstanceError):
         options.epsabs = 0
     for limit in (50, 200, 1000):
-        r = getattr(quad, "qags" + suffix)(lambda x: x, 0, 1, limit, quad.Options(0, tolerance, 1))
+        r = getattr(quad, "qags" + suffix)(
+            lambda x: x, 0, 1, limit, quad.Options(0, tolerance, 1)
+        )
         expect(r.status == quad.Status.EVALUATION_LIMIT)
     with pytest.raises(quad.InvalidInputError, match="limit must be 50, 200 or 1000"):
         getattr(quad, "qags" + suffix)(lambda x: x, 0, 2, limit=51)

@@ -29,12 +29,16 @@ _SPECS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     "integral_u_cov": ("unc", ("weights", "y", "cov"), ()),
     "integral_u_with_common": ("unc", ("weights", "y", "u_y"), ("u_common",)),
     "trapezoid_xy_u": ("unc", ("x", "u_x", "y", "u_y"), ()),
-    "peak_area_with_baseline": ("unc", ("x", "y", "u_y"), ("i_start", "i_end", "n_base")),
+    "peak_area_with_baseline": (
+        "unc",
+        ("x", "y", "u_y"),
+        ("i_start", "i_end", "n_base"),
+    ),
 }
 _COUNTS = ("i_start", "i_end", "n_base")
 
 
-def _pair_type(suffix: str, scalar: Any) -> Any:  # noqa: ANN401
+def _pair_type(suffix: str, scalar: Any) -> Any:
     return type(
         f"rm_quad_uncertain{suffix}",
         (ct.Structure,),
@@ -42,7 +46,7 @@ def _pair_type(suffix: str, scalar: Any) -> Any:  # noqa: ANN401
     )
 
 
-def _pointer_to(values: Sequence[float], scalar: Any, keep: list[Any]) -> Any:  # noqa: ANN401
+def _pointer_to(values: Sequence[float], scalar: Any, keep: list[Any]) -> Any:
     """Return a pointer to the values; a matching NumPy array is not copied."""
     wanted = "float32" if scalar is ct.c_float else "float64"
     if np is not None and isinstance(values, np.ndarray):
@@ -100,7 +104,9 @@ def _make(name: str, suffix: str) -> object:
             call_args.append(ct.byref(result))
         check(function(*call_args, ct.byref(detail)), detail)
         if kind == "fill":
-            return np.array(result) if np is not None and _is_numpy(args) else list(result)
+            return (
+                np.array(result) if np is not None and _is_numpy(args) else list(result)
+            )
         return result.value if kind == "one" else (result.value, result.uncertainty)
 
     call.__name__ = name + suffix

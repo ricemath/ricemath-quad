@@ -25,11 +25,16 @@ ERRORS = ("QuadError", "InvalidInputError", "NonFiniteValueError")
 def ctypes_layer() -> dict:
     """Return the public names of the ctypes layer, as its __init__ exports them."""
     names = {n: getattr(_rules, n) for n in _rules.exports}
-    names.update({n: getattr(_sampled, n) for n in dir(_sampled) if n in pyrmathquad.__all__})
+    names.update(
+        {n: getattr(_sampled, n) for n in dir(_sampled) if n in pyrmathquad.__all__}
+    )
     names.update(_uncertain.exports)
     names.update({n: getattr(_errors, n) for n in ERRORS})
     names["LibraryNotFoundError"] = _missing.LibraryNotFoundError
-    expect(set(names) == set(pyrmathquad.__all__), sorted(set(pyrmathquad.__all__) ^ set(names)))
+    expect(
+        set(names) == set(pyrmathquad.__all__),
+        sorted(set(pyrmathquad.__all__) ^ set(names)),
+    )
     return names
 
 
@@ -38,7 +43,10 @@ def parameters(value: Callable[..., object]) -> list[tuple]:
     out = []
     for p in inspect.signature(value).parameters.values():
         default: Any = p.default
-        if isinstance(default, enum.Enum) or type(default).__name__ in {"Pair", "Status"}:
+        if isinstance(default, enum.Enum) or type(default).__name__ in {
+            "Pair",
+            "Status",
+        }:
             default = int(cast("Any", default))
         out.append((p.name, p.kind, default))
     return out

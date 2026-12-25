@@ -27,7 +27,11 @@ def test_quick_run() -> None:
     expect(time.monotonic() - start < QUICK_LIMIT_SECONDS)
     lines = done.stdout.splitlines()
     expect("| function | ctypes ns/call | pyo3 ns/call | ratio |" in lines)
-    rows = [ln for ln in lines if ln.startswith("|") and ln[2].isalpha() and "function" not in ln]
+    rows = [
+        ln
+        for ln in lines
+        if ln.startswith("|") and ln[2].isalpha() and "function" not in ln
+    ]
     expect(len(rows) == ROWS, done.stdout)
     for row in rows:
         cells = [c.strip() for c in row.strip("|").split("|")]

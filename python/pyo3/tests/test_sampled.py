@@ -17,7 +17,10 @@ from pyrmathquad import _native_pyo3 as quad  # pyright: ignore[reportMissingMod
 ctypes = SimpleNamespace(
     **{n: getattr(_sampled, n) for n in dir(_sampled) if not n.startswith("_")}
     | {n: getattr(_rules, n) for n in _rules.exports}
-    | {n: getattr(_errors, n) for n in ("QuadError", "InvalidInputError", "NonFiniteValueError")}
+    | {
+        n: getattr(_errors, n)
+        for n in ("QuadError", "InvalidInputError", "NonFiniteValueError")
+    }
 )
 
 expect = TestCase().assertTrue
@@ -28,8 +31,12 @@ ROOT = Path(__file__).resolve().parents[3]
 def test_fixture_parity(suffix: str) -> None:
     """Given every fixture row, when evaluated, then both outputs have identical bits."""
     for stem in ("samples", "sequences"):
-        lines = (ROOT / "tests/fixtures" / f"{stem}{suffix}.tsv").read_text().splitlines()
-        for row in csv.DictReader((s for s in lines if not s.startswith("#")), delimiter="\t"):
+        lines = (
+            (ROOT / "tests/fixtures" / f"{stem}{suffix}.tsv").read_text().splitlines()
+        )
+        for row in csv.DictReader(
+            (s for s in lines if not s.startswith("#")), delimiter="\t"
+        ):
             if stem == "sequences":
                 args = [list(map(float, row["terms"].split(",")))]
                 name = "epsilon_limit"
