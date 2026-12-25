@@ -20,7 +20,7 @@ fn ricemath_quad_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
         epsilon_limit; epsilon_limit_f32; gauss_legendre_orders; pair_points);
     m.add_class::<types::Options>()?; m.add_class::<types::Integral>()?; m.add_class::<types::RuleEstimate>()?;
     macro_rules! routines { ($($name:ident);+) => { $(m.add_function(wrap_pyfunction!(rules::$name, m)?)?;)+ }; }
-    routines!(default_options; default_options_f32; gauss_legendre; gauss_legendre_f32; gauss_kronrod; gauss_kronrod_f32; qag; qag_f32; qags; qags_f32; qagi; qagi_f32; tanh_sinh; tanh_sinh_f32; exp_sinh; exp_sinh_f32; sinh_sinh; sinh_sinh_f32; romberg; romberg_f32; adaptive_simpson; adaptive_simpson_f32);
+    routines!(default_options; default_options_f32; gauss_legendre; gauss_legendre_f32; gauss_kronrod; gauss_kronrod_f32; qag; qag_f32; qags; qags_f32; qagi; qagi_f32; tanh_sinh; tanh_sinh_f32; exp_sinh; exp_sinh_f32; sinh_sinh; sinh_sinh_f32; romberg; romberg_f32; adaptive_simpson; adaptive_simpson_f32; cauchy_pv; cauchy_pv_f32; cauchy_pv_infinite; cauchy_pv_infinite_f32);
     macro_rules! batches { ($($name:ident);+) => { $(m.add_function(wrap_pyfunction!(batch::$name, m)?)?;)+ }; }
     batches!(batch_kernel; gauss_legendre_batch; gauss_legendre_batch_f32; trapezoid_batch; trapezoid_batch_f32; simpson_batch; simpson_batch_f32);
     Ok(())

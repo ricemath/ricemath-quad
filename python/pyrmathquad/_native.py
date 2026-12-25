@@ -87,6 +87,20 @@ for suffix, scalar in (("", ct.c_double), ("_f32", ct.c_float)):
         "gauss_legendre gauss_kronrod qag qags qagi tanh_sinh "
         "exp_sinh sinh_sinh romberg adaptive_simpson"
     )
+    pv_names = "cauchy_pv cauchy_pv_infinite"
+    for name in pv_names.split():
+        count = 3 if name == "cauchy_pv" else 1
+        function = getattr(lib, f"rm_quad_{name}{suffix}")
+        function.argtypes = [
+            callback,
+            ct.c_void_p,
+            *[scalar] * count,
+            ct.c_uint32,
+            options_pointer,
+            ct.POINTER(globals()[f"rm_quad_integral{suffix}"]),
+            error_pointer,
+        ]
+        function.restype = ct.c_int32
     for name in rule_names.split():
         arguments = [callback, ct.c_void_p] + ([] if name == "sinh_sinh" else [scalar, scalar])
         if name in ("gauss_legendre", "gauss_kronrod", "qag"):

@@ -139,9 +139,13 @@ def _call_native(
 
 def _bind(name: str, suffix: str) -> Callable:
     parameters = ["f"] + ([] if name == "sinh_sinh" else ["a", "b"])
+    if name == "cauchy_pv":
+        parameters += ["c"]
+    elif name == "cauchy_pv_infinite":
+        parameters = ["f", "c"]
     if name in ("gauss_legendre", "gauss_kronrod", "qag"):
         parameters += ["n" if name == "gauss_legendre" else "pair"]
-    if name in ("qag", "qags", "qagi"):
+    if name in ("qag", "qags", "qagi", "cauchy_pv", "cauchy_pv_infinite"):
         parameters += ["limit"]
     if not name.startswith("gauss_"):
         parameters += ["options"]
@@ -171,6 +175,6 @@ exports = ["Integral", "Options", "Pair", "RuleEstimate", "Status"]
 for _suffix in ("", "_f32"):
     globals()["default_options" + _suffix] = partial(_defaults, _suffix)
     exports += ["default_options" + _suffix]
-    for _name in native.rule_names.split():
+    for _name in (native.rule_names + " " + native.pv_names).split():
         globals()[_name + _suffix] = _bind(_name, _suffix)
         exports += [_name + _suffix]
