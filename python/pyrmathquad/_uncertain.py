@@ -62,8 +62,12 @@ def _make(name: str, suffix: str) -> Any:
     argtypes += [ct.c_size_t if s in _COUNTS else scalar for s in scalars]
     if name == "simpson_x_u":
         argtypes.append(pointer)
-    argtypes.append(pointer if kind in ("fill", "one") else ct.POINTER(pair))
-    argtypes.append(ct.POINTER(native.rm_quad_error_detail))
+    argtypes.extend(
+        (
+            pointer if kind in ("fill", "one") else ct.POINTER(pair),
+            ct.POINTER(native.rm_quad_error_detail),
+        )
+    )
     function.argtypes = argtypes
     sample_arrays = [a for a in arrays if a != "cov"]
 
