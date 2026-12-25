@@ -27,7 +27,7 @@ and the [notes for Python users](https://github.com/ricemath/ricemath-quad/blob/
 The [Python guide](https://github.com/ricemath/ricemath-quad/blob/main/docs/python.md)
 has build instructions and implementation details.
 
-## Platforms
+**Platforms and packages:**
 
 | Platform | Package | State |
 | --- | --- | --- |
