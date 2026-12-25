@@ -4,7 +4,7 @@
 
 **Call:**
 
-```rust,ignore
+```text
 pub fn weights_trapezoid_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error<T>>;
 ```
 
@@ -40,7 +40,7 @@ fn main() {
 
 **Call:**
 
-```rust,ignore
+```text
 pub fn cumulative_trapezoid_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Result<(), Error<T>>;
 ```
 
@@ -78,7 +78,7 @@ fn main() {
 
 **Call:**
 
-```rust,ignore
+```text
 pub fn cumulative_trapezoid<T: Float>(y: &[T], dx: T, out: &mut [T]) -> Result<(), Error<T>>;
 ```
 
@@ -115,7 +115,7 @@ fn main() {
 
 **Call:**
 
-```rust,ignore
+```text
 pub fn weights_simpson_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error<T>>;
 ```
 
@@ -151,7 +151,7 @@ fn main() {
 
 **Call:**
 
-```rust,ignore
+```text
 pub fn simpson_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>>;
 ```
 
@@ -169,7 +169,8 @@ pub fn simpson_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>>;
 ```rust
 use ricemath_quad::sampled::simpson_x;
 fn main() {
-    let area = simpson_x(&[0.0_f64, 1.0, 3.0], &[0.0, 1.0, 9.0]).unwrap();
+    let x = [0.0_f64, 1.0, 3.0];
+    let area = simpson_x(&x, &[0.0, 1.0, 9.0]).unwrap();
     println!("{area}");
 }
 ```
@@ -186,7 +187,7 @@ fn main() {
 
 **Call:**
 
-```rust,ignore
+```text
 pub fn cumulative_simpson_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Result<(), Error<T>>;
 ```
 
@@ -224,7 +225,7 @@ fn main() {
 
 **Call:**
 
-```rust,ignore
+```text
 pub fn weights_between<T: Float>(x: &[T], a: T, b: T, out: &mut [T]) -> Result<(), Error<T>>;
 ```
 
@@ -262,7 +263,7 @@ fn main() {
 
 **Call:**
 
-```rust,ignore
+```text
 pub fn trapezoid_x_u<T: Float>(x: &[T], y: &[T], u_y: &[T]) -> Result<(T, T), Error<T>>;
 ```
 
@@ -282,7 +283,8 @@ pub fn trapezoid_x_u<T: Float>(x: &[T], y: &[T], u_y: &[T]) -> Result<(T, T), Er
 use ricemath_quad::sampled::trapezoid_x_u;
 fn main() {
     let x = [0.0_f64, 1.0, 3.0];
-    let (i, u) = trapezoid_x_u(&x, &[1.0, 2.0, 4.0], &[0.1; 3]).unwrap();
+    let y = [1.0, 2.0, 4.0];
+    let (i, u) = trapezoid_x_u(&x, &y, &[0.1; 3]).unwrap();
     println!("{i} {u:.6}");
 }
 ```
@@ -299,7 +301,7 @@ fn main() {
 
 **Call:**
 
-```rust,ignore
+```text
 pub fn simpson_x_u<T: Float>(x: &[T], y: &[T], u_y: &[T], work: &mut [T]) -> Result<(T, T), Error<T>>;
 ```
 
@@ -339,7 +341,7 @@ fn main() {
 
 **Call:**
 
-```rust,ignore
+```text
 pub fn integral_u_cov<T: Float>(weights: &[T], y: &[T], cov: &[T]) -> Result<(T, T), Error<T>>;
 ```
 
@@ -359,7 +361,8 @@ pub fn integral_u_cov<T: Float>(weights: &[T], y: &[T], cov: &[T]) -> Result<(T,
 use ricemath_quad::sampled::integral_u_cov;
 fn main() {
     let cov = [1.0_f64; 4];
-    let (i, u) = integral_u_cov(&[0.5, 0.5], &[1.0, 3.0], &cov).unwrap();
+    let w = [0.5, 0.5];
+    let (i, u) = integral_u_cov(&w, &[1.0, 3.0], &cov).unwrap();
     println!("{i} {u}");
 }
 ```
@@ -376,7 +379,7 @@ fn main() {
 
 **Call:**
 
-```rust,ignore
+```text
 pub fn integral_u_with_common<T: Float>(weights: &[T], y: &[T], u_y: &[T], u_common: T) -> Result<(T, T), Error<T>>;
 ```
 
@@ -397,7 +400,8 @@ pub fn integral_u_with_common<T: Float>(weights: &[T], y: &[T], u_y: &[T], u_com
 use ricemath_quad::sampled::integral_u_with_common;
 fn main() {
     let w = [0.5_f64, 0.5];
-    let (i, u) = integral_u_with_common(&w, &[1.0, 3.0], &[0.0; 2], 0.1).unwrap();
+    let y = [1.0, 3.0];
+    let (i, u) = integral_u_with_common(&w, &y, &[0.0; 2], 0.1).unwrap();
     println!("{i} {u:.3}");
 }
 ```
@@ -414,7 +418,7 @@ fn main() {
 
 **Call:**
 
-```rust,ignore
+```text
 pub fn trapezoid_xy_u<T: Float>(x: &[T], u_x: &[T], y: &[T], u_y: &[T]) -> Result<(T, T), Error<T>>;
 ```
 
@@ -435,7 +439,8 @@ pub fn trapezoid_xy_u<T: Float>(x: &[T], u_x: &[T], y: &[T], u_y: &[T]) -> Resul
 use ricemath_quad::sampled::trapezoid_xy_u;
 fn main() {
     let (x, u_x) = ([0.0_f64, 1.0], [0.1, 0.1]);
-    let (i, u) = trapezoid_xy_u(&x, &u_x, &[1.0, 1.0], &[0.0; 2]).unwrap();
+    let y = [1.0, 1.0];
+    let (i, u) = trapezoid_xy_u(&x, &u_x, &y, &[0.0; 2]).unwrap();
     println!("{i} {u:.6}");
 }
 ```
@@ -452,7 +457,7 @@ fn main() {
 
 **Call:**
 
-```rust,ignore
+```text
 pub fn peak_area_with_baseline<T: Float>(x: &[T], y: &[T], u_y: &[T], i_start: usize, i_end: usize, n_base: usize) -> Result<(T, T), Error<T>>;
 ```
 
@@ -476,7 +481,8 @@ use ricemath_quad::sampled::peak_area_with_baseline;
 fn main() {
     let x = [0.0_f64, 1.0, 2.0, 3.0, 4.0];
     let y = [1.0, 1.0, 3.0, 1.0, 1.0];
-    let (a, u) = peak_area_with_baseline(&x, &y, &[0.1; 5], 1, 3, 1).unwrap();
+    let uy = [0.1; 5];
+    let (a, u) = peak_area_with_baseline(&x, &y, &uy, 1, 3, 1).unwrap();
     println!("{a} {u:.6}");
 }
 ```
