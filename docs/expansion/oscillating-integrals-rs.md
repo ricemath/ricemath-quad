@@ -44,6 +44,13 @@ forms and exact integration by parts). Test: `tests/oscillatory.rs` at `epsabs =
 - Filon, 50 rows (`x`, a quartic, `exp(x)`, `1/(1+x^2)`; `omega` from 0 to 1000): worst relative error 5.7e-14.
 - The three integrals of the task (default options) agree within 2e-8.
 
+## Languages that have the functions now
+
+- Go: `OouraSin`, `OouraCos`, `FilonSin`, `FilonCos` (`go/oscillating.go`, test `go/oscillating_test.go`).
+- WebAssembly and JavaScript: `oouraSin`, `oouraCos`, `filonSin`, `filonCos` (`wasm/js/quad.js`, test `wasm/tests/oscillating.mjs`).
+- Excel add-in: not offered. An Excel range holds data, not a function to call; `docs/excel.md` names the four functions and sends the reader to the WebAssembly wrapper.
+- Ada: not yet.
+
 ## Left out, with the reason
 
 - `_u` (uncertainty) versions: the crate has no `_u` function for any rule, so none is added. The error estimates are

@@ -543,6 +543,7 @@ cp target/wasm32-unknown-unknown/release/ricemath_quad_wasm.wasm target/wasm/ric
 node tools/wasm-replay/check-types.mjs target/wasm/ricemath_quad_wasm.wasm
 node tools/wasm-replay/smoke.mjs target/wasm/ricemath_quad_wasm.wasm
 node tools/wasm-replay/forced.mjs target/wasm/ricemath_quad_wasm.wasm
+node wasm/tests/oscillating.mjs target/wasm/ricemath_quad_wasm.wasm
 
 step "WebAssembly: fixture replay under Node, same bits as the Rust core (f64 and f32)"
 cargo clippy --offline --locked $J -p ricemath-quad-wasm --features catalog --all-targets -- -D warnings

@@ -86,6 +86,11 @@ Both `quad.f64` (double precision) and `quad.f32` (single precision) have every 
 | [`trapezoidX`](#trapezoidx) | Adds up the area under a line of measured values when the distance between values changes. |
 | [`simpson`](#simpson) | Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than `trapezoid`. |
 | [`epsilonLimit`](#epsilonlimit) | Guesses the limit of a series of numbers that get closer and closer to it. |
+| [`oouraSin`](#oourasin) | Adds up the area under a curve times a sine, from 0 to for ever. |
+| [`oouraCos`](#oouracos) | Adds up the area under a curve times a cosine, from 0 to for ever. |
+| [`filonSin`](#filonsin) | Adds up the area under a curve times a sine between two points. |
+| [`filonCos`](#filoncos) | Adds up the area under a curve times a cosine between two points. |
+| [`cubature`](#cubature) | Adds up the volume under a function of 2 to 8 numbers over a box. |
 | [`defaults`](#defaults) | Gives the default accuracy settings. |
 
 Not in this language: qagp
@@ -574,6 +579,182 @@ console.log(quad.f32.epsilonLimit(terms).value.toPrecision(5));
 ```
 
 - **Method:** It applies the Wynn epsilon algorithm (QUADPACK `dqelg`) to the terms so far.
+
+### `oouraSin`
+
+- **In plain words:** Adds up the area under f(x) times sin(omega x) from 0 to for ever. Use it for a slow wave that never stops.
+
+- **Call:** `quad.f64.oouraSin(f, omega, options?): Integral`; single precision: `quad.f32.oouraSin(f, omega, options?)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `(x: number) => number` | in X, out Y | The function to multiply by the sine or cosine. | Must return a finite number |
+| omega | `number` | 1/X | Angular frequency. | Finite and above 0 |
+| options | `Options`, optional | `epsabs` X·Y; `epsrel` none; `maxEvaluations` count | Accuracy goals and the call budget. Omitted fields use `defaults()`. | `epsabs`, `epsrel` finite and at least 0; `maxEvaluations` integer from 1 |
+
+- **Result:** `Integral`: `value` (X·Y, the integral), `abserr` (X·Y, the error estimate), `evaluations` (count of calls of `f`), `steps` (count) and `status` (string, `converged` when the goal is met). A status other than `converged` is a result, not an exception.
+- **Errors:** `QuadError` code 3 `INVALID_INPUT` for a bad argument; correct the argument that `reason` names. Code 2 `NON_FINITE_VALUE` when `f` returns NaN or infinity. An error that `f` throws reaches you unchanged; it never crosses the module call.
+- **Single precision:** `quad.f32.oouraSin` rounds to 32 bits. The last line of the example shows it.
+- **Example:**
+
+```js
+import { load } from '@ricemath/quad';
+const quad = await load();
+const f = x => 1 / x;
+const r = quad.f64.oouraSin(f, 1);
+console.log(r.value.toPrecision(12), r.status);
+console.log(quad.f32.oouraSin(f, 1).value.toPrecision(5));
+```
+
+```text
+1.57079632679 converged
+1.5708
+```
+
+- **Method:** It integrates between the zeros of the sine and extrapolates (Ooura double exponential rule).
+
+### `oouraCos`
+
+- **In plain words:** Adds up the area under f(x) times cos(omega x) from 0 to for ever.
+
+- **Call:** `quad.f64.oouraCos(f, omega, options?): Integral`; single precision: `quad.f32.oouraCos(f, omega, options?)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `(x: number) => number` | in X, out Y | The function to multiply by the sine or cosine. | Must return a finite number |
+| omega | `number` | 1/X | Angular frequency. | Finite and above 0 |
+| options | `Options`, optional | `epsabs` X·Y; `epsrel` none; `maxEvaluations` count | Accuracy goals and the call budget. Omitted fields use `defaults()`. | `epsabs`, `epsrel` finite and at least 0; `maxEvaluations` integer from 1 |
+
+- **Result:** `Integral`: `value` (X·Y, the integral), `abserr` (X·Y, the error estimate), `evaluations` (count of calls of `f`), `steps` (count) and `status` (string, `converged` when the goal is met). A status other than `converged` is a result, not an exception.
+- **Errors:** `QuadError` code 3 `INVALID_INPUT` for a bad argument; correct the argument that `reason` names. Code 2 `NON_FINITE_VALUE` when `f` returns NaN or infinity. An error that `f` throws reaches you unchanged; it never crosses the module call.
+- **Single precision:** `quad.f32.oouraCos` rounds to 32 bits. The last line of the example shows it.
+- **Example:**
+
+```js
+import { load } from '@ricemath/quad';
+const quad = await load();
+const f = x => 1 / (1 + x * x);
+const r = quad.f64.oouraCos(f, 2);
+console.log(r.value.toPrecision(12), r.status);
+console.log(quad.f32.oouraCos(f, 2).value.toPrecision(5));
+```
+
+```text
+0.212584165794 converged
+0.21258
+```
+
+- **Method:** It uses the same rule as `oouraSin`, with the cosine.
+
+### `filonSin`
+
+- **In plain words:** Adds up the area under f(x) times sin(omega x) between two points. Use it when the wave is fast and f is smooth.
+
+- **Call:** `quad.f64.filonSin(f, a, b, omega, options?): Integral`; single precision: `quad.f32.filonSin(f, a, b, omega, options?)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `(x: number) => number` | in X, out Y | The function to multiply by the sine or cosine. | Must return a finite number |
+| a | `number` | X | First end. | Finite; reverse order allowed |
+| b | `number` | X | Second end. | Finite; reverse order allowed |
+| omega | `number` | 1/X | Angular frequency. | Finite; 0 is allowed |
+| options | `Options`, optional | `epsabs` X·Y; `epsrel` none; `maxEvaluations` count | Accuracy goals and the call budget. Omitted fields use `defaults()`. | `epsabs`, `epsrel` finite and at least 0; `maxEvaluations` integer from 1 |
+
+- **Result:** `Integral`: `value` (X·Y, the integral), `abserr` (X·Y, the error estimate), `evaluations` (count of calls of `f`), `steps` (count) and `status` (string, `converged` when the goal is met). A status other than `converged` is a result, not an exception.
+- **Errors:** `QuadError` code 3 `INVALID_INPUT` for a bad argument; correct the argument that `reason` names. Code 2 `NON_FINITE_VALUE` when `f` returns NaN or infinity. An error that `f` throws reaches you unchanged; it never crosses the module call.
+- **Single precision:** `quad.f32.filonSin` rounds to 32 bits. The last line of the example shows it.
+- **Example:**
+
+```js
+import { load } from '@ricemath/quad';
+const quad = await load();
+const f = x => x;
+const r = quad.f64.filonSin(f, 0, Math.PI, 3);
+console.log(r.value.toPrecision(12), r.status);
+console.log(quad.f32.filonSin(f, 0, Math.PI, 3).value.toPrecision(5));
+```
+
+```text
+1.04719755120 converged
+1.0472
+```
+
+- **Method:** It fits f with a degree 4 curve on each panel and integrates the curve times the sine exactly; it splits a panel when the error is large.
+
+### `filonCos`
+
+- **In plain words:** Adds up the area under f(x) times cos(omega x) between two points.
+
+- **Call:** `quad.f64.filonCos(f, a, b, omega, options?): Integral`; single precision: `quad.f32.filonCos(f, a, b, omega, options?)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `(x: number) => number` | in X, out Y | The function to multiply by the sine or cosine. | Must return a finite number |
+| a | `number` | X | First end. | Finite; reverse order allowed |
+| b | `number` | X | Second end. | Finite; reverse order allowed |
+| omega | `number` | 1/X | Angular frequency. | Finite; 0 is allowed |
+| options | `Options`, optional | `epsabs` X·Y; `epsrel` none; `maxEvaluations` count | Accuracy goals and the call budget. Omitted fields use `defaults()`. | `epsabs`, `epsrel` finite and at least 0; `maxEvaluations` integer from 1 |
+
+- **Result:** `Integral`: `value` (X·Y, the integral), `abserr` (X·Y, the error estimate), `evaluations` (count of calls of `f`), `steps` (count) and `status` (string, `converged` when the goal is met). A status other than `converged` is a result, not an exception.
+- **Errors:** `QuadError` code 3 `INVALID_INPUT` for a bad argument; correct the argument that `reason` names. Code 2 `NON_FINITE_VALUE` when `f` returns NaN or infinity. An error that `f` throws reaches you unchanged; it never crosses the module call.
+- **Single precision:** `quad.f32.filonCos` rounds to 32 bits. The last line of the example shows it.
+- **Example:**
+
+```js
+import { load } from '@ricemath/quad';
+const quad = await load();
+const f = x => x * x;
+const r = quad.f64.filonCos(f, 0, 3, 0);
+console.log(r.value.toPrecision(12), r.status);
+console.log(quad.f32.filonCos(f, 0, 3, 0).value.toPrecision(5));
+```
+
+```text
+9.00000000000 converged
+9.0000
+```
+
+- **Method:** It uses the same rule as `filonSin`, with the cosine.
+
+### `cubature`
+
+- **In plain words:** Adds up the volume under a function of 2 to 8 numbers over a box.
+
+- **Call:** `quad.f64.cubature(f, lower, upper, options?): Integral`; single precision: `quad.f32.cubature(f, lower, upper, options?)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `(x: number[]) => number` | in X, out Y | The function. It gets one array with one number per dimension. | Must return a finite number |
+| lower | `number[]` or a typed array | X | Lower corner of the box. | 2 to 8 finite numbers |
+| upper | `number[]` or a typed array | X | Upper corner of the box. | Same length as `lower` |
+| options | `Options`, optional | `epsabs` X·Y; `epsrel` none; `maxEvaluations` count | Accuracy goals and the call budget. Omitted fields use `defaults()`. | `epsabs`, `epsrel` finite and at least 0; `maxEvaluations` integer from 1 |
+| options.limit | `number` | count | Number of boxes the rule may use. | 25, 50 or 100; default 50 |
+
+- **Result:** `Integral`: `value` (X·Y, the integral), `abserr` (X·Y, the error estimate), `evaluations` (count of calls of `f`), `steps` (count) and `status` (string, `converged` when the goal is met). A status other than `converged` is a result, not an exception.
+- **Errors:** `QuadError` code 3 `INVALID_INPUT` for a bad argument; correct the argument that `reason` names. Code 2 `NON_FINITE_VALUE` when `f` returns NaN or infinity. An error that `f` throws reaches you unchanged; it never crosses the module call. Code 3 is also thrown when `lower` and `upper` differ in length or are not 2 to 8 numbers long.
+- **Single precision:** `quad.f32.cubature` rounds to 32 bits. The last line of the example shows it.
+- **Example:**
+
+```js
+import { load } from '@ricemath/quad';
+const quad = await load();
+const f = x => x[0] * x[1];
+const r = quad.f64.cubature(f, [0, 0], [1, 2]);
+console.log(r.value.toPrecision(12), r.status);
+console.log(quad.f32.cubature(f, [0, 0], [1, 2]).value.toPrecision(5));
+```
+
+```text
+1.00000000000 converged
+1.0000
+```
+
+- **Method:** It splits the box where the error is largest and applies a Genz-Malik rule to each part.
 
 ### `defaults`
 
