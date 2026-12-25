@@ -19,8 +19,16 @@
 - Rust: new functions `ooura_sin`, `ooura_cos` (integrals of f(x) sin(wx) and f(x) cos(wx) from 0 to infinity) and `filon_sin`, `filon_cos` (the same on a finite range). No other language has them yet.
 - The SIMD kernels now need the `simd` feature. A default build uses plain scalar code and has no unsafe code.
 - A C library (static and shared) with a header and 36 functions. It gives the same results as the Rust library, bit for bit. Build it from a checkout of this repository.
-- New plain-language pages for the library and for each function.
 - C# and .NET: the NuGet package `RiceMath.Quad` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. The workflow `nuget.yml` builds and tests it; a `v*` tag publishes it.
+
+## Rust: `ricemath-quad` and Python: `pyrmathquad` 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
+- JavaScript and TypeScript (npm) 0.1.2: 2026-12-17
+- Go 0.1.2: 2026-12-17
+- Perl (CPAN) 0.1.2: 2026-12-17
+- C library archives 0.1.2: 2026-12-17
 
 ## JavaScript and TypeScript: `@ricemath/quad` 0.1.1 (2026-12-11)
 
