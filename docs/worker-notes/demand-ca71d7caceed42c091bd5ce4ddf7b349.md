@@ -2,3 +2,4 @@
 - Build lib offline, run check, fix any diff (header add decls; export only if Rust fn exists).
 - Run unittest + check; gate probably cannot run fully here (needs gfortran, cobc, gnatcheck etc.), report honestly.
 - Done: check script, unittest (10 pass), gate step added. Header already equals exports (58), no header edit needed.
+- 2026-12-25T01:59:17Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: docs/worker-notes/demand-ca71d7caceed42c091bd5ce4ddf7b349.md, tools/check_c_exports.py, tools/gate.sh, tools/lint/ruff-baseline.toml, tools/test_check_c_exports.py.
