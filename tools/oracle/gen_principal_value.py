@@ -54,7 +54,7 @@ def generate(date: str) -> str:
                     ("1", "5", "4.5")):
         cases.append(("exp", 0, a, b, c))
     for kind, n, a, b, c in cases:
-        a_, b_, c_ = map(mp.mpf, (a, b, c))
+        a_, b_, c_ = (mp.mpf(float(mp.mpf(s))) for s in (a, b, c))  # the double the crate receives
         o = exact(kind, n, a_, b_, c_)
         if a_ < c_ < b_:
             f = integrand(kind, n)
@@ -66,7 +66,7 @@ def generate(date: str) -> str:
             assert abs(sym + outer - o) < mp.mpf("1e-25"), (kind, n, a, b, c)
         lines.append("\t".join(map(str, ("cpv", kind, n, a, b, c, mp.nstr(o, 20), EA, ER, "converged"))))
     for c in ("0", "0.5", "-2", "3.25", "10"):
-        c_ = mp.mpf(c)
+        c_ = mp.mpf(float(mp.mpf(c)))
         o = -mp.pi * c_ / (1 + c_**2)
         t = mp.quad(lambda t: (1 / (1 + (c_ + t) ** 2) - 1 / (1 + (c_ - t) ** 2)) / t, [0, 1, abs(c_) + 1, 3 * abs(c_) + 3, mp.inf])
         assert abs(t - o) < mp.mpf("1e-25"), c
