@@ -4,11 +4,6 @@
 
 These languages have no package yet. Each section says what you can use now.
 
-<a id="matlab"></a>
-## MATLAB and Octave
-
-The MATLAB and Octave binding is available from the source checkout. See the [MATLAB and Octave user page](https://github.com/ricemath/ricemath-quad/blob/main/docs/matlab.md) for installation and function examples.
-
 <a id="php"></a>
 ## PHP
 
