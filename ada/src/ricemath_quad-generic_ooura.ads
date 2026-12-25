@@ -21,11 +21,9 @@ is
    --  Status: Converged, No_Convergence after 8 levels, Bad_Integrand,
    --  or Evaluation_Limit.
    function Ooura_Sin
-     (F : Integrand; Omega : Real; Opts : Types.Options)
-      return Types.Outcome;
+     (F : Integrand; Omega : Real; Opts : Types.Options) return Types.Outcome;
 
    --  Integral of F (x) cos (Omega x) from 0 to infinity; as Ooura_Sin.
    function Ooura_Cos
-     (F : Integrand; Omega : Real; Opts : Types.Options)
-      return Types.Outcome;
+     (F : Integrand; Omega : Real; Opts : Types.Options) return Types.Outcome;
 end Ricemath_Quad.Generic_Ooura;

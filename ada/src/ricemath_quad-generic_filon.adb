@@ -179,24 +179,24 @@ is
      (F : Integrand; A, B, Omega : Real; Opts : Options; Cosine : Boolean)
       return Outcome
    is
-      Bad    : constant String_Access := Invalid_Options (Opts);
-      Result : Integral := Blank;
-      R      : constant Real := Real (0.70710678118654752440);
-      Nodes  : constant Five := [1.0, R, 0.0, -R, -1.0];
-      Lo, Hi : Real;
-      Sign   : Real;
-      Total  : Real;
-      First  : Real;
-      Stack  : Stack_Type;
-      Top    : Natural;
+      Bad                     : constant String_Access :=
+        Invalid_Options (Opts);
+      Result                  : Integral := Blank;
+      R                       : constant Real := Real (0.70710678118654752440);
+      Nodes                   : constant Five := [1.0, R, 0.0, -R, -1.0];
+      Lo, Hi                  : Real;
+      Sign                    : Real;
+      Total                   : Real;
+      First                   : Real;
+      Stack                   : Stack_Type;
+      Top                     : Natural;
       Done, Done_Err, Pending : Real := 0.0;
-      Failed : Boolean;
-      Bad_X, Bad_V : Real;
+      Failed                  : Boolean;
+      Bad_X, Bad_V            : Real;
 
       function Failure return Outcome
       is (Ok      => False,
-          Failure =>
-            (Kind => Non_Finite_Value, X => Bad_X, Value => Bad_V));
+          Failure => (Kind => Non_Finite_Value, X => Bad_X, Value => Bad_V));
    begin
       if Bad /= null then
          return (Ok => False, Failure => (Invalid_Input, Bad));
@@ -237,12 +237,12 @@ is
       while Top > 0 loop
          Top := Top - 1;
          declare
-            L    : constant Real := Stack (Top).Lo;
-            H    : constant Real := Stack (Top).Hi;
-            Est  : constant Real := Stack (Top).Est;
-            Mid  : Real;
+            L                        : constant Real := Stack (Top).Lo;
+            H                        : constant Real := Stack (Top).Hi;
+            Est                      : constant Real := Stack (Top).Est;
+            Mid                      : Real;
             Left, Right, Diff, Share : Real;
-            Tiny, Full : Boolean;
+            Tiny, Full               : Boolean;
          begin
             Pending := Pending - Est;
             if Result.Evaluations + 10 > Opts.Max_Evaluations then
@@ -261,11 +261,13 @@ is
                return (Ok => True, Value => Result);
             end if;
             Mid := 0.5 * (L + H);
-            Panel (F, L, Mid, Omega, Cosine, Nodes, Left, Failed, Bad_X, Bad_V);
+            Panel
+              (F, L, Mid, Omega, Cosine, Nodes, Left, Failed, Bad_X, Bad_V);
             if Failed then
                return Failure;
             end if;
-            Panel (F, Mid, H, Omega, Cosine, Nodes, Right, Failed, Bad_X, Bad_V);
+            Panel
+              (F, Mid, H, Omega, Cosine, Nodes, Right, Failed, Bad_X, Bad_V);
             if Failed then
                return Failure;
             end if;

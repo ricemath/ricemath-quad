@@ -5,8 +5,7 @@ is
 
    Pi_64     : constant Long_Float := 3.14159265358979323846;
    Pi_Real   : constant Real := Real (Pi_64);
-   Omega_Msg : aliased constant String :=
-     "omega must be finite and above 0";
+   Omega_Msg : aliased constant String := "omega must be finite and above 0";
    Max       : constant Real := Floats.Max_Value;
 
    type Map_Point is record
@@ -148,12 +147,13 @@ is
      (F : Integrand; Omega : Real; Opts : Options; Cosine : Boolean)
       return Outcome
    is
-      Bad    : constant String_Access := Invalid_Options (Opts);
-      Result : Integral := Blank;
-      H      : Real := 0.4;
+      Bad                      : constant String_Access :=
+        Invalid_Options (Opts);
+      Result                   : Integral := Blank;
+      H                        : Real := 0.4;
       Sum, Value, Bad_X, Bad_V : Real;
-      Used   : Natural;
-      Hit, Failed : Boolean;
+      Used                     : Natural;
+      Hit, Failed              : Boolean;
    begin
       if Bad /= null then
          return (Ok => False, Failure => (Invalid_Input, Bad));
@@ -167,8 +167,18 @@ is
       Result.Result_Status := Evaluation_Limit;
       loop
          Level
-           (F, Omega, Opts, Cosine, H, Result.Evaluations,
-            Sum, Used, Hit, Failed, Bad_X, Bad_V);
+           (F,
+            Omega,
+            Opts,
+            Cosine,
+            H,
+            Result.Evaluations,
+            Sum,
+            Used,
+            Hit,
+            Failed,
+            Bad_X,
+            Bad_V);
          if Failed then
             return
               (Ok      => False,
