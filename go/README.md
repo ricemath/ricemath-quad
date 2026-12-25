@@ -101,6 +101,7 @@ The examples in the function sections are not whole programs. Put each one insid
 | [`QAG`](#qag) | Adaptive Gauss-Kronrod integration |
 | [`QAGS`](#qags) | Adaptive integration with extrapolation, for endpoint singularities |
 | [`QAGI`](#qagi) | Integration on an infinite range |
+| [`QAGP`](#qagp) | Adaptive integration with known rough points inside the range |
 | [`TanhSinh`](#tanhsinh) | Tanh-sinh rule |
 | [`ExpSinh`](#expsinh) | Exp-sinh rule, for one infinite limit |
 | [`SinhSinh`](#sinhsinh) | Sinh-sinh rule |
@@ -110,9 +111,7 @@ The examples in the function sections are not whole programs. Put each one insid
 | [`GaussKronrod`](#gausskronrod) | Gauss-Kronrod rule of a pair |
 | [`Trapezoid`](#trapezoid), [`TrapezoidX`](#trapezoidx), [`Simpson`](#simpson) | Rules for sampled data |
 
-Not in this language: qagp
-
-Helpers: `DefaultOptions` returns the default settings. `NewWorkspace` makes the workspace for `QAG`, `QAGS` and `QAGI`. `NewEpsilonTable` makes a table that guesses the limit of a series; its `Push` method takes the next term. `Options.Validate` checks settings. `Options.Tolerance` gives `max(Epsabs, Epsrel * abs(v))`.
+Helpers: `DefaultOptions` returns the default settings. `NewWorkspace` makes the workspace for `QAG`, `QAGS`, `QAGI` and `QAGP`. `NewEpsilonTable` makes a table that guesses the limit of a series; its `Push` method takes the next term. `Options.Validate` checks settings. `Options.Tolerance` gives `max(Epsabs, Epsrel * abs(v))`.
 
 Words used below. `X` is the unit of the limits. `Y` is the unit of the function value. An integral has the unit X × Y. `T` is `float64` or `float32`. Each section shows `float64`; for `float32` give `float32` values and use `quad.DefaultOptions[float32]()`.
 
@@ -227,6 +226,44 @@ qagi: 1 Converged evaluations 135
 ```
 
 - **Method:** It maps the infinite range to a finite one, then works as `qags` does (QUADPACK `dqagi`).
+
+### `QAGP`
+
+- **In plain words:** Adds up the area under a curve when you know the points inside the interval where the curve is rough, for example a jump or a corner. It starts with one piece for each gap between the points, so each piece can be smooth.
+
+- **Call:** `func QAGP[T Float](f func(T) T, a, b T, points []T, opts Options[T], work *Workspace[T]) (Integral[T], error)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `func(T) T` | in X, out Y | The function to add up. | Must return finite values. |
+| `a`, `b` | `T` | X | The two ends of the interval. | Finite. Reverse order is allowed and changes the sign. |
+| `points` | `[]T` | X | The rough points. | Strictly inside the interval, in order from `a` toward `b`, fewer than the workspace capacity. An empty list does the same as `QAGS`. |
+| `opts` | `Options[T]` | X × Y, none, count | The accuracy you want. | Tolerances finite and at least 0. `MaxEvaluations` at least 1. |
+| `work` | `*Workspace[T]` | count | Memory that you own. | Not nil; one slot for each piece. |
+
+- **Result:** An `Integral[T]`. `Value` (`T`, X × Y) is the estimate. `Abserr` (`T`, X × Y) is the error estimate, not a bound. `Evaluations` (`uint32`) counts the calls of `f`; it is a multiple of 21. `Steps` (`uint32`) counts the pieces. `Status` says why it stopped.
+
+- **Errors:** `*InvalidInputError` when an option is not valid, the workspace is nil, a limit is NaN or infinite, or a point is outside the interval or out of order: correct that argument. `*NonFiniteValueError[T]` when `f` returns NaN or infinity. Check `r.Status` when the error is nil.
+
+- **Example:**
+
+```go
+work := quad.NewWorkspace[float64](quad.DefaultCapacity)
+r, err := quad.QAGP(func(x float64) float64 { return math.Abs(x - 0.25) },
+	0, 1, []float64{0.25}, quad.DefaultOptions[float64](), work)
+if err != nil {
+	panic(err)
+}
+fmt.Printf("qagp: %.12g %s evaluations %d steps %d\n", r.Value, r.Status, r.Evaluations, r.Steps)
+```
+
+```text
+qagp: 0.3125 Converged evaluations 42 steps 2
+```
+
+- **Method:** It starts with one piece for each gap between the points, then splits and extrapolates as `QAGS` does (QUADPACK `dqagp`).
 
 ### `TanhSinh`
 
@@ -605,6 +642,7 @@ The `Abserr` of the Gauss-Kronrod rules can differ in the last bits from Rust, b
 
 ## Release notes
 
+- **Unreleased:** adds `QAGP`, the integral with known rough points.
 - **0.1.2:** the first Go version. It has `GaussLegendre`, `GaussKronrod`, `QAG`, `QAGS`, `QAGI`, `TanhSinh`, `ExpSinh`, `SinhSinh`, `Romberg`, `AdaptiveSimpson`, `Trapezoid`, `TrapezoidX` and `Simpson`. It is on proxy.golang.org, so `go get ricemath.com/quad@v0.1.2` works.
 
 The full list of changes is in [CHANGELOG.md](https://github.com/ricemath/ricemath-quad/blob/main/CHANGELOG.md). The Go changes are in [go/CHANGELOG.md](https://github.com/ricemath/ricemath-quad/blob/main/go/CHANGELOG.md).
