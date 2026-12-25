@@ -1,6 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Integrals of sampled data: weights, running integrals and uncertainty (ctypes layer)."""
-# ruff: noqa: ANN401
 # ctypes types are built at run time and have no static type: Any is the honest annotation.
 
 import ctypes as ct
@@ -35,7 +34,7 @@ _SPECS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
 _COUNTS = ("i_start", "i_end", "n_base")
 
 
-def _pair_type(suffix: str, scalar: Any) -> Any:
+def _pair_type(suffix: str, scalar: object) -> object:
     return type(
         f"rm_quad_uncertain{suffix}",
         (ct.Structure,),
@@ -43,7 +42,7 @@ def _pair_type(suffix: str, scalar: Any) -> Any:
     )
 
 
-def _pointer_to(values: Sequence[float], scalar: Any, keep: list[Any]) -> Any:
+def _pointer_to(values: Sequence[float], scalar: object, keep: list[object]) -> object:
     """Return a pointer to the values; a matching NumPy array is not copied."""
     wanted = "float32" if scalar is ct.c_float else "float64"
     if np is not None and isinstance(values, np.ndarray):
@@ -55,9 +54,9 @@ def _pointer_to(values: Sequence[float], scalar: Any, keep: list[Any]) -> Any:
     return ct.cast(array, ct.POINTER(scalar))
 
 
-def _make(name: str, suffix: str) -> Any:
+def _make(name: str, suffix: str) -> object:
     kind, arrays, scalars = _SPECS[name]
-    scalar: Any = ct.c_float if suffix else ct.c_double
+    scalar: object = ct.c_float if suffix else ct.c_double
     pair = _pair_type(suffix, scalar)
     pointer = ct.POINTER(scalar)
     function = getattr(native.lib, f"rm_quad_{name}{suffix}")
@@ -74,7 +73,7 @@ def _make(name: str, suffix: str) -> Any:
     function.argtypes = argtypes
     sample_arrays = [a for a in arrays if a != "cov"]
 
-    def call(*args: Any) -> Any:
+    def call(*args: object) -> object:
         values: dict[str, Any] = dict(zip(arrays + scalars, args, strict=True))
         n = len(values[arrays[0]])
         if any(len(values[a]) != n for a in sample_arrays) or (
