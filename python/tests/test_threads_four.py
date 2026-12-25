@@ -43,6 +43,6 @@ def test_import_keeps_gil_state() -> None:
         "if before is False:\n"
         "    assert check() is False, 'import turned the GIL on'\n"
     )
-    done = subprocess.run([sys.executable, "-X", "gil=0", "-c", code], capture_output=True, text=True, check=False)
-    # An interpreter without free threading ignores the option; the child still must not fail.
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
+    # On a build with the GIL on, the check is skipped; the import must still work.
     expect(done.returncode == 0, done.stderr)
