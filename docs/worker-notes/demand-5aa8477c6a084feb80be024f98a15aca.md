@@ -9,3 +9,4 @@ xll: plan shapes vec_*/unc_* in xll.c, udf_list.h, harness tests vs C bits; 16:3
 xll.c/udf_list.h/xll_abi.h written (shapes vec_*/unc_*); next: harness.c replay.c docs.c, docs/excel-xll.md, build with mingw
 - 2026-12-25T22:35:36Z launcher: no commit for 62 s; 543 s elapsed. Files changed so far: docs/matlab.md, docs/worker-notes/demand-5aa8477c6a084feb80be024f98a15aca.md, excel-xll/src/udf_list.h, excel-xll/src/xll.c, excel-xll/src/xll_abi.h, excel-xll/tests/harness.c, excel-xll/tests/replay.c, matlab/generated/+ricemath/+quad/cumulative_simpson_x.m, matlab/generated/+ricemath/+quad/cumulative_trapezoid.m, matlab/generated/+ricemath/+quad/cumulative_trapezoid_x.m, matlab/generated/+ricemath/+quad/integral_u_cov.m, matlab/generated/+ricemath/+quad/integral_u_with_common.m.
 xll: compiles -Werror (mingw), wine run denied by sandbox so harness not executed; next docs/excel-xll.md, then cobol
+xll docs done; next cobol

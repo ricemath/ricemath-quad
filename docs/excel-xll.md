@@ -15,13 +15,30 @@ The XLL is a native Excel add-in file. It gives the functions `QUAD.<ID>` in a c
 
 ## Functions
 
-Each function takes a range of numbers (a column, a row or a block, read row by row) and returns one number. The unit of the result is the unit of the samples times the unit of the coordinate.
+Each function takes a range of numbers (a column, a row or a block, read row by row) and returns one number, or an array where the table says so. The unit of the result is the unit of the samples times the unit of the coordinate.
 
 | Excel name | Arguments | C function |
 |---|---|---|
 | `QUAD.TRAPEZOID` | `samples` (range, sample units), `dx` (number, coordinate units) | `rm_quad_trapezoid` |
 | `QUAD.TRAPEZOID_X` | `x` (range, coordinate units), `y` (range, sample units) | `rm_quad_trapezoid_x` |
 | `QUAD.SIMPSON` | `samples` (range, sample units), `dx` (number, coordinate units) | `rm_quad_simpson` |
+| `QUAD.SIMPSON_X` | `x` (range, coordinate units), `y` (range, sample units) | `rm_quad_simpson_x` |
+| `QUAD.WEIGHTS_TRAPEZOID_X` | `x` (range, coordinate units) | `rm_quad_weights_trapezoid_x` |
+| `QUAD.WEIGHTS_SIMPSON_X` | `x` (range, coordinate units) | `rm_quad_weights_simpson_x` |
+| `QUAD.CUMULATIVE_TRAPEZOID_X` | `x` (range, coordinate units), `y` (range, sample units) | `rm_quad_cumulative_trapezoid_x` |
+| `QUAD.CUMULATIVE_SIMPSON_X` | `x` (range, coordinate units), `y` (range, sample units) | `rm_quad_cumulative_simpson_x` |
+| `QUAD.CUMULATIVE_TRAPEZOID` | `y` (range, sample units), `dx` (number, coordinate units) | `rm_quad_cumulative_trapezoid` |
+| `QUAD.WEIGHTS_BETWEEN` | `x` (range, coordinate units), `a`, `b` (numbers, coordinate units) | `rm_quad_weights_between` |
+| `QUAD.TRAPEZOID_X_U` | `x` (range), `y` (range), `u_y` (range, standard deviation of each y) | `rm_quad_trapezoid_x_u` |
+| `QUAD.SIMPSON_X_U` | `x` (range), `y` (range), `u_y` (range, standard deviation of each y) | `rm_quad_simpson_x_u` |
+| `QUAD.INTEGRAL_U_COV` | `weights` (range), `y` (range), `cov` (range, n by n cells) | `rm_quad_integral_u_cov` |
+| `QUAD.INTEGRAL_U_WITH_COMMON` | `weights` (range), `y` (range), `u_y` (range), `u_common` (number) | `rm_quad_integral_u_with_common` |
+| `QUAD.TRAPEZOID_XY_U` | `x` (range), `u_x` (range), `y` (range), `u_y` (range) | `rm_quad_trapezoid_xy_u` |
+| `QUAD.PEAK_AREA_WITH_BASELINE` | `x` (range), `y` (range), `u_y` (range), `i_start`, `i_end`, `n_base` (whole numbers) | `rm_quad_peak_area_with_baseline` |
+
+The weights and running-integral functions return a column with one number for each sample. Enter them as array formulas, or let Excel spill the column. The functions that end in `_U` return one row with three cells: `value`, `std_dev` and `note`. The `value` is the same number as the plain function. The `std_dev` is the standard deviation of the value. The `note` is a short text that names the assumption about the uncertainties. `i_start` is the index of the first peak sample and `i_end` is the index after the last peak sample, both counted from 0. A fraction or a negative number in `i_start`, `i_end` or `n_base` gives `#NUM!`. For `cov`, give n by n cells, where n is the number of samples.
+
+No function that takes a callback is in the XLL, because a cell cannot hold a function: `gauss_legendre`, `gauss_kronrod`, `qag`, `qags`, `qagi`, `qagp`, `cauchy_pv`, `cauchy_pv_infinite`, `tanh_sinh`, `exp_sinh`, `sinh_sinh`, `romberg`, `adaptive_simpson`, `ooura_sin`, `ooura_cos`, `filon_sin`, `filon_cos`, `cubature`, `triangle_sym2`, `tetrahedron_sym2`, `triangle_gauss` and `tetrahedron_gauss`. The functions that look up names, tables or options (`options_default`, `gauss_legendre_order_count`, `gauss_legendre_order`, `pair_points`, `code_name`, `error_kind`, `error_kind_name`, `status_name`, `version`) have no use in a cell. `epsilon_limit` takes a list of series terms and not a sample grid, and is not in the XLL.
 
 These functions have no enum arguments, so there are no enum numbers to list.
 
