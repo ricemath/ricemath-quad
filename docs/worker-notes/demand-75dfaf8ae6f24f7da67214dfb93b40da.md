@@ -1,0 +1,1 @@
+- Plan: edit CHANGELOG.md only: insert 0.1.2 section after first Unreleased, dedupe Unreleased, one Unreleased heading. Run focused check, not full gate.
