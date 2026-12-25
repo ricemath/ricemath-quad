@@ -15,7 +15,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODULES = ["gauss", "kronrod", "qag", "qags", "qagi", "extrapolation", "tanh_sinh", "exp_sinh",
-           "sinh_sinh", "romberg", "adaptive_simpson", "sampled", "ooura", "filon", "cubature"]
+           "sinh_sinh", "romberg", "adaptive_simpson", "sampled", "ooura", "filon", "cubature",
+           "principal_value"]
 KEYS = ["name", "module", "status", "row", "signature", "summary", "method", "quadpack", "fixture",
         "citations", "validation", "evaluations", "types"]
 READ = {"direct", "via", "none"}

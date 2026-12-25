@@ -92,6 +92,7 @@ pub mod filon;
 pub mod gauss;
 pub mod kronrod;
 pub mod ooura;
+pub mod principal_value;
 pub mod qag;
 pub mod qagi;
 pub mod qags;

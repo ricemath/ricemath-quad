@@ -1,0 +1,30 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: cauchy_pv
+module: principal_value
+status: implemented
+row: QUAD-CAUCHY-PRINCIPAL-VALUE-RS
+signature: "pub fn cauchy_pv<T: Float, F: FnMut(T) -> T, const N: usize>(f: F, a: T, b: T, c: T, options: &Options<T>, work: &mut Workspace<T, N>) -> Result<Integral<T>, Error<T>>"
+summary: "Cauchy principal value of the integral of f(x)/(x - c) from a to b, a < c < b; c outside [a, b] gives the ordinary integral; c = a or c = b is an error."
+method: "d = min(c - a, b - c); the symmetric part is the integral from 0 to d of (f(c + t) - f(c - t))/t, the rest is the ordinary integral of f(x)/(x - c) outside [c - d, c + d]; both through qags and the caller's workspace; the absolute tolerance of the symmetric part is raised to the rounding-noise level 1000 EPSILON F and that level, plus EPSILON max(|a|, |b|, |c|) F / d for the rounded end, is added to abserr"
+quadpack: "dqags.f (through qags)"
+fixture: principal_value/cpv
+citations:
+  - source: "The equations of the task QUAD-CAUCHY-PRINCIPAL-VALUE-RS (symmetric difference quotient and outer part)"
+    locator: "task text, item 1 Work"
+    read: via
+    via: "task QUAD-CAUCHY-PRINCIPAL-VALUE-RS"
+  - source: "Piessens, R., de Doncker-Kapenga, E., Ueberhuber, C. W., Kahaner, D. K. (1983), QUADPACK: A Subroutine Package for Automatic Integration, Springer"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "closed forms at 60 digits (mpmath, tools/oracle/gen_principal_value.py): log for f = 1, polynomial division for x^n, exponential integral Ei for exp(x), also c near an end and c outside; tests/fixtures/principal_value.tsv; |value - o| <= 4 max(epsabs, epsrel |o|) at 1e-11"
+    test: tests/principal_value.rs
+  - route: X
+    what: "the generator checks every closed form against mpmath.quad of the symmetric difference quotient plus the outer part (a second way, same oracle program); no scipy route: scipy has no routine for this integral that is not QUADPACK qawc"
+    test: tests/principal_value.rs
+  - route: P
+    what: "properties: abserr is not below the true error in each of the 30 and more rows, invalid input for each limited argument, the budget stops the rule and the evaluation count equals the calls of f, f32 runs"
+    test: tests/principal_value.rs
+evaluations: "two calls of f per point of the rule of the symmetric part, one per point of the outer part, and three more; at most options.max_evaluations"
+types: [f32, f64]
