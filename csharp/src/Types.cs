@@ -126,3 +126,13 @@ public readonly record struct RuleF32(float Result, float Abserr, float Resabs, 
 /// <param name="Abserr">Estimate of the absolute error.</param>
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct ExtrapolationF32(float Value, float Abserr);
+
+/// <summary>A function of several variables, for the double form.</summary>
+/// <param name="x">The point, one value per dimension.</param>
+/// <returns>The value at the point.</returns>
+public delegate double IntegrandN(ReadOnlySpan<double> x);
+
+/// <summary>A function of several variables, for the float form.</summary>
+/// <param name="x">The point, one value per dimension.</param>
+/// <returns>The value at the point.</returns>
+public delegate float IntegrandNF32(ReadOnlySpan<float> x);

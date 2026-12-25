@@ -1,6 +1,6 @@
 # ricemath-quad for MATLAB and Octave
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-quad/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [COBOL](https://github.com/ricemath/ricemath-quad/blob/main/cobol/README.md) | [Java](https://github.com/ricemath/ricemath-quad/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-quad/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-quad/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-quad/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [COBOL](https://github.com/ricemath/ricemath-quad/blob/main/cobol/README.md) | [Java](https://github.com/ricemath/ricemath-quad/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-quad/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-quad/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-quad/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
 
 This library finds the area under a curve with a computer. You give it a function (or a list of measured values) and the two ends of a range, and it gives you the area and an <abbr title="A number that says how far the answer may be from the true value.">estimate of its error</abbr>.
 
@@ -130,6 +130,15 @@ See [Errors](#errors) for both forms.
 | [`trapezoid_x`](#trapezoid_x) | Adds up the area under a line of measured values when the distance between values changes. |
 | [`simpson`](#simpson) | Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than trapezoid. |
 | [`epsilon_limit`](#epsilon_limit) | Guesses the limit of a series of numbers that get closer and closer to it. |
+| [`ooura_sin`](#ooura_sin) | Adds up the area under a curve times a sine wave, from 0 to infinity. |
+| [`ooura_cos`](#ooura_cos) | Adds up the area under a curve times a cosine wave, from 0 to infinity. |
+| [`filon_sin`](#filon_sin) | Adds up the area under a curve times a sine wave between two points. |
+| [`filon_cos`](#filon_cos) | Adds up the area under a curve times a cosine wave between two points. |
+| [`cubature`](#cubature) | Adds up the volume under a function of 2 to 8 variables on a box. |
+| [`triangle_sym2`](#triangle_sym2) | Adds up a function over a triangle with a fixed low-degree rule. |
+| [`tetrahedron_sym2`](#tetrahedron_sym2) | Adds up a function over a tetrahedron with a fixed low-degree rule. |
+| [`triangle_gauss`](#triangle_gauss) | Adds up a function over a triangle with a Gauss rule of a chosen order. |
+| [`tetrahedron_gauss`](#tetrahedron_gauss) | Adds up a function over a tetrahedron with a Gauss rule of a chosen order. |
 
 ### `options_default`
 
@@ -905,6 +914,303 @@ Temperature: 20.00 C
 ```
 
 **Method:** Applies the Wynn epsilon algorithm (QUADPACK dqelg) in sequence order.
+
+### `ooura_sin`
+
+**In plain words:** Adds up the area under f(x) times sin(omega x), from 0 to infinity. Use it for a decaying signal measured against a sine wave.
+
+**Call:** `r = ricemath.quad.ooura_sin(f, omega, o)`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X | Return one finite real numeric scalar |
+| omega | double scalar | 1/X | Angular frequency of the sine wave | Finite and above 0 |
+| o | scalar struct | mixed | Accuracy settings | See Accuracy; all three fields are required |
+
+**Result:** Scalar struct: `value` is the integral and `abserr` is its absolute error estimate, both double in X × Y units. `evaluations` counts callback calls and `steps` counts steps; both are uint32 with unit 1. `status` is a double scalar code with unit 1; 0 means the error goal was met. See [Errors](#errors).
+
+**Errors:** `ricemath:quad:invalid_input` for omega that is not finite and above 0; correct omega. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result. Errors raised by your callback keep their own identifiers. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+% Decay of a signal with time in s, against a 2 rad/s wave.
+r = ricemath.quad.ooura_sin(@(t) exp(-t), 2, o);
+fprintf('Area: %.6f\n', r.value);
+```
+
+```text
+Area: 0.400000
+```
+
+**Method:** Ooura double exponential rule for Fourier integrals.
+
+### `ooura_cos`
+
+**In plain words:** Adds up the area under f(x) times cos(omega x), from 0 to infinity. Use it for a decaying signal measured against a cosine wave.
+
+**Call:** `r = ricemath.quad.ooura_cos(f, omega, o)`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X | Return one finite real numeric scalar |
+| omega | double scalar | 1/X | Angular frequency of the cosine wave | Finite and above 0 |
+| o | scalar struct | mixed | Accuracy settings | See Accuracy; all three fields are required |
+
+**Result:** Scalar struct: `value` is the integral and `abserr` is its absolute error estimate, both double in X × Y units. `evaluations` counts callback calls and `steps` counts steps; both are uint32 with unit 1. `status` is a double scalar code with unit 1; 0 means the error goal was met. See [Errors](#errors).
+
+**Errors:** `ricemath:quad:invalid_input` for omega that is not finite and above 0; correct omega. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result. Errors raised by your callback keep their own identifiers. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+% Decay of a signal with time in s, against a 2 rad/s wave.
+r = ricemath.quad.ooura_cos(@(t) exp(-t), 2, o);
+fprintf('Area: %.6f\n', r.value);
+```
+
+```text
+Area: 0.200000
+```
+
+**Method:** Ooura double exponential rule for Fourier integrals.
+
+### `filon_sin`
+
+**In plain words:** Adds up the area under f(x) times sin(omega x) between two points. Use it when the sine wave oscillates fast over the interval.
+
+**Call:** `r = ricemath.quad.filon_sin(f, a, b, omega, o)`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X | Return one finite real numeric scalar |
+| a, b | double scalars | X | Interval ends | Finite |
+| omega | double scalar | 1/X | Angular frequency of the sine wave | Finite |
+| o | scalar struct | mixed | Accuracy settings | See Accuracy; all three fields are required |
+
+**Result:** Scalar struct: `value` is the integral and `abserr` is its absolute error estimate, both double in X × Y units. `evaluations` counts callback calls and `steps` counts steps; both are uint32 with unit 1. `status` is a double scalar code with unit 1; 0 means the error goal was met. See [Errors](#errors).
+
+**Errors:** `ricemath:quad:invalid_input` for ends or omega that are not finite; correct those inputs. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result. Errors raised by your callback keep their own identifiers. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+% Ramp of 1 per m over 1 m, against a 3 rad/m wave.
+r = ricemath.quad.filon_sin(@(x) x, 0, 1, 3, o);
+fprintf('Area: %.6f\n', r.value);
+```
+
+```text
+Area: 0.345677
+```
+
+**Method:** Filon-type rule on adaptive subintervals.
+
+### `filon_cos`
+
+**In plain words:** Adds up the area under f(x) times cos(omega x) between two points. Use it when the cosine wave oscillates fast over the interval.
+
+**Call:** `r = ricemath.quad.filon_cos(f, a, b, omega, o)`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X | Return one finite real numeric scalar |
+| a, b | double scalars | X | Interval ends | Finite |
+| omega | double scalar | 1/X | Angular frequency of the cosine wave | Finite |
+| o | scalar struct | mixed | Accuracy settings | See Accuracy; all three fields are required |
+
+**Result:** Scalar struct: `value` is the integral and `abserr` is its absolute error estimate, both double in X × Y units. `evaluations` counts callback calls and `steps` counts steps; both are uint32 with unit 1. `status` is a double scalar code with unit 1; 0 means the error goal was met. See [Errors](#errors).
+
+**Errors:** `ricemath:quad:invalid_input` for ends or omega that are not finite; correct those inputs. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result. Errors raised by your callback keep their own identifiers. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+% Ramp of 1 per m over 1 m, against a 3 rad/m wave.
+r = ricemath.quad.filon_cos(@(x) x, 0, 1, 3, o);
+fprintf('Area: %.6f\n', r.value);
+```
+
+```text
+Area: -0.174070
+```
+
+**Method:** Filon-type rule on adaptive subintervals.
+
+### `cubature`
+
+**In plain words:** Adds up the volume under a function of 2 to 8 variables on a box. Use it for a plain integral over a rectangle or a box.
+
+**Call:** `r = ricemath.quad.cubature(f, dimension, lower, upper, limit, o)`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one column vector of dimension doubles | Return one finite real numeric scalar |
+| dimension | double scalar | 1 | Number of variables | 2 to 8 |
+| lower, upper | double vectors | X | Box corners, one value per variable | Finite; each of length dimension |
+| limit | double scalar | 1 | Maximum stored boxes | 25, 50 or 100 |
+| o | scalar struct | mixed | Accuracy settings | See Accuracy; all three fields are required |
+
+**Result:** Scalar struct: `value` is the integral and `abserr` is its absolute error estimate, both double. `evaluations` counts callback calls and `steps` counts steps; both are uint32 with unit 1. `status` is a double scalar code with unit 1; 0 means the error goal was met. See [Errors](#errors).
+
+**Errors:** `ricemath:quad:invalid_input` for a dimension, limit or box outside the table limits; correct those inputs. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result. Errors raised by your callback keep their own identifiers. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+% Product of two lengths in m over a 2 m by 3 m plate.
+r = ricemath.quad.cubature(@(x) x(1) * x(2), 2, [0 0], [2 3], 50, o);
+fprintf('Total: %.6f\n', r.value);
+```
+
+```text
+Total: 9.000000
+```
+
+**Method:** Adaptive Genz-Malik rule.
+
+### `triangle_sym2`
+
+**In plain words:** Adds up a function of two variables over a triangle with a fixed degree 2 rule. Use it for a smooth function on a small triangle.
+
+**Call:** `v = ricemath.quad.triangle_sym2(f, vertices)`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one column vector of 2 doubles | Return one finite real numeric scalar |
+| vertices | double vector | X | Three corners, 2 values each, in order x1 y1 x2 y2 x3 y3 | 6 finite values |
+
+**Result:** Double scalar in X² × Y units.
+
+**Errors:** `ricemath:quad:invalid_input` for a wrong vertices length or a non-finite value; correct the vertices. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result. Errors raised by your callback keep their own identifiers. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+% Sum of x and y over the triangle with corners (0,0), (1,0) and (0,1) in m.
+v = ricemath.quad.triangle_sym2(@(x) x(1) + x(2), [0 0 1 0 0 1]);
+fprintf('Total: %.6f\n', v);
+```
+
+```text
+Total: 0.333333
+```
+
+**Method:** Symmetric degree 2 rule.
+
+### `tetrahedron_sym2`
+
+**In plain words:** Adds up a function of three variables over a tetrahedron with a fixed degree 2 rule. Use it for a smooth function on a small solid.
+
+**Call:** `v = ricemath.quad.tetrahedron_sym2(f, vertices)`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one column vector of 3 doubles | Return one finite real numeric scalar |
+| vertices | double vector | X | Four corners, 3 values each, in order | 12 finite values |
+
+**Result:** Double scalar in X³ × Y units.
+
+**Errors:** `ricemath:quad:invalid_input` for a wrong vertices length or a non-finite value; correct the vertices. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result. Errors raised by your callback keep their own identifiers. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+% Sum of x, y and z over the unit corner tetrahedron in m.
+corners = [0 0 0 1 0 0 0 1 0 0 0 1];
+v = ricemath.quad.tetrahedron_sym2(@(x) x(1) + x(2) + x(3), corners);
+fprintf('Total: %.6f\n', v);
+```
+
+```text
+Total: 0.125000
+```
+
+**Method:** Symmetric degree 2 rule.
+
+### `triangle_gauss`
+
+**In plain words:** Adds up a function of two variables over a triangle with a Gauss rule of the order you choose. Use it when the function needs a higher degree than triangle_sym2.
+
+**Call:** `v = ricemath.quad.triangle_gauss(f, vertices, order)`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one column vector of 2 doubles | Return one finite real numeric scalar |
+| vertices | double vector | X | Three corners, 2 values each, in order x1 y1 x2 y2 x3 y3 | 6 finite values |
+| order | double scalar | 1 | Points per direction | A whole number of at least 1 |
+
+**Result:** Double scalar in X² × Y units.
+
+**Errors:** `ricemath:quad:invalid_input` for a wrong vertices length, a non-finite value or an unsupported order; correct those inputs. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result. Errors raised by your callback keep their own identifiers. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+% Sum of x and y over the triangle with corners (0,0), (1,0) and (0,1) in m.
+v = ricemath.quad.triangle_gauss(@(x) x(1) + x(2), [0 0 1 0 0 1], 3);
+fprintf('Total: %.6f\n', v);
+```
+
+```text
+Total: 0.333333
+```
+
+**Method:** Gauss rule mapped to the triangle.
+
+### `tetrahedron_gauss`
+
+**In plain words:** Adds up a function of three variables over a tetrahedron with a Gauss rule of the order you choose. Use it when the function needs a higher degree than tetrahedron_sym2.
+
+**Call:** `v = ricemath.quad.tetrahedron_gauss(f, vertices, order)`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one column vector of 3 doubles | Return one finite real numeric scalar |
+| vertices | double vector | X | Four corners, 3 values each, in order | 12 finite values |
+| order | double scalar | 1 | Points per direction | A whole number of at least 1 |
+
+**Result:** Double scalar in X³ × Y units.
+
+**Errors:** `ricemath:quad:invalid_input` for a wrong vertices length, a non-finite value or an unsupported order; correct those inputs. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result. Errors raised by your callback keep their own identifiers. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+% Sum of x, y and z over the unit corner tetrahedron in m.
+corners = [0 0 0 1 0 0 0 1 0 0 0 1];
+v = ricemath.quad.tetrahedron_gauss(@(x) x(1) + x(2) + x(3), corners, 3);
+fprintf('Total: %.6f\n', v);
+```
+
+```text
+Total: 0.125000
+```
+
+**Method:** Gauss rule mapped to the tetrahedron.
 
 ## Errors
 

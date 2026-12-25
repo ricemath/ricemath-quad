@@ -1,6 +1,6 @@
 # ricemath-quad for C# and .NET
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-quad/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [COBOL](https://github.com/ricemath/ricemath-quad/blob/main/cobol/README.md) | [Java](https://github.com/ricemath/ricemath-quad/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#matlab) | [C# and .NET](https://github.com/ricemath/ricemath-quad/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-quad/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [COBOL](https://github.com/ricemath/ricemath-quad/blob/main/cobol/README.md) | [Java](https://github.com/ricemath/ricemath-quad/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-quad/blob/main/fortran/README.md) | [MATLAB and Octave (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#matlab) | [C# and .NET](https://github.com/ricemath/ricemath-quad/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
 
 Find the area under a curve, integrate measured samples, or estimate a sequence limit.
 The package `RiceMath.Quad` targets .NET 10. It holds the C library, so you install no other library.
@@ -143,6 +143,78 @@ caller as a number, so they have no method.
 **Result:** An `Integral` with `Value`, `Abserr`, `Evaluations`, `Steps` and `Status`.  
 **It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
 **Call:** `Quad.Qagp(f, a, b, points, limit, options)`; each also has an overload with `float` and the `F32` records.
+
+### `OouraSin`
+
+**In plain words:** Adds up f(x) sin(omega x) from 0 to infinity.  
+**Inputs:** `omega` is above 0.  
+**Result:** The value and error estimate are in the units of `f` times the units of the integration variable.  
+**It fails when:** A bad input or a function that returns NaN or infinity throws `QuadException`. An exception thrown by `f` reaches the caller.  
+**Call:** `Quad.OouraSin(f, omega, options)`; each also has an overload with `float` and the `F32` records.
+
+### `OouraCos`
+
+**In plain words:** Adds up f(x) cos(omega x) from 0 to infinity.  
+**Inputs:** `omega` is above 0.  
+**Result:** The value and error estimate are in the units of `f` times the units of the integration variable.  
+**It fails when:** A bad input or a function that returns NaN or infinity throws `QuadException`. An exception thrown by `f` reaches the caller.  
+**Call:** `Quad.OouraCos(f, omega, options)`; each also has an overload with `float` and the `F32` records.
+
+### `FilonSin`
+
+**In plain words:** Adds up f(x) sin(omega x) over a finite range.  
+**Inputs:** `a`, `b` and `omega` are finite.  
+**Result:** The value and error estimate are in the units of `f` times the units of the integration variable.  
+**It fails when:** A bad input or a function that returns NaN or infinity throws `QuadException`. An exception thrown by `f` reaches the caller.  
+**Call:** `Quad.FilonSin(f, a, b, omega, options)`; each also has an overload with `float` and the `F32` records.
+
+### `FilonCos`
+
+**In plain words:** Adds up f(x) cos(omega x) over a finite range.  
+**Inputs:** `a`, `b` and `omega` are finite.  
+**Result:** The value and error estimate are in the units of `f` times the units of the integration variable.  
+**It fails when:** A bad input or a function that returns NaN or infinity throws `QuadException`. An exception thrown by `f` reaches the caller.  
+**Call:** `Quad.FilonCos(f, a, b, omega, options)`; each also has an overload with `float` and the `F32` records.
+
+### `Cubature`
+
+**In plain words:** Adds up a function of 2 to 8 variables over a box.  
+**Inputs:** `f` is an `IntegrandN` that gets the point; `limit` is 25, 50 or 100.  
+**Result:** The value and error estimate are in the units of `f` times the units of the integration variable.  
+**It fails when:** A bad input or a function that returns NaN or infinity throws `QuadException`. An exception thrown by `f` reaches the caller.  
+**Call:** `Quad.Cubature(f, lower, upper, limit, options)`; each also has an overload with `float` and the `F32` records.
+
+### `TriangleSym2`
+
+**In plain words:** Integrates over a triangle with a degree 2 rule.  
+**Inputs:** `vertices` holds 3 corners of 2 values.  
+**Result:** The value and error estimate are in the units of `f` times the units of the integration variable.  
+**It fails when:** A bad input or a function that returns NaN or infinity throws `QuadException`. An exception thrown by `f` reaches the caller.  
+**Call:** `Quad.TriangleSym2(f, vertices)`; each also has an overload with `float` and the `F32` records.
+
+### `TetrahedronSym2`
+
+**In plain words:** Integrates over a tetrahedron with a degree 2 rule.  
+**Inputs:** `vertices` holds 4 corners of 3 values.  
+**Result:** The value and error estimate are in the units of `f` times the units of the integration variable.  
+**It fails when:** A bad input or a function that returns NaN or infinity throws `QuadException`. An exception thrown by `f` reaches the caller.  
+**Call:** `Quad.TetrahedronSym2(f, vertices)`; each also has an overload with `float` and the `F32` records.
+
+### `TriangleGauss`
+
+**In plain words:** Integrates over a triangle with a Gauss rule.  
+**Inputs:** `vertices` holds 3 corners of 2 values; `order` is 1 or more.  
+**Result:** The value and error estimate are in the units of `f` times the units of the integration variable.  
+**It fails when:** A bad input or a function that returns NaN or infinity throws `QuadException`. An exception thrown by `f` reaches the caller.  
+**Call:** `Quad.TriangleGauss(f, vertices, order)`; each also has an overload with `float` and the `F32` records.
+
+### `TetrahedronGauss`
+
+**In plain words:** Integrates over a tetrahedron with a Gauss rule.  
+**Inputs:** `vertices` holds 4 corners of 3 values; `order` is 1 or more.  
+**Result:** The value and error estimate are in the units of `f` times the units of the integration variable.  
+**It fails when:** A bad input or a function that returns NaN or infinity throws `QuadException`. An exception thrown by `f` reaches the caller.  
+**Call:** `Quad.TetrahedronGauss(f, vertices, order)`; each also has an overload with `float` and the `F32` records.
 
 ### `TanhSinh`
 

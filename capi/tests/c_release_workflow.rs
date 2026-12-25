@@ -3,13 +3,43 @@
 use std::path::Path;
 
 const RELEASE_IF: &str = "    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/c-v'))";
-const TARGETS: [&str; 5] = [
+const TARGETS: [&str; 6] = [
     "x86_64-unknown-linux-gnu",
     "aarch64-unknown-linux-gnu",
     "x86_64-apple-darwin",
     "aarch64-apple-darwin",
     "x86_64-pc-windows-msvc",
+    "aarch64-pc-windows-msvc",
 ];
+
+fn check_levels(text: &str) -> Result<(), String> {
+    let entries = text.matches("            level: ").count();
+    if entries != 10 {
+        return Err(format!("expected 10 matrix entries, found {entries}"));
+    }
+    for level in ["x86-64-v3", "x86-64-v4"] {
+        if text
+            .matches(&format!("            level: {level}\n"))
+            .count()
+            != 2
+        {
+            return Err(format!("level {level} needs a Linux and a Windows entry"));
+        }
+    }
+    if text.contains("target-cpu=native") {
+        return Err("never target-cpu=native".into());
+    }
+    Ok(())
+}
+
+fn check_targets(text: &str) -> Result<(), String> {
+    for target in TARGETS {
+        if !text.contains(&format!("target: {target}\n")) {
+            return Err(format!("missing target: {target}"));
+        }
+    }
+    Ok(())
+}
 
 fn check_workflow(text: &str) -> Result<(), String> {
     for required in [
@@ -25,16 +55,18 @@ fn check_workflow(text: &str) -> Result<(), String> {
         "${LIB_CAPI_FILE}.dll.lib",
         "static: lib",
         "sha256sum -c SHA256SUMS.txt",
+        "RUSTFLAGS=-C target-cpu=${LEVEL} -C target-feature=-fma",
+        "test \"${#archives[@]}\" -eq 10",
+        "-arch=$arch -host_arch=$arch",
+        "VC.Tools.ARM64",
+        "built and not run",
     ] {
         if !text.contains(required) {
             return Err(format!("missing workflow contract: {required}"));
         }
     }
-    for target in TARGETS {
-        if !text.contains(&format!("target: {target}\n")) {
-            return Err(format!("missing target: {target}"));
-        }
-    }
+    check_targets(text)?;
+    check_levels(text)?;
     let mut in_release = false;
     let mut release = Vec::new();
     for line in text.lines() {
@@ -140,6 +172,9 @@ fn archive_documentation_names_downloads_and_verification() -> Result<(), std::i
         "sha256sum -c SHA256SUMS.txt",
         ".tar.gz",
         ".zip",
+        "-x86-64-v3",
+        "-x86-64-v4",
+        "/lib64/ld-linux-x86-64.so.2 --help",
     ] {
         assert!(
             docs.contains(required),
@@ -149,5 +184,28 @@ fn archive_documentation_names_downloads_and_verification() -> Result<(), std::i
     for target in TARGETS {
         assert!(docs.contains(target), "missing documented target: {target}");
     }
+    Ok(())
+}
+
+#[test]
+fn level_and_count_changes_are_rejected() -> Result<(), Box<dyn core::error::Error>> {
+    let text = workflow()?;
+    // Given a weaker count, a lost -fma flag or a lost matrix entry, when checked, then it fails.
+    assert!(check_workflow(&text.replace("-eq 10", "-eq 5")).is_err());
+    assert!(check_workflow(&text.replace("-fma", "+fma")).is_err());
+    assert!(
+        check_workflow(&text.replacen(
+            "            level: x86-64-v4\n",
+            "            level: baseline\n",
+            1
+        ))
+        .is_err()
+    );
+    // Given the docs, the normal archive is listed before the level archives.
+    let docs =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/c-api.md"))?;
+    let normal = docs.find("| `ricemath-quad-capi-<version>-<target>` |");
+    let v3 = docs.find("| `ricemath-quad-capi-<version>-<target>-x86-64-v3` |");
+    assert!(normal.is_some() && v3.is_some() && normal < v3);
     Ok(())
 }

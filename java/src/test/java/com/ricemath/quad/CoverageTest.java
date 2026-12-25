@@ -34,7 +34,7 @@ public final class CoverageTest {
                 String name = method.toString();
                 boolean present = Arrays.stream(api.getDeclaredMethods()).anyMatch(m ->
                     m.getName().equals(name) && m.getParameterCount() > 0 &&
-                    (m.getParameterTypes()[0].getSimpleName().equals("FunctionF32") || m.getParameterTypes()[0] == float[].class));
+                    (m.getParameterTypes()[0].getSimpleName().equals("FunctionF32") || m.getParameterTypes()[0].getSimpleName().equals("FunctionNF32") || m.getParameterTypes()[0] == float[].class));
                 if (!present) throw new AssertionError("missing float overload " + c);
             }
             count++;
