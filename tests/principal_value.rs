@@ -13,7 +13,7 @@ fn integrand(kind: &str, n: i32, x: f64) -> f64 {
 
 #[test]
 fn rows_agree_with_the_oracle_and_the_error_estimate_is_honest() {
-    let data = include_str!("data/principal_value.tsv");
+    let data = include_str!("fixtures/principal_value.tsv");
     let (mut valid, mut invalid) = (0, 0);
     for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
         let p: Vec<&str> = line.split('\t').collect();

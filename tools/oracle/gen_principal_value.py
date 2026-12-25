@@ -1,6 +1,7 @@
 """Generate principal-value reference rows with mpmath at 60 digits (no code of the crate)."""
 
 import argparse
+import hashlib
 import platform
 from pathlib import Path
 
@@ -82,4 +83,17 @@ if __name__ == "__main__":
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
-    (root / "tests/data/principal_value.tsv").write_text(generate(args.date))
+    fixture = root / "tests/fixtures/principal_value.tsv"
+    text = generate(args.date)
+    fixture.write_text(text)
+    rows = len([ln for ln in text.splitlines() if not ln.startswith("#")]) - 1
+    entries = {
+        "tests/fixtures/principal_value.tsv": (fixture, rows),
+        "tools/oracle/gen_principal_value.py": (Path(__file__), 0),
+    }
+    manifest = root / "tests/fixtures/MANIFEST"
+    kept = [ln for ln in manifest.read_text().splitlines()
+            if ln.startswith("#") or ln.split()[-1] not in entries]
+    for rel, (path, cnt) in entries.items():
+        kept.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {cnt}  {rel}")
+    manifest.write_text("\n".join(kept) + "\n")
