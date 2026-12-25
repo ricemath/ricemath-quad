@@ -5636,3 +5636,461 @@ XLL lint: 18 seconds
 
 == XLL: UDF harness under wine
 wine: created the configuration directory '/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/target/xll/wine'
+wine: failed to open L"C:\\windows\\syswow64\\rundll32.exe": c0000135
+wine: configuration in L"/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/target/xll/wine" has been updated.
+replay: 168 lines replayed, 0 lines of functions not registered yet, 168 f32 lines skipped, 0 differences
+XLL harness: 0 failures, 3 registration(s)
+XLL Wine harness: 8 seconds
+
+== MATLAB: generated files match the C header
+--- /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/matlab/generated/+ricemath/+quad/cumulative_simpson_x.m
++++ generated/+ricemath/+quad/cumulative_simpson_x.m
+@@ -0,0 +1,13 @@
++function [result, err] = cumulative_simpson_x(varargin)
++% CUMULATIVE_SIMPSON_X Call the C library cumulative_simpson_x function.
++% Usage: result = ricemath.quad.cumulative_simpson_x(arg1, arg2);
++% Inputs: real double values or vectors, options structs, function handles.
++% Outputs: C result, with C struct field names and input shape.
++% Errors: ricemath:quad:<C kind name>; [result, err] returns err instead.
++% Copyright (c) 2026 Kevin J. Rice
++    if nargout > 1
++        [result, err] = ricemath_quad_call('cumulative_simpson_x', varargin{:});
++    else
++        result = ricemath_quad_call('cumulative_simpson_x', varargin{:});
++    end
++end
+
+--- /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/matlab/generated/+ricemath/+quad/cumulative_trapezoid.m
++++ generated/+ricemath/+quad/cumulative_trapezoid.m
+@@ -0,0 +1,13 @@
++function [result, err] = cumulative_trapezoid(varargin)
++% CUMULATIVE_TRAPEZOID Call the C library cumulative_trapezoid function.
++% Usage: result = ricemath.quad.cumulative_trapezoid(arg1, arg2);
++% Inputs: real double values or vectors, options structs, function handles.
++% Outputs: C result, with C struct field names and input shape.
++% Errors: ricemath:quad:<C kind name>; [result, err] returns err instead.
++% Copyright (c) 2026 Kevin J. Rice
++    if nargout > 1
++        [result, err] = ricemath_quad_call('cumulative_trapezoid', varargin{:});
++    else
++        result = ricemath_quad_call('cumulative_trapezoid', varargin{:});
++    end
++end
+
+--- /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/matlab/generated/+ricemath/+quad/cumulative_trapezoid_x.m
++++ generated/+ricemath/+quad/cumulative_trapezoid_x.m
+@@ -0,0 +1,13 @@
++function [result, err] = cumulative_trapezoid_x(varargin)
++% CUMULATIVE_TRAPEZOID_X Call the C library cumulative_trapezoid_x function.
++% Usage: result = ricemath.quad.cumulative_trapezoid_x(arg1, arg2);
++% Inputs: real double values or vectors, options structs, function handles.
++% Outputs: C result, with C struct field names and input shape.
++% Errors: ricemath:quad:<C kind name>; [result, err] returns err instead.
++% Copyright (c) 2026 Kevin J. Rice
++    if nargout > 1
++        [result, err] = ricemath_quad_call('cumulative_trapezoid_x', varargin{:});
++    else
++        result = ricemath_quad_call('cumulative_trapezoid_x', varargin{:});
++    end
++end
+
+--- /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/matlab/generated/+ricemath/+quad/integral_u_cov.m
++++ generated/+ricemath/+quad/integral_u_cov.m
+@@ -0,0 +1,13 @@
++function [result, err] = integral_u_cov(varargin)
++% INTEGRAL_U_COV Call the C library integral_u_cov function.
++% Usage: result = ricemath.quad.integral_u_cov(arg1, arg2, arg3);
++% Inputs: real double values or vectors, options structs, function handles.
++% Outputs: C result, with C struct field names and input shape.
++% Errors: ricemath:quad:<C kind name>; [result, err] returns err instead.
++% Copyright (c) 2026 Kevin J. Rice
++    if nargout > 1
++        [result, err] = ricemath_quad_call('integral_u_cov', varargin{:});
++    else
++        result = ricemath_quad_call('integral_u_cov', varargin{:});
++    end
++end
+
+--- /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/matlab/generated/+ricemath/+quad/integral_u_with_common.m
++++ generated/+ricemath/+quad/integral_u_with_common.m
+@@ -0,0 +1,13 @@
++function [result, err] = integral_u_with_common(varargin)
++% INTEGRAL_U_WITH_COMMON Call the C library integral_u_with_common function.
++% Usage: result = ricemath.quad.integral_u_with_common(arg1, arg2, arg3, arg4);
++% Inputs: real double values or vectors, options structs, function handles.
++% Outputs: C result, with C struct field names and input shape.
++% Errors: ricemath:quad:<C kind name>; [result, err] returns err instead.
++% Copyright (c) 2026 Kevin J. Rice
++    if nargout > 1
++        [result, err] = ricemath_quad_call('integral_u_with_common', varargin{:});
++    else
++        result = ricemath_quad_call('integral_u_with_common', varargin{:});
++    end
++end
+
+--- /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/matlab/generated/+ricemath/+quad/peak_area_with_baseline.m
++++ generated/+ricemath/+quad/peak_area_with_baseline.m
+@@ -0,0 +1,13 @@
++function [result, err] = peak_area_with_baseline(varargin)
++% PEAK_AREA_WITH_BASELINE Call the C library peak_area_with_baseline function.
++% Usage: result = ricemath.quad.peak_area_with_baseline(arg1, arg2, arg3);
++% Inputs: real double values or vectors, options structs, function handles.
++% Outputs: C result, with C struct field names and input shape.
++% Errors: ricemath:quad:<C kind name>; [result, err] returns err instead.
++% Copyright (c) 2026 Kevin J. Rice
++    if nargout > 1
++        [result, err] = ricemath_quad_call('peak_area_with_baseline', varargin{:});
++    else
++        result = ricemath_quad_call('peak_area_with_baseline', varargin{:});
++    end
++end
+
+--- /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/matlab/generated/+ricemath/+quad/simpson_x.m
++++ generated/+ricemath/+quad/simpson_x.m
+@@ -0,0 +1,13 @@
++function [result, err] = simpson_x(varargin)
++% SIMPSON_X Call the C library simpson_x function.
++% Usage: result = ricemath.quad.simpson_x(arg1, arg2);
++% Inputs: real double values or vectors, options structs, function handles.
++% Outputs: C result, with C struct field names and input shape.
++% Errors: ricemath:quad:<C kind name>; [result, err] returns err instead.
++% Copyright (c) 2026 Kevin J. Rice
++    if nargout > 1
++        [result, err] = ricemath_quad_call('simpson_x', varargin{:});
++    else
++        result = ricemath_quad_call('simpson_x', varargin{:});
++    end
++end
+
+--- /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/matlab/generated/+ricemath/+quad/simpson_x_u.m
++++ generated/+ricemath/+quad/simpson_x_u.m
+@@ -0,0 +1,13 @@
++function [result, err] = simpson_x_u(varargin)
++% SIMPSON_X_U Call the C library simpson_x_u function.
++% Usage: result = ricemath.quad.simpson_x_u(arg1, arg2, arg3);
++% Inputs: real double values or vectors, options structs, function handles.
++% Outputs: C result, with C struct field names and input shape.
++% Errors: ricemath:quad:<C kind name>; [result, err] returns err instead.
++% Copyright (c) 2026 Kevin J. Rice
++    if nargout > 1
++        [result, err] = ricemath_quad_call('simpson_x_u', varargin{:});
++    else
++        result = ricemath_quad_call('simpson_x_u', varargin{:});
++    end
++end
+
+--- /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/matlab/generated/+ricemath/+quad/trapezoid_x_u.m
++++ generated/+ricemath/+quad/trapezoid_x_u.m
+@@ -0,0 +1,13 @@
++function [result, err] = trapezoid_x_u(varargin)
++% TRAPEZOID_X_U Call the C library trapezoid_x_u function.
++% Usage: result = ricemath.quad.trapezoid_x_u(arg1, arg2, arg3);
++% Inputs: real double values or vectors, options structs, function handles.
++% Outputs: C result, with C struct field names and input shape.
++% Errors: ricemath:quad:<C kind name>; [result, err] returns err instead.
++% Copyright (c) 2026 Kevin J. Rice
++    if nargout > 1
++        [result, err] = ricemath_quad_call('trapezoid_x_u', varargin{:});
++    else
++        result = ricemath_quad_call('trapezoid_x_u', varargin{:});
++    end
++end
+
+--- /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/matlab/generated/+ricemath/+quad/trapezoid_xy_u.m
++++ generated/+ricemath/+quad/trapezoid_xy_u.m
+@@ -0,0 +1,13 @@
++function [result, err] = trapezoid_xy_u(varargin)
++% TRAPEZOID_XY_U Call the C library trapezoid_xy_u function.
++% Usage: result = ricemath.quad.trapezoid_xy_u(arg1, arg2, arg3, arg4);
++% Inputs: real double values or vectors, options structs, function handles.
++% Outputs: C result, with C struct field names and input shape.
++% Errors: ricemath:quad:<C kind name>; [result, err] returns err instead.
++% Copyright (c) 2026 Kevin J. Rice
++    if nargout > 1
++        [result, err] = ricemath_quad_call('trapezoid_xy_u', varargin{:});
++    else
++        result = ricemath_quad_call('trapezoid_xy_u', varargin{:});
++    end
++end
+
+--- /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/matlab/generated/+ricemath/+quad/weights_between.m
++++ generated/+ricemath/+quad/weights_between.m
+@@ -0,0 +1,13 @@
++function [result, err] = weights_between(varargin)
++% WEIGHTS_BETWEEN Call the C library weights_between function.
++% Usage: result = ricemath.quad.weights_between(arg1, arg2, arg3);
++% Inputs: real double values or vectors, options structs, function handles.
++% Outputs: C result, with C struct field names and input shape.
++% Errors: ricemath:quad:<C kind name>; [result, err] returns err instead.
++% Copyright (c) 2026 Kevin J. Rice
++    if nargout > 1
++        [result, err] = ricemath_quad_call('weights_between', varargin{:});
++    else
++        result = ricemath_quad_call('weights_between', varargin{:});
++    end
++end
+
+--- /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/matlab/generated/+ricemath/+quad/weights_simpson_x.m
++++ generated/+ricemath/+quad/weights_simpson_x.m
+@@ -0,0 +1,13 @@
++function [result, err] = weights_simpson_x(varargin)
++% WEIGHTS_SIMPSON_X Call the C library weights_simpson_x function.
++% Usage: result = ricemath.quad.weights_simpson_x(value);
++% Inputs: real double values or vectors, options structs, function handles.
++% Outputs: C result, with C struct field names and input shape.
++% Errors: ricemath:quad:<C kind name>; [result, err] returns err instead.
++% Copyright (c) 2026 Kevin J. Rice
++    if nargout > 1
++        [result, err] = ricemath_quad_call('weights_simpson_x', varargin{:});
++    else
++        result = ricemath_quad_call('weights_simpson_x', varargin{:});
++    end
++end
+
+--- /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/matlab/generated/+ricemath/+quad/weights_trapezoid_x.m
++++ generated/+ricemath/+quad/weights_trapezoid_x.m
+@@ -0,0 +1,13 @@
++function [result, err] = weights_trapezoid_x(varargin)
++% WEIGHTS_TRAPEZOID_X Call the C library weights_trapezoid_x function.
++% Usage: result = ricemath.quad.weights_trapezoid_x(value);
++% Inputs: real double values or vectors, options structs, function handles.
++% Outputs: C result, with C struct field names and input shape.
++% Errors: ricemath:quad:<C kind name>; [result, err] returns err instead.
++% Copyright (c) 2026 Kevin J. Rice
++    if nargout > 1
++        [result, err] = ricemath_quad_call('weights_trapezoid_x', varargin{:});
++    else
++        result = ricemath_quad_call('weights_trapezoid_x', varargin{:});
++    end
++end
+
+--- /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/matlab/generated/ricemath_quad_mex_table.h
++++ generated/ricemath_quad_mex_table.h
+@@ -191,6 +191,206 @@
+     release_callback(&cb);
+     check_detail(code, &detail);
+     return number_array(out, false);
++}
++static mxArray *call_weights_trapezoid_x(const mxArray *const *a)
++{
++    Callback cb = {NULL};
++    rm_quad_error_detail detail;
++    (void)memset(&detail, 0, sizeof(detail));
++    const Slice s0 = slice_arg(a[0]);
++    double out = 0.0;
++    const int32_t code = rm_quad_weights_trapezoid_x(s0.data, s0.length, &out, &detail);
++    release_callback(&cb);
++    check_detail(code, &detail);
++    return number_array(out, false);
++}
++static mxArray *call_cumulative_trapezoid_x(const mxArray *const *a)
++{
++    Callback cb = {NULL};
++    rm_quad_error_detail detail;
++    (void)memset(&detail, 0, sizeof(detail));
++    const Slice s0 = slice_arg(a[0]);
++    const Slice s1 = slice_arg(a[1]);
++    same_length(s0, s1);
++    double out = 0.0;
++    const int32_t code = rm_quad_cumulative_trapezoid_x(s0.data, s1.data, s0.length, &out, &detail);
++    release_callback(&cb);
++    check_detail(code, &detail);
++    return number_array(out, false);
++}
++static mxArray *call_cumulative_trapezoid(const mxArray *const *a)
++{
++    Callback cb = {NULL};
++    rm_quad_error_detail detail;
++    (void)memset(&detail, 0, sizeof(detail));
++    const Slice s0 = slice_arg(a[0]);
++    double out = 0.0;
++    const int32_t code = rm_quad_cumulative_trapezoid(s0.data, s0.length, real_arg(a[1]), &out, &detail);
++    release_callback(&cb);
++    check_detail(code, &detail);
++    return number_array(out, false);
++}
++static mxArray *call_weights_simpson_x(const mxArray *const *a)
++{
++    Callback cb = {NULL};
++    rm_quad_error_detail detail;
++    (void)memset(&detail, 0, sizeof(detail));
++    const Slice s0 = slice_arg(a[0]);
++    double out = 0.0;
++    const int32_t code = rm_quad_weights_simpson_x(s0.data, s0.length, &out, &detail);
++    release_callback(&cb);
++    check_detail(code, &detail);
++    return number_array(out, false);
++}
++static mxArray *call_cumulative_simpson_x(const mxArray *const *a)
++{
++    Callback cb = {NULL};
++    rm_quad_error_detail detail;
++    (void)memset(&detail, 0, sizeof(detail));
++    const Slice s0 = slice_arg(a[0]);
++    const Slice s1 = slice_arg(a[1]);
++    same_length(s0, s1);
++    double out = 0.0;
++    const int32_t code = rm_quad_cumulative_simpson_x(s0.data, s1.data, s0.length, &out, &detail);
++    release_callback(&cb);
++    check_detail(code, &detail);
++    return number_array(out, false);
++}
++static mxArray *call_weights_between(const mxArray *const *a)
++{
++    Callback cb = {NULL};
++    rm_quad_error_detail detail;
++    (void)memset(&detail, 0, sizeof(detail));
++    const Slice s0 = slice_arg(a[0]);
++    double out = 0.0;
++    const int32_t code = rm_quad_weights_between(s0.data, s0.length, real_arg(a[1]), real_arg(a[2]), &out, &detail);
++    release_callback(&cb);
++    check_detail(code, &detail);
++    return number_array(out, false);
++}
++static mxArray *call_simpson_x(const mxArray *const *a)
++{
++    Callback cb = {NULL};
++    rm_quad_error_detail detail;
++    (void)memset(&detail, 0, sizeof(detail));
++    const Slice s0 = slice_arg(a[0]);
++    const Slice s1 = slice_arg(a[1]);
++    same_length(s0, s1);
++    double out = 0.0;
++    const int32_t code = rm_quad_simpson_x(s0.data, s1.data, s0.length, &out, &detail);
++    release_callback(&cb);
++    check_detail(code, &detail);
++    return number_array(out, false);
++}
++static mxArray *call_trapezoid_x_u(const mxArray *const *a)
++{
++    Callback cb = {NULL};
++    rm_quad_error_detail detail;
++    (void)memset(&detail, 0, sizeof(detail));
++    const Slice s0 = slice_arg(a[0]);
++    const Slice s1 = slice_arg(a[1]);
++    const Slice s2 = slice_arg(a[2]);
++    same_length(s0, s1);
++    same_length(s0, s2);
++    rm_quad_uncertain out;
++    (void)memset(&out, 0, sizeof(out));
++    const int32_t code = rm_quad_trapezoid_x_u(s0.data, s1.data, s2.data, s0.length, &out, &detail);
++    release_callback(&cb);
++    check_detail(code, &detail);
++    return out_rm_quad_uncertain(&out);
++}
++static mxArray *call_simpson_x_u(const mxArray *const *a)
++{
++    Callback cb = {NULL};
++    rm_quad_error_detail detail;
++    (void)memset(&detail, 0, sizeof(detail));
++    const Slice s0 = slice_arg(a[0]);
++    const Slice s1 = slice_arg(a[1]);
++    const Slice s2 = slice_arg(a[2]);
++    same_length(s0, s1);
++    same_length(s0, s2);
++    rm_quad_uncertain out;
++    (void)memset(&out, 0, sizeof(out));
++    const int32_t code = rm_quad_simpson_x_u(s0.data, s1.data, s2.data, s0.length, &out, &out, &detail);
++    release_callback(&cb);
++    check_detail(code, &detail);
++    return out_rm_quad_uncertain(&out);
++}
++static mxArray *call_integral_u_cov(const mxArray *const *a)
++{
++    Callback cb = {NULL};
++    rm_quad_error_detail detail;
++    (void)memset(&detail, 0, sizeof(detail));
++    const Slice s0 = slice_arg(a[0]);
++    const Slice s1 = slice_arg(a[1]);
++    const Slice s2 = slice_arg(a[2]);
++    same_length(s0, s1);
++    same_length(s0, s2);
++    rm_quad_uncertain out;
++    (void)memset(&out, 0, sizeof(out));
++    const int32_t code = rm_quad_integral_u_cov(s0.data, s1.data, s2.data, s0.length, &out, &detail);
++    release_callback(&cb);
++    check_detail(code, &detail);
++    return out_rm_quad_uncertain(&out);
++}
++static mxArray *call_integral_u_with_common(const mxArray *const *a)
++{
++    Callback cb = {NULL};
++    rm_quad_error_detail detail;
++    (void)memset(&detail, 0, sizeof(detail));
++    const Slice s0 = slice_arg(a[0]);
++    const Slice s1 = slice_arg(a[1]);
++    const Slice s2 = slice_arg(a[2]);
++    same_length(s0, s1);
++    same_length(s0, s2);
++    rm_quad_uncertain out;
++    (void)memset(&out, 0, sizeof(out));
++    const int32_t code = rm_quad_integral_u_with_common(s0.data, s1.data, s2.data, s0.length, real_arg(a[3]), &out, &detail);
++    release_callback(&cb);
++    check_detail(code, &detail);
++    return out_rm_quad_uncertain(&out);
++}
++static mxArray *call_trapezoid_xy_u(const mxArray *const *a)
++{
++    Callback cb = {NULL};
++    rm_quad_error_detail detail;
++    (void)memset(&detail, 0, sizeof(detail));
++    const Slice s0 = slice_arg(a[0]);
++    const Slice s1 = slice_arg(a[1]);
++    const Slice s2 = slice_arg(a[2]);
++    const Slice s3 = slice_arg(a[3]);
++    same_length(s0, s1);
++    same_length(s0, s2);
++    same_length(s0, s3);
++    rm_quad_uncertain out;
++    (void)memset(&out, 0, sizeof(out));
++    const int32_t code = rm_quad_trapezoid_xy_u(s0.data, s1.data, s2.data, s3.data, s0.length, &out, &detail);
++    release_callback(&cb);
++    check_detail(code, &detail);
++    return out_rm_quad_uncertain(&out);
++}
++static mxArray *call_peak_area_with_baseline(const mxArray *const *a)
++{
++    Callback cb = {NULL};
++    rm_quad_error_detail detail;
++    (void)memset(&detail, 0, sizeof(detail));
++    const Slice s0 = slice_arg(a[0]);
++    const Slice s1 = slice_arg(a[1]);
++    const Slice s2 = slice_arg(a[2]);
++    same_length(s0, s1);
++    same_length(s0, s2);
++    same_length(s0, s1);
++    same_length(s0, s2);
++    same_length(s0, s1);
++    same_length(s0, s2);
++    same_length(s0, s1);
++    same_length(s0, s2);
++    rm_quad_uncertain out;
++    (void)memset(&out, 0, sizeof(out));
++    const int32_t code = rm_quad_peak_area_with_baseline(s0.data, s1.data, s2.data, s0.length, s0.length, s0.length, s0.length, &out, &detail);
++    release_callback(&cb);
++    check_detail(code, &detail);
++    return out_rm_quad_uncertain(&out);
+ }
+ static mxArray *call_epsilon_limit(const mxArray *const *a)
+ {
+@@ -383,6 +583,19 @@
+     {"trapezoid", 2, call_trapezoid},
+     {"trapezoid_x", 2, call_trapezoid_x},
+     {"simpson", 2, call_simpson},
++    {"weights_trapezoid_x", 1, call_weights_trapezoid_x},
++    {"cumulative_trapezoid_x", 2, call_cumulative_trapezoid_x},
++    {"cumulative_trapezoid", 2, call_cumulative_trapezoid},
++    {"weights_simpson_x", 1, call_weights_simpson_x},
++    {"cumulative_simpson_x", 2, call_cumulative_simpson_x},
++    {"weights_between", 3, call_weights_between},
++    {"simpson_x", 2, call_simpson_x},
++    {"trapezoid_x_u", 3, call_trapezoid_x_u},
++    {"simpson_x_u", 3, call_simpson_x_u},
++    {"integral_u_cov", 3, call_integral_u_cov},
++    {"integral_u_with_common", 4, call_integral_u_with_common},
++    {"trapezoid_xy_u", 4, call_trapezoid_xy_u},
++    {"peak_area_with_baseline", 3, call_peak_area_with_baseline},
+     {"epsilon_limit", 1, call_epsilon_limit},
+     {"ooura_sin", 3, call_ooura_sin},
+     {"ooura_cos", 3, call_ooura_cos},
+
