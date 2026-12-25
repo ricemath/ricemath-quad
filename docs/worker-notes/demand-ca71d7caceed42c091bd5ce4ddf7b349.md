@@ -11,3 +11,4 @@
 - 2026-12-25T02:05:24Z launcher: no commit for 60 s; 580 s elapsed. Files changed so far: docs/worker-notes/demand-ca71d7caceed42c091bd5ce4ddf7b349.md, tools/check_c_exports.py, tools/gate.sh, tools/lint/ruff-baseline.toml, tools/test_check_c_exports.py.
 - 2026-12-25T02:06:25Z launcher: no commit for 60 s; 641 s elapsed. Files changed so far: docs/worker-notes/demand-ca71d7caceed42c091bd5ce4ddf7b349.md, tools/check_c_exports.py, tools/gate.sh, tools/lint/ruff-baseline.toml, tools/test_check_c_exports.py.
 - 2026-12-25T02:07:26Z launcher: no commit for 60 s; 702 s elapsed. Files changed so far: docs/worker-notes/demand-ca71d7caceed42c091bd5ce4ddf7b349.md, tools/check_c_exports.py, tools/gate.sh, tools/lint/ruff-baseline.toml, tools/test_check_c_exports.py.
+- Gate full run: timed out at 580s in Excel step; my C step and lint passed (see log).
