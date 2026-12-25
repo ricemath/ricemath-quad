@@ -3194,3 +3194,18 @@ all doctests ran in 0.67s; merged doctests compilation took 0.64s
 == cargo doc, warnings are errors
     Checking ricemath-quad v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work)
  Documenting ricemath-quad v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work)
+    Checking ricemath-quad-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/capi)
+ Documenting ricemath-quad-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/capi)
+ Documenting ricemath-quad-wasm v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.11s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/target/doc/ricemath_quad/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+   Compiling libm v0.2.16
+   Compiling ricemath-quad v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.68s
+
+== SIMD feature: clippy and tests with --features simd
+    Checking ricemath-quad v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.17s
+   Compiling ricemath-quad v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work)
