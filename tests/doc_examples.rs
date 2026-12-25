@@ -1,4 +1,5 @@
 //! Runnable README and guide examples and checks for the documentation and metadata contracts.
+#[path = "tool_present/mod.rs"] mod tool_present;
 
 // Cargo layouts can put executables in deps/ or a build-specific out/ directory.
 fn readme_libraries() -> Vec<std::path::PathBuf> {
