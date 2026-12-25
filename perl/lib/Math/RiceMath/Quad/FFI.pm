@@ -337,7 +337,10 @@ sub invoke_spec {
     Math::RiceMath::Quad::Error->from_detail( $code, $detail, $lib ) if $code;
     return [ unpack $pack, $bytes ] if $kind eq 'Buffer';
     return $result                  if $kind eq 'Scalar';
-    my @fields = $kind eq 'Uncertain' ? qw(value uncertainty) : qw(value abserr evaluations steps status);
+    my @fields
+        = $kind eq 'Uncertain'     ? qw(value uncertainty)
+        : $kind eq 'Extrapolation' ? qw(value abserr)
+        :                            qw(value abserr evaluations steps status);
     return { map { $_ => $out->$_ } @fields };
 }
 1;

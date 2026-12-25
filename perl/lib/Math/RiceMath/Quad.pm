@@ -44,6 +44,7 @@ for my $row (@functions) {
 }
 # The functions below take a spec of "name:type" words in C argument order (see invoke_spec).
 my @extended = (
+    [ 'epsilon_limit',            'epsilon_limit',            'terms:vec n:n',                                'Extrapolation' ],
     [ 'simpson_x',                'simpson_x',                'x:vec y:vec n:n',                              'Scalar' ],
     [ 'trapezoid_x_u',            'trapezoid_x_u',            'x:vec y:vec u_y:vec n:n',                      'Uncertain' ],
     [ 'simpson_x_u',              'simpson_x_u',              'x:vec y:vec u_y:vec n:n w:work',               'Uncertain' ],
