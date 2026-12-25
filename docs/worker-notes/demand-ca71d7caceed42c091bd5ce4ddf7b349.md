@@ -1,0 +1,3 @@
+- Plan: add tools/check_c_exports.py (nm exports vs header decls, stdlib only), tools/test_check_c_exports.py (unittest), gate step after release build of capi.
+- Build lib offline, run check, fix any diff (header add decls; export only if Rust fn exists).
+- Run unittest + check; gate probably cannot run fully here (needs gfortran, cobc, gnatcheck etc.), report honestly.
