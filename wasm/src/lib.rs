@@ -73,6 +73,17 @@ static BUFFERS: Storage = Storage(UnsafeCell::new((initial!(), initial!())));
 #[link(wasm_import_module = "env")]
 unsafe extern "C" {
     fn rm_quad_host(handle: u32, x: f64) -> f64;
+    fn rm_quad_host_n(handle: u32, point: u32, n: u32) -> f64;
+}
+/// Calls the host with the address of a point in module memory.
+#[cfg(target_arch = "wasm32")]
+fn host_call_n(handle: u32, point: usize, n: usize) -> f64 {
+    // SAFETY: the host provides the declared function and reads only the n values at point.
+    unsafe { rm_quad_host_n(handle, u32::try_from(point).unwrap_or(u32::MAX), u32::try_from(n).unwrap_or(u32::MAX)) }
+}
+#[cfg(not(target_arch = "wasm32"))]
+fn host_call_n(_handle: u32, _point: usize, _n: usize) -> f64 {
+    f64::NAN
 }
 #[cfg(not(target_arch = "wasm32"))]
 type HostFunction = fn(u32, f64) -> f64;
@@ -183,6 +194,46 @@ rm_quad_wasm_gauss_kronrod_f32, rm_quad_wasm_sampled_f32, rm_quad_wasm_epsilon_l
 rm_quad_qags_f32, rm_quad_qagi_f32, rm_quad_tanh_sinh_f32, rm_quad_exp_sinh_f32, rm_quad_sinh_sinh_f32, rm_quad_romberg_f32,
 rm_quad_adaptive_simpson_f32, rm_quad_gauss_legendre_f32, rm_quad_gauss_kronrod_f32, rm_quad_trapezoid_f32, rm_quad_trapezoid_x_f32,
 rm_quad_simpson_f32, rm_quad_epsilon_limit_f32 );
+macro_rules! oscillating {
+    ($t:ty, $index:tt, $trampoline:ident, $trampoline_n:ident, $buffers:ident, $osc:ident, $cub:ident, $osin:ident, $ocos:ident, $fsin:ident, $fcos:ident, $cubature:ident) => {
+        unsafe extern "C" fn $trampoline(x: $t, ctx: *mut c_void) -> $t { <$t as ricemath_quad::Float>::from_f64(host_call(u32::try_from(ctx.addr()).unwrap_or(u32::MAX), f64::from(x))) }
+        unsafe extern "C" fn $trampoline_n(x: *const $t, n: usize, ctx: *mut c_void) -> $t { <$t as ricemath_quad::Float>::from_f64(host_call_n(u32::try_from(ctx.addr()).unwrap_or(u32::MAX), x.addr(), n)) }
+        /// Runs routine 0 (`ooura_sin`), 1 (`ooura_cos`), 2 (`filon_sin`) or 3 (`filon_cos`); a and b are ignored by 0 and 1.
+        /// Writes integral on success and error on every return.
+        #[unsafe(no_mangle)]
+        pub extern "C" fn $osc(routine: u32, handle: u32, a: $t, b: $t, omega: $t, epsabs: $t, epsrel: $t, max_evaluations: u32) -> i32 {
+            let options = RmQuadOptions { epsabs, epsrel, max_evaluations };
+            let ctx = core::ptr::without_provenance_mut::<c_void>(handle as usize); let mut out = RmQuadIntegral::default(); let mut detail = detail();
+            // SAFETY: C calls receive only local, disjoint outputs and a non-unwinding trampoline.
+            let code = unsafe { match routine {
+                0 => capi::$osin(Some($trampoline), ctx, omega, &options, &mut out, &mut detail),
+                1 => capi::$ocos(Some($trampoline), ctx, omega, &options, &mut out, &mut detail),
+                2 => capi::$fsin(Some($trampoline), ctx, a, b, omega, &options, &mut out, &mut detail),
+                3 => capi::$fcos(Some($trampoline), ctx, a, b, omega, &options, &mut out, &mut detail),
+                _ => RM_QUAD_WASM_UNKNOWN_ROUTINE } };
+            let code = capi::rm_quad_error_kind(code);
+            // SAFETY: no reference into shared storage exists during callbacks.
+            unsafe { let p = $buffers().cast_mut(); (*p).error = module_error(code, &detail); if code == 0 { (*p).integral = out; } }
+            code }
+        /// Adaptive cubature on a box of `dimension` values; `lower` and `upper` point to that many values.
+        /// # Safety
+        /// `lower` and `upper` must be readable for `dimension` aligned values, disjoint from result buffers.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $cub(handle: u32, dimension: u32, lower: *const $t, upper: *const $t, limit: u32, epsabs: $t, epsrel: $t, max_evaluations: u32) -> i32 {
+            let options = RmQuadOptions { epsabs, epsrel, max_evaluations };
+            let ctx = core::ptr::without_provenance_mut::<c_void>(handle as usize); let mut out = RmQuadIntegral::default(); let mut detail = detail();
+            // SAFETY: the caller supplies valid bounds; outputs are local and the trampoline does not unwind.
+            let code = unsafe { capi::$cubature(Some($trampoline_n), ctx, dimension, lower, upper, limit, &options, &mut out, &mut detail) };
+            let code = capi::rm_quad_error_kind(code);
+            // SAFETY: no reference into shared storage exists during callbacks.
+            unsafe { let p = $buffers().cast_mut(); (*p).error = module_error(code, &detail); if code == 0 { (*p).integral = out; } }
+            code }
+    };
+}
+oscillating!(f64, 0, osc_trampoline, osc_trampoline_n, rm_quad_wasm_buffers, rm_quad_wasm_oscillating, rm_quad_wasm_cubature,
+    rm_quad_ooura_sin, rm_quad_ooura_cos, rm_quad_filon_sin, rm_quad_filon_cos, rm_quad_cubature);
+oscillating!(f32, 1, osc_trampoline_f32, osc_trampoline_n_f32, rm_quad_wasm_buffers_f32, rm_quad_wasm_oscillating_f32, rm_quad_wasm_cubature_f32,
+    rm_quad_ooura_sin_f32, rm_quad_ooura_cos_f32, rm_quad_filon_sin_f32, rm_quad_filon_cos_f32, rm_quad_cubature_f32);
 /// Allocates bytes with alignment 8; zero or invalid size returns null.
 /// # Safety
 /// The returned allocation must be freed exactly once with the same byte count.
