@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the sampled reference file, when the calls run, then values match; bad input raises."""
 

@@ -783,6 +783,8 @@ print(", ".join(f"{v:.6f}" for v in result))
 0.500000, 1.500000, 1.000000
 ```
 
+**Method:** It joins the values by straight strips or parabolas and sums weight times value.
+
 ### cumulative_trapezoid_x
 
 **In plain words:** Gives the running area under the line at each place, with the trapezoid rule. The first value is 0.
@@ -817,6 +819,8 @@ print(", ".join(f"{v:.6f}" for v in result))
 ```text
 0.000000, 1.500000, 7.500000
 ```
+
+**Method:** It joins the values by straight strips or parabolas and sums weight times value.
 
 ### cumulative_trapezoid
 
@@ -853,6 +857,8 @@ print(", ".join(f"{v:.6f}" for v in result))
 0.000000, 0.750000, 2.250000
 ```
 
+**Method:** It joins the values by straight strips or parabolas and sums weight times value.
+
 ### weights_simpson_x
 
 **In plain words:** Gives the weight of each point for the Simpson area, for places that are not evenly spaced.
@@ -886,6 +892,8 @@ print(", ".join(f"{v:.6f}" for v in result))
 ```text
 0.000000, 2.250000, 0.750000
 ```
+
+**Method:** It joins the values by straight strips or parabolas and sums weight times value.
 
 ### cumulative_simpson_x
 
@@ -921,6 +929,8 @@ print(", ".join(f"{v:.6f}" for v in result))
 ```text
 0.000000, 1.500000, 7.500000
 ```
+
+**Method:** It joins the values by straight strips or parabolas and sums weight times value.
 
 ### weights_between
 
@@ -958,6 +968,8 @@ print(", ".join(f"{v:.6f}" for v in result))
 0.125000, 1.125000, 0.250000
 ```
 
+**Method:** It joins the values by straight strips or parabolas and sums weight times value.
+
 ### simpson_x
 
 **In plain words:** Gives the Simpson area for places that are not evenly spaced.
@@ -992,6 +1004,8 @@ print(f"{result:.6f}")
 ```text
 7.500000
 ```
+
+**Method:** It joins the values by straight strips or parabolas and sums weight times value.
 
 ### trapezoid_x_u
 
@@ -1029,6 +1043,8 @@ print(f"area: {value:.6f} +- {uncertainty:.6f}")
 area: 7.500000 +- 0.187083
 ```
 
+**Method:** It sums weight times value; the uncertainty is the square root of the sum of the weights squared times the uncertainties squared (linked errors use the covariance matrix).
+
 ### simpson_x_u
 
 **In plain words:** Gives the Simpson area and its standard uncertainty for independent uncertainties `u_y`.
@@ -1065,6 +1081,8 @@ print(f"{result[0]:.6f} +- {result[1]:.6f}")
 7.500000 +- 0.237171
 ```
 
+**Method:** It sums weight times value; the uncertainty is the square root of the sum of the weights squared times the uncertainties squared (linked errors use the covariance matrix).
+
 ### integral_u_cov
 
 **In plain words:** Gives the area and its uncertainty when the errors of the values are linked. `cov` is the covariance matrix: `n * n` values row by row, in the unit of `y` squared.
@@ -1093,13 +1111,17 @@ integral_u_cov_f32(weights: Sequence[float], y: Sequence[float], cov: Sequence[f
 ```python
 import pyrmathquad as quad
 
-result = quad.integral_u_cov([0.5, 1.5, 1.0], [1.0, 2.0, 4.0], [0.01, 0.0, 0.0, 0.0, 0.01, 0.0, 0.0, 0.0, 0.01])
+result = quad.integral_u_cov(
+    [0.5, 1.5, 1.0], [1.0, 2.0, 4.0], [0.01, 0.0, 0.0, 0.0, 0.01, 0.0, 0.0, 0.0, 0.01]
+)
 print(f"{result[0]:.6f} +- {result[1]:.6f}")
 ```
 
 ```text
 7.500000 +- 0.187083
 ```
+
+**Method:** It sums weight times value; the uncertainty is the square root of the sum of the weights squared times the uncertainties squared (linked errors use the covariance matrix).
 
 ### integral_u_with_common
 
@@ -1138,6 +1160,8 @@ print(f"{result[0]:.6f} +- {result[1]:.6f}")
 7.500000 +- 0.239792
 ```
 
+**Method:** It sums weight times value; the uncertainty is the square root of the sum of the weights squared times the uncertainties squared (linked errors use the covariance matrix).
+
 ### trapezoid_xy_u
 
 **In plain words:** Gives the trapezoid area and its uncertainty when both places and values are uncertain.
@@ -1175,6 +1199,8 @@ print(f"{result[0]:.6f} +- {result[1]:.6f}")
 7.500000 +- 0.412311
 ```
 
+**Method:** It sums weight times value; the uncertainty is the square root of the sum of the weights squared times the uncertainties squared (linked errors use the covariance matrix).
+
 ### peak_area_with_baseline
 
 **In plain words:** Gives the area of a peak above a straight baseline and its uncertainty. The baseline comes from `n_base` points on each side of the peak.
@@ -1206,13 +1232,17 @@ peak_area_with_baseline_f32(x: Sequence[float], y: Sequence[float], u_y: Sequenc
 ```python
 import pyrmathquad as quad
 
-result = quad.peak_area_with_baseline([0.0, 1.0, 2.0, 3.0, 4.0, 5.0], [1.0, 1.0, 5.0, 6.0, 1.0, 1.0], [0.1]*6, 2, 3, 2)
+result = quad.peak_area_with_baseline(
+    [0.0, 1.0, 2.0, 3.0, 4.0, 5.0], [1.0, 1.0, 5.0, 6.0, 1.0, 1.0], [0.1] * 6, 2, 3, 2
+)
 print(f"{result[0]:.6f} +- {result[1]:.6f}")
 ```
 
 ```text
 2.250000 +- 0.050000
 ```
+
+**Method:** It sums weight times value; the uncertainty is the square root of the sum of the weights squared times the uncertainties squared (linked errors use the covariance matrix).
 
 ### simpson
 

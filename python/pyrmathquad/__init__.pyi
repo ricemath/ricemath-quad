@@ -86,18 +86,52 @@ def weights_between(x: Sequence[float], a: float, b: float) -> list[float]: ...
 def weights_between_f32(x: Sequence[float], a: float, b: float) -> list[float]: ...
 def simpson_x(x: Sequence[float], y: Sequence[float]) -> float: ...
 def simpson_x_f32(x: Sequence[float], y: Sequence[float]) -> float: ...
-def trapezoid_x_u(x: Sequence[float], y: Sequence[float], u_y: Sequence[float]) -> tuple[float, float]: ...
-def trapezoid_x_u_f32(x: Sequence[float], y: Sequence[float], u_y: Sequence[float]) -> tuple[float, float]: ...
-def simpson_x_u(x: Sequence[float], y: Sequence[float], u_y: Sequence[float]) -> tuple[float, float]: ...
-def simpson_x_u_f32(x: Sequence[float], y: Sequence[float], u_y: Sequence[float]) -> tuple[float, float]: ...
-def integral_u_cov(weights: Sequence[float], y: Sequence[float], cov: Sequence[float]) -> tuple[float, float]: ...
-def integral_u_cov_f32(weights: Sequence[float], y: Sequence[float], cov: Sequence[float]) -> tuple[float, float]: ...
-def integral_u_with_common(weights: Sequence[float], y: Sequence[float], u_y: Sequence[float], u_common: float) -> tuple[float, float]: ...
-def integral_u_with_common_f32(weights: Sequence[float], y: Sequence[float], u_y: Sequence[float], u_common: float) -> tuple[float, float]: ...
-def trapezoid_xy_u(x: Sequence[float], u_x: Sequence[float], y: Sequence[float], u_y: Sequence[float]) -> tuple[float, float]: ...
-def trapezoid_xy_u_f32(x: Sequence[float], u_x: Sequence[float], y: Sequence[float], u_y: Sequence[float]) -> tuple[float, float]: ...
-def peak_area_with_baseline(x: Sequence[float], y: Sequence[float], u_y: Sequence[float], i_start: int, i_end: int, n_base: int) -> tuple[float, float]: ...
-def peak_area_with_baseline_f32(x: Sequence[float], y: Sequence[float], u_y: Sequence[float], i_start: int, i_end: int, n_base: int) -> tuple[float, float]: ...
+def trapezoid_x_u(
+    x: Sequence[float], y: Sequence[float], u_y: Sequence[float]
+) -> tuple[float, float]: ...
+def trapezoid_x_u_f32(
+    x: Sequence[float], y: Sequence[float], u_y: Sequence[float]
+) -> tuple[float, float]: ...
+def simpson_x_u(
+    x: Sequence[float], y: Sequence[float], u_y: Sequence[float]
+) -> tuple[float, float]: ...
+def simpson_x_u_f32(
+    x: Sequence[float], y: Sequence[float], u_y: Sequence[float]
+) -> tuple[float, float]: ...
+def integral_u_cov(
+    weights: Sequence[float], y: Sequence[float], cov: Sequence[float]
+) -> tuple[float, float]: ...
+def integral_u_cov_f32(
+    weights: Sequence[float], y: Sequence[float], cov: Sequence[float]
+) -> tuple[float, float]: ...
+def integral_u_with_common(
+    weights: Sequence[float], y: Sequence[float], u_y: Sequence[float], u_common: float
+) -> tuple[float, float]: ...
+def integral_u_with_common_f32(
+    weights: Sequence[float], y: Sequence[float], u_y: Sequence[float], u_common: float
+) -> tuple[float, float]: ...
+def trapezoid_xy_u(
+    x: Sequence[float], u_x: Sequence[float], y: Sequence[float], u_y: Sequence[float]
+) -> tuple[float, float]: ...
+def trapezoid_xy_u_f32(
+    x: Sequence[float], u_x: Sequence[float], y: Sequence[float], u_y: Sequence[float]
+) -> tuple[float, float]: ...
+def peak_area_with_baseline(
+    x: Sequence[float],
+    y: Sequence[float],
+    u_y: Sequence[float],
+    i_start: int,
+    i_end: int,
+    n_base: int,
+) -> tuple[float, float]: ...
+def peak_area_with_baseline_f32(
+    x: Sequence[float],
+    y: Sequence[float],
+    u_y: Sequence[float],
+    i_start: int,
+    i_end: int,
+    n_base: int,
+) -> tuple[float, float]: ...
 def epsilon_limit(terms: Sequence[float]) -> Extrapolation: ...
 def epsilon_limit_f32(terms: Sequence[float]) -> Extrapolation: ...
 def gauss_legendre_orders() -> tuple[int, ...]: ...
@@ -126,32 +160,6 @@ def adaptive_simpson(f: _F, a: _T, b: _T, options: _O = None) -> _I: ...
 def adaptive_simpson_f32(f: _F, a: _T, b: _T, options: _O = None) -> _I: ...
 
 __all__ = [
-    "weights_trapezoid_x",
-    "weights_trapezoid_x_f32",
-    "cumulative_trapezoid_x",
-    "cumulative_trapezoid_x_f32",
-    "cumulative_trapezoid",
-    "cumulative_trapezoid_f32",
-    "weights_simpson_x",
-    "weights_simpson_x_f32",
-    "cumulative_simpson_x",
-    "cumulative_simpson_x_f32",
-    "weights_between",
-    "weights_between_f32",
-    "simpson_x",
-    "simpson_x_f32",
-    "trapezoid_x_u",
-    "trapezoid_x_u_f32",
-    "simpson_x_u",
-    "simpson_x_u_f32",
-    "integral_u_cov",
-    "integral_u_cov_f32",
-    "integral_u_with_common",
-    "integral_u_with_common_f32",
-    "trapezoid_xy_u",
-    "trapezoid_xy_u_f32",
-    "peak_area_with_baseline",
-    "peak_area_with_baseline_f32",
     "Extrapolation",
     "Integral",
     "InvalidInputError",
@@ -164,6 +172,12 @@ __all__ = [
     "Status",
     "adaptive_simpson",
     "adaptive_simpson_f32",
+    "cumulative_simpson_x",
+    "cumulative_simpson_x_f32",
+    "cumulative_trapezoid",
+    "cumulative_trapezoid_f32",
+    "cumulative_trapezoid_x",
+    "cumulative_trapezoid_x_f32",
     "default_options",
     "default_options_f32",
     "epsilon_limit",
@@ -175,7 +189,13 @@ __all__ = [
     "gauss_legendre",
     "gauss_legendre_f32",
     "gauss_legendre_orders",
+    "integral_u_cov",
+    "integral_u_cov_f32",
+    "integral_u_with_common",
+    "integral_u_with_common_f32",
     "pair_points",
+    "peak_area_with_baseline",
+    "peak_area_with_baseline_f32",
     "qag",
     "qag_f32",
     "qagi",
@@ -186,6 +206,10 @@ __all__ = [
     "romberg_f32",
     "simpson",
     "simpson_f32",
+    "simpson_x",
+    "simpson_x_f32",
+    "simpson_x_u",
+    "simpson_x_u_f32",
     "sinh_sinh",
     "sinh_sinh_f32",
     "tanh_sinh",
@@ -194,4 +218,14 @@ __all__ = [
     "trapezoid_f32",
     "trapezoid_x",
     "trapezoid_x_f32",
+    "trapezoid_x_u",
+    "trapezoid_x_u_f32",
+    "trapezoid_xy_u",
+    "trapezoid_xy_u_f32",
+    "weights_between",
+    "weights_between_f32",
+    "weights_simpson_x",
+    "weights_simpson_x_f32",
+    "weights_trapezoid_x",
+    "weights_trapezoid_x_f32",
 ]

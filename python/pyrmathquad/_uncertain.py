@@ -1,4 +1,6 @@
 # Copyright (c) 2026 Kevin J. Rice
+# ruff: noqa: ANN401
+# Reason: values cross the C boundary as ctypes objects of many types.
 """Integrals of sampled data: weights, running integrals and uncertainty (ctypes layer)."""
 
 import ctypes as ct
@@ -10,11 +12,11 @@ from . import _native as native
 from ._errors import InvalidInputError, check
 
 try:  # NumPy is optional: its arrays are passed without a copy.
-    import numpy as _np
+    import numpy as np
 except ImportError:  # pragma: no cover
-    _np = None
+    np = None
 
-# name: (kind, arrays, scalars). kind: fill (array result), one (number), unc ((value, uncertainty)).
+# name: (kind, arrays, scalars); kind: fill (array), one (number), unc ((value, uncertainty)).
 _SPECS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     "weights_trapezoid_x": ("fill", ("x",), ()),
     "cumulative_trapezoid_x": ("fill", ("x", "y"), ()),
@@ -44,8 +46,8 @@ def _pair_type(suffix: str, scalar: Any) -> Any:
 def _pointer_to(values: Sequence[float], scalar: Any, keep: list[Any]) -> Any:
     """Return a pointer to the values; a matching NumPy array is not copied."""
     wanted = "float32" if scalar is ct.c_float else "float64"
-    if _np is not None and isinstance(values, _np.ndarray):
-        array = _np.ascontiguousarray(values, dtype=wanted)
+    if np is not None and isinstance(values, np.ndarray):
+        array = np.ascontiguousarray(values, dtype=wanted)
         keep.append(array)
         return array.ctypes.data_as(ct.POINTER(scalar))
     array = (scalar * len(values))(*values)
@@ -74,7 +76,8 @@ def _make(name: str, suffix: str) -> Any:
         if any(len(values[a]) != n for a in sample_arrays) or (
             "cov" in values and len(values["cov"]) != n * n
         ):
-            raise InvalidInputError("arrays must have the lengths that the call requires")
+            msg = "arrays must have the lengths that the call requires"
+            raise InvalidInputError(msg)
         keep: list[Any] = []
         call_args: list[Any] = [_pointer_to(values[a], scalar, keep) for a in arrays]
         call_args.append(n)
@@ -94,10 +97,10 @@ def _make(name: str, suffix: str) -> Any:
             call_args.append(ct.byref(result))
         check(function(*call_args, ct.byref(detail)), detail)
         if kind == "fill":
-            return _np.array(result) if _np is not None and _is_numpy(args) else list(result)
+            return np.array(result) if np is not None and _is_numpy(args) else list(result)
         return result.value if kind == "one" else (result.value, result.uncertainty)
 
-    names = [*arrays, *scalars] + ([] if name != "simpson_x_u" else [])
+    names = [*arrays, *scalars]
     call.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
         [inspect.Parameter(a, inspect.Parameter.POSITIONAL_OR_KEYWORD) for a in names]
     )
@@ -108,7 +111,7 @@ def _make(name: str, suffix: str) -> Any:
 
 
 def _is_numpy(args: tuple[Any, ...]) -> bool:
-    return _np is not None and any(isinstance(a, _np.ndarray) for a in args)
+    return np is not None and any(isinstance(a, np.ndarray) for a in args)
 
 
 exports: dict[str, Any] = {}
