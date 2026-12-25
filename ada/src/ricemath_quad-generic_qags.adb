@@ -799,7 +799,7 @@ is
          Evaluations => 0);
       Lo      : Real;
       Hi      : Real;
-      Result  : Integral := Initial_Value (Evaluation_Limit);
+      Result  : constant Integral := Initial_Value (Evaluation_Limit);
       Ok      : Boolean;
       Fail    : Types.Error;
       Old     : Segment;
