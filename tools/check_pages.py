@@ -22,7 +22,8 @@ LANGUAGES = "**Languages:** " + " | ".join(
      _lang("R", "r/README.md"), _lang("Perl", "docs/perl.md"),
      _lang("COBOL", "cobol/README.md"),
      _lang("Java", "java/README.md"),
-     _lang("Ada", "docs/ada.md"), _lang("Kotlin", "kotlin/README.md"), _lang("Fortran", "fortran/README.md"),
+     _lang("Ada", "docs/ada.md"), _lang("Kotlin", "kotlin/README.md"),
+     _lang("Fortran", "fortran/README.md"),
      _wait("MATLAB and Octave", "matlab"),
      _lang("C# and .NET", "csharp/README.md"), _lang("Excel", "docs/excel.md"), _wait("PHP", "php"),
      _wait("Swift", "swift"), _wait("Visual Basic", "vb")]
