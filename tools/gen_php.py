@@ -4,6 +4,7 @@
 Usage: gen_php.py [--check]
 Standard library only. With --check the tool writes nothing and fails when the file differs.
 """
+
 import re
 import sys
 from pathlib import Path
@@ -37,7 +38,9 @@ def main(argv):
     wanted = declarations(HEADER.read_text())
     if argv[1:] == ["--check"]:
         if not OUTPUT.exists() or OUTPUT.read_text() != wanted:
-            sys.exit("gen_php: php/src/declarations.h is not current; run tools/gen_php.py")
+            sys.exit(
+                "gen_php: php/src/declarations.h is not current; run tools/gen_php.py"
+            )
         print("gen_php: php/src/declarations.h is current")
         return
     if argv[1:]:
