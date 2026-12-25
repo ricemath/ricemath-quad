@@ -499,10 +499,7 @@ pub fn weights_simpson_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error<T
         }
     }
     if intervals % 2 == 1 {
-        let w = tail_weights(
-            at(x, n - 2) - at(x, n - 3),
-            at(x, n - 1) - at(x, n - 2),
-        );
+        let w = tail_weights(at(x, n - 2) - at(x, n - 3), at(x, n - 1) - at(x, n - 2));
         for (k, wk) in w.iter().enumerate() {
             add_at(out, n - 3 + k, *wk);
         }
@@ -549,10 +546,7 @@ pub fn simpson_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
         sum += dot3(&w, y, i);
     }
     if intervals % 2 == 1 {
-        let w = tail_weights(
-            at(x, n - 2) - at(x, n - 3),
-            at(x, n - 1) - at(x, n - 2),
-        );
+        let w = tail_weights(at(x, n - 2) - at(x, n - 3), at(x, n - 1) - at(x, n - 2));
         sum += dot3(&w, y, n - 3);
     }
     Ok(sum)
@@ -777,24 +771,24 @@ pub fn simpson_x_u<T: Float>(
 pub fn integral_u_cov<T: Float>(weights: &[T], y: &[T], cov: &[T]) -> Result<(T, T), Error<T>> {
     let n = weights.len();
     check_len(n, y.len())?;
-    check_len(n * n, cov.len())?;
+    check_len(n.saturating_mul(n), cov.len())?;
     check_samples(y)?;
     check_samples(weights)?;
     check_samples(cov)?;
     let mut value = T::ZERO;
     let mut var = T::ZERO;
     let mut scale = T::ZERO;
-    for i in 0..n {
-        if cov[i * n + i] < T::ZERO {
+    for (i, (wi, yi)) in weights.iter().zip(y).enumerate() {
+        if at(cov, i * n + i) < T::ZERO {
             return Err(bad("covariance diagonal must not be negative"));
         }
-        value += weights[i] * y[i];
+        value += *wi * *yi;
         let mut row = T::ZERO;
-        for j in 0..n {
-            row += cov[i * n + j] * weights[j];
-            scale += (weights[i] * cov[i * n + j] * weights[j]).abs();
+        for (vij, wj) in cov.iter().skip(i * n).take(n).zip(weights) {
+            row += *vij * *wj;
+            scale += (*wi * *vij * *wj).abs();
         }
-        var += weights[i] * row;
+        var += *wi * row;
     }
     if var < T::ZERO {
         let tol =
@@ -893,15 +887,15 @@ pub fn trapezoid_xy_u<T: Float>(
     let mut var = T::ZERO;
     for i in 0..n {
         let w = trap_weight(x, i);
-        value += w * y[i];
+        value += w * at(y, i);
         let d = if i == 0 {
-            T::ZERO - (y[0] + y[1]) * T::HALF
+            T::ZERO - (at(y, 0) + at(y, 1)) * T::HALF
         } else if i == n - 1 {
-            (y[n - 2] + y[n - 1]) * T::HALF
+            (at(y, n - 2) + at(y, n - 1)) * T::HALF
         } else {
-            (y[i - 1] - y[i + 1]) * T::HALF
+            (at(y, i - 1) - at(y, i + 1)) * T::HALF
         };
-        let (a, b) = (w * u_y[i], d * u_x[i]);
+        let (a, b) = (w * at(u_y, i), d * at(u_x, i));
         var += a * a + b * b;
     }
     Ok((value, var.sqrt()))
@@ -960,37 +954,38 @@ pub fn peak_area_with_baseline<T: Float>(
     let mut xa = T::ZERO;
     let mut xb = T::ZERO;
     for k in 0..n_base {
-        xa += x[first + k];
-        xb += x[i_end + k];
+        xa += at(x, first + k);
+        xb += at(x, i_end + k);
     }
     xa = xa / nb;
     xb = xb / nb;
-    let width = x[i_end] - x[i_start];
-    let c = ((x[i_start] + x[i_end]) * T::HALF - xa) / (xb - xa);
+    let (x_s, x_e) = (at(x, i_start), at(x, i_end));
+    let width = x_e - x_s;
+    let c = ((x_s + x_e) * T::HALF - xa) / (xb - xa);
     let g_start = width * (T::ONE - c) / nb;
     let g_end = width * c / nb;
     let mut value = T::ZERO;
     let mut var = T::ZERO;
     for i in first..=last {
         let left = if i > i_start && i <= i_end {
-            x[i] - x[i - 1]
+            at(x, i) - at(x, i - 1)
         } else {
             T::ZERO
         };
         let right = if i >= i_start && i < i_end {
-            x[i + 1] - x[i]
+            at(x, i + 1) - at(x, i)
         } else {
             T::ZERO
         };
         let mut w = (left + right) * T::HALF;
         if i <= i_start {
-            w = w - g_start;
+            w -= g_start;
         }
         if i >= i_end {
-            w = w - g_end;
+            w -= g_end;
         }
-        value += w * y[i];
-        let t = w * u_y[i];
+        value += w * at(y, i);
+        let t = w * at(u_y, i);
         var += t * t;
     }
     Ok((value, var.sqrt()))
