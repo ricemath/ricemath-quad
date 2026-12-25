@@ -178,14 +178,14 @@ Module Program
     Private Sub Rejected()
         Dim caught As QuadException = Nothing
         Try
-            Quad.GaussLegendre(Function(x As Double) x, 0.0, 1.0, 0UI)
+            Quad.Qag(Function(x As Double) x, 0.0, 1.0, CType(0, Pair), 50UI, Quad.OptionsDefault())
         Catch e As QuadException
             caught = e
         End Try
-        Check(caught IsNot Nothing, "no QuadException for n = 0")
+        Check(caught IsNot Nothing, "no QuadException for pair 0")
         If caught Is Nothing Then Return
         Check(caught.Kind = ErrorKind.InvalidInput, "kind " & caught.Kind.ToString())
-        Check(caught.Field.Length > 0, "the field is empty")
+        Check(caught.Field = "pair", "field " & caught.Field)
         Check(caught.Message.Contains("InvalidInput"), "the message names the kind")
         ' The process goes on: a good call after the error works.
         Check(Quad.Trapezoid(New Double() {1.0, 1.0, 1.0}, 1.0) = 2.0, "call after the error")

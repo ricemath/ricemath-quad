@@ -9,7 +9,7 @@ Module Program
 
         ' An input that the library rejects gives an error with its kind and field.
         Try
-            Quad.GaussLegendre(Function(x As Double) x, 0.0, 1.0, 0UI)
+            Quad.Qag(Function(x As Double) x, 0.0, 1.0, CType(0, Pair), 50UI, Quad.OptionsDefault())
         Catch e As QuadException
             Console.WriteLine("error kind = " & e.Kind.ToString() & ", field = " & e.Field)
         End Try
