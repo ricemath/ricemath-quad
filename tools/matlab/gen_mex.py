@@ -6,6 +6,23 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+# Sampled-data exports return arrays or (value, uncertainty) pairs through caller buffers; the
+# wide adapter cannot pass those, so MATLAB and Octave do not offer them yet.
+NOT_OFFERED = {
+    "weights_trapezoid_x",
+    "cumulative_trapezoid",
+    "cumulative_trapezoid_x",
+    "weights_simpson_x",
+    "simpson_x",
+    "cumulative_simpson_x",
+    "weights_between",
+    "trapezoid_x_u",
+    "simpson_x_u",
+    "trapezoid_xy_u",
+    "integral_u_cov",
+    "integral_u_with_common",
+    "peak_area_with_baseline",
+}
 DEST = ROOT / "matlab/generated"
 COPYRIGHT = "Copyright (c) 2026 Kevin J. Rice"
 
@@ -91,6 +108,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     adapters, entries, wide, skipped, names = [], [], [], [], []
     for result, symbol, arguments in declarations:
         name = symbol.removeprefix("rm_quad_")
+        if name.removesuffix("_f32") in NOT_OFFERED:
+            continue
         if "rm_quad_fn" in arguments or "const " in arguments or "size_t" in arguments:
             if not name.endswith("_f32"):
                 source, arity = wide_adapter(name, symbol, arguments)

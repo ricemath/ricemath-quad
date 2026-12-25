@@ -5,3 +5,4 @@ Fixed ANN401 in python/pyrmathquad/_uncertain.py; rerunning gate.
 test_package fixed via __signature__; rerunning gate.
 parity test now includes _uncertain.exports; rerun gate
 pyo3 clippy fix; rerun gate
+MATLAB generator skips the 13 sampled exports (NOT_OFFERED); rerun gate
