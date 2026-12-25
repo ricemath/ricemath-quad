@@ -649,7 +649,10 @@ python3 -I tools/check_ada_coverage.py
 step "Ada: gnatformat --check"
 (cd ada && gnatformat --check -P ricemath_quad.gpr && gnatformat --check -P tests.gpr)
 step "Ada: gnatcheck"
-(cd ada && gnatcheck -q -P ricemath_quad.gpr -rules -from=gnatcheck.rules >/dev/null)
+if ! (cd ada && gnatcheck -q -P ricemath_quad.gpr -rules -from=gnatcheck.rules >/dev/null); then
+  grep -E '[^ ]+\.ad[bs]:[0-9]+' "$ada_obj/lib/gnatcheck.out" || true
+  fail "gnatcheck reports findings"
+fi
 step "Ada: gnatprove level 2, silver, SPARK units"
 (cd ada && gnatprove -P ricemath_quad.gpr --level=2 --mode=silver --quiet --warnings=error)
 step "Ada: AUnit tests for Float and Long_Float"
