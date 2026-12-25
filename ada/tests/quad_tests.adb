@@ -11,6 +11,7 @@ with Ricemath_Quad.Generic_Floats;
 with Ricemath_Quad.Generic_Gauss;
 with Ricemath_Quad.Generic_Kronrod;
 with Ricemath_Quad.Generic_Qag;
+with Ricemath_Quad.Generic_Qags;
 with Ricemath_Quad.Generic_Romberg;
 with Ricemath_Quad.Generic_Sinh_Sinh;
 with Ricemath_Quad.Generic_Tanh_Sinh;
@@ -188,6 +189,8 @@ package body Quad_Tests is
       Suffix : String;
       Converged_Exp_Sinh : Natural;
       Converged_Qag : Natural;
+      Converged_Qags : Natural;
+      Converged_Qagi : Natural;
       Converged_Romberg : Natural;
       Converged_Tanh : Natural;
    procedure Check_All;
@@ -202,6 +205,8 @@ package body Quad_Tests is
         Ricemath_Quad.Generic_Kronrod (Real, Types, Floats, Gauss);
       package Qag_Pkg is new
         Ricemath_Quad.Generic_Qag (Real, Types, Floats, Gauss, Kronrod);
+      package Qags_Pkg is new
+        Ricemath_Quad.Generic_Qags (Real, Types, Floats, Gauss, Kronrod);
       package Romberg_Pkg is new
         Ricemath_Quad.Generic_Romberg (Real, Types, Floats);
       package Sinh_Pkg is new
@@ -256,7 +261,19 @@ package body Quad_Tests is
             X   : constant Number := Parse (Field (Columns, Data, "x"));
             R   : Outcome;
             Opt : Options;
+            Big : Real := Real'Last;
+
+            --  An infinite limit needs a run-time value in Real.
+            function Lim (V : Long_Float) return Real;
+            function Lim (V : Long_Float) return Real is
+            begin
+               if abs V = Huge then
+                  return (if V < 0.0 then -Big else Big);
+               end if;
+               return Real_Of (V);
+            end Lim;
          begin
+            Big := Big * 2.0;
             if Field (Columns, Data, "routine") /= Routine then
                return;
             end if;
@@ -282,6 +299,20 @@ package body Quad_Tests is
                     Real_Of (Cur.A),
                     Real_Of (Cur.B),
                     Generated_Tables.Gk21,
+                    Opt)
+               elsif Routine = "qags"
+               then
+                 Qags_Pkg.Qags
+                   (Integrand'Unrestricted_Access,
+                    Real_Of (Cur.A),
+                    Real_Of (Cur.B),
+                    Opt)
+               elsif Routine = "qagi"
+               then
+                 Qags_Pkg.Qagi
+                   (Integrand'Unrestricted_Access,
+                    Lim (Cur.A),
+                    Lim (Cur.B),
                     Opt)
                elsif Routine = "romberg"
                then
@@ -780,6 +811,8 @@ package body Quad_Tests is
       Inf := Inf * 2.0;
       Replay_Routine ("adaptive_simpson", 48, 22);
       Replay_Routine ("qag", 58, Converged_Qag);
+      Replay_Routine ("qags", 58, Converged_Qags);
+      Replay_Routine ("qagi", 24, Converged_Qagi);
       Replay_Routine ("romberg", 48, Converged_Romberg);
       Replay_Routine ("exp_sinh", 19, Converged_Exp_Sinh);
       Replay_Routine ("sinh_sinh", 5, 5);
@@ -809,6 +842,29 @@ package body Quad_Tests is
         Simpson.Adaptive_Simpson
           (Boom'Unrestricted_Access, 2.0, 2.0, Default_Options);
       Assert (Out_1.Ok and then Out_1.Value.Value = 0.0, "empty interval");
+      --  Given two finite limits, then Qagi is Invalid_Input and f is not
+      --  called; given an infinite limit, Qags is Invalid_Input.
+      Out_1 :=
+        Qags_Pkg.Qagi (Boom'Unrestricted_Access, 0.0, 1.0, Default_Options);
+      Assert
+        (not Out_1.Ok and then Out_1.Failure.Kind = Invalid_Input,
+         "qagi finite limits");
+      Out_1 :=
+        Qags_Pkg.Qags (Boom'Unrestricted_Access, 0.0, Inf, Default_Options);
+      Assert
+        (not Out_1.Ok and then Out_1.Failure.Kind = Invalid_Input,
+         "qags infinite limit");
+      Out_1 :=
+        Qags_Pkg.Qags (Boom'Unrestricted_Access, 2.0, 2.0, Default_Options);
+      Assert (Out_1.Ok and then Out_1.Value.Value = 0.0, "qags empty");
+      --  Given x^3 on [0, 2], then Qags is 4 within the tolerance.
+      Out_1 :=
+        Qags_Pkg.Qags (Cubic'Unrestricted_Access, 0.0, 2.0, Default_Options);
+      Assert
+        (Out_1.Ok
+         and then Out_1.Value.Result_Status = Converged
+         and then abs (Out_1.Value.Value - 4.0) < 1.0e-4,
+         "qags cubic");
       Opts.Max_Evaluations := 0;
       Out_1 := Exp_Sinh.Exp_Sinh (Boom'Unrestricted_Access, 0.0, Inf, Opts);
       Assert (not Out_1.Ok, "bad options");
@@ -864,6 +920,8 @@ package body Quad_Tests is
         "",
         18,
         33,
+        57,
+        23,
         22,
         34);
    procedure Check_Single is new
@@ -874,6 +932,8 @@ package body Quad_Tests is
         "_f32",
         13,
         28,
+        28,
+        18,
         22,
         22);
 
