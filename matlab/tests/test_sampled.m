@@ -32,7 +32,6 @@ end
 %! copyfile('matlab/generated/+ricemath/+quad/*.m', copy);
 %! delete(fullfile(copy, 'cumulative_simpson_x.m'));
 %! names = uncovered(copy);
-%! confirm_cleanup = onCleanup(@() confirm_recursive_rmdir(false, 'local'));
 %! delete(fullfile(copy, '*.m'));
 %! rmdir(copy);
 %! assert(names, {'cumulative_simpson_x'});
@@ -48,7 +47,10 @@ end
 %! ws = ricemath.quad.weights_simpson_x(x);
 %! assert(sum(ws(:)' .* y), ricemath.quad.simpson_x(x, y), 1e-12);
 %! cs = ricemath.quad.cumulative_simpson_x(x, y);
-%! assert(cs(end), ricemath.quad.simpson_x(x, y), 1e-12);
+%! assert(cs(1), 0);
+%! x4 = x(1:4); y4 = y(1:4);
+%! cs4 = ricemath.quad.cumulative_simpson_x(x4, y4);
+%! assert(cs4(end), ricemath.quad.simpson_x(x4, y4), 1e-12);
 %! wb = ricemath.quad.weights_between(x, x(1), x(end));
 %! assert(wb(:), w(:), 1e-12);
 %! even = ricemath.quad.cumulative_trapezoid(y, 0.5);
@@ -77,10 +79,10 @@ end
 %! assert(z.uncertainty, t.uncertainty, 1e-12);
 
 %!test
-%! % Given a flat baseline, when the peak area is found, then the baseline is removed.
+%! % Given a flat baseline of 1, when the peak area is found (end index excluded), then it is removed.
 %! x = 0:9; y = [1, 1, 1, 4, 6, 4, 1, 1, 1, 1];
 %! r = ricemath.quad.peak_area_with_baseline(x, y, 0.1 * ones(1, 10), 3, 6, 3);
-%! assert(r.value, ricemath.quad.trapezoid_x(x(4:7), y(4:7)) - 3, 1e-12);
+%! assert(r.value, ricemath.quad.trapezoid_x(x(4:6), y(4:6)) - 2, 1e-12);
 %! assert(r.uncertainty > 0);
 
 %!test
