@@ -27,7 +27,7 @@ public final class BehaviorTest {
         // Given the mpmath rows, when each call runs, then it is within 4 times the tolerance of the Rust test.
         int valid = 0, invalid = 0;
         for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of("tests/fixtures/principal_value.tsv"))) {
-            if (line.startsWith("#") || line.startsWith("kind")) continue;
+            if (line.startsWith("#") || line.startsWith("routine")) continue;
             String[] p = line.split("\t");
             int n = Integer.parseInt(p[2]);
             double a = parse(p[3]), b = parse(p[4]), c = parse(p[5]), want = parse(p[6]);
