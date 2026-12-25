@@ -319,8 +319,7 @@ static XLOPER12 *unc_peak(XLOPER12 *x, XLOPER12 *y, XLOPER12 *u, double first, d
     int error = whole_number(first, &i_start);
     if (error == 0) { error = whole_number(last, &i_end); }
     if (error == 0) { error = whole_number(base, &n_base); }
-    XLOPER12 *inputs[] = {x, y, u};
-    if (error == 0) { error = load_all(inputs, s, 3, 0); }
+    if (error == 0) { XLOPER12 *inputs[] = {x, y, u}; error = load_all(inputs, s, 3, 0); }
     if (error != 0) { return error_result(error); }
     error = map_code(function(s[0].values, s[1].values, s[2].values, s[0].count, i_start, i_end, n_base, &out, NULL)); free_all(s, 3);
     return unc_finish(error, &out, L"baseline from the samples next to the peak");
