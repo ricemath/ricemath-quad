@@ -134,6 +134,8 @@ See [Errors](#errors) for both forms.
 | [`ooura_cos`](#ooura_cos) | Adds up the area under a curve times a cosine wave, from 0 to infinity. |
 | [`filon_sin`](#filon_sin) | Adds up the area under a curve times a sine wave between two points. |
 | [`filon_cos`](#filon_cos) | Adds up the area under a curve times a cosine wave between two points. |
+| [`cauchy_pv`](#cauchy_pv) | Adds up f(x) / (x - c) between two points when c lies between them. |
+| [`cauchy_pv_infinite`](#cauchy_pv_infinite) | Adds up f(x) / (x - c) over the whole line. |
 | [`cubature`](#cubature) | Adds up the volume under a function of 2 to 8 variables on a box. |
 | [`triangle_sym2`](#triangle_sym2) | Adds up a function over a triangle with a fixed low-degree rule. |
 | [`tetrahedron_sym2`](#tetrahedron_sym2) | Adds up a function over a tetrahedron with a fixed low-degree rule. |
@@ -980,6 +982,76 @@ Area: 0.200000
 ```
 
 **Method:** Ooura double exponential rule for Fourier integrals.
+
+### `cauchy_pv`
+
+**In plain words:** Adds up the area under f(x) / (x - c) from a to b, when the pole c lies between a and b. The jump at c cancels from the two sides. f does not include the factor 1 / (x - c).
+
+**Call:** `r = ricemath.quad.cauchy_pv(f, a, b, c, limit, o)`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X, without the factor 1 / (x - c) | Return one finite real numeric scalar |
+| a | double scalar | X | Lower end | Finite, below b |
+| b | double scalar | X | Upper end | Finite |
+| c | double scalar | X | The pole | Finite, not equal to a or b |
+| limit | double scalar | 1 | Most steps | 50, 200 or 1000 |
+| o | scalar struct | mixed | Accuracy settings | See Accuracy; all three fields are required |
+
+**Result:** Scalar struct: `value` is the integral and `abserr` is its absolute error estimate, both double in X × Y units. `evaluations` counts callback calls and `steps` counts steps; both are uint32 with unit 1. `status` is a double scalar code with unit 1; 0 means the error goal was met. See [Errors](#errors).
+
+**Errors:** `ricemath:quad:invalid_input` for bad options, an end that is not finite, a not below b, or c equal to a or b; correct the input. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity at c or at a sample. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result. Errors raised by your callback keep their own identifiers. See [Errors](#errors). Only double values are offered here, so the float version of the C function has no MATLAB call.
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+% f is 1 on 0 to 1 s with the pole at 0.25 s.
+r = ricemath.quad.cauchy_pv(@(x) 1, 0, 1, 0.25, 200, o);
+fprintf('Area: %.6f\n', r.value);
+```
+
+```text
+Area: 1.098612
+```
+
+**Method:** Symmetric difference quotient around c, then the ordinary rule on the rest.
+
+### `cauchy_pv_infinite`
+
+**In plain words:** Adds up the area under f(x) / (x - c) over the whole line, from minus infinity to plus infinity. f does not include the factor 1 / (x - c).
+
+**Call:** `r = ricemath.quad.cauchy_pv_infinite(f, c, limit, o)`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| f | function_handle | Y | Value for one scalar double coordinate in X, without the factor 1 / (x - c) | Return one finite real numeric scalar |
+| c | double scalar | X | The pole | Finite |
+| limit | double scalar | 1 | Most steps | 50, 200 or 1000 |
+| o | scalar struct | mixed | Accuracy settings | See Accuracy; all three fields are required |
+
+**Result:** Scalar struct: `value` is the integral and `abserr` is its absolute error estimate, both double in X × Y units. `evaluations` counts callback calls and `steps` counts steps; both are uint32 with unit 1. `status` is a double scalar code with unit 1; 0 means the error goal was met. See [Errors](#errors).
+
+**Errors:** `ricemath:quad:invalid_input` for bad options or a c that is not finite; correct the input. `ricemath:quad:non_finite_value` if the callback returns NaN or infinity at c or at a sample. `ricemath:quad:callback` for a nonnumeric, complex or nonscalar callback result. Errors raised by your callback keep their own identifiers. See [Errors](#errors). Only double values are offered here, so the float version of the C function has no MATLAB call.
+
+**Example:**
+
+```matlab
+o = ricemath.quad.options_default();
+% A Lorentz line with the pole at 0.5 m.
+r = ricemath.quad.cauchy_pv_infinite(@(x) 1 / (1 + x^2), 0.5, 200, o);
+fprintf('Area: %.6f\n', r.value);
+```
+
+```text
+Area: -1.256637
+```
+
+**Method:** Symmetric difference quotient around c, then the ordinary rule on the rest.
 
 ### `filon_sin`
 
