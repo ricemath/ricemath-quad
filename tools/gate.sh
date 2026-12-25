@@ -616,6 +616,8 @@ step "Ada: build with warnings as errors (ada/)"
 ada_obj="$PWD/target/ada"
 export RICEMATH_ADA_OBJ="$ada_obj" GPR_PROJECT_PATH="/usr/share/gpr${GPR_PROJECT_PATH:+:$GPR_PROJECT_PATH}"
 (cd ada && gprbuild -p -q -P ricemath_quad.gpr)
+step "Ada: coverage of the C header"
+python3 -I tools/check_ada_coverage.py
 step "Ada: gnatformat --check"
 (cd ada && gnatformat --check -P ricemath_quad.gpr && gnatformat --check -P tests.gpr)
 step "Ada: gnatcheck"

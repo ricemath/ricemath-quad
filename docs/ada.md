@@ -733,6 +733,10 @@ trapezoid_x_u: 7.5 0.18708286933869708
 error: invalid input: coordinates must rise strictly
 ```
 
+## Functions that are not in the Ada port
+
+`Cubature` (adaptive integral over a box of 2 to 8 dimensions) is not in the Ada port yet. Use the Rust, C or Go library for it. The script `tools/check_ada_coverage.py` reads the C header and fails when a function is missing from `ada/src` and not in its list of exceptions.
+
 ## Release notes
 
 - New: `Triangle_Sym2`, `Tetrahedron_Sym2`, `Triangle_Gauss`, `Tetrahedron_Gauss` and `Qagp`. `Cubature` is still open in the Ada port.
