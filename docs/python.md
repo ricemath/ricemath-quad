@@ -89,6 +89,8 @@ records and `Options` are shared by both precisions.
 | `qag` | `qag_f32` | `rm_quad_qag` | `(f, a, b, pair=Pair.GK21, limit=200, options=None)` → `Integral` |
 | `qags` | `qags_f32` | `rm_quad_qags` | `(f, a, b, limit=200, options=None)` → `Integral` |
 | `qagi` | `qagi_f32` | `rm_quad_qagi` | Same as `qags`; infinite endpoints allowed |
+| `cauchy_pv` | `cauchy_pv_f32` | `rm_quad_cauchy_pv` | `(f, a, b, c, limit=200, options=None)` → `Integral`; `f` leaves out `1 / (x - c)` |
+| `cauchy_pv_infinite` | `cauchy_pv_infinite_f32` | `rm_quad_cauchy_pv_infinite` | `(f, c, limit=200, options=None)` → `Integral`, whole line |
 | `tanh_sinh` | `tanh_sinh_f32` | `rm_quad_tanh_sinh` | `(f, a, b, options=None)` → `Integral` |
 | `exp_sinh` | `exp_sinh_f32` | `rm_quad_exp_sinh` | Same form; one infinite endpoint |
 | `sinh_sinh` | `sinh_sinh_f32` | `rm_quad_sinh_sinh` | `(f, options=None)` → `Integral`, whole line |

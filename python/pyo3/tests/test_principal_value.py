@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the principal value reference rows, when replayed, then values agree with the Rust test."""
 
