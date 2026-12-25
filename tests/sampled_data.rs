@@ -248,7 +248,14 @@ fn invalid_inputs_give_errors() {
     assert!(is_invalid(simpson_x(&x, &[1.0, f64::NAN, 2.0])));
     assert!(is_invalid(trapezoid_x_u(&x, &y, &u[..2])));
     assert!(is_invalid(simpson_x_u(&x, &y, &u, &mut short)));
-    // negative uncertainty
+}
+
+#[test]
+fn invalid_uncertainties_give_errors() {
+    let x = [0.0, 1.0, 3.0];
+    let y = [1.0, 2.0, 4.0];
+    let u = [0.1; 3];
+    let mut w = [0.0; 3];
     assert!(is_invalid(trapezoid_x_u(&x, &y, &[0.1, -0.1, 0.1])));
     assert!(is_invalid(simpson_x_u(&x, &y, &[0.1, -0.1, 0.1], &mut w)));
     assert!(is_invalid(trapezoid_xy_u(&x, &[0.1, -0.1, 0.1], &y, &u)));
@@ -273,14 +280,23 @@ fn invalid_inputs_give_errors() {
         &ones,
         &not_psd
     )));
-    // limits of weights_between
+}
+
+#[test]
+fn invalid_limits_give_errors() {
+    let x = [0.0, 1.0, 3.0];
+    let mut w = [0.0; 3];
+    let mut short = [0.0; 2];
     assert!(is_invalid(weights_between(&x, -0.5, 2.0, &mut w)));
     assert!(is_invalid(weights_between(&x, 0.5, 3.5, &mut w)));
     assert!(is_invalid(weights_between(&x, 2.0, 2.0, &mut w)));
     assert!(is_invalid(weights_between(&x, 2.0, 1.0, &mut w)));
     assert!(is_invalid(weights_between(&x, f64::NAN, 1.0, &mut w)));
     assert!(is_invalid(weights_between(&x, 0.5, 2.0, &mut short)));
-    // peak area: indices and window
+}
+
+#[test]
+fn invalid_peak_arguments_give_errors() {
     let px = [0.0, 1.0, 2.0, 3.0, 4.0];
     let py = [1.0; 5];
     let pu = [0.1; 5];
