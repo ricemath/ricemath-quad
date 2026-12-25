@@ -15,15 +15,19 @@ package body Principal_Value_Tests is
    use Ricemath_Quad;
    package H renames Ricemath_Quad.Long_Float_Helpers;
    package Types renames Ricemath_Quad.Long_Float_Types;
-   package Gauss is new
-     Ricemath_Quad.Generic_Gauss (Long_Float, Types, H);
+   package Gauss is new Ricemath_Quad.Generic_Gauss (Long_Float, Types, H);
    package Kronrod is new
      Ricemath_Quad.Generic_Kronrod (Long_Float, Types, H, Gauss);
    package Qags_Pkg is new
      Ricemath_Quad.Generic_Qags (Long_Float, Types, H, Gauss, Kronrod);
    package Pv is new
      Ricemath_Quad.Generic_Principal_Value
-       (Long_Float, Types, H, Gauss, Kronrod, Qags_Pkg);
+       (Long_Float,
+        Types,
+        H,
+        Gauss,
+        Kronrod,
+        Qags_Pkg);
 
    package Long_Float_IO is new Ada.Text_IO.Float_IO (Long_Float);
 
@@ -82,26 +86,33 @@ package body Principal_Value_Tests is
          pragma Unreferenced (Line);
          function F (Name : String) return String
          is (Field (Columns, Data, Name));
-         Name  : constant String := F ("kind");
-         O     : constant Long_Float := Num (F ("o"));
-         Opt   : constant Types.Options :=
+         Name : constant String := F ("kind");
+         O    : constant Long_Float := Num (F ("o"));
+         Opt  : constant Types.Options :=
            (Epsabs          => Num (F ("epsabs")),
             Epsrel          => Num (F ("epsrel")),
             Max_Evaluations => Default_Max_Evaluations);
-         R     : Types.Outcome;
-         Err   : Long_Float;
+         R    : Types.Outcome;
+         Err  : Long_Float;
       begin
          Kind :=
-           (if Name = "const" then 0
-            elsif Name = "pow" then 1
-            elsif Name = "exp" then 2
+           (if Name = "const"
+            then 0
+            elsif Name = "pow"
+            then 1
+            elsif Name = "exp"
+            then 2
             else 3);
          Pow := Num (F ("n"));
          if F ("routine") = "cpv" then
             R :=
               Pv.Cauchy_Pv
                 (Integrand'Unrestricted_Access,
-                 Num (F ("a")), Num (F ("b")), Num (F ("c")), Opt, 200);
+                 Num (F ("a")),
+                 Num (F ("b")),
+                 Num (F ("c")),
+                 Opt,
+                 200);
          else
             R :=
               Pv.Cauchy_Pv_Infinite
@@ -118,8 +129,7 @@ package body Principal_Value_Tests is
          Assert (R.Value.Result_Status = Converged, "status");
          Assert
            (Err
-            <= 4.0 * Types.Tolerance (Opt, O)
-               + 1.0e-12 * H.Fmax (abs O, 1.0),
+            <= 4.0 * Types.Tolerance (Opt, O) + 1.0e-12 * H.Fmax (abs O, 1.0),
             "value");
          Assert (R.Value.Abserr >= Err, "abserr below the error");
          Assert (R.Value.Evaluations > 0, "evaluations");
