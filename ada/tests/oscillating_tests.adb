@@ -13,11 +13,13 @@ package body Oscillating_Tests is
    package Types renames Ricemath_Quad.Long_Float_Types;
    package Ooura is new
      Ricemath_Quad.Generic_Ooura
-       (Long_Float, Ricemath_Quad.Long_Float_Types,
+       (Long_Float,
+        Ricemath_Quad.Long_Float_Types,
         Ricemath_Quad.Long_Float_Helpers);
    package Filon is new
      Ricemath_Quad.Generic_Filon
-       (Long_Float, Ricemath_Quad.Long_Float_Types,
+       (Long_Float,
+        Ricemath_Quad.Long_Float_Types,
         Ricemath_Quad.Long_Float_Helpers);
 
    Calls : Natural := 0;
@@ -111,7 +113,8 @@ package body Oscillating_Tests is
    procedure Test_Replay (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Replay (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opts : constant Types.Options := (1.0e-11, 1.0e-11, 200_000);
+      Opts                                               :
+        constant Types.Options := (1.0e-11, 1.0e-11, 200_000);
       Sin_Rows, Cos_Rows, Filon_Sin_Rows, Filon_Cos_Rows : Natural := 0;
 
       procedure Visit (Columns, Data : Row; Line : Positive);
@@ -141,8 +144,7 @@ package body Oscillating_Tests is
             end if;
          else
             declare
-               G : constant Filon.Integrand :=
-                 Filon.Integrand (F);
+               G : constant Filon.Integrand := Filon.Integrand (F);
             begin
                R :=
                  (if Kind = "sin"
@@ -165,8 +167,7 @@ package body Oscillating_Tests is
       end Visit;
    begin
       Assert
-        (Read ("tests/fixtures/oscillatory.tsv", Visit'Access) > 0,
-         "no rows");
+        (Read ("tests/fixtures/oscillatory.tsv", Visit'Access) > 0, "no rows");
       Assert (Sin_Rows >= 14, "ooura_sin rows");
       Assert (Cos_Rows >= 7, "ooura_cos rows");
       Assert (Filon_Sin_Rows >= 20, "filon_sin rows");
@@ -185,8 +186,7 @@ package body Oscillating_Tests is
       Inf := Inf * 2.0;
       Calls := 0;
       R := Ooura.Ooura_Sin (Poly_X'Unrestricted_Access, 0.0, Opts);
-      Assert
-        (not R.Ok and then R.Failure.Kind = Invalid_Input, "omega zero");
+      Assert (not R.Ok and then R.Failure.Kind = Invalid_Input, "omega zero");
       R := Ooura.Ooura_Cos (Poly_X'Unrestricted_Access, -1.0, Opts);
       Assert
         (not R.Ok and then R.Failure.Kind = Invalid_Input, "omega negative");
