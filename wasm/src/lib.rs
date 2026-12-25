@@ -73,17 +73,6 @@ static BUFFERS: Storage = Storage(UnsafeCell::new((initial!(), initial!())));
 #[link(wasm_import_module = "env")]
 unsafe extern "C" {
     fn rm_quad_host(handle: u32, x: f64) -> f64;
-    fn rm_quad_host_n(handle: u32, point: u32, n: u32) -> f64;
-}
-/// Calls the host with the address of a point in module memory.
-#[cfg(target_arch = "wasm32")]
-fn host_call_n(handle: u32, point: usize, n: usize) -> f64 {
-    // SAFETY: the host provides the declared function and reads only the n values at point.
-    unsafe { rm_quad_host_n(handle, u32::try_from(point).unwrap_or(u32::MAX), u32::try_from(n).unwrap_or(u32::MAX)) }
-}
-#[cfg(not(target_arch = "wasm32"))]
-fn host_call_n(_handle: u32, _point: usize, _n: usize) -> f64 {
-    f64::NAN
 }
 #[cfg(not(target_arch = "wasm32"))]
 type HostFunction = fn(u32, f64) -> f64;
@@ -197,7 +186,7 @@ rm_quad_simpson_f32, rm_quad_epsilon_limit_f32 );
 macro_rules! oscillating {
     ($t:ty, $index:tt, $trampoline:ident, $trampoline_n:ident, $buffers:ident, $osc:ident, $cub:ident, $osin:ident, $ocos:ident, $fsin:ident, $fcos:ident, $cubature:ident) => {
         unsafe extern "C" fn $trampoline(x: $t, ctx: *mut c_void) -> $t { <$t as ricemath_quad::Float>::from_f64(host_call(u32::try_from(ctx.addr()).unwrap_or(u32::MAX), f64::from(x))) }
-        unsafe extern "C" fn $trampoline_n(x: *const $t, n: usize, ctx: *mut c_void) -> $t { <$t as ricemath_quad::Float>::from_f64(host_call_n(u32::try_from(ctx.addr()).unwrap_or(u32::MAX), x.addr(), n)) }
+        unsafe extern "C" fn $trampoline_n(x: *const $t, _n: usize, ctx: *mut c_void) -> $t { <$t as ricemath_quad::Float>::from_f64(host_call(u32::try_from(ctx.addr()).unwrap_or(u32::MAX), x.addr() as f64)) }
         /// Runs routine 0 (`ooura_sin`), 1 (`ooura_cos`), 2 (`filon_sin`) or 3 (`filon_cos`); a and b are ignored by 0 and 1.
         /// Writes integral on success and error on every return.
         #[unsafe(no_mangle)]
