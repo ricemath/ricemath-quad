@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Coverage test of the Ada port (standard library, under 1 second).
 
 Reads capi/include/ricemath_quad.h and fails when a C function (without the prefix rm_quad_)
