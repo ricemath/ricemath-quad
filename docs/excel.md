@@ -63,9 +63,9 @@ The namespace is `QUAD`. All calculations use double precision. Let X be the uni
 | [`QUAD.DEFAULTS`](#quaddefaults) | `=QUAD.DEFAULTS()` | One row of three cells |
 | [`QUAD.EPSILON_LIMIT`](#quadepsilon_limit) | `=QUAD.EPSILON_LIMIT(terms)` | One row of two cells |
 
-A range is read row by row. Use one row or one column when the order matters. Excel ranges hold data, not functions. So the functions that need a function to call are not in Excel. For those, use the [WebAssembly wrapper](https://github.com/ricemath/ricemath-quad/blob/main/docs/wasm.md).
+A range is read row by row. Use one row or one column when the order matters. Excel ranges hold data, not functions. So the functions that need a function to call are not in Excel. This holds for the oscillating functions `ooura_sin`, `ooura_cos`, `filon_sin` and `filon_cos`, and for the cubature functions that take a function of 2 to 8 numbers. For those, use the [WebAssembly wrapper](https://github.com/ricemath/ricemath-quad/blob/main/docs/wasm.md).
 
-Not in this language: adaptive_simpson cauchy_pv cauchy_pv_infinite exp_sinh gauss_kronrod gauss_legendre qag qagi qags romberg sinh_sinh tanh_sinh
+Not in this language: adaptive_simpson cauchy_pv cauchy_pv_infinite exp_sinh filon_cos filon_sin gauss_kronrod gauss_legendre ooura_cos ooura_sin qag qagi qags romberg sinh_sinh tanh_sinh
 
 ### `QUAD.TRAPEZOID`
 

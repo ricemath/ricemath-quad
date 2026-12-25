@@ -64,6 +64,13 @@ Reference: `tests/fixtures/cubature.tsv` (exact rational moment solution; mpmath
 - An infinite limit in `nested2`, `nested3` and the simplex rules: not supported (`InvalidInput`); `cubature` supports it on a box.
 - Root re-exports and `capi/`, other languages: next tasks.
 
-## Languages
+## Languages that have the functions now
+
+- Go: `NewGenzMalikRule`, `GenzMalikBox`, `Cubature` (`go/cubature.go`, test `go/cubature_test.go`).
+- Go: `Nested2`, `Nested3`, `TriangleSym2`, `TetrahedronSym2`, `TriangleGauss`, `TetrahedronGauss` (`go/cubature_nested.go`, test `go/cubature_nested_test.go`).
+- WebAssembly and JavaScript: `cubature` only (`wasm/js/quad.js`, test `wasm/tests/oscillating.mjs`). The nested, triangle and tetrahedron functions are not offered there yet; the box function is the one that a page needs most. Excel add-in: not offered, for the same reason as the oscillating functions (a range holds data, not a function). Ada: not yet.
+- Ada, WebAssembly and the Excel add-in: not yet.
+
+## Languages (C library)
 
 Rust and the C library have `cubature` (`rm_quad_cubature`, boxes limit 25, 50 or 100) and the four simplex rules, each with `_f32`. `nested2`, `nested3` and `genz_malik_box` are not in the C library yet; the other languages do not have any of these functions yet.

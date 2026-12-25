@@ -74,6 +74,10 @@ type set is `~float32 | ~float64`, so named types are accepted too.
 | `sampled::trapezoid` | `Trapezoid` |
 | `sampled::trapezoid_x` | `TrapezoidX` |
 | `sampled::simpson` | `Simpson` |
+| `ooura::ooura_sin` | `OouraSin` |
+| `ooura::ooura_cos` | `OouraCos` |
+| `filon::filon_sin` | `FilonSin` |
+| `filon::filon_cos` | `FilonCos` |
 | `Float` | `Float` |
 | `Options<T>`, `Options::default` | `Options[T]`, `DefaultOptions` |
 | `Options::tolerance`, `Options::validate` | `Tolerance`, `Validate` methods |
@@ -123,6 +127,24 @@ the integrand returned {value} at x = {x}
 Special values print as `NaN`, `inf`, and `-inf`. A nil error can accompany an unconverged approximation. Check `r.IsConverged()` or `r.Status`: subdivision,
 evaluation, roundoff and convergence limits return the best approximation found. `Status.Ier()` maps to QUADPACK codes 0 through 5; `StatusEvaluationLimit` maps
 to 1, like `StatusSubdivisionLimit`.
+
+## Oscillating integrals
+
+`OouraSin` and `OouraCos` integrate `f(x)` times `sin(omega * x)` or `cos(omega * x)` from 0 to infinity. `omega` is in radians per unit of `x` and must be
+finite and above 0. `FilonSin` and `FilonCos` do the same on a finite range `[a, b]`; `omega` may be 0 or negative, and `a > b` gives the negative.
+Each returns an `Integral` with the value, an error estimate, the number of calls of `f` and a `Status`. An invalid `omega`, limit or option gives
+`ErrInvalidInput`; a NaN or infinite value of `f` gives `ErrNonFiniteValue`.
+
+```go
+r, _ := quad.OouraSin(func(x float64) float64 { return 1 / x }, 1, quad.DefaultOptions[float64]())
+fmt.Printf("%.7f\n", r.Value) // 1.5707963, which is pi / 2
+f, _ := quad.FilonSin(func(x float64) float64 { return x }, 0, 1, 10, quad.DefaultOptions[float64]())
+fmt.Printf("%.10f\n", f.Value) // 0.0784669418
+```
+
+The tests of `go/oscillating_test.go` read `tests/fixtures/oscillatory.tsv` in place and use the tolerance of the Rust test, `1e-8 * max(1, |reference|)`.
+`oscillatory.tsv` rows are replayed at `epsabs = epsrel = 1e-11`. The Go results agree with Rust to the fixture tolerance, not bit for bit, because
+Go's `math` functions differ from libm in the last bits. The Go package has `Cubature`, `GenzMalikBox`, `NewGenzMalikRule`, `Nested2`, `Nested3`, `TriangleSym2`, `TetrahedronSym2`, `TriangleGauss` and `TetrahedronGauss`.
 
 ## Results and bits
 

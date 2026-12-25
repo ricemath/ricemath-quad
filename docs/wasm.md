@@ -81,12 +81,12 @@ The gate copies the module without the `catalog` feature to
 ## Module ABI
 
 The only import is `env.rm_quad_host(handle: u32, x: f64) -> f64`.
-It evaluates the JavaScript function identified by handle. The f32 trampoline widens x to f64 and rounds the return to f32.
+It evaluates the JavaScript function identified by handle. For `rm_quad_wasm_cubature`, x is the address of the point (an array of `dimension` values of T) in module memory; the host reads it before it returns. The f32 trampoline widens x to f64 and rounds the return to f32.
 One instance runs on one thread; callbacks may call the module again. Results from an inner call remain until the outer call finishes.
 Read buffers before another call overwrites them. Alloc is the only allocation; a Rust panic traps as `WebAssembly.RuntimeError`.
 All pointers are offsets into the module's linear memory. Strings are static and NUL terminated.
 
-The 21 exports below use T = f64, or f32 for names ending in `_f32`.
+The 25 exports below use T = f64, or f32 for names ending in `_f32`.
 Computational calls return an i32 code, write error on every return, and write results only for code 0.
 Code 100 means `unknown_routine`; invalid routines do not call the host.
 
@@ -94,6 +94,10 @@ Code 100 means `unknown_routine`; invalid routines do not call the host.
 |---|---|---|---|
 | `rm_quad_wasm_integrate` | routine, handle: u32; a, b: f64; pair, limit: u32; epsabs, epsrel: f64; max_evaluations: u32 | i32 | integral, error |
 | `rm_quad_wasm_integrate_f32` | routine, handle: u32; a, b: f32; pair, limit: u32; epsabs, epsrel: f32; max_evaluations: u32 | i32 | integral, error |
+| `rm_quad_wasm_oscillating` | routine, handle: u32; a, b, omega: f64; epsabs, epsrel: f64; max_evaluations: u32 | i32 | integral, error |
+| `rm_quad_wasm_oscillating_f32` | routine, handle: u32; a, b, omega: f32; epsabs, epsrel: f32; max_evaluations: u32 | i32 | integral, error |
+| `rm_quad_wasm_cubature` | handle, dimension: u32; lower, upper: *const f64; limit: u32; epsabs, epsrel: f64; max_evaluations: u32 | i32 | integral, error |
+| `rm_quad_wasm_cubature_f32` | handle, dimension: u32; lower, upper: *const f32; limit: u32; epsabs, epsrel: f32; max_evaluations: u32 | i32 | integral, error |
 | `rm_quad_wasm_gauss_legendre` | handle: u32; a, b: f64; n: u32 | i32 | scalar[0], error |
 | `rm_quad_wasm_gauss_legendre_f32` | handle: u32; a, b: f32; n: u32 | i32 | scalar[0], error |
 | `rm_quad_wasm_gauss_kronrod` | handle: u32; a, b: f64; pair: u32 | i32 | rule, error |
@@ -116,6 +120,7 @@ Code 100 means `unknown_routine`; invalid routines do not call the host.
 
 Routines: 0 qag, 1 qags, 2 qagi, 3 tanh_sinh, 4 exp_sinh, 5 sinh_sinh, 6 romberg, 7 adaptive_simpson.
 Only qag uses pair; routines 0 through 2 use limit (50, 200 or 1000); sinh_sinh ignores a and b.
+Oscillating routines: 0 ooura_sin, 1 ooura_cos, 2 filon_sin, 3 filon_cos; routines 0 and 1 ignore a and b. Cubature limit: 25, 50 or 100 boxes.
 Sampled rules: 0 trapezoid(y, dx), 1 trapezoid_x(x, y), 2 simpson(y, dx).
 Required input arrays must be aligned, readable for n elements, and disjoint from buffers; unused arrays are ignored.
 Alloc uses alignment 8; bytes = 0 returns null. Free ignores null; other pointers require the original byte count.
@@ -155,6 +160,9 @@ Both precision objects have these members; `f` is a function of one number:
 | `trapezoid`, `simpson` | `y, dx` | number |
 | `trapezoidX` | `x, y` | number |
 | `epsilonLimit` | `terms` | `{ value, abserr }` |
+| `oouraSin`, `oouraCos` | `f, omega, options?` | Integral |
+| `filonSin`, `filonCos` | `f, a, b, omega, options?` | Integral |
+| `cubature` | `f, lower, upper, options?` | Integral; `f` gets one array per point |
 
 Integral is `{ value, abserr, evaluations, steps, status }`, with status a string
 such as `converged` or `evaluation_limit`. A nonconverged status is returned.
