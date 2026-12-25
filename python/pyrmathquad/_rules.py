@@ -175,6 +175,6 @@ exports = ["Integral", "Options", "Pair", "RuleEstimate", "Status"]
 for _suffix in ("", "_f32"):
     globals()["default_options" + _suffix] = partial(_defaults, _suffix)
     exports += ["default_options" + _suffix]
-    for _name in (native.rule_names + " " + native.pv_names).split():
+    for _name in native.rule_names.split():
         globals()[_name + _suffix] = _bind(_name, _suffix)
         exports += [_name + _suffix]
