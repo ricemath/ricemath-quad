@@ -9,9 +9,9 @@ const MaxDimension = 8
 type GenzMalikRule[T Float] struct {
 	Dimension int
 	A, B, C   T
-	// W7 are the degree 7 weights: centre, a, b, pairs, vertices.
+	// W7 are the degree 7 weights: center, a, b, pairs, vertices.
 	W7 [5]T
-	// W5 are the degree 5 weights: centre, a, b, pairs.
+	// W5 are the degree 5 weights: center, a, b, pairs.
 	W5 [4]T
 }
 

@@ -221,10 +221,10 @@ func filonCoefficients[T Float](y, nodes [5]T) (poly [5]T) {
 }
 
 func filonPanel[T Float](f func(T) T, lo, hi, omega T, cosine bool, nodes [5]T) (T, error) {
-	centre, half := 0.5*(lo+hi), 0.5*(hi-lo)
+	center, half := 0.5*(lo+hi), 0.5*(hi-lo)
 	var y [5]T
 	for i, s := range nodes {
-		v, err := eval(f, centre+half*s)
+		v, err := eval(f, center+half*s)
 		if err != nil {
 			return 0, err
 		}
@@ -232,7 +232,7 @@ func filonPanel[T Float](f func(T) T, lo, hi, omega T, cosine bool, nodes [5]T) 
 	}
 	poly := filonCoefficients(y, nodes)
 	c, s := filonMoments(omega * half)
-	sc, cc := sin(omega*centre), cos(omega*centre)
+	sc, cc := sin(omega*center), cos(omega*center)
 	var sum T
 	for k, p := range poly {
 		if cosine {
@@ -245,7 +245,7 @@ func filonPanel[T Float](f func(T) T, lo, hi, omega T, cosine bool, nodes [5]T) 
 }
 
 // orderLimits returns the limits in increasing order and the sign of the swap.
-func orderLimits[T Float](a, b T) (T, T, T) {
+func orderLimits[T Float](a, b T) (lo, hi, sign T) {
 	if a > b {
 		return b, a, -1
 	}
