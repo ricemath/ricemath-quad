@@ -52,6 +52,12 @@ PLAIN = re.compile(
 
 # Functions that only the Rust crate has so far; each binding task removes its names here.
 RUST_ONLY = {"ooura_sin", "ooura_cos", "filon_sin", "filon_cos"}
+# Functions that are not at the crate root. The pages of C, COBOL and Ada must give each of
+# them a section, or name it on the line "Not in this language".
+STRICT_EXTRA = ["ooura_sin", "ooura_cos", "filon_sin", "filon_cos", "cubature",
+                "triangle_sym2", "tetrahedron_sym2", "triangle_gauss",
+                "tetrahedron_gauss"]  # fmt: skip
+STRICT_PAGES = ("docs/c-api.md", "cobol/README.md", "docs/ada.md")
 
 
 def norm(name: str) -> str:
@@ -135,8 +141,9 @@ def check_page(name: str, text: str, funcs: list[str], ref: dict) -> list[str]:
 def run() -> int:
     """Check every user page."""
     funcs = root_functions(Path("src/lib.rs").read_text(encoding="utf-8"))
+    every = funcs + [f for f in STRICT_EXTRA if f not in funcs]
     secs = sections(Path("docs/pages/functions.md").read_text(encoding="utf-8"))
-    ref = {f: plain(find(secs, f)) for f in funcs}
+    ref = {f: plain(find(secs, f)) for f in every}
     paths = sorted({str(q) for pat in PAGES for q in Path().glob(pat)})
     bad = [
         f"{p}: {x}"
@@ -144,7 +151,9 @@ def run() -> int:
         for x in check_page(
             p,
             Path(p).read_text(encoding="utf-8"),
-            funcs if p.endswith("pages/functions.md") else [f for f in funcs if f not in RUST_ONLY],
+            every
+            if p.endswith("pages/functions.md") or p in STRICT_PAGES
+            else [f for f in funcs if f not in RUST_ONLY],
             ref,
         )
     ]
@@ -188,6 +197,18 @@ def self_test() -> int:
         ("x.md", good, ("\nx\n", "\nsee PLAN.md\n"), True),
         ("x.md", good + "\n## Technical notes\nmutants\n", "", False),
         ("x.md", good, ("NewGamma", "Q"), True),
+        (  # a function with no section and not on the line is a fault
+            "docs/c-api.md",
+            good.replace("NewGamma", "Q"),
+            "",
+            True,
+        ),
+        (  # the line may list names with commas and backticks
+            "docs/c-api.md",
+            good.replace("NewGamma", "Q") + "\nNot in this language: `gamma`, `delta`.",
+            "",
+            False,
+        ),
         (
             "x.md",
             good.replace("NewGamma", "Q") + "\nNot in this language: gamma",

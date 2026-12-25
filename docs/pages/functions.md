@@ -258,7 +258,7 @@ The double exponential functions ([exp_sinh](#exp_sinh), [sinh_sinh](#sinh_sinh)
 
 ## Oscillating integrals
 
-Functions for a curve multiplied by a sine or cosine wave, for example `sin(x) / x`. A plain rule needs very many points for a fast wave. These rules use the wave exactly, so they stay accurate from a slow wave to a very fast one. Go and JavaScript (WebAssembly) have `ooura_sin`, `ooura_cos`, `filon_sin` and `filon_cos` as `OouraSin`, `OouraCos`, `FilonSin`, `FilonCos` and `oouraSin`, `oouraCos`, `filonSin`, `filonCos`. The Excel add-in cannot offer them, because a cell range holds data and not a function. Ada does not have them yet.
+Functions for a curve multiplied by a sine or cosine wave, for example `sin(x) / x`. A plain rule needs very many points for a fast wave. These rules use the wave exactly, so they stay accurate from a slow wave to a very fast one. Go and JavaScript (WebAssembly) have `ooura_sin`, `ooura_cos`, `filon_sin` and `filon_cos` as `OouraSin`, `OouraCos`, `FilonSin`, `FilonCos` and `oouraSin`, `oouraCos`, `filonSin`, `filonCos`. C has them as `rm_quad_ooura_sin` and so on, and Ada as `Ooura_Sin`, `Ooura_Cos`, `Filon_Sin` and `Filon_Cos`. The Excel add-in cannot offer them, because a cell range holds data and not a function.
 
 ### ooura_sin
 **In plain words:** Adds up `f(x)` times `sin(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / x`.  
