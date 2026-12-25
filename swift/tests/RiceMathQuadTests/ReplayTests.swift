@@ -96,7 +96,7 @@ final class ReplayTests: XCTestCase {
                 name = row[2]
                 codeIndex = 6
                 if single {
-                    let dx = float(row[3]), x = floats(row[4]), y = floats(row[5])
+                    let dx = row[3] == "-" ? 0 : float(row[3]), x = floats(row[4]), y = floats(row[5])
                     run = {
                         switch name {
                         case "trapezoid": return [hex(try Quad.trapezoid(y, dx))]
@@ -106,7 +106,7 @@ final class ReplayTests: XCTestCase {
                         }
                     }
                 } else {
-                    let dx = double(row[3]), x = doubles(row[4]), y = doubles(row[5])
+                    let dx = row[3] == "-" ? 0 : double(row[3]), x = doubles(row[4]), y = doubles(row[5])
                     run = {
                         switch name {
                         case "trapezoid": return [hex(try Quad.trapezoid(y, dx))]
