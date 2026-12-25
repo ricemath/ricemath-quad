@@ -39,7 +39,9 @@ fn specs() -> Vec<(String, String)> {
         // The functions of the module `cubature` have no page in docs/validation yet: the row
         // QUAD-CUBATURE-RS may not change that folder. Their routes are in spec/ and
         // docs/expansion/cubature-rs.md; a later row adds the pages and removes this filter.
-        .filter(|text| scalar(text, "module:") != "cubature")
+        // The module `principal_value` is in the same state: its routes are in spec/ and in
+        // docs/expansion/cauchy-principal-value.md.
+        .filter(|text| !["cubature", "principal_value"].contains(&scalar(text, "module:")))
         .map(|text| (scalar(&text, "name:").to_owned(), text))
         .collect();
     specs.sort();
