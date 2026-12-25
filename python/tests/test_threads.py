@@ -44,11 +44,10 @@ def snapshot(call: Callable, precision: str) -> tuple:
     return (0, *(bits(value) if isinstance(value, float) else int(value) for value in values))
 
 
-def test_concurrent_calls_equal_serial_bits(catalog: tuple[dict, list]) -> None:
-    """Given replay problems, when run four times on eight threads, then all bits agree."""
-    started = time.monotonic()
+def replay_work(catalog: tuple[dict, list]) -> list[tuple[Callable, str]]:
+    """Return the replay calls as (call, precision) pairs."""
     problems, calls = catalog
-    work = []
+    work: list[tuple[Callable, str]] = []
     for kind, fields in calls:
         precision = fields[0]
         suffix = "_f32" if precision == "f32" else ""
@@ -104,6 +103,13 @@ def test_concurrent_calls_equal_serial_bits(catalog: tuple[dict, list]) -> None:
                         ),
                     ),
                 )
+    return work
+
+
+def test_concurrent_calls_equal_serial_bits(catalog: tuple[dict, list]) -> None:
+    """Given replay problems, when run four times on eight threads, then all bits agree."""
+    started = time.monotonic()
+    work = replay_work(catalog)
     serial = [snapshot(*job) for job in work]
     expect(work and {precision for _, precision in work} == {"f64", "f32"})
     with ThreadPoolExecutor(max_workers=8) as pool:

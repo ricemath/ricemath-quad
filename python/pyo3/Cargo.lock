@@ -115,11 +115,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ricemath-quad-capi"
+version = "0.1.2"
+dependencies = [
+ "libm",
+ "ricemath-quad",
+]
+
+[[package]]
 name = "ricemath-quad-pyo3"
 version = "0.1.2"
 dependencies = [
  "pyo3",
  "ricemath-quad",
+ "ricemath-quad-capi",
 ]
 
 [[package]]
