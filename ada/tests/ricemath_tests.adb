@@ -6,6 +6,7 @@ with Ricemath_Quad.Long_Float_Types;
 with Ada.Text_IO;
 with Doc_Tests;
 with Quad_Tests;
+with Oscillating_Tests;
 with Sampled_Tests;
 with Tables_Tests;
 with Test_Support;
@@ -158,6 +159,7 @@ package body Ricemath_Tests is
       S.Add_Test (new Doc_Tests.Case_Type);
       S.Add_Test (new Quad_Tests.Case_Type);
       S.Add_Test (new Sampled_Tests.Case_Type);
+      S.Add_Test (new Oscillating_Tests.Case_Type);
       return S;
    end Suite;
 end Ricemath_Tests;
