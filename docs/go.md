@@ -110,6 +110,56 @@ type set is `~float32 | ~float64`, so named types are accepted too.
 QAG, QAGS and QAGI clear the workspace after validation; reuse it between calls and use separate workspaces concurrently.
 `Float` supports both `float32` and `float64`; `DefaultOptions` supplies type-appropriate tolerances.
 
+## Sampled data with uncertainty
+
+Go has all 13 functions of `ricemath_quad::sampled`. They are translations of the Rust code. The first call is the plain one: give the lists, get the result.
+
+`Uncertain[T]` is a struct with `Value` and `Uncertainty`, both in x units times y units. Weight and running-area functions write to the `out` slice that you give; it has the length of `x`. `SimpsonXU` needs a `work` slice of the same length. `IntegralUCov` takes `cov` as an n by n matrix in one slice, row by row.
+
+Inputs: `x` and `uX` are in x units, `y` and `uY` in y units, `cov` in y units squared. `x` has at least two finite values and rises strictly. Uncertainties are finite and not negative. `iStart`, `iEnd` and `nBase` count samples from 0.
+
+Errors: a bad list, a wrong length or a negative uncertainty returns `*InvalidInputError`; `errors.Is(err, ErrInvalidInput)` is true. These functions take no callback, so no callback error or panic can cross a call.
+
+| Rust function | Go name | Call |
+|---|---|---|
+| `weights_trapezoid_x` | `WeightsTrapezoidX` | `WeightsTrapezoidX(x, out []T) error` |
+| `cumulative_trapezoid_x` | `CumulativeTrapezoidX` | `CumulativeTrapezoidX(x, y, out []T) error` |
+| `cumulative_trapezoid` | `CumulativeTrapezoid` | `CumulativeTrapezoid(y []T, dx T, out []T) error` |
+| `weights_simpson_x` | `WeightsSimpsonX` | `WeightsSimpsonX(x, out []T) error` |
+| `simpson_x` | `SimpsonX` | `SimpsonX(x, y []T) (T, error)` |
+| `cumulative_simpson_x` | `CumulativeSimpsonX` | `CumulativeSimpsonX(x, y, out []T) error` |
+| `weights_between` | `WeightsBetween` | `WeightsBetween(x []T, a, b T, out []T) error` |
+| `trapezoid_x_u` | `TrapezoidXU` | `TrapezoidXU(x, y, uY []T) (Uncertain[T], error)` |
+| `simpson_x_u` | `SimpsonXU` | `SimpsonXU(x, y, uY, work []T) (Uncertain[T], error)` |
+| `integral_u_cov` | `IntegralUCov` | `IntegralUCov(weights, y, cov []T) (Uncertain[T], error)` |
+| `integral_u_with_common` | `IntegralUWithCommon` | `IntegralUWithCommon(weights, y, uY []T, uCommon T) (Uncertain[T], error)` |
+| `trapezoid_xy_u` | `TrapezoidXYU` | `TrapezoidXYU(x, uX, y, uY []T) (Uncertain[T], error)` |
+| `peak_area_with_baseline` | `PeakAreaWithBaseline` | `PeakAreaWithBaseline(x, y, uY []T, iStart, iEnd, nBase int) (Uncertain[T], error)` |
+
+Example of `ExampleTrapezoidXU` in `go/sampled_example_test.go`; `go test` checks the output.
+
+```go
+x := []float64{0, 1, 3}
+y := []float64{1, 2, 4}
+uy := []float64{0.1, 0.1, 0.1}
+r, err := quad.TrapezoidXU(x, y, uy)
+if err != nil {
+	fmt.Println(err)
+	return
+}
+fmt.Printf("%.6g %.6g\n", r.Value, r.Uncertainty)
+_, err = quad.SimpsonX([]float64{0, 1, 1}, []float64{1, 1, 1})
+fmt.Println(err)
+```
+
+<!-- expected output of go/sampled_example_test.go -->
+```text
+7.5 0.187083
+invalid input: coordinates must rise strictly
+```
+
+The test `sampled_uncertainty_test.go` replays `tests/data/sampled_cases.tsv` (read in place) with the tolerance 1e-13 of the Rust test, and tests invalid input.
+
 ## Errors
 
 Functions return a result and an `error`. Check the error before using the result. `ErrInvalidInput` and `ErrNonFiniteValue` are sentinel errors: use

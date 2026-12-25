@@ -160,6 +160,16 @@ Both precision objects have these members; `f` is a function of one number:
 | `trapezoid`, `simpson` | `y, dx` | number |
 | `trapezoidX` | `x, y` | number |
 | `epsilonLimit` | `terms` | `{ value, abserr }` |
+| `weightsTrapezoidX`, `weightsSimpsonX` | `x` | typed array of weights |
+| `cumulativeTrapezoidX`, `cumulativeSimpsonX` | `x, y` | typed array of running areas |
+| `cumulativeTrapezoid` | `y, dx` | typed array of running areas |
+| `simpsonX` | `x, y` | number |
+| `weightsBetween` | `x, a, b` | typed array of weights |
+| `trapezoidXU`, `simpsonXU` | `x, y, uY` | `{ value, uncertainty }` |
+| `integralUCov` | `weights, y, cov` | `{ value, uncertainty }` |
+| `integralUWithCommon` | `weights, y, uY, uCommon` | `{ value, uncertainty }` |
+| `trapezoidXYU` | `x, uX, y, uY` | `{ value, uncertainty }` |
+| `peakAreaWithBaseline` | `x, y, uY, iStart, iEnd, nBase` | `{ value, uncertainty }` |
 | `oouraSin`, `oouraCos` | `f, omega, options?` | Integral |
 | `filonSin`, `filonCos` | `f, a, b, omega, options?` | Integral |
 | `cubature` | `f, lower, upper, options?` | Integral; `f` gets one array per point |
@@ -181,6 +191,23 @@ may call the wrapper again; each result is read after its own export returns.
 If a callback throws, the host keeps its first thrown value and returns NaN to
 Wasm, then rethrows the original value after the export returns. This lets the
 Wasm stack pointer recover before JavaScript sees the exception.
+
+## Sampled data with uncertainty
+
+The module and the wrapper have all 13 functions of `ricemath_quad::sampled` that are new in this release. Both precision objects (`f64` and `f32`) have them. The call is plain: pass arrays, get a result.
+
+- **Inputs:** `x` is a position list in unit X. It has at least two finite numbers and rises strictly. `y` holds the measured values in unit Y, as many as `x`. `uY` and `uX` are standard uncertainties in the unit of their list; they are finite and not negative. `cov` is an n by n covariance in Y squared, read row by row. `iStart`, `iEnd` and `nBase` are sample counts that start at 0.
+- **Result:** the weight and running-area functions return a typed array of the same length as the input (`Float64Array` for `f64`, `Float32Array` for `f32`). `simpsonX` returns a number. The `...U` functions return `{ value, uncertainty }` in unit X times Y.
+- **Errors:** a bad list, a wrong length or a negative uncertainty throws `QuadError` with `codeName` `invalid_input` and a `reason`. An exception can not cross the module call, because these functions take no callback.
+- **Module export:** one export per precision, `rm_quad_wasm_sampled_ext` and `rm_quad_wasm_sampled_ext_f32`, runs function `op` 0 to 12. It writes the result to the shared scalar buffer, or to the output array that the wrapper allocates.
+
+```js
+const area = quad.f64.trapezoidXU([0, 1, 3], [1, 2, 4], [0.1, 0.1, 0.1]);
+console.log('trapezoidXU:', area.value, area.uncertainty.toPrecision(6));
+console.log('cumulativeTrapezoidX:', Array.from(quad.f64.cumulativeTrapezoidX([0, 1, 3], [1, 2, 4])).join(' '));
+```
+
+The last two lines of output before `error:` in the example block below show this result. The gate checks them. `node wasm/tests/sampled.mjs` replays `tests/data/sampled_cases.tsv` with the tolerance 1e-13 and tests invalid input.
 
 ## Use from Node
 
@@ -226,6 +253,8 @@ qags: 0.785398163397 error 8.72e-15 evaluations 21 converged
 qagi: 1.57079632679 error 2.58e-10 evaluations 45 converged
 tanhSinh_f32: 0.78540 error 0.0000824 evaluations 29 converged
 simpson: 41.3333333333
+trapezoidXU: 7.5 0.187083
+cumulativeTrapezoidX: 0 1.5 7.5
 error: 3 invalid_input: limit must be 50, 200 or 1000
 ```
 

@@ -164,3 +164,33 @@ func TestSampledFloat32(t *testing.T) {
 		t.Fatalf("got %v", u)
 	}
 }
+
+// Given the Go page, when the sampled example is checked, then the code and output of the page match the test.
+func TestDocsGoSampledExample(t *testing.T) {
+	doc := string(repoFile(t, "docs/go.md"))
+	source, err := os.ReadFile("sampled_example_test.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(source)
+	_, rest, _ := strings.Cut(body, "func ExampleTrapezoidXU() {\n")
+	code, outputPart, ok := strings.Cut(rest, "\t// Output:\n")
+	if !ok {
+		t.Fatal("missing Output comment")
+	}
+	var lines []string
+	for _, l := range strings.Split(strings.TrimSpace(code), "\n") {
+		lines = append(lines, strings.TrimPrefix(l, "\t"))
+	}
+	if !strings.Contains(doc, "```go\n"+strings.Join(lines, "\n")+"\n```") {
+		t.Fatal("docs/go.md: code of ExampleTrapezoidXU differs")
+	}
+	var want []string
+	for _, l := range strings.Split(strings.TrimSpace(strings.SplitN(outputPart, "\n}", 2)[0]), "\n") {
+		want = append(want, strings.TrimPrefix(strings.TrimSpace(l), "// "))
+	}
+	marker := "<!-- expected output of go/sampled_example_test.go -->\n```text\n"
+	if !strings.Contains(doc, marker+strings.Join(want, "\n")+"\n```") {
+		t.Fatal("docs/go.md: output of ExampleTrapezoidXU differs")
+	}
+}
