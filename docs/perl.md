@@ -624,6 +624,31 @@ simpson: 21.3333333333
 
 - **Method:** It fits a parabola through each group of three values and adds the areas.
 
+## More functions
+
+These functions are in the module too. Each has a single precision twin with the suffix `_f32`. Each throws `Math::RiceMath::Quad::Error::InvalidInput` for an invalid input, for example arrays of different length, a matrix that is not n by n, a wrong number of corners or a wave number that is not above 0. A function that takes a callback rethrows an exception of the callback.
+
+| Function | Call | Result |
+|---|---|---|
+| `ooura_sin`, `ooura_cos` | `ooura_sin($f, $omega, $options)` | Integral hash reference: integral from 0 to infinity of `f(x) sin(omega x)` or `cos(omega x)`. |
+| `filon_sin`, `filon_cos` | `filon_sin($f, $a, $b, $omega, $options)` | Integral hash reference: integral from `a` to `b` of `f(x) sin(omega x)` or `cos(omega x)`. |
+| `cubature` | `cubature($f, \@lower, \@upper, $limit, $options)` | Integral hash reference. The box has 2 to 8 dimensions. `limit` is 25, 50 or 100. `f` gets one array reference with the point. |
+| `triangle_sym2`, `triangle_gauss` | `triangle_sym2($f, \@corners)`, `triangle_gauss($f, \@corners, $order)` | A number. `corners` is 3 array references of 2 numbers. |
+| `tetrahedron_sym2`, `tetrahedron_gauss` | `tetrahedron_sym2($f, \@corners)`, `tetrahedron_gauss($f, \@corners, $order)` | A number. `corners` is 4 array references of 3 numbers. |
+| `simpson_x` | `simpson_x(\@x, \@y)` | A number. Simpson rule with the given positions. |
+| `weights_trapezoid_x`, `weights_simpson_x` | `weights_trapezoid_x(\@x)` | Array reference of n weights. |
+| `weights_between` | `weights_between(\@x, $a, $b)` | Array reference of n weights for the area between `a` and `b`. |
+| `cumulative_trapezoid_x`, `cumulative_simpson_x` | `cumulative_trapezoid_x(\@x, \@y)` | Array reference of n running integrals. |
+| `cumulative_trapezoid` | `cumulative_trapezoid(\@y, $dx)` | Array reference of n running integrals. The spacing is equal. |
+| `trapezoid_x_u`, `simpson_x_u` | `trapezoid_x_u(\@x, \@y, \@u_y)` | Hash reference with `value` and `uncertainty`. |
+| `trapezoid_xy_u` | `trapezoid_xy_u(\@x, \@u_x, \@y, \@u_y)` | Hash reference with `value` and `uncertainty`. |
+| `integral_u_cov` | `integral_u_cov(\@weights, \@y, \@cov)` | Hash reference with `value` and `uncertainty`. `cov` is an n by n array of arrays. |
+| `integral_u_with_common` | `integral_u_with_common(\@weights, \@y, \@u_y, $u_common)` | Hash reference with `value` and `uncertainty`. |
+| `peak_area_with_baseline` | `peak_area_with_baseline(\@x, \@y, \@u_y, $i_start, $i_end, $n_base)` | Hash reference with `value` and `uncertainty`. Indexes start at 0. |
+| `epsilon_limit` | `epsilon_limit(\@terms)` | Hash reference with `value` and `abserr`. |
+
+The C helpers for names, versions and table sizes (`code_name`, `error_kind`, `error_kind_name`, `status_name`, `version`, `gauss_legendre_order`, `gauss_legendre_order_count`, `pair_points`, `options_default`) are not functions of the module. Perl throws error classes, and it fills the default options when `options` is `undef`. The test `perl/t/05-coverage.t` reads the C header and fails when a function is not in Perl.
+
 ## Errors
 
 A bad argument throws an object. Its class is under `Math::RiceMath::Quad::Error`. Catch it with `eval`, save `$@` at once, and test it with `ref` and `isa`:

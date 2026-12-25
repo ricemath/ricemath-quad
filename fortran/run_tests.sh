@@ -13,4 +13,5 @@ if [ -n "${2:-}" ]; then
   export RICEMATH_QUAD_RESULTS
 fi
 cd "$here"
+bash ./check_coverage.sh
 fpm test --link-flag "-L$libdir -Wl,-rpath,$libdir"
