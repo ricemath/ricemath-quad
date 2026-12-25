@@ -22,7 +22,9 @@ fn php_step_names_the_missing_tool() {
         step.contains("command -v php"),
         "the PHP step checks the tool php"
     );
-    let script = format!("set -euo pipefail\nstep() {{ :; }}\nfail() {{ echo \"gate: ERROR: $*\" >&2; exit 1; }}\n{step}\n");
+    let script = format!(
+        "set -euo pipefail\nstep() {{ :; }}\nfail() {{ echo \"gate: ERROR: $*\" >&2; exit 1; }}\n{step}\n"
+    );
     let out = Command::new("/bin/bash")
         .args(["-c", &script])
         .env("PATH", "/nonexistent")
