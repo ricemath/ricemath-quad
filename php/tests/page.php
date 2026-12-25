@@ -9,8 +9,11 @@ use RiceMath\Quad\Quad;
 
 $page = (string) file_get_contents(repoRoot() . '/php/README.md');
 check(str_contains($page, '<!-- user-page -->') && str_contains($page, '## Release notes'), 'page structure');
-check(!preg_match('/Maven Central|Packagist|NuGet|Swift package/i', $page) || str_contains($page, 'not on'), 'no false package claim');
-check(!preg_match('/under construction/i', $page), 'the page is not under construction');
+check(!preg_match('/Maven Central|Packagist|NuGet|Swift package/i', $page), 'no claim of a package index');
+// The Languages line names other languages that are under construction; PHP is not one of them.
+$body = preg_replace('/^\*\*Languages:\*\*.*$/m', '', $page);
+check(!preg_match('/under construction/i', $body), 'the page is not under construction');
+check(!str_contains($page, 'PHP (under construction)'), 'PHP is not under construction in the Languages line');
 check(str_contains($page, 'github.com/ricemath/ricemath-quad/tree/main/php'), 'link to the source folder');
 
 foreach (array_unique(array_map(static fn (string $c): string => splitName($c)[0], headerFunctions())) as $base) {
