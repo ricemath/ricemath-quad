@@ -11,6 +11,9 @@ use Math::RiceMath::Quad qw(cauchy_pv cauchy_pv_f32 cauchy_pv_infinite cauchy_pv
 
 # Given the common reference rows, when each is called, then the value is within 4 times the tolerance.
 my $file = "$Bin/../../tests/fixtures/principal_value.tsv";
+plan( skip_all =>
+        'tests/fixtures/principal_value.tsv (outside perl/) not present: repository checkout required'
+) if !-f $file;
 open my $in, '<', $file or croak "Cannot read $file: $!";
 my @lines = <$in>;
 close $in or croak "close: $!";
