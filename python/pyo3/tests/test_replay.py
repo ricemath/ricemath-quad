@@ -70,7 +70,7 @@ def library() -> ct.CDLL:
         # The source package carries the catalog callbacks in the pyo3 module file itself.
         from pyrmathquad import _native  # noqa: PLC0415
 
-        return ct.CDLL(_native.lib._name)  # a new handle: the layer sets argtypes on its own
+        return ct.CDLL(_native.lib._name)  # noqa: SLF001 - new handle, no argtypes
     return ct.CDLL(filename)
 
 
