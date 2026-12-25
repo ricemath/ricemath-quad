@@ -39,8 +39,8 @@ private fun coverage() {
         val single = c.endsWith("_f32")
         val base = c.removePrefix("rm_quad_").removeSuffix("_f32")
         val name = camel(base) + if (c == "rm_quad_options_default_f32") "F32" else ""
-        val exists = api.methods.any { it.name == name && (c == "rm_quad_options_default_f32" || !single || isSingle(it)) }
-        if (exists && source.contains("J.$name(")) { called++; continue }
+        val need = if (single && c != "rm_quad_options_default_f32") 2 else 1
+        if (source.split("J.$name(").size - 1 >= need) { called++; continue }
         val line = table.firstOrNull { it.contains("Kotlin") && it.contains(c) }
         val reason = line?.split("|")?.map { it.trim() }?.filter { it.isNotEmpty() }?.getOrNull(2)
         check(!reason.isNullOrEmpty()) { "$c has no Kotlin call and no reason in docs/language-coverage.md" }
