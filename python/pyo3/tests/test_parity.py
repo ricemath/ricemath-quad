@@ -9,7 +9,14 @@ from unittest import TestCase
 
 import pyrmathquad
 import pytest
-from pyrmathquad import _errors, _missing, _native_pyo3, _rules, _sampled  # pyright: ignore[reportMissingModuleSource]
+from pyrmathquad import (  # pyright: ignore[reportMissingModuleSource]
+    _errors,
+    _missing,
+    _native_pyo3,  # pyright: ignore[reportMissingModuleSource]
+    _rules,
+    _sampled,
+    _uncertain,
+)
 
 expect = TestCase().assertTrue
 ERRORS = ("QuadError", "InvalidInputError", "NonFiniteValueError")
@@ -19,6 +26,7 @@ def ctypes_layer() -> dict:
     """Return the public names of the ctypes layer, as its __init__ exports them."""
     names = {n: getattr(_rules, n) for n in _rules.exports}
     names.update({n: getattr(_sampled, n) for n in dir(_sampled) if n in pyrmathquad.__all__})
+    names.update(_uncertain.exports)
     names.update({n: getattr(_errors, n) for n in ERRORS})
     names["LibraryNotFoundError"] = _missing.LibraryNotFoundError
     expect(set(names) == set(pyrmathquad.__all__), sorted(set(pyrmathquad.__all__) ^ set(names)))

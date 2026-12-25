@@ -365,6 +365,119 @@ caller as a number, so they have no method.
 **It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
 **Call:** `Quad.EpsilonLimit(terms)`; each also has an overload with `float` and the `F32` records.
 
+### `WeightsTrapezoidX`
+
+**In plain words:** Gives the weight of each point in the trapezoid area, for places that are not evenly spaced. The area is the sum of weight times value.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `ArgumentException` otherwise.  
+**Result:** An array of `n` weights, in the unit of `x`.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.WeightsTrapezoidX(x)`; each also has an overload with `float`.
+
+### `CumulativeTrapezoidX`
+
+**In plain words:** Gives the running area under the line, at each place, with the trapezoid rule. The first value is 0.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `ArgumentException` otherwise.  
+**Result:** An array of `n` running areas, in the unit of `x` times the unit of `y`.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.CumulativeTrapezoidX(x, y)`; each also has an overload with `float`.
+
+### `CumulativeTrapezoid`
+
+**In plain words:** Gives the running trapezoid area for values that are the same distance `dx` apart.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `ArgumentException` otherwise.  
+**Result:** An array of `n` running areas.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.CumulativeTrapezoid(y, dx)`; each also has an overload with `float`.
+
+### `WeightsSimpsonX`
+
+**In plain words:** Gives the weight of each point for the Simpson area, for places that are not evenly spaced.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `ArgumentException` otherwise.  
+**Result:** An array of `n` weights, in the unit of `x`.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.WeightsSimpsonX(x)`; each also has an overload with `float`.
+
+### `CumulativeSimpsonX`
+
+**In plain words:** Gives the running Simpson area at each place, for places that are not evenly spaced.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `ArgumentException` otherwise.  
+**Result:** An array of `n` running areas.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.CumulativeSimpsonX(x, y)`; each also has an overload with `float`.
+
+### `WeightsBetween`
+
+**In plain words:** Gives the weights for the area between the limits `a` and `b` (inside the range of `x`). Use it with `IntegralUCov` for one part of the data.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `ArgumentException` otherwise.  
+**Result:** An array of `n` weights.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.WeightsBetween(x, a, b)`; each also has an overload with `float`.
+
+### `SimpsonX`
+
+**In plain words:** Gives the Simpson area for places that are not evenly spaced.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `ArgumentException` otherwise.  
+**Result:** A number: the area.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.SimpsonX(x, y)`; each also has an overload with `float`.
+
+### `TrapezoidXU`
+
+**In plain words:** Gives the trapezoid area and its standard uncertainty, when each value `y` has its own independent uncertainty `u_y` (same unit as `y`).  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `ArgumentException` otherwise.  
+**Result:** The area and its uncertainty, in the unit of `x` times the unit of `y`.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.TrapezoidXU(x, y, uY)`; each also has an overload with `float` and the `UncertainF32` record.
+
+### `SimpsonXU`
+
+**In plain words:** Gives the Simpson area and its standard uncertainty for independent uncertainties `u_y`. The library uses a work buffer that the binding makes for you.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `ArgumentException` otherwise.  
+**Result:** The area and its uncertainty.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.SimpsonXU(x, y, uY)`; each also has an overload with `float` and the `UncertainF32` record.
+
+### `IntegralUCov`
+
+**In plain words:** Gives the area and its uncertainty when the errors of the values are linked. `cov` is the covariance matrix, `n * n` values row by row, in the unit of `y` squared.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `ArgumentException` otherwise.  
+**Result:** The area and its uncertainty.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.IntegralUCov(weights, y, cov)`; each also has an overload with `float` and the `UncertainF32` record.
+
+### `IntegralUWithCommon`
+
+**In plain words:** Gives the area and its uncertainty when each value has its own uncertainty and all values share one more uncertainty `u_common` (for example a scale error).  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `ArgumentException` otherwise.  
+**Result:** The area and its uncertainty.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.IntegralUWithCommon(weights, y, uY, uCommon)`; each also has an overload with `float` and the `UncertainF32` record.
+
+### `TrapezoidXyU`
+
+**In plain words:** Gives the trapezoid area and its uncertainty when both places and values are uncertain.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `ArgumentException` otherwise.  
+**Result:** The area and its uncertainty.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.TrapezoidXyU(x, uX, y, uY)`; each also has an overload with `float` and the `UncertainF32` record.
+
+### `PeakAreaWithBaseline`
+
+**In plain words:** Gives the area of a peak above a straight baseline, and its uncertainty. The baseline comes from `n_base` points on each side of the peak.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `ArgumentException` otherwise.  
+**Result:** The peak area and its uncertainty.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.PeakAreaWithBaseline(x, y, uY, iStart, iEnd, nBase)`; each also has an overload with `float` and the `UncertainF32` record.
+
+### Example: area with uncertainty
+
+```csharp
+var r = Quad.TrapezoidXU(new double[] { 0, 1, 3 }, new double[] { 1, 2, 4 }, new double[] { 0.1, 0.1, 0.1 });
+Console.WriteLine($"{r.Value} {r.Uncertainty:F5}");
+```
+
+Output: `7.5 0.18708`
+
 ### `Version`
 
 Returns the version text of the C library.

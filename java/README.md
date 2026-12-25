@@ -465,6 +465,119 @@ y is a double[] in Y units; dx is spacing in X units. Result is in X × Y. At le
 `double[]` or `float[]`. At least one term is required. The result and error
 have the same units as the terms. It applies Wynn epsilon extrapolation.
 
+### weightsTrapezoidX
+
+**In plain words:** Gives the weight of each point in the trapezoid area, for places that are not evenly spaced. The area is the sum of weight times value.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `IllegalArgumentException` otherwise.  
+**Result:** An array of `n` weights, in the unit of `x`.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.weightsTrapezoidX(x)`; each also has an overload with `float`.
+
+### cumulativeTrapezoidX
+
+**In plain words:** Gives the running area under the line, at each place, with the trapezoid rule. The first value is 0.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `IllegalArgumentException` otherwise.  
+**Result:** An array of `n` running areas, in the unit of `x` times the unit of `y`.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.cumulativeTrapezoidX(x, y)`; each also has an overload with `float`.
+
+### cumulativeTrapezoid
+
+**In plain words:** Gives the running trapezoid area for values that are the same distance `dx` apart.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `IllegalArgumentException` otherwise.  
+**Result:** An array of `n` running areas.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.cumulativeTrapezoid(y, dx)`; each also has an overload with `float`.
+
+### weightsSimpsonX
+
+**In plain words:** Gives the weight of each point for the Simpson area, for places that are not evenly spaced.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `IllegalArgumentException` otherwise.  
+**Result:** An array of `n` weights, in the unit of `x`.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.weightsSimpsonX(x)`; each also has an overload with `float`.
+
+### cumulativeSimpsonX
+
+**In plain words:** Gives the running Simpson area at each place, for places that are not evenly spaced.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `IllegalArgumentException` otherwise.  
+**Result:** An array of `n` running areas.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.cumulativeSimpsonX(x, y)`; each also has an overload with `float`.
+
+### weightsBetween
+
+**In plain words:** Gives the weights for the area between the limits `a` and `b` (inside the range of `x`). Use it with `IntegralUCov` for one part of the data.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `IllegalArgumentException` otherwise.  
+**Result:** An array of `n` weights.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.weightsBetween(x, a, b)`; each also has an overload with `float`.
+
+### simpsonX
+
+**In plain words:** Gives the Simpson area for places that are not evenly spaced.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `IllegalArgumentException` otherwise.  
+**Result:** A number: the area.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.simpsonX(x, y)`; each also has an overload with `float`.
+
+### trapezoidXU
+
+**In plain words:** Gives the trapezoid area and its standard uncertainty, when each value `y` has its own independent uncertainty `u_y` (same unit as `y`).  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `IllegalArgumentException` otherwise.  
+**Result:** The area and its uncertainty, in the unit of `x` times the unit of `y`.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.trapezoidXU(x, y, uY)`; each also has an overload with `float` and the `UncertainF32` record.
+
+### simpsonXU
+
+**In plain words:** Gives the Simpson area and its standard uncertainty for independent uncertainties `u_y`. The library uses a work buffer that the binding makes for you.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `IllegalArgumentException` otherwise.  
+**Result:** The area and its uncertainty.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.simpsonXU(x, y, uY)`; each also has an overload with `float` and the `UncertainF32` record.
+
+### integralUCov
+
+**In plain words:** Gives the area and its uncertainty when the errors of the values are linked. `cov` is the covariance matrix, `n * n` values row by row, in the unit of `y` squared.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `IllegalArgumentException` otherwise.  
+**Result:** The area and its uncertainty.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.integralUCov(weights, y, cov)`; each also has an overload with `float` and the `UncertainF32` record.
+
+### integralUWithCommon
+
+**In plain words:** Gives the area and its uncertainty when each value has its own uncertainty and all values share one more uncertainty `u_common` (for example a scale error).  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `IllegalArgumentException` otherwise.  
+**Result:** The area and its uncertainty.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.integralUWithCommon(weights, y, uY, uCommon)`; each also has an overload with `float` and the `UncertainF32` record.
+
+### trapezoidXyU
+
+**In plain words:** Gives the trapezoid area and its uncertainty when both places and values are uncertain.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `IllegalArgumentException` otherwise.  
+**Result:** The area and its uncertainty.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.trapezoidXyU(x, uX, y, uY)`; each also has an overload with `float` and the `UncertainF32` record.
+
+### peakAreaWithBaseline
+
+**In plain words:** Gives the area of a peak above a straight baseline, and its uncertainty. The baseline comes from `n_base` points on each side of the peak.  
+**Inputs:** the arrays have the same length `n`; the call checks this and throws `IllegalArgumentException` otherwise.  
+**Result:** The peak area and its uncertainty.  
+**It fails when:** An input is not valid (for example places that do not increase, or a NaN) throws `QuadException`.  
+**Call:** `Quad.peakAreaWithBaseline(x, y, uY, iStart, iEnd, nBase)`; each also has an overload with `float` and the `UncertainF32` record.
+
+### Example: area with uncertainty
+
+```java
+var r = Quad.trapezoidXU(new double[] {0, 1, 3}, new double[] {1, 2, 4}, new double[] {0.1, 0.1, 0.1});
+System.out.printf("%s %.5f%n", r.value(), r.uncertainty());
+```
+
+Output: `7.5 0.18708`
+
 ### optionsDefault
 
 **Call:** `optionsDefault() → Options`, `optionsDefaultF32() → OptionsF32`.

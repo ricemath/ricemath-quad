@@ -424,7 +424,7 @@ mkdir -p "target/java/packed/native/$java_platform"
 cp target/release/libricemath_quad_capi.so "target/java/packed/native/$java_platform/"
 jar --create --file target/java/packed-test.jar -C target/java/packed . -C target/java com/ricemath/quad
 JAVA_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so"
-for test in CoverageTest ReplayTest BehaviorTest PageTest LoaderTest; do
+for test in CoverageTest SampledTest ReplayTest BehaviorTest PageTest LoaderTest; do
   java_test_input=target/java/catalog_results.tsv
   [ "$test" != LoaderTest ] || java_test_input=target/java/packed-test.jar
   java --enable-native-access=ALL-UNNAMED -Dricemath.quad.lib="$JAVA_QUAD_LIB" -cp target/java "com.ricemath.quad.$test" "${java_test_input}"

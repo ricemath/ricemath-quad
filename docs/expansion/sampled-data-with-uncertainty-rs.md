@@ -531,3 +531,7 @@ fn main() {
 
 **Method:** The baseline is the line through the mean position and mean value of the `n_base` samples that end at `i_start` and of the `n_base` samples that start at `i_end`. The area is a weighted sum of the values, so the uncertainty is exact.
 
+
+## Languages that have these functions now
+
+C library (`rm_quad_*` and `rm_quad_*_f32`, 26 exports), Java, C# and Python (ctypes and pyo3) have all 13 functions. Perl, MATLAB and Octave, R, Fortran, COBOL and the Excel XLL do not have them yet. The pyo3 layer copies its input; only the ctypes layer reads NumPy arrays without a copy.
