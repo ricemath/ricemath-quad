@@ -33,8 +33,7 @@ for my $row (@functions) {
         my $suffix = $small ? '_f32' : q{};
         my $export = $name . $suffix;
         push @EXPORT_OK, $export;
-        no strict 'refs'
-            ; ## no critic (TestingAndDebugging::ProhibitNoStrict) -- generate the public API from one table
+        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- API table
         *{$export} = sub {
             my %values;
             @values{@public} = @_;
