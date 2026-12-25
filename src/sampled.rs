@@ -330,6 +330,13 @@ fn pair_weights<T: Float>(h0: T, h1: T) -> [T; 3] {
 /// weights_trapezoid_x(&[0.0, 1.0, 3.0], &mut w).unwrap();
 /// assert_eq!(w, [0.5, 1.5, 1.0]);
 /// ```
+///
+/// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`). Units: the weights have the unit of `x`.
+/// See `spec/weights_trapezoid_x.yaml` for source/read status.
+///
+/// # See also
+/// [`cumulative_trapezoid_x`], [`weights_simpson_x`], [`trapezoid_x_u`].
 pub fn weights_trapezoid_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error<T>> {
     check_x(x)?;
     check_len(x.len(), out.len())?;
@@ -357,6 +364,13 @@ pub fn weights_trapezoid_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error
 /// cumulative_trapezoid_x(&[0.0, 1.0, 3.0], &[1.0, 2.0, 4.0], &mut out).unwrap();
 /// assert_eq!(out, [0.0, 1.5, 7.5]);
 /// ```
+///
+/// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`). Units: `out` has the unit of `y` times the unit of `x`.
+/// See `spec/cumulative_trapezoid_x.yaml` for source/read status.
+///
+/// # See also
+/// [`cumulative_trapezoid`], [`cumulative_simpson_x`], [`crate::trapezoid_x()`].
 pub fn cumulative_trapezoid_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Result<(), Error<T>> {
     check_x(x)?;
     check_len(x.len(), y.len())?;
@@ -389,6 +403,13 @@ pub fn cumulative_trapezoid_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Resu
 /// cumulative_trapezoid(&[0.0, 1.0, 2.0], 1.0, &mut out).unwrap();
 /// assert_eq!(out, [0.0, 0.5, 2.0]);
 /// ```
+///
+/// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`). Units: `out` has the unit of `y` times the unit of `dx`.
+/// See `spec/cumulative_trapezoid.yaml` for source/read status.
+///
+/// # See also
+/// [`cumulative_trapezoid_x`], [`crate::trapezoid()`].
 pub fn cumulative_trapezoid<T: Float>(y: &[T], dx: T, out: &mut [T]) -> Result<(), Error<T>> {
     validate(y)?;
     validate(&[dx])?;
@@ -421,6 +442,13 @@ pub fn cumulative_trapezoid<T: Float>(y: &[T], dx: T, out: &mut [T]) -> Result<(
 /// weights_simpson_x(&[0.0, 1.0, 3.0], &mut w).unwrap();
 /// assert_eq!(w, [0.0, 2.25, 0.75]);
 /// ```
+///
+/// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`). Units: the weights have the unit of `x`.
+/// See `spec/weights_simpson_x.yaml` for source/read status.
+///
+/// # See also
+/// [`simpson_x`], [`weights_trapezoid_x`], [`simpson_x_u`].
 pub fn weights_simpson_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error<T>> {
     check_x(x)?;
     check_len(x.len(), out.len())?;
@@ -464,6 +492,13 @@ pub fn weights_simpson_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error<T
 /// use ricemath_quad::sampled::simpson_x;
 /// assert_eq!(simpson_x(&[0.0_f64, 1.0, 3.0], &[0.0, 1.0, 9.0]).unwrap(), 9.0);
 /// ```
+///
+/// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`). Units: the result has the unit of `y` times the unit of `x`.
+/// See `spec/simpson_x.yaml` for source/read status.
+///
+/// # See also
+/// [`weights_simpson_x`], [`cumulative_simpson_x`], [`crate::simpson()`].
 pub fn simpson_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
     check_x(x)?;
     check_len(x.len(), y.len())?;
@@ -507,6 +542,13 @@ pub fn simpson_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
 /// cumulative_simpson_x(&[0.0, 1.0, 3.0], &[0.0, 1.0, 9.0], &mut out).unwrap();
 /// assert!((out[1] - 1.0 / 3.0).abs() < 1e-15 && (out[2] - 9.0).abs() < 1e-14);
 /// ```
+///
+/// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`). Units: `out` has the unit of `y` times the unit of `x`.
+/// See `spec/cumulative_simpson_x.yaml` for source/read status.
+///
+/// # See also
+/// [`cumulative_trapezoid_x`], [`simpson_x`].
 pub fn cumulative_simpson_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Result<(), Error<T>> {
     check_x(x)?;
     check_len(x.len(), y.len())?;
@@ -549,6 +591,13 @@ pub fn cumulative_simpson_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Result
 /// weights_between(&[0.0, 1.0, 3.0], 0.5, 2.0, &mut w).unwrap();
 /// assert_eq!(w, [0.125, 1.125, 0.25]);
 /// ```
+///
+/// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`). Units: `a`, `b` and the weights have the unit of `x`.
+/// See `spec/weights_between.yaml` for source/read status.
+///
+/// # See also
+/// [`weights_trapezoid_x`], [`integral_u_cov`].
 pub fn weights_between<T: Float>(x: &[T], a: T, b: T, out: &mut [T]) -> Result<(), Error<T>> {
     check_x(x)?;
     check_len(x.len(), out.len())?;
@@ -602,6 +651,13 @@ fn weighted<T: Float>(w: &[T], y: &[T], u: &[T]) -> (T, T) {
 /// assert_eq!(i, 7.5);
 /// assert!((u - 0.1 * 3.5_f64.sqrt()).abs() < 1e-15);
 /// ```
+///
+/// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`). Units: `u_y` has the unit of `y`; the uncertainty has the unit of the integral.
+/// See `spec/trapezoid_x_u.yaml` for source/read status.
+///
+/// # See also
+/// [`simpson_x_u`], [`trapezoid_xy_u`], [`crate::trapezoid_x()`].
 pub fn trapezoid_x_u<T: Float>(x: &[T], y: &[T], u_y: &[T]) -> Result<(T, T), Error<T>> {
     check_x(x)?;
     check_len(x.len(), y.len())?;
