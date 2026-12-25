@@ -84,6 +84,19 @@ at least one sample is required
 - [adaptive_simpson](#adaptive_simpson)
 - [trapezoid](#trapezoid)
 - [trapezoid_x](#trapezoid_x)
+- [weights_trapezoid_x](#weights_trapezoid_x)
+- [cumulative_trapezoid_x](#cumulative_trapezoid_x)
+- [cumulative_trapezoid](#cumulative_trapezoid)
+- [weights_simpson_x](#weights_simpson_x)
+- [cumulative_simpson_x](#cumulative_simpson_x)
+- [weights_between](#weights_between)
+- [simpson_x](#simpson_x)
+- [trapezoid_x_u](#trapezoid_x_u)
+- [simpson_x_u](#simpson_x_u)
+- [integral_u_cov](#integral_u_cov)
+- [integral_u_with_common](#integral_u_with_common)
+- [trapezoid_xy_u](#trapezoid_xy_u)
+- [peak_area_with_baseline](#peak_area_with_baseline)
 - [simpson](#simpson)
 - [epsilon_limit](#epsilon_limit)
 - [gauss_legendre_batch](#gauss_legendre_batch)
@@ -735,6 +748,315 @@ volume: 6.500000
 ```
 
 **Method:** It joins the values with straight lines and adds the areas of the strips.
+
+### weights_trapezoid_x
+
+**In plain words:** Gives the weight of each point in the trapezoid area, for places that are not evenly spaced. The area is the sum of weight times value.
+
+**Call:**
+
+```text
+weights_trapezoid_x(x: Sequence[float]) -> list[float]
+weights_trapezoid_x_f32(x: Sequence[float]) -> list[float]
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `Sequence[float]` | see below | Input `x`. | Finite; arrays have the same length (`cov`: `n * n`). |
+
+**Result:** `list[float]` (a NumPy array when you gave one): one value per input point.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+### cumulative_trapezoid_x
+
+**In plain words:** Gives the running area under the line at each place, with the trapezoid rule. The first value is 0.
+
+**Call:**
+
+```text
+cumulative_trapezoid_x(x: Sequence[float], y: Sequence[float]) -> list[float]
+cumulative_trapezoid_x_f32(x: Sequence[float], y: Sequence[float]) -> list[float]
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `Sequence[float]` | see below | Input `x`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `y` | `Sequence[float]` | see below | Input `y`. | Finite; arrays have the same length (`cov`: `n * n`). |
+
+**Result:** `list[float]` (a NumPy array when you gave one): one value per input point.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+### cumulative_trapezoid
+
+**In plain words:** Gives the running trapezoid area for values that are the same distance `dx` apart.
+
+**Call:**
+
+```text
+cumulative_trapezoid(y: Sequence[float], dx: float) -> list[float]
+cumulative_trapezoid_f32(y: Sequence[float], dx: float) -> list[float]
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `y` | `Sequence[float]` | see below | Input `y`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `dx` | `float` | see below | Input `dx`. | Finite; arrays have the same length (`cov`: `n * n`). |
+
+**Result:** `list[float]` (a NumPy array when you gave one): one value per input point.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+### weights_simpson_x
+
+**In plain words:** Gives the weight of each point for the Simpson area, for places that are not evenly spaced.
+
+**Call:**
+
+```text
+weights_simpson_x(x: Sequence[float]) -> list[float]
+weights_simpson_x_f32(x: Sequence[float]) -> list[float]
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `Sequence[float]` | see below | Input `x`. | Finite; arrays have the same length (`cov`: `n * n`). |
+
+**Result:** `list[float]` (a NumPy array when you gave one): one value per input point.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+### cumulative_simpson_x
+
+**In plain words:** Gives the running Simpson area at each place, for places that are not evenly spaced.
+
+**Call:**
+
+```text
+cumulative_simpson_x(x: Sequence[float], y: Sequence[float]) -> list[float]
+cumulative_simpson_x_f32(x: Sequence[float], y: Sequence[float]) -> list[float]
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `Sequence[float]` | see below | Input `x`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `y` | `Sequence[float]` | see below | Input `y`. | Finite; arrays have the same length (`cov`: `n * n`). |
+
+**Result:** `list[float]` (a NumPy array when you gave one): one value per input point.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+### weights_between
+
+**In plain words:** Gives the weights for the area between the limits `a` and `b`. Use it with `integral_u_cov` for one part of the data.
+
+**Call:**
+
+```text
+weights_between(x: Sequence[float], a: float, b: float) -> list[float]
+weights_between_f32(x: Sequence[float], a: float, b: float) -> list[float]
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `Sequence[float]` | see below | Input `x`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `a` | `float` | see below | Input `a`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `b` | `float` | see below | Input `b`. | Finite; arrays have the same length (`cov`: `n * n`). |
+
+**Result:** `list[float]` (a NumPy array when you gave one): one value per input point.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+### simpson_x
+
+**In plain words:** Gives the Simpson area for places that are not evenly spaced.
+
+**Call:**
+
+```text
+simpson_x(x: Sequence[float], y: Sequence[float]) -> float
+simpson_x_f32(x: Sequence[float], y: Sequence[float]) -> float
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `Sequence[float]` | see below | Input `x`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `y` | `Sequence[float]` | see below | Input `y`. | Finite; arrays have the same length (`cov`: `n * n`). |
+
+**Result:** `float`: the area.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+### trapezoid_x_u
+
+**In plain words:** Gives the trapezoid area and its standard uncertainty, when each value has its own independent uncertainty `u_y` (unit of `y`).
+
+**Call:**
+
+```text
+trapezoid_x_u(x: Sequence[float], y: Sequence[float], u_y: Sequence[float]) -> tuple[float, float]
+trapezoid_x_u_f32(x: Sequence[float], y: Sequence[float], u_y: Sequence[float]) -> tuple[float, float]
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `Sequence[float]` | see below | Input `x`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `y` | `Sequence[float]` | see below | Input `y`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `u_y` | `Sequence[float]` | see below | Input `u_y`. | Finite; arrays have the same length (`cov`: `n * n`). |
+
+**Result:** `(value, uncertainty)`: the result and its standard uncertainty, in the unit of the area.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+value, uncertainty = quad.trapezoid_x_u([0.0, 1.0, 3.0], [1.0, 2.0, 4.0], [0.1, 0.1, 0.1])
+print(f"area: {value:.6f} +- {uncertainty:.6f}")
+```
+
+```text
+area: 7.500000 +- 0.187083
+```
+
+### simpson_x_u
+
+**In plain words:** Gives the Simpson area and its standard uncertainty for independent uncertainties `u_y`.
+
+**Call:**
+
+```text
+simpson_x_u(x: Sequence[float], y: Sequence[float], u_y: Sequence[float]) -> tuple[float, float]
+simpson_x_u_f32(x: Sequence[float], y: Sequence[float], u_y: Sequence[float]) -> tuple[float, float]
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `Sequence[float]` | see below | Input `x`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `y` | `Sequence[float]` | see below | Input `y`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `u_y` | `Sequence[float]` | see below | Input `u_y`. | Finite; arrays have the same length (`cov`: `n * n`). |
+
+**Result:** `(value, uncertainty)`: the result and its standard uncertainty, in the unit of the area.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+### integral_u_cov
+
+**In plain words:** Gives the area and its uncertainty when the errors of the values are linked. `cov` is the covariance matrix: `n * n` values row by row, in the unit of `y` squared.
+
+**Call:**
+
+```text
+integral_u_cov(weights: Sequence[float], y: Sequence[float], cov: Sequence[float]) -> tuple[float, float]
+integral_u_cov_f32(weights: Sequence[float], y: Sequence[float], cov: Sequence[float]) -> tuple[float, float]
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `weights` | `Sequence[float]` | see below | Input `weights`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `y` | `Sequence[float]` | see below | Input `y`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `cov` | `Sequence[float]` | see below | Input `cov`. | Finite; arrays have the same length (`cov`: `n * n`). |
+
+**Result:** `(value, uncertainty)`: the result and its standard uncertainty, in the unit of the area.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+### integral_u_with_common
+
+**In plain words:** Gives the area and its uncertainty when each value has its own uncertainty and all values share one more uncertainty `u_common`.
+
+**Call:**
+
+```text
+integral_u_with_common(weights: Sequence[float], y: Sequence[float], u_y: Sequence[float], u_common: float) -> tuple[float, float]
+integral_u_with_common_f32(weights: Sequence[float], y: Sequence[float], u_y: Sequence[float], u_common: float) -> tuple[float, float]
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `weights` | `Sequence[float]` | see below | Input `weights`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `y` | `Sequence[float]` | see below | Input `y`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `u_y` | `Sequence[float]` | see below | Input `u_y`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `u_common` | `float` | see below | Input `u_common`. | Finite; arrays have the same length (`cov`: `n * n`). |
+
+**Result:** `(value, uncertainty)`: the result and its standard uncertainty, in the unit of the area.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+### trapezoid_xy_u
+
+**In plain words:** Gives the trapezoid area and its uncertainty when both places and values are uncertain.
+
+**Call:**
+
+```text
+trapezoid_xy_u(x: Sequence[float], u_x: Sequence[float], y: Sequence[float], u_y: Sequence[float]) -> tuple[float, float]
+trapezoid_xy_u_f32(x: Sequence[float], u_x: Sequence[float], y: Sequence[float], u_y: Sequence[float]) -> tuple[float, float]
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `Sequence[float]` | see below | Input `x`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `u_x` | `Sequence[float]` | see below | Input `u_x`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `y` | `Sequence[float]` | see below | Input `y`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `u_y` | `Sequence[float]` | see below | Input `u_y`. | Finite; arrays have the same length (`cov`: `n * n`). |
+
+**Result:** `(value, uncertainty)`: the result and its standard uncertainty, in the unit of the area.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+### peak_area_with_baseline
+
+**In plain words:** Gives the area of a peak above a straight baseline and its uncertainty. The baseline comes from `n_base` points on each side of the peak.
+
+**Call:**
+
+```text
+peak_area_with_baseline(x: Sequence[float], y: Sequence[float], u_y: Sequence[float], i_start: int, i_end: int, n_base: int) -> tuple[float, float]
+peak_area_with_baseline_f32(x: Sequence[float], y: Sequence[float], u_y: Sequence[float], i_start: int, i_end: int, n_base: int) -> tuple[float, float]
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `Sequence[float]` | see below | Input `x`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `y` | `Sequence[float]` | see below | Input `y`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `u_y` | `Sequence[float]` | see below | Input `u_y`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `i_start` | `int` | see below | Input `i_start`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `i_end` | `int` | see below | Input `i_end`. | Finite; arrays have the same length (`cov`: `n * n`). |
+| `n_base` | `int` | see below | Input `n_base`. | Finite; arrays have the same length (`cov`: `n * n`). |
+
+**Result:** `(value, uncertainty)`: the result and its standard uncertainty, in the unit of the area.
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
 
 ### simpson
 
