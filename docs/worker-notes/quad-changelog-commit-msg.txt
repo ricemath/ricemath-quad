@@ -1,6 +1,0 @@
-QUAD-CHANGELOG-HAS-THE-RELEASE-0-1-2: restore the 0.1.2 section of CHANGELOG.md
-
-Add the released 0.1.2 section with the package dates, and remove the
-Unreleased entry that repeats the released section.
-
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
