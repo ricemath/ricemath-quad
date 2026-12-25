@@ -2,6 +2,7 @@
 """Integrals of sampled data: weights, running integrals and uncertainty (ctypes layer)."""
 
 import ctypes as ct
+import inspect
 from collections.abc import Sequence
 from typing import Any
 
@@ -96,6 +97,10 @@ def _make(name: str, suffix: str) -> Any:
             return _np.array(result) if _np is not None and _is_numpy(args) else list(result)
         return result.value if kind == "one" else (result.value, result.uncertainty)
 
+    names = [*arrays, *scalars] + ([] if name != "simpson_x_u" else [])
+    call.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
+        [inspect.Parameter(a, inspect.Parameter.POSITIONAL_OR_KEYWORD) for a in names]
+    )
     call.__name__ = name + suffix
     call.__qualname__ = name + suffix
     call.__doc__ = f"Call rm_quad_{name}{suffix}; see the Python page for inputs and result."

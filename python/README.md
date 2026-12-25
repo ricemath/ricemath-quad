@@ -770,6 +770,19 @@ weights_trapezoid_x_f32(x: Sequence[float]) -> list[float]
 
 **Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
 
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.weights_trapezoid_x([0.0, 1.0, 3.0])
+print(", ".join(f"{v:.6f}" for v in result))
+```
+
+```text
+0.500000, 1.500000, 1.000000
+```
+
 ### cumulative_trapezoid_x
 
 **In plain words:** Gives the running area under the line at each place, with the trapezoid rule. The first value is 0.
@@ -791,6 +804,19 @@ cumulative_trapezoid_x_f32(x: Sequence[float], y: Sequence[float]) -> list[float
 **Result:** `list[float]` (a NumPy array when you gave one): one value per input point.
 
 **Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.cumulative_trapezoid_x([0.0, 1.0, 3.0], [1.0, 2.0, 4.0])
+print(", ".join(f"{v:.6f}" for v in result))
+```
+
+```text
+0.000000, 1.500000, 7.500000
+```
 
 ### cumulative_trapezoid
 
@@ -814,6 +840,19 @@ cumulative_trapezoid_f32(y: Sequence[float], dx: float) -> list[float]
 
 **Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
 
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.cumulative_trapezoid([1.0, 2.0, 4.0], 0.5)
+print(", ".join(f"{v:.6f}" for v in result))
+```
+
+```text
+0.000000, 0.750000, 2.250000
+```
+
 ### weights_simpson_x
 
 **In plain words:** Gives the weight of each point for the Simpson area, for places that are not evenly spaced.
@@ -834,6 +873,19 @@ weights_simpson_x_f32(x: Sequence[float]) -> list[float]
 **Result:** `list[float]` (a NumPy array when you gave one): one value per input point.
 
 **Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.weights_simpson_x([0.0, 1.0, 3.0])
+print(", ".join(f"{v:.6f}" for v in result))
+```
+
+```text
+0.000000, 2.250000, 0.750000
+```
 
 ### cumulative_simpson_x
 
@@ -856,6 +908,19 @@ cumulative_simpson_x_f32(x: Sequence[float], y: Sequence[float]) -> list[float]
 **Result:** `list[float]` (a NumPy array when you gave one): one value per input point.
 
 **Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.cumulative_simpson_x([0.0, 1.0, 3.0], [1.0, 2.0, 4.0])
+print(", ".join(f"{v:.6f}" for v in result))
+```
+
+```text
+0.000000, 1.500000, 7.500000
+```
 
 ### weights_between
 
@@ -880,6 +945,19 @@ weights_between_f32(x: Sequence[float], a: float, b: float) -> list[float]
 
 **Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
 
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.weights_between([0.0, 1.0, 3.0], 0.5, 2.0)
+print(", ".join(f"{v:.6f}" for v in result))
+```
+
+```text
+0.125000, 1.125000, 0.250000
+```
+
 ### simpson_x
 
 **In plain words:** Gives the Simpson area for places that are not evenly spaced.
@@ -901,6 +979,19 @@ simpson_x_f32(x: Sequence[float], y: Sequence[float]) -> float
 **Result:** `float`: the area.
 
 **Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.simpson_x([0.0, 1.0, 3.0], [1.0, 2.0, 4.0])
+print(f"{result:.6f}")
+```
+
+```text
+7.500000
+```
 
 ### trapezoid_x_u
 
@@ -961,6 +1052,19 @@ simpson_x_u_f32(x: Sequence[float], y: Sequence[float], u_y: Sequence[float]) ->
 
 **Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
 
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.simpson_x_u([0.0, 1.0, 3.0], [1.0, 2.0, 4.0], [0.1, 0.1, 0.1])
+print(f"{result[0]:.6f} +- {result[1]:.6f}")
+```
+
+```text
+7.500000 +- 0.237171
+```
+
 ### integral_u_cov
 
 **In plain words:** Gives the area and its uncertainty when the errors of the values are linked. `cov` is the covariance matrix: `n * n` values row by row, in the unit of `y` squared.
@@ -983,6 +1087,19 @@ integral_u_cov_f32(weights: Sequence[float], y: Sequence[float], cov: Sequence[f
 **Result:** `(value, uncertainty)`: the result and its standard uncertainty, in the unit of the area.
 
 **Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.integral_u_cov([0.5, 1.5, 1.0], [1.0, 2.0, 4.0], [0.01, 0.0, 0.0, 0.0, 0.01, 0.0, 0.0, 0.0, 0.01])
+print(f"{result[0]:.6f} +- {result[1]:.6f}")
+```
+
+```text
+7.500000 +- 0.187083
+```
 
 ### integral_u_with_common
 
@@ -1008,6 +1125,19 @@ integral_u_with_common_f32(weights: Sequence[float], y: Sequence[float], u_y: Se
 
 **Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
 
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.integral_u_with_common([0.5, 1.5, 1.0], [1.0, 2.0, 4.0], [0.1, 0.1, 0.1], 0.05)
+print(f"{result[0]:.6f} +- {result[1]:.6f}")
+```
+
+```text
+7.500000 +- 0.239792
+```
+
 ### trapezoid_xy_u
 
 **In plain words:** Gives the trapezoid area and its uncertainty when both places and values are uncertain.
@@ -1031,6 +1161,19 @@ trapezoid_xy_u_f32(x: Sequence[float], u_x: Sequence[float], y: Sequence[float],
 **Result:** `(value, uncertainty)`: the result and its standard uncertainty, in the unit of the area.
 
 **Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.trapezoid_xy_u([0.0, 1.0, 3.0], [0.1, 0.1, 0.1], [1.0, 2.0, 4.0], [0.1, 0.1, 0.1])
+print(f"{result[0]:.6f} +- {result[1]:.6f}")
+```
+
+```text
+7.500000 +- 0.412311
+```
 
 ### peak_area_with_baseline
 
@@ -1057,6 +1200,19 @@ peak_area_with_baseline_f32(x: Sequence[float], y: Sequence[float], u_y: Sequenc
 **Result:** `(value, uncertainty)`: the result and its standard uncertainty, in the unit of the area.
 
 **Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input breaks a limit (unequal lengths, places that do not increase, a NaN, a negative uncertainty). Check `reason` and correct the values.
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+result = quad.peak_area_with_baseline([0.0, 1.0, 2.0, 3.0, 4.0, 5.0], [1.0, 1.0, 5.0, 6.0, 1.0, 1.0], [0.1]*6, 2, 3, 2)
+print(f"{result[0]:.6f} +- {result[1]:.6f}")
+```
+
+```text
+2.250000 +- 0.050000
+```
 
 ### simpson
 

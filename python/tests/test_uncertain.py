@@ -14,7 +14,11 @@ TOL = 1e-13
 def rows(kind: str) -> list[list[str]]:
     """Read the rows of one kind from tests/data/sampled_cases.tsv, in place."""
     text = (ROOT / "tests/data/sampled_cases.tsv").read_text().splitlines()
-    return [line.split("\t") for line in text if not line.startswith("#") and line.split("\t")[0] == kind]
+    return [
+        line.split("\t")
+        for line in text
+        if not line.startswith("#") and line.split("\t")[0] == kind
+    ]
 
 
 def nums(text: str) -> list[float]:

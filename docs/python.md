@@ -97,6 +97,19 @@ records and `Options` are shared by both precisions.
 | `trapezoid` | `trapezoid_f32` | `rm_quad_trapezoid` | `(y, dx)` → float |
 | `trapezoid_x` | `trapezoid_x_f32` | `rm_quad_trapezoid_x` | `(x, y)` → float; lengths must agree |
 | `simpson` | `simpson_f32` | `rm_quad_simpson` | `(y, dx)` → float |
+| `weights_trapezoid_x` | `weights_trapezoid_x_f32` | `rm_quad_weights_trapezoid_x` | `(x)` → list of weights; NumPy arrays are used without a copy in the ctypes layer |
+| `cumulative_trapezoid_x` | `cumulative_trapezoid_x_f32` | `rm_quad_cumulative_trapezoid_x` | `(x, y)` → list of running areas; NumPy arrays are used without a copy in the ctypes layer |
+| `cumulative_trapezoid` | `cumulative_trapezoid_f32` | `rm_quad_cumulative_trapezoid` | `(y, dx)` → list of running areas; NumPy arrays are used without a copy in the ctypes layer |
+| `weights_simpson_x` | `weights_simpson_x_f32` | `rm_quad_weights_simpson_x` | `(x)` → list of weights; NumPy arrays are used without a copy in the ctypes layer |
+| `cumulative_simpson_x` | `cumulative_simpson_x_f32` | `rm_quad_cumulative_simpson_x` | `(x, y)` → list of running areas; NumPy arrays are used without a copy in the ctypes layer |
+| `weights_between` | `weights_between_f32` | `rm_quad_weights_between` | `(x, a, b)` → list of weights; NumPy arrays are used without a copy in the ctypes layer |
+| `simpson_x` | `simpson_x_f32` | `rm_quad_simpson_x` | `(x, y)` → float; NumPy arrays are used without a copy in the ctypes layer |
+| `trapezoid_x_u` | `trapezoid_x_u_f32` | `rm_quad_trapezoid_x_u` | `(x, y, u_y)` → `(value, uncertainty)`; NumPy arrays are used without a copy in the ctypes layer |
+| `simpson_x_u` | `simpson_x_u_f32` | `rm_quad_simpson_x_u` | `(x, y, u_y)` → `(value, uncertainty)`; NumPy arrays are used without a copy in the ctypes layer |
+| `integral_u_cov` | `integral_u_cov_f32` | `rm_quad_integral_u_cov` | `(weights, y, cov)` → `(value, uncertainty)`; `cov` is n*n, row by row; NumPy arrays are used without a copy in the ctypes layer |
+| `integral_u_with_common` | `integral_u_with_common_f32` | `rm_quad_integral_u_with_common` | `(weights, y, u_y, u_common)` → `(value, uncertainty)`; NumPy arrays are used without a copy in the ctypes layer |
+| `trapezoid_xy_u` | `trapezoid_xy_u_f32` | `rm_quad_trapezoid_xy_u` | `(x, u_x, y, u_y)` → `(value, uncertainty)`; NumPy arrays are used without a copy in the ctypes layer |
+| `peak_area_with_baseline` | `peak_area_with_baseline_f32` | `rm_quad_peak_area_with_baseline` | `(x, y, u_y, i_start, i_end, n_base)` → `(value, uncertainty)`; NumPy arrays are used without a copy in the ctypes layer |
 | `epsilon_limit` | `epsilon_limit_f32` | `rm_quad_epsilon_limit` | `(terms)` → `Extrapolation` |
 | `gauss_legendre_orders` | — | `rm_quad_gauss_legendre_order_count`, `rm_quad_gauss_legendre_order` | `()` → tuple of supported orders |
 | `pair_points` | — | `rm_quad_pair_points` | `(pair)` → Kronrod point count, or 0 for invalid pair |
