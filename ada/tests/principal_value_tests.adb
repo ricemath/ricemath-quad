@@ -1,3 +1,5 @@
+with Ada.Strings.Fixed;
+with Ada.Text_IO;
 with AUnit.Assertions;
 with Fixture_Support;
 with Ricemath_Quad.Generic_Gauss;
@@ -22,6 +24,8 @@ package body Principal_Value_Tests is
    package Pv is new
      Ricemath_Quad.Generic_Principal_Value
        (Long_Float, Types, H, Gauss, Kronrod, Qags_Pkg);
+
+   package Long_Float_IO is new Ada.Text_IO.Float_IO (Long_Float);
 
    Kind : Natural := 0; --  0 const, 1 pow, 2 exp, else rational
    Pow  : Long_Float := 0.0;
@@ -156,6 +160,40 @@ package body Principal_Value_Tests is
         (R.Ok and then abs (R.Value.Value - H.Ln (3.0)) < 1.0e-8, "log 3");
    end Test_Invalid;
 
+   function One (X : Long_Float) return Long_Float;
+   function One (X : Long_Float) return Long_Float is
+      pragma Unreferenced (X);
+   begin
+      return 1.0;
+   end One;
+
+   --  The example of docs/ada.md: the page shows the output of the call.
+   procedure Test_Doc (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Doc (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      R     : constant Types.Outcome :=
+        Pv.Cauchy_Pv (One'Access, 0.0, 1.0, 0.25, Types.Default_Options);
+      Image : String (1 .. 20);
+      File  : Ada.Text_IO.File_Type;
+      Found : Boolean := False;
+   begin
+      Assert (R.Ok and then R.Value.Result_Status = Converged, "example");
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "docs/ada.md");
+      Long_Float_IO.Put (Image, R.Value.Value, Aft => 9, Exp => 0);
+      declare
+         Want : constant String :=
+           "Cauchy_Pv: "
+           & Ada.Strings.Fixed.Trim (Image, Ada.Strings.Both)
+           & " Converged";
+      begin
+         while not Ada.Text_IO.End_Of_File (File) loop
+            Found := Found or else Ada.Text_IO.Get_Line (File) = Want;
+         end loop;
+         Ada.Text_IO.Close (File);
+         Assert (Found, "docs/ada.md does not show: " & Want);
+      end;
+   end Test_Doc;
+
    overriding
    function Name (T : Case_Type) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -169,5 +207,6 @@ package body Principal_Value_Tests is
    begin
       Register_Routine (T, Test_Replay'Access, "Replay principal_value.tsv");
       Register_Routine (T, Test_Invalid'Access, "Invalid input and edges");
+      Register_Routine (T, Test_Doc'Access, "Example equals the page");
    end Register_Tests;
 end Principal_Value_Tests;
