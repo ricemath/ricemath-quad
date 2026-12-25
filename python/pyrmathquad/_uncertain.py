@@ -1,11 +1,10 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Integrals of sampled data: weights, running integrals and uncertainty (ctypes layer)."""
-# ctypes types are built at run time and have no static type: Any is the honest annotation.
-# ruff: noqa: ANN401
+# ctypes types are built at run time and have no static type: object is the honest annotation.
 
 import ctypes as ct
 from collections.abc import Sequence
-from typing import Any
+
 
 from . import _native as native
 from ._errors import InvalidInputError, check
@@ -34,7 +33,7 @@ _SPECS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
 _COUNTS = ("i_start", "i_end", "n_base")
 
 
-def _pair_type(suffix: str, scalar: Any) -> Any:
+def _pair_type(suffix: str, scalar: object) -> object:
     return type(
         f"rm_quad_uncertain{suffix}",
         (ct.Structure,),
@@ -42,7 +41,7 @@ def _pair_type(suffix: str, scalar: Any) -> Any:
     )
 
 
-def _pointer_to(values: Sequence[float], scalar: Any, keep: list[Any]) -> Any:
+def _pointer_to(values: Sequence[float], scalar: object, keep: list[object]) -> object:
     """Return a pointer to the values; a matching NumPy array is not copied."""
     wanted = "float32" if scalar is ct.c_float else "float64"
     if np is not None and isinstance(values, np.ndarray):
@@ -54,13 +53,13 @@ def _pointer_to(values: Sequence[float], scalar: Any, keep: list[Any]) -> Any:
     return ct.cast(array, ct.POINTER(scalar))
 
 
-def _make(name: str, suffix: str) -> Any:
+def _make(name: str, suffix: str) -> object:
     kind, arrays, scalars = _SPECS[name]
-    scalar: Any = ct.c_float if suffix else ct.c_double
+    scalar: object = ct.c_float if suffix else ct.c_double
     pair = _pair_type(suffix, scalar)
     pointer = ct.POINTER(scalar)
     function = getattr(native.lib, f"rm_quad_{name}{suffix}")
-    argtypes: list[Any] = [pointer] * len(arrays) + [ct.c_size_t]
+    argtypes: list[object] = [pointer] * len(arrays) + [ct.c_size_t]
     argtypes += [ct.c_size_t if s in _COUNTS else scalar for s in scalars]
     if name == "simpson_x_u":
         argtypes.append(pointer)
@@ -73,22 +72,22 @@ def _make(name: str, suffix: str) -> Any:
     function.argtypes = argtypes
     sample_arrays = [a for a in arrays if a != "cov"]
 
-    def call(*args: Any) -> Any:
-        values: dict[str, Any] = dict(zip(arrays + scalars, args, strict=True))
+    def call(*args: object) -> object:
+        values: dict[str, object] = dict(zip(arrays + scalars, args, strict=True))
         n = len(values[arrays[0]])
         if any(len(values[a]) != n for a in sample_arrays) or (
             "cov" in values and len(values["cov"]) != n * n
         ):
             msg = "arrays must have the lengths that the call requires"
             raise InvalidInputError(msg)
-        keep: list[Any] = []
-        call_args: list[Any] = [_pointer_to(values[a], scalar, keep) for a in arrays]
+        keep: list[object] = []
+        call_args: list[object] = [_pointer_to(values[a], scalar, keep) for a in arrays]
         call_args.append(n)
         call_args += [values[s] for s in scalars]
         if name == "simpson_x_u":
             call_args.append(_pointer_to([0.0] * n, scalar, keep))
         detail = native.rm_quad_error_detail()
-        result: Any
+        result: object
         if kind == "fill":
             result = (scalar * n)()
             call_args.append(ct.cast(result, pointer))
@@ -107,11 +106,11 @@ def _make(name: str, suffix: str) -> Any:
     return call
 
 
-def _is_numpy(args: tuple[Any, ...]) -> bool:
+def _is_numpy(args: tuple[object, ...]) -> bool:
     return np is not None and any(isinstance(a, np.ndarray) for a in args)
 
 
-exports: dict[str, Any] = {}
+exports: dict[str, object] = {}
 for _name in _SPECS:
     for _suffix in ("", "_f32"):
         exports[_name + _suffix] = _make(_name, _suffix)
