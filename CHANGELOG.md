@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Go, Ada, WebAssembly and JavaScript: new functions `CauchyPV` and `CauchyPVInfinite` (Go), `Cauchy_Pv` and `Cauchy_Pv_Infinite` (Ada), `cauchyPv` and `cauchyPvInfinite` (JavaScript) for the Cauchy principal value. Excel cannot offer them (no callback).
 - Rust: new module `principal_value` with `cauchy_pv` and `cauchy_pv_infinite` (Cauchy principal value of an integral of f(x)/(x - c)). The C library, C#, Java, Python, Perl, MATLAB and Octave, R and Fortran have them too. COBOL and Excel cannot (they need a callback).
 - Python: the workflow `wheels.yml` builds a source package and wheels for free-threaded Python 3.14t, as artifacts named `extra-*` (not published). The pyo3 module has the features `abi3` (default) and `free-threaded`.
 - Go: new functions `OouraSin`, `OouraCos`, `FilonSin` and `FilonCos` for integrals of oscillating functions.
