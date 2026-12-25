@@ -47,13 +47,16 @@ function metadata() {
       const description = doc.split("@")[0].trim().replace(/\s+/g, " ");
       if (!id || !description) fail(`${id ?? name}: missing description or id`);
       const parameters = args.trim()
-        ? args.split(",").map((arg) => {
-            const [parameter, type] = arg.trim().split(/\s*:\s*/);
-            const parameterDoc = doc.match(new RegExp(`@param ${parameter}[^\\S\\n]+([^\\n]+)`));
-            const text = parameterDoc?.[1]?.trim();
-            if (!text || text.startsWith("@")) fail(`${id}: missing @param ${parameter} text`);
-            return { name: parameter, description: text, ...shape(type) };
-          })
+        ? args
+            .split(",")
+            .filter((arg) => arg.trim())
+            .map((arg) => {
+              const [parameter, type] = arg.trim().split(/\s*:\s*/);
+              const parameterDoc = doc.match(new RegExp(`@param ${parameter}[^\\S\\n]+([^\\n]+)`));
+              const text = parameterDoc?.[1]?.trim();
+              if (!text || text.startsWith("@")) fail(`${id}: missing @param ${parameter} text`);
+              return { name: parameter, description: text, ...shape(type) };
+            })
         : [];
       if (functions.some((fn) => fn.id === id)) fail(`${id}: duplicate id`);
       functions.push({ id, name: id, description, parameters, result: shape(result) });

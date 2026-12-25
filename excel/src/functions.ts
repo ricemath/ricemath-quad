@@ -189,8 +189,15 @@ export function integral_u_cov(weights: number[][], y: number[][], cov: number[]
  * @param u_common Standard uncertainty shared by all values in Y units; finite; not negative.
  * @returns One row: the integral and its uncertainty, in X times Y.
  */
-export function integral_u_with_common(weights: number[][], y: number[][], u_y: number[][], u_common: number): number[][] {
-  return call(() => pair(engine().f64.integralUWithCommon(weights.flat(), y.flat(), u_y.flat(), u_common)));
+export function integral_u_with_common(
+  weights: number[][],
+  y: number[][],
+  u_y: number[][],
+  u_common: number,
+): number[][] {
+  return call(() =>
+    pair(engine().f64.integralUWithCommon(weights.flat(), y.flat(), u_y.flat(), u_common)),
+  );
 }
 
 /**
@@ -202,7 +209,12 @@ export function integral_u_with_common(weights: number[][], y: number[][], u_y: 
  * @param u_y Standard uncertainty of each value in Y units; finite; not negative; as many as x.
  * @returns One row: the integral and its uncertainty, in X times Y.
  */
-export function trapezoid_xy_u(x: number[][], u_x: number[][], y: number[][], u_y: number[][]): number[][] {
+export function trapezoid_xy_u(
+  x: number[][],
+  u_x: number[][],
+  y: number[][],
+  u_y: number[][],
+): number[][] {
   return call(() => pair(engine().f64.trapezoidXYU(x.flat(), u_x.flat(), y.flat(), u_y.flat())));
 }
 
@@ -217,6 +229,15 @@ export function trapezoid_xy_u(x: number[][], u_x: number[][], y: number[][], u_
  * @param n_base Samples in each baseline group; at least 1; both groups must lie inside the data.
  * @returns One row: the peak area and its uncertainty, in X times Y.
  */
-export function peak_area_with_baseline(x: number[][], y: number[][], u_y: number[][], i_start: number, i_end: number, n_base: number): number[][] {
-  return call(() => pair(engine().f64.peakAreaWithBaseline(x.flat(), y.flat(), u_y.flat(), i_start, i_end, n_base)));
+export function peak_area_with_baseline(
+  x: number[][],
+  y: number[][],
+  u_y: number[][],
+  i_start: number,
+  i_end: number,
+  n_base: number,
+): number[][] {
+  return call(() =>
+    pair(engine().f64.peakAreaWithBaseline(x.flat(), y.flat(), u_y.flat(), i_start, i_end, n_base)),
+  );
 }
