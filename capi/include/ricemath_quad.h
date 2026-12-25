@@ -158,6 +158,16 @@ int32_t rm_quad_qagi(rm_quad_fn f, void *ctx, double a, double b,
     uint32_t limit, const rm_quad_options *options, rm_quad_integral *out,
     rm_quad_error_detail *detail);
 
+/* Cauchy principal value of f(x)/(x - c) over [a, b], c inside; f excludes the 1/(x - c) factor. */
+int32_t rm_quad_cauchy_pv(rm_quad_fn f, void *ctx, double a, double b, double c,
+    uint32_t limit, const rm_quad_options *options, rm_quad_integral *out,
+    rm_quad_error_detail *detail);
+
+/* Cauchy principal value of f(x)/(x - c) over the whole line. */
+int32_t rm_quad_cauchy_pv_infinite(rm_quad_fn f, void *ctx, double c,
+    uint32_t limit, const rm_quad_options *options, rm_quad_integral *out,
+    rm_quad_error_detail *detail);
+
 /* QAGP break points; dqagpe.f, dqk21.f, dqpsrt.f, dqelg.f. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_qagp(rm_quad_fn f, void *ctx, double a, double b,
     const double *points, size_t npoints, uint32_t limit,
@@ -225,6 +235,16 @@ int32_t rm_quad_qags_f32(rm_quad_fn_f32 f, void *ctx, float a, float b,
 
 /* Float QAGI; dqagi.f, dqagie.f, dqk15i.f. Returns 0, 2, 3, 5, 6 or 7. */
 int32_t rm_quad_qagi_f32(rm_quad_fn_f32 f, void *ctx, float a, float b,
+    uint32_t limit, const rm_quad_options_f32 *options, rm_quad_integral_f32 *out,
+    rm_quad_error_detail *detail);
+
+/* Cauchy principal value of f(x)/(x - c) over [a, b], c inside; f excludes the 1/(x - c) factor. */
+int32_t rm_quad_cauchy_pv_f32(rm_quad_fn_f32 f, void *ctx, float a, float b, float c,
+    uint32_t limit, const rm_quad_options_f32 *options, rm_quad_integral_f32 *out,
+    rm_quad_error_detail *detail);
+
+/* Cauchy principal value of f(x)/(x - c) over the whole line. */
+int32_t rm_quad_cauchy_pv_infinite_f32(rm_quad_fn_f32 f, void *ctx, float c,
     uint32_t limit, const rm_quad_options_f32 *options, rm_quad_integral_f32 *out,
     rm_quad_error_detail *detail);
 
