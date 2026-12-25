@@ -92,13 +92,13 @@ ok( near( Math::RiceMath::Quad::tetrahedron_gauss( $one_n, \@tet, 2 ), 1 / 6, 1e
 # Given an invalid input, when a new function runs, then the caller gets InvalidInput.
 my $bad = 'Math::RiceMath::Quad::Error::InvalidInput';
 isa_ok( dies { Math::RiceMath::Quad::simpson_x( [ 0, 1, 2 ], [ 0, 1 ] ) },
-    $bad, 'simpson_x lengths differ' );
+    [$bad], 'simpson_x lengths differ' );
 isa_ok( dies { Math::RiceMath::Quad::integral_u_cov( [ 1, 1 ], [ 1, 2 ], [ [1] ] ) },
-    $bad, 'integral_u_cov bad matrix' );
+    [$bad], 'integral_u_cov bad matrix' );
 isa_ok( dies { Math::RiceMath::Quad::triangle_sym2( $one_n, \@tet ) },
-    $bad, 'triangle_sym2 bad corners' );
+    [$bad], 'triangle_sym2 bad corners' );
 isa_ok( dies { Math::RiceMath::Quad::ooura_sin( $one, -1, undef ) },
-    $bad, 'ooura_sin omega below 0' );
+    [$bad], 'ooura_sin omega below 0' );
 
 # Given a callback that dies, then the exception is rethrown unchanged.
 like(
