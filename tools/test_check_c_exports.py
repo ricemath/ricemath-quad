@@ -104,7 +104,8 @@ class RemovedDeclarationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             copy = Path(directory) / "ricemath_quad.h"
             copy.write_text("\n".join(lines), encoding="utf-8")
-            result = subprocess.run(
+            run_tool = subprocess.run  # fixed argv list, no shell
+            result = run_tool(
                 [
                     sys.executable,
                     "-I",

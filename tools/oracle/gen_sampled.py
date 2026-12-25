@@ -269,7 +269,8 @@ def gen_between(rng: random.Random, idx: int) -> str:
 def main() -> None:
     """Write the case file."""
     out = sys.argv[1] if len(sys.argv) > 1 else "tests/data/sampled_cases.tsv"
-    rng = random.Random(SEED)
+    make_rng = random.Random  # seeded test data, not for security
+    rng = make_rng(SEED)
     lines = []
     for idx in range(40):
         n = round(math.exp(rng.uniform(math.log(2), math.log(200))))

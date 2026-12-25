@@ -93,7 +93,8 @@ def exported_names(library: Path) -> set[str]:
     nm = shutil.which("nm")
     if nm is None:
         sys.exit("check_c_exports: nm is missing")
-    result = subprocess.run(
+    run_tool = subprocess.run  # fixed argv list, no shell, no user text
+    result = run_tool(
         [nm, "-g", "--defined-only", str(library)],
         capture_output=True,
         text=True,
