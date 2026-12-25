@@ -7,6 +7,7 @@ with Ada.Text_IO;
 with Doc_Tests;
 with Quad_Tests;
 with Oscillating_Tests;
+with Simplex_Tests;
 with Principal_Value_Tests;
 with Sampled_Tests;
 with Tables_Tests;
@@ -161,6 +162,7 @@ package body Ricemath_Tests is
       S.Add_Test (new Quad_Tests.Case_Type);
       S.Add_Test (new Sampled_Tests.Case_Type);
       S.Add_Test (new Oscillating_Tests.Case_Type);
+      S.Add_Test (new Simplex_Tests.Case_Type);
       S.Add_Test (new Principal_Value_Tests.Case_Type);
       return S;
    end Suite;
