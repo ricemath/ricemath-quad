@@ -567,7 +567,8 @@ contains
     if (size(y) > 0) p_y = c_loc(y)
     p_buf = c_null_ptr
     if (size(buf) > 0) p_buf = c_loc(buf)
-    stat = rm_quad_cumulative_trapezoid_x(p_x, p_y, int(n, c_size_t), p_buf, dptr(detail))
+    stat = rm_quad_cumulative_trapezoid_x(p_x, p_y, int(n, c_size_t), p_buf, &
+        dptr(detail))
   end subroutine quad_cumulative_trapezoid_x
 
   subroutine quad_cumulative_trapezoid_x_f32(x, y, buf, stat, detail)
@@ -590,7 +591,8 @@ contains
     if (size(y) > 0) p_y = c_loc(y)
     p_buf = c_null_ptr
     if (size(buf) > 0) p_buf = c_loc(buf)
-    stat = rm_quad_cumulative_trapezoid_x_f32(p_x, p_y, int(n, c_size_t), p_buf, dptr(detail))
+    stat = rm_quad_cumulative_trapezoid_x_f32(p_x, p_y, int(n, c_size_t), p_buf, &
+        dptr(detail))
   end subroutine quad_cumulative_trapezoid_x_f32
 
   subroutine quad_cumulative_simpson_x(x, y, buf, stat, detail)
@@ -613,7 +615,8 @@ contains
     if (size(y) > 0) p_y = c_loc(y)
     p_buf = c_null_ptr
     if (size(buf) > 0) p_buf = c_loc(buf)
-    stat = rm_quad_cumulative_simpson_x(p_x, p_y, int(n, c_size_t), p_buf, dptr(detail))
+    stat = rm_quad_cumulative_simpson_x(p_x, p_y, int(n, c_size_t), p_buf, &
+        dptr(detail))
   end subroutine quad_cumulative_simpson_x
 
   subroutine quad_cumulative_simpson_x_f32(x, y, buf, stat, detail)
@@ -636,7 +639,8 @@ contains
     if (size(y) > 0) p_y = c_loc(y)
     p_buf = c_null_ptr
     if (size(buf) > 0) p_buf = c_loc(buf)
-    stat = rm_quad_cumulative_simpson_x_f32(p_x, p_y, int(n, c_size_t), p_buf, dptr(detail))
+    stat = rm_quad_cumulative_simpson_x_f32(p_x, p_y, int(n, c_size_t), p_buf, &
+        dptr(detail))
   end subroutine quad_cumulative_simpson_x_f32
 
   subroutine quad_cumulative_trapezoid(y, dx, buf, stat, detail)
@@ -657,7 +661,8 @@ contains
     if (size(y) > 0) p_y = c_loc(y)
     p_buf = c_null_ptr
     if (size(buf) > 0) p_buf = c_loc(buf)
-    stat = rm_quad_cumulative_trapezoid(p_y, int(n, c_size_t), dx, p_buf, dptr(detail))
+    stat = rm_quad_cumulative_trapezoid(p_y, int(n, c_size_t), dx, p_buf, &
+        dptr(detail))
   end subroutine quad_cumulative_trapezoid
 
   subroutine quad_cumulative_trapezoid_f32(y, dx, buf, stat, detail)
@@ -678,7 +683,8 @@ contains
     if (size(y) > 0) p_y = c_loc(y)
     p_buf = c_null_ptr
     if (size(buf) > 0) p_buf = c_loc(buf)
-    stat = rm_quad_cumulative_trapezoid_f32(p_y, int(n, c_size_t), dx, p_buf, dptr(detail))
+    stat = rm_quad_cumulative_trapezoid_f32(p_y, int(n, c_size_t), dx, p_buf, &
+        dptr(detail))
   end subroutine quad_cumulative_trapezoid_f32
 
   subroutine quad_weights_between(x, a, b, buf, stat, detail)
@@ -700,7 +706,8 @@ contains
     if (size(x) > 0) p_x = c_loc(x)
     p_buf = c_null_ptr
     if (size(buf) > 0) p_buf = c_loc(buf)
-    stat = rm_quad_weights_between(p_x, int(n, c_size_t), a, b, p_buf, dptr(detail))
+    stat = rm_quad_weights_between(p_x, int(n, c_size_t), a, b, &
+        p_buf, dptr(detail))
   end subroutine quad_weights_between
 
   subroutine quad_weights_between_f32(x, a, b, buf, stat, detail)
@@ -722,7 +729,8 @@ contains
     if (size(x) > 0) p_x = c_loc(x)
     p_buf = c_null_ptr
     if (size(buf) > 0) p_buf = c_loc(buf)
-    stat = rm_quad_weights_between_f32(p_x, int(n, c_size_t), a, b, p_buf, dptr(detail))
+    stat = rm_quad_weights_between_f32(p_x, int(n, c_size_t), a, b, &
+        p_buf, dptr(detail))
   end subroutine quad_weights_between_f32
 
   subroutine quad_simpson_x(x, y, result, stat, detail)
@@ -743,7 +751,8 @@ contains
     if (size(x) > 0) p_x = c_loc(x)
     p_y = c_null_ptr
     if (size(y) > 0) p_y = c_loc(y)
-    stat = rm_quad_simpson_x(p_x, p_y, int(n, c_size_t), c_loc(result), dptr(detail))
+    stat = rm_quad_simpson_x(p_x, p_y, int(n, c_size_t), c_loc(result), &
+        dptr(detail))
   end subroutine quad_simpson_x
 
   subroutine quad_simpson_x_f32(x, y, result, stat, detail)
@@ -764,7 +773,8 @@ contains
     if (size(x) > 0) p_x = c_loc(x)
     p_y = c_null_ptr
     if (size(y) > 0) p_y = c_loc(y)
-    stat = rm_quad_simpson_x_f32(p_x, p_y, int(n, c_size_t), c_loc(result), dptr(detail))
+    stat = rm_quad_simpson_x_f32(p_x, p_y, int(n, c_size_t), c_loc(result), &
+        dptr(detail))
   end subroutine quad_simpson_x_f32
 
   subroutine quad_trapezoid_x_u(x, y, u_y, result, stat, detail)
@@ -788,7 +798,8 @@ contains
     if (size(y) > 0) p_y = c_loc(y)
     p_u_y = c_null_ptr
     if (size(u_y) > 0) p_u_y = c_loc(u_y)
-    stat = rm_quad_trapezoid_x_u(p_x, p_y, p_u_y, int(n, c_size_t), c_loc(result), dptr(detail))
+    stat = rm_quad_trapezoid_x_u(p_x, p_y, p_u_y, int(n, c_size_t), &
+        c_loc(result), dptr(detail))
   end subroutine quad_trapezoid_x_u
 
   subroutine quad_trapezoid_x_u_f32(x, y, u_y, result, stat, detail)
@@ -812,7 +823,8 @@ contains
     if (size(y) > 0) p_y = c_loc(y)
     p_u_y = c_null_ptr
     if (size(u_y) > 0) p_u_y = c_loc(u_y)
-    stat = rm_quad_trapezoid_x_u_f32(p_x, p_y, p_u_y, int(n, c_size_t), c_loc(result), dptr(detail))
+    stat = rm_quad_trapezoid_x_u_f32(p_x, p_y, p_u_y, int(n, c_size_t), &
+        c_loc(result), dptr(detail))
   end subroutine quad_trapezoid_x_u_f32
 
   subroutine quad_simpson_x_u(x, y, u_y, result, stat, detail)
@@ -839,7 +851,8 @@ contains
     if (size(u_y) > 0) p_u_y = c_loc(u_y)
     allocate (work(max(n, 1)))
     p_work = c_loc(work)
-    stat = rm_quad_simpson_x_u(p_x, p_y, p_u_y, int(n, c_size_t), p_work, c_loc(result), dptr(detail))
+    stat = rm_quad_simpson_x_u(p_x, p_y, p_u_y, int(n, c_size_t), &
+        p_work, c_loc(result), dptr(detail))
   end subroutine quad_simpson_x_u
 
   subroutine quad_simpson_x_u_f32(x, y, u_y, result, stat, detail)
@@ -866,7 +879,8 @@ contains
     if (size(u_y) > 0) p_u_y = c_loc(u_y)
     allocate (work(max(n, 1)))
     p_work = c_loc(work)
-    stat = rm_quad_simpson_x_u_f32(p_x, p_y, p_u_y, int(n, c_size_t), p_work, c_loc(result), dptr(detail))
+    stat = rm_quad_simpson_x_u_f32(p_x, p_y, p_u_y, int(n, c_size_t), &
+        p_work, c_loc(result), dptr(detail))
   end subroutine quad_simpson_x_u_f32
 
   subroutine quad_integral_u_cov(weights, y, cov, result, stat, detail)
@@ -893,7 +907,8 @@ contains
     cov_rows = reshape(transpose(cov), [n * n])
     p_cov = c_null_ptr
     if (n > 0) p_cov = c_loc(cov_rows)
-    stat = rm_quad_integral_u_cov(p_weights, p_y, p_cov, int(n, c_size_t), c_loc(result), dptr(detail))
+    stat = rm_quad_integral_u_cov(p_weights, p_y, p_cov, int(n, c_size_t), &
+        c_loc(result), dptr(detail))
   end subroutine quad_integral_u_cov
 
   subroutine quad_integral_u_cov_f32(weights, y, cov, result, stat, detail)
@@ -920,7 +935,8 @@ contains
     cov_rows = reshape(transpose(cov), [n * n])
     p_cov = c_null_ptr
     if (n > 0) p_cov = c_loc(cov_rows)
-    stat = rm_quad_integral_u_cov_f32(p_weights, p_y, p_cov, int(n, c_size_t), c_loc(result), dptr(detail))
+    stat = rm_quad_integral_u_cov_f32(p_weights, p_y, p_cov, int(n, c_size_t), &
+        c_loc(result), dptr(detail))
   end subroutine quad_integral_u_cov_f32
 
   subroutine quad_integral_u_with_common(weights, y, u_y, u_common, result, stat, detail)
@@ -945,7 +961,8 @@ contains
     if (size(y) > 0) p_y = c_loc(y)
     p_u_y = c_null_ptr
     if (size(u_y) > 0) p_u_y = c_loc(u_y)
-    stat = rm_quad_integral_u_with_common(p_weights, p_y, p_u_y, int(n, c_size_t), u_common, c_loc(result), dptr(detail))
+    stat = rm_quad_integral_u_with_common(p_weights, p_y, p_u_y, int(n, c_size_t), &
+        u_common, c_loc(result), dptr(detail))
   end subroutine quad_integral_u_with_common
 
   subroutine quad_integral_u_with_common_f32(weights, y, u_y, u_common, result, stat, detail)
@@ -970,7 +987,8 @@ contains
     if (size(y) > 0) p_y = c_loc(y)
     p_u_y = c_null_ptr
     if (size(u_y) > 0) p_u_y = c_loc(u_y)
-    stat = rm_quad_integral_u_with_common_f32(p_weights, p_y, p_u_y, int(n, c_size_t), u_common, c_loc(result), dptr(detail))
+    stat = rm_quad_integral_u_with_common_f32(p_weights, p_y, p_u_y, int(n, c_size_t), &
+        u_common, c_loc(result), dptr(detail))
   end subroutine quad_integral_u_with_common_f32
 
   subroutine quad_trapezoid_xy_u(x, u_x, y, u_y, result, stat, detail)
@@ -997,7 +1015,8 @@ contains
     if (size(y) > 0) p_y = c_loc(y)
     p_u_y = c_null_ptr
     if (size(u_y) > 0) p_u_y = c_loc(u_y)
-    stat = rm_quad_trapezoid_xy_u(p_x, p_u_x, p_y, p_u_y, int(n, c_size_t), c_loc(result), dptr(detail))
+    stat = rm_quad_trapezoid_xy_u(p_x, p_u_x, p_y, p_u_y, &
+        int(n, c_size_t), c_loc(result), dptr(detail))
   end subroutine quad_trapezoid_xy_u
 
   subroutine quad_trapezoid_xy_u_f32(x, u_x, y, u_y, result, stat, detail)
@@ -1024,7 +1043,8 @@ contains
     if (size(y) > 0) p_y = c_loc(y)
     p_u_y = c_null_ptr
     if (size(u_y) > 0) p_u_y = c_loc(u_y)
-    stat = rm_quad_trapezoid_xy_u_f32(p_x, p_u_x, p_y, p_u_y, int(n, c_size_t), c_loc(result), dptr(detail))
+    stat = rm_quad_trapezoid_xy_u_f32(p_x, p_u_x, p_y, p_u_y, &
+        int(n, c_size_t), c_loc(result), dptr(detail))
   end subroutine quad_trapezoid_xy_u_f32
 
   subroutine quad_peak_area_with_baseline(x, y, u_y, i_start, i_end, n_base, result, stat, detail)
@@ -1051,7 +1071,9 @@ contains
     if (size(y) > 0) p_y = c_loc(y)
     p_u_y = c_null_ptr
     if (size(u_y) > 0) p_u_y = c_loc(u_y)
-    stat = rm_quad_peak_area_with_baseline(p_x, p_y, p_u_y, int(n, c_size_t), int(i_start, c_size_t), int(i_end, c_size_t), int(n_base, c_size_t), c_loc(result), dptr(detail))
+    stat = rm_quad_peak_area_with_baseline(p_x, p_y, p_u_y, int(n, c_size_t), &
+        int(i_start, c_size_t), int(i_end, c_size_t), int(n_base, c_size_t), c_loc(result), &
+        dptr(detail))
   end subroutine quad_peak_area_with_baseline
 
   subroutine quad_peak_area_with_baseline_f32(x, y, u_y, i_start, i_end, n_base, result, stat, detail)
@@ -1078,7 +1100,9 @@ contains
     if (size(y) > 0) p_y = c_loc(y)
     p_u_y = c_null_ptr
     if (size(u_y) > 0) p_u_y = c_loc(u_y)
-    stat = rm_quad_peak_area_with_baseline_f32(p_x, p_y, p_u_y, int(n, c_size_t), int(i_start, c_size_t), int(i_end, c_size_t), int(n_base, c_size_t), c_loc(result), dptr(detail))
+    stat = rm_quad_peak_area_with_baseline_f32(p_x, p_y, p_u_y, int(n, c_size_t), &
+        int(i_start, c_size_t), int(i_end, c_size_t), int(n_base, c_size_t), c_loc(result), &
+        dptr(detail))
   end subroutine quad_peak_area_with_baseline_f32
 
   subroutine quad_ooura_sin(f, omega, options, result, stat, detail)
