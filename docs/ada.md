@@ -889,7 +889,7 @@ trapezoid_x_u: 7.5 0.18708286933869708
 error: invalid input: coordinates must rise strictly
 ```
 
-## Cubature
+## Cubature in Ada
 
 The function lives in `Ricemath_Quad.Generic_Cubature`. Instantiate it with `Real`, the `Types` package and the `Floats` package. `F` gets a `Point` with one value for each dimension.
 
