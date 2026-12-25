@@ -3,3 +3,4 @@ Scope findings (src/sampled.rs, spec/<sampled>.yaml) identical to dependency hea
 Fixed fmt/clippy/lint in capi/src/lib.rs and capi/tests/sampled_replay.rs; rerunning gate.
 Fixed ANN401 in python/pyrmathquad/_uncertain.py; rerunning gate.
 test_package fixed via __signature__; rerunning gate.
+parity test now includes _uncertain.exports; rerun gate
