@@ -68,6 +68,7 @@ Reference: `tests/fixtures/cubature.tsv` (exact rational moment solution; mpmath
 
 - Go: `NewGenzMalikRule`, `GenzMalikBox`, `Cubature` (`go/cubature.go`, test `go/cubature_test.go`).
 - Go: `Nested2`, `Nested3`, `TriangleSym2`, `TetrahedronSym2`, `TriangleGauss`, `TetrahedronGauss` (`go/cubature_nested.go`, test `go/cubature_nested_test.go`).
+- WebAssembly and JavaScript: `cubature` only (`wasm/js/quad.js`, test `wasm/tests/oscillating.mjs`). The nested, triangle and tetrahedron functions are not offered there yet; the box function is the one that a page needs most. Ada and the Excel add-in: not yet.
 - Ada, WebAssembly and the Excel add-in: not yet.
 
 ## Languages (C library)

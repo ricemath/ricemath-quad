@@ -47,7 +47,8 @@ forms and exact integration by parts). Test: `tests/oscillatory.rs` at `epsabs =
 ## Languages that have the functions now
 
 - Go: `OouraSin`, `OouraCos`, `FilonSin`, `FilonCos` (`go/oscillating.go`, test `go/oscillating_test.go`).
-- Ada, WebAssembly and the Excel add-in: not yet.
+- WebAssembly and JavaScript: `oouraSin`, `oouraCos`, `filonSin`, `filonCos` (`wasm/js/quad.js`, test `wasm/tests/oscillating.mjs`).
+- Ada and the Excel add-in: not yet.
 
 ## Left out, with the reason
 
