@@ -24,14 +24,8 @@ func QAGP[T Float](f func(T) T, a, b T, points []T, opts Options[T], work *Works
 	if work == nil {
 		return Integral[T]{}, &InvalidInputError{"workspace must be nonnil"}
 	}
-	lo := a
-	ordered := true
-	for _, hi := range points {
-		ordered = ordered && ((a < b && lo < hi && hi < b) || (a > b && lo > hi && hi > b))
-		lo = hi
-	}
-	if len(points) >= work.Capacity() || !ordered {
-		return Integral[T]{}, &InvalidInputError{"points"}
+	if err := checkPoints(a, b, points, work); err != nil {
+		return Integral[T]{}, err
 	}
 	if len(points) == 0 {
 		return QAGS(f, a, b, opts, work)
@@ -39,26 +33,16 @@ func QAGP[T Float](f func(T) T, a, b T, points []T, opts Options[T], work *Works
 	rl := func(x, y T) (RuleEstimate[T], error) { return apply(f, x, y, PairGk21) }
 	work.Clear()
 	out := Integral[T]{Abserr: T(math.Inf(1)), Status: StatusEvaluationLimit}
-	count := uint32(len(points) + 1)
+	count := uint32(1)
+	for range points {
+		count++
+	}
 	if count > opts.MaxEvaluations/21 {
 		return out, nil
 	}
-	var first RuleEstimate[T]
-	lo = a
-	for _, hi := range append(slices.Clone(points), b) {
-		r, err := rl(lo, hi)
-		if err != nil {
-			return out, err
-		}
-		first.Result += r.Result
-		first.Abserr += r.Abserr
-		first.Resabs += r.Resabs
-		level := uint32(0)
-		if r.Abserr != 0 && r.Abserr == r.Resasc {
-			level = 1
-		}
-		work.segments = append(work.segments, Segment[T]{lo, hi, r.Result, r.Abserr, level})
-		lo = hi
+	first, err := seedPieces(rl, a, b, points, work)
+	if err != nil {
+		return out, err
 	}
 	out.Value, out.Abserr, out.Evaluations, out.Steps, out.Status = first.Result, first.Abserr, 21*count, count, StatusConverged
 	errbnd := opts.Tolerance(first.Result)
@@ -68,15 +52,8 @@ func QAGP[T Float](f func(T) T, a, b T, points []T, opts Options[T], work *Works
 	if first.Abserr <= errbnd || out.Status != StatusConverged {
 		return out, nil
 	}
-	for i := range work.segments {
-		if work.segments[i].Level != 0 {
-			work.segments[i].Abserr = first.Abserr
-		}
-		work.segments[i].Level = 0
-	}
-	_, errsum := work.Sums()
-	if work.Len() == work.Capacity() {
-		out.Abserr, out.Status = errsum, StatusSubdivisionLimit
+	errsum, done := prepareSegments(work, first.Abserr, &out)
+	if done {
 		return out, nil
 	}
 	s := &run[T]{
@@ -100,4 +77,55 @@ func QAGP[T Float](f func(T) T, a, b T, points []T, opts Options[T], work *Works
 		_, s.out.Abserr = work.Sums()
 	}
 	return s.out, nil
+}
+
+func checkPoints[T Float](a, b T, points []T, work *Workspace[T]) error {
+	lo := a
+	ordered := true
+	for _, hi := range points {
+		ordered = ordered && ((a < b && lo < hi && hi < b) || (a > b && lo > hi && hi > b))
+		lo = hi
+	}
+	if len(points) >= work.Capacity() || !ordered {
+		return &InvalidInputError{"points"}
+	}
+	return nil
+}
+
+// seedPieces applies the rule to each piece that the break points make and stores the segments.
+func seedPieces[T Float](rl func(x, y T) (RuleEstimate[T], error), a, b T, points []T, work *Workspace[T]) (RuleEstimate[T], error) {
+	var first RuleEstimate[T]
+	lo := a
+	for _, hi := range append(slices.Clone(points), b) {
+		r, err := rl(lo, hi)
+		if err != nil {
+			return first, err
+		}
+		first.Result += r.Result
+		first.Abserr += r.Abserr
+		first.Resabs += r.Resabs
+		level := uint32(0)
+		if r.Abserr != 0 && r.Abserr == r.Resasc {
+			level = 1
+		}
+		work.segments = append(work.segments, Segment[T]{lo, hi, r.Result, r.Abserr, level})
+		lo = hi
+	}
+	return first, nil
+}
+
+// prepareSegments resets the levels and reports whether the first pass already ends the run.
+func prepareSegments[T Float](work *Workspace[T], firstErr T, out *Integral[T]) (T, bool) {
+	for i := range work.segments {
+		if work.segments[i].Level != 0 {
+			work.segments[i].Abserr = firstErr
+		}
+		work.segments[i].Level = 0
+	}
+	_, errsum := work.Sums()
+	if work.Len() == work.Capacity() {
+		out.Abserr, out.Status = errsum, StatusSubdivisionLimit
+		return errsum, true
+	}
+	return errsum, false
 }

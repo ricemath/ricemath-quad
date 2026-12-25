@@ -54,45 +54,10 @@ func qagpReplay[T Float](t *testing.T) {
 			header = false
 			continue
 		}
-		col := strings.Split(line, "\t")
-		num := func(i int) float64 {
-			v, e := strconv.ParseFloat(col[i], 64)
-			ruleCheck(t, e == nil, "number %q", col[i])
-			return v
-		}
-		var points []T
-		for _, s := range strings.Split(col[4], ",") {
-			v, _ := strconv.ParseFloat(s, 64)
-			points = append(points, T(v))
-		}
-		budget, _ := strconv.ParseUint(col[10], 10, 32)
-		o := Options[T]{T(num(8)), T(num(9)), uint32(budget)}
-		calls := uint32(0)
-		g := qagpIntegrand[T](col[1], num(2), num(3))
-		f := func(x T) T { calls++; return g(x) }
-		r, err := QAGP(f, 0, 1, points, o, NewWorkspace[T](DefaultCapacity))
 		rows++
-		if col[11] != "converged" {
-			if col[11] == "points" {
-				ruleCheck(t, errors.Is(err, ErrInvalidInput), "%s: want invalid input, got %v", line, err)
-			} else {
-				ruleCheck(t, errors.Is(err, ErrNonFiniteValue), "%s: want non-finite, got %v", line, err)
-			}
-			continue
+		if qagpRow[T](t, line) {
+			converged++
 		}
-		tol, want, scipy := num(7), num(5), num(6)
-		ruleCheck(t, err == nil && r.IsConverged(), "%s: %v %+v", line, err, r)
-		ruleCheck(t, math.Abs(float64(r.Value)-want) <= tol, "%s: value %v", line, r.Value)
-		ruleCheck(t, math.Abs(float64(r.Value)-scipy) <= tol+math.Abs(scipy-want), "%s: scipy", line)
-		ruleCheck(t, r.Abserr <= o.Tolerance(r.Value), "%s: error estimate", line)
-		ruleCheck(t, r.Evaluations == calls && calls%21 == 0 && calls <= o.MaxEvaluations, "%s: calls %d", line, calls)
-		rev := make([]T, len(points))
-		for i, p := range points {
-			rev[len(points)-1-i] = p
-		}
-		back, err := QAGP(g, 1, 0, rev, o, NewWorkspace[T](DefaultCapacity))
-		ruleCheck(t, err == nil && back.IsConverged() && math.Abs(float64(r.Value+back.Value)) <= tol, "%s: reversed %v", line, back)
-		converged++
 	}
 	t.Logf("qagp: rows %d, converged %d", rows, converged)
 	ruleCheck(t, rows > 0 && converged > 0, "no rows replayed")
@@ -111,4 +76,46 @@ func TestQAGPInputRules(t *testing.T) {
 	ruleCheck(t, errors.Is(err, ErrInvalidInput), "too many points: %v", err)
 	r, err := QAGP(func(x float64) float64 { return math.Abs(x - 0.25) }, 0, 1, []float64{0.25}, o, w)
 	ruleCheck(t, err == nil && r.IsConverged() && math.Abs(r.Value-0.3125) < 1e-12, "doc example %+v %v", r, err)
+}
+
+// qagpRow checks one data row and reports whether it was a converged row.
+func qagpRow[T Float](t *testing.T, line string) bool {
+	col := strings.Split(line, "\t")
+	num := func(i int) float64 {
+		v, e := strconv.ParseFloat(col[i], 64)
+		ruleCheck(t, e == nil, "number %q", col[i])
+		return v
+	}
+	var points []T
+	for _, s := range strings.Split(col[4], ",") {
+		v, _ := strconv.ParseFloat(s, 64)
+		points = append(points, T(v))
+	}
+	budget, _ := strconv.ParseUint(col[10], 10, 32)
+	o := Options[T]{T(num(8)), T(num(9)), uint32(budget)}
+	calls := uint32(0)
+	g := qagpIntegrand[T](col[1], num(2), num(3))
+	f := func(x T) T { calls++; return g(x) }
+	r, err := QAGP(f, 0, 1, points, o, NewWorkspace[T](DefaultCapacity))
+	if col[11] != "converged" {
+		if col[11] == "points" {
+			ruleCheck(t, errors.Is(err, ErrInvalidInput), "%s: want invalid input, got %v", line, err)
+		} else {
+			ruleCheck(t, errors.Is(err, ErrNonFiniteValue), "%s: want non-finite, got %v", line, err)
+		}
+		return false
+	}
+	tol, want, scipy := num(7), num(5), num(6)
+	ruleCheck(t, err == nil && r.IsConverged(), "%s: %v %+v", line, err, r)
+	ruleCheck(t, math.Abs(float64(r.Value)-want) <= tol, "%s: value %v", line, r.Value)
+	ruleCheck(t, math.Abs(float64(r.Value)-scipy) <= tol+math.Abs(scipy-want), "%s: scipy", line)
+	ruleCheck(t, r.Abserr <= o.Tolerance(r.Value), "%s: error estimate", line)
+	ruleCheck(t, r.Evaluations == calls && calls%21 == 0 && calls <= o.MaxEvaluations, "%s: calls %d", line, calls)
+	rev := make([]T, len(points))
+	for i, p := range points {
+		rev[len(points)-1-i] = p
+	}
+	back, err := QAGP(g, 1, 0, rev, o, NewWorkspace[T](DefaultCapacity))
+	ruleCheck(t, err == nil && back.IsConverged() && math.Abs(float64(r.Value+back.Value)) <= tol, "%s: reversed %v", line, back)
+	return true
 }
