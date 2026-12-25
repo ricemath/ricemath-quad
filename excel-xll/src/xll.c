@@ -314,11 +314,12 @@ static XLOPER12 *unc_xyxy(XLOPER12 *x, XLOPER12 *ux, XLOPER12 *y, XLOPER12 *uy, 
     return unc_finish(error, &out, L"x and y errors are independent");
 }
 static XLOPER12 *unc_peak(XLOPER12 *x, XLOPER12 *y, XLOPER12 *u, double first, double last, double base, UncPeak function) {
-    Series s[3]; XLOPER12 *inputs[] = {x, y, u}; rm_quad_uncertain out = {0, 0};
+    Series s[3]; rm_quad_uncertain out = {0, 0};
     size_t i_start = 0; size_t i_end = 0; size_t n_base = 0;
     int error = whole_number(first, &i_start);
     if (error == 0) { error = whole_number(last, &i_end); }
     if (error == 0) { error = whole_number(base, &n_base); }
+    XLOPER12 *inputs[] = {x, y, u};
     if (error == 0) { error = load_all(inputs, s, 3, 0); }
     if (error != 0) { return error_result(error); }
     error = map_code(function(s[0].values, s[1].values, s[2].values, s[0].count, i_start, i_end, n_base, &out, NULL)); free_all(s, 3);
