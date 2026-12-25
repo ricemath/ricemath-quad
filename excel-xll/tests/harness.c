@@ -249,36 +249,53 @@ static int has_exception(const char *name) {
     }
     return 0;
 }
+/* Reads the C header into buffer. Returns 0 when it does not open. */
+static int read_header(char *header, size_t capacity) {
+    FILE *file = fopen("capi/include/ricemath_quad.h", "rb");
+    check(file != NULL, "C header opens");
+    if (file == NULL) { return 0; }
+    const size_t length = fread(header, 1, capacity - 1, file);
+    (void)fclose(file);
+    header[length] = '\0';
+    return 1;
+}
+/* Copies the function name at cursor into name. Returns 0 when the declaration is skipped
+ * (no end, bad length, or a _f32 form). */
+static int declared_name(const char *cursor, char *name, size_t size) {
+    const size_t name_length = strcspn(cursor, "(");
+    if (strchr(cursor, ';') == NULL || name_length == 0 || name_length >= size) { return 0; }
+    (void)memcpy(name, cursor, name_length); name[name_length] = '\0';
+    return !(name_length > 4 && strcmp(name + name_length - 4, "_f32") == 0);
+}
+static int takes_callback(const char *cursor) {
+    const char *end = strchr(cursor, ';');
+    for (const char *p = cursor; p + 10 < end; ++p) {
+        if (strncmp(p, "rm_quad_fn", 10) == 0) { return 1; }
+    }
+    return 0;
+}
+static int is_gap(HMODULE library, const char *hidden, const char *name) {
+    if (hidden != NULL && strcmp(hidden, name) == 0) { return 1; }
+    return export_of(library, name) == NULL;
+}
 /* Reads the declarations of the C header. Counts each function that has no UDF, has no exception and takes no callback.
  * hidden names one export to treat as absent (a copy of the folder without it); first receives the first gap. */
 static int coverage_gaps(HMODULE library, const char *hidden, char *first, size_t size) {
     static char header[1U << 20];
-    FILE *file = fopen("capi/include/ricemath_quad.h", "rb");
-    check(file != NULL, "C header opens");
-    if (file == NULL) { return -1; }
-    const size_t length = fread(header, 1, sizeof header - 1, file);
-    (void)fclose(file);
-    header[length] = '\0'; first[0] = '\0';
+    first[0] = '\0';
+    if (read_header(header, sizeof header) == 0) { return -1; }
     int gaps = 0; int found_any = 0;
     const char *const starts[] = {"\nint32_t rm_quad_", "\nuint32_t rm_quad_", "\nconst char *rm_quad_"};
     for (size_t k = 0; k < sizeof starts / sizeof starts[0]; ++k) {
         const char *cursor = header;
         while ((cursor = strstr(cursor, starts[k])) != NULL) {
             cursor += strlen(starts[k]);
-            const size_t name_length = strcspn(cursor, "(");
-            const char *end = strchr(cursor, ';');
             char name[96];
-            if (end == NULL || name_length == 0 || name_length >= sizeof name) { continue; }
-            (void)memcpy(name, cursor, name_length); name[name_length] = '\0';
-            if (name_length > 4 && strcmp(name + name_length - 4, "_f32") == 0) { continue; }
+            if (declared_name(cursor, name, sizeof name) == 0) { continue; }
             found_any = 1;
-            int callback = 0;
-            for (const char *p = cursor; p + 10 < end && !callback; ++p) { callback = strncmp(p, "rm_quad_fn", 10) == 0; }
-            if (callback || has_exception(name)) { continue; }
-            if ((hidden != NULL && strcmp(hidden, name) == 0) || export_of(library, name) == NULL) {
-                if (gaps == 0) { (void)snprintf(first, size, "%s", name); }
-                ++gaps;
-            }
+            if (takes_callback(cursor) || has_exception(name) || !is_gap(library, hidden, name)) { continue; }
+            if (gaps == 0) { (void)snprintf(first, size, "%s", name); }
+            ++gaps;
         }
     }
     check(found_any, "C header lists functions");
