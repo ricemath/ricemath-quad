@@ -156,7 +156,7 @@ def emit(base: str, params: str, out: str, single: bool) -> str:
         checks.append(
             'guard upper.count == lower.count else { throw QuadError.invalid("upper", "length differs from lower") }'
         )
-    callback = any(k.endswith(":F") or k.endswith(":FN") for k in toks)
+    callback = any(k.endswith((":F", ":FN")) for k in toks)
     tail = []
     if out == "buf":
         extra.append(f"var buf = [{t}](repeating: 0, count: {first_array}.count)")
