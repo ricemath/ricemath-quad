@@ -843,7 +843,7 @@ The example of `ooura_sin` calls this function too.
 
 - **Method:** It replaces `f` on each small piece by a degree 4 polynomial and integrates the polynomial times the wave exactly.
 
-### `filon_cos`
+### `filon_cosx`
 
 - **In plain words:** Adds up `f(x)` times `cos(omega * x)` over a finite range. With `omega = 0` it is the plain integral of `f`.
 
