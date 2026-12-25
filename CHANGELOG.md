@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rust: new module `principal_value` with `cauchy_pv` and `cauchy_pv_infinite` (Cauchy principal value of an integral of f(x)/(x - c)). No other language has them yet.
 - Go: new function `QAGP` (integral with known rough points). Ada: new functions `Qags` and `Qagi` in `Ricemath_Quad.Generic_Qags` (adaptive integrals with extrapolation, finite and infinite ranges).
 - Fortran: a user page `fortran/README.md` with an example, the error codes and each function. The gate now builds and runs all tests of `fortran/` and the example, and fails when `gfortran` or `fpm` is missing. Six wrong expectations of `fortran/test/test_calls.f90` are corrected (one sample gives area 0). COBOL has no new function: `qagp` needs a callback, which COBOL cannot pass.
 - C library: the release has archives for Windows on ARM64 and for x86-64-v3 and x86-64-v4 (Linux and Windows). The normal archives stay baseline.

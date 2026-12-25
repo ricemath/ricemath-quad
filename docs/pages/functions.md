@@ -314,6 +314,37 @@ Functions for a curve multiplied by a sine or cosine wave, for example `sin(x) /
 **More detail:** It works like [filon_sin](#filon_sin). For example, `f(x) = 1` on 0 to 1 with `omega = 100` gives `sin(100) / 100`. In Rust: `filon_cos(|_| 1.0_f64, 0.0, 1.0, 100.0, &Options::default())?`.  
 **How it fits:** Use [filon_sin](#filon_sin) for the sine, and [ooura_cos](#ooura_cos) when the range has no end.
 
+## Integrals with a pole on the path (principal value)
+
+Functions for an integral of `f(x) / (x - c)` where the pole `c` lies inside the range. The integral is taken as the Cauchy principal value. They live in the module `principal_value`. You give `f` without the factor `1 / (x - c)`. They have no `_u` variant: a first-order rule needs the derivative of `f`.
+
+### cauchy_pv
+**In plain words:** Adds up the area under `f(x) / (x - c)` from `a` to `b` when the curve goes to infinity at `c` and the two sides cancel (the principal value). It is in the module `principal_value`.  
+**Inputs:**
+- `f`: the function without the factor `1 / (x - c)`. It must be finite near `c`.
+- `a`, `b`: the ends of the range, finite, with `a` below `b`.
+- `c`: the pole, finite. If it is outside the range, the result is an ordinary integral. It must not be equal to `a` or `b`.
+- `options`: the accuracy you want. The workspace is yours and holds the pieces.
+
+**Result:** An `Integral` with the value, an error estimate (it includes the rounding-noise level near `c`), the number of calls of `f`, and a `Status`. The units are the units of `f` times the units of `x`.  
+**It fails when:** an option is not valid, a limit or `c` is not finite, `a` is not below `b`, `c` equals `a` or `b`, or `f` returns NaN or infinity.  
+**Method:** The part within the distance `d` of `c` (`d` is the nearer end) is the integral from 0 to `d` of `(f(c + t) - f(c - t)) / t`. The rest is an ordinary integral. Both use [qags](#qags).  
+**More detail:** For example, `f(x) = 1` on 0 to 1 with `c = 0.25` gives `ln(3)`. In Rust: `cauchy_pv(|_| 1.0_f64, 0.0, 1.0, 0.25, &Options::default(), &mut Workspace::<_, 50>::new())?`.  
+**How it fits:** Use [cauchy_pv_infinite](#cauchy_pv_infinite) for the whole line, and [qags](#qags) when there is no pole.
+
+### cauchy_pv_infinite
+**In plain words:** Adds up the area under `f(x) / (x - c)` over the whole line as a principal value. It is in the module `principal_value`.  
+**Inputs:**
+- `f`: the function without the factor `1 / (x - c)`. It must be finite near `c` and `f(x) / x` must fall fast enough.
+- `c`: the pole, finite.
+- `options`: the accuracy you want. The workspace is yours.
+
+**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
+**It fails when:** an option is not valid, `c` is not finite, or `f` returns NaN or infinity.  
+**Method:** It integrates `(f(c + t) - f(c - t)) / t` from 0 to infinity with [qagi](#qagi).  
+**More detail:** For example, `f(x) = 1 / (1 + x^2)` with `c = 0.5` gives `-pi * 0.5 / 1.25` (the Hilbert transform). In Rust: `cauchy_pv_infinite(|x: f64| 1.0 / (1.0 + x * x), 0.5, &Options::default(), &mut Workspace::<_, 50>::new())?`.  
+**How it fits:** Use [cauchy_pv](#cauchy_pv) for a finite range.
+
 ## Integrals in 2 or more dimensions
 
 Functions for an integral over a box, over a region whose limits depend on the outer variables, or over a triangle or a tetrahedron. They live in the module `cubature`. A box of 2 to 8 dimensions is the job of [cubature](#cubature). Above 6 dimensions, or for a rough function, a quasi-Monte Carlo library (`qmc`) is the better choice. The functions with no `_u` variant have no first-order rule that is useful here, because the closures give values only. These functions are in Rust only for now.

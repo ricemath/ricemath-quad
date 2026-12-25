@@ -137,6 +137,8 @@ Signatures below are declarations. Each Example is a complete program.
 - [`ooura_cos`](#ooura_cos): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `omega` (rad/X); options. [Ooura Cos](https://github.com/ricemath/ricemath-quad/blob/main/spec/ooura_cos.yaml); Ooura double exponential rule; half-line, `omega` above 0.
 - [`filon_sin`](#filon_sin): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); `omega` (rad/X); options. [Filon Sin](https://github.com/ricemath/ricemath-quad/blob/main/spec/filon_sin.yaml); Adaptive Filon-type rule; finite range, any finite `omega`.
 - [`filon_cos`](#filon_cos): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); `omega` (rad/X); options. [Filon Cos](https://github.com/ricemath/ricemath-quad/blob/main/spec/filon_cos.yaml); Adaptive Filon-type rule; finite range, any finite `omega`.
+- [`cauchy_pv`](#cauchy_pv): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b`, `c` (X); options; workspace. [Cauchy Pv](https://github.com/ricemath/ricemath-quad/blob/main/spec/cauchy_pv.yaml); Principal value of f(x)/(x - c) on a finite range.
+- [`cauchy_pv_infinite`](#cauchy_pv_infinite): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `c` (X); options; workspace. [Cauchy Pv Infinite](https://github.com/ricemath/ricemath-quad/blob/main/spec/cauchy_pv_infinite.yaml); Principal value of f(x)/(x - c) on the whole line.
 - [`romberg`](#romberg): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); options. [Romberg](https://github.com/ricemath/ricemath-quad/blob/main/spec/romberg.yaml); trapezoid refinement and Richardson extrapolation.
 - [`adaptive_simpson`](#adaptive_simpson): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); options. [Adaptive Simpson](https://github.com/ricemath/ricemath-quad/blob/main/spec/adaptive_simpson.yaml); finite range with error correction.
 - [`trapezoid`](#trapezoid): returns `Result<T, Error<T>>`: value (I); inputs `y` (Y); `dx` (X). [Composite trapezoid](https://github.com/ricemath/ricemath-quad/blob/main/spec/trapezoid.yaml); samples at equal spacing.
@@ -837,6 +839,107 @@ area = -0.005064
 ```
 
 **Method:** It replaces `f` on each piece by a degree 4 polynomial and integrates it times the wave exactly; a piece is split when the estimates differ.
+
+### cauchy_pv
+
+**In plain words:** Adds up the area under `f(x) / (x - c)` from `a` to `b` when the curve goes to infinity at `c` and the two sides cancel (the principal value). It is in the module `principal_value`.
+
+**Call:**
+
+```rust,ignore
+pub fn cauchy_pv<T: Float, F: FnMut(T) -> T, const N: usize>(
+    f: F,
+    a: T,
+    b: T,
+    c: T,
+    options: &Options<T>,
+    work: &mut Workspace<T, N>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Function without the factor `1 / (x - c)`. Return finite values at each point tried.
+- `a`, `b`: type `T`; unit X. Finite ends of the range, `a < b`.
+- `c`: type `T`; unit X. Finite pole; not equal to `a` or `b`. Outside the range it gives an ordinary integral.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget.
+- `work`: type `&mut Workspace<T, N>`; unit none. Memory for the pieces.
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput`: use finite `a`, `b` and `c` with `a < b` and `c` not at an end, and valid options. `NonFiniteValue`: make the closure finite at all tried points.
+
+**Example:**
+
+```rust
+use ricemath_quad::{
+    principal_value::cauchy_pv, Options, Workspace,
+};
+fn main() {
+    let options = Options::<f64>::default();
+    let mut work = Workspace::<f64, 50>::new();
+    let r = cauchy_pv(
+        |_| 1.0_f64, 0.0, 1.0, 0.25, &options, &mut work,
+    )
+    .unwrap();
+    println!("value = {:.6}", r.value);
+}
+```
+
+```text
+value = 1.098612
+```
+
+**Method:** It integrates `(f(c + t) - f(c - t)) / t` for `t` from 0 to the distance of the nearer end, and the rest as an ordinary integral, both with [qags](#qags).
+
+### cauchy_pv_infinite
+
+**In plain words:** Adds up the area under `f(x) / (x - c)` over the whole line as a principal value. It is in the module `principal_value`.
+
+**Call:**
+
+```rust,ignore
+pub fn cauchy_pv_infinite<T: Float, F: FnMut(T) -> T, const N: usize>(
+    f: F,
+    c: T,
+    options: &Options<T>,
+    work: &mut Workspace<T, N>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Function without the factor `1 / (x - c)`. Return finite values at each point tried.
+- `c`: type `T`; unit X. Finite pole.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget.
+- `work`: type `&mut Workspace<T, N>`; unit none. Memory for the pieces.
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput`: use a finite `c` and valid options. `NonFiniteValue`: make the closure finite at all tried points.
+
+**Example:**
+
+```rust
+use ricemath_quad::{
+    principal_value::cauchy_pv_infinite, Options, Workspace,
+};
+fn main() {
+    let options = Options::<f64>::default();
+    let mut work = Workspace::<f64, 50>::new();
+    let r = cauchy_pv_infinite(
+        |x: f64| 1.0 / (1.0 + x * x), 0.5, &options, &mut work,
+    )
+    .unwrap();
+    println!("value = {:.6}", r.value);
+}
+```
+
+```text
+value = -1.256637
+```
+
+**Method:** It integrates `(f(c + t) - f(c - t)) / t` for `t` from 0 to infinity with [qagi](#qagi).
 
 ### cubature
 
