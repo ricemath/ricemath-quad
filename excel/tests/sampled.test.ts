@@ -23,6 +23,45 @@ function closeAll(got: number[][], want: number[], scale: number, what: string):
   });
 }
 
+const field = (r: string[], i: number): string => r[i] ?? "";
+const list = (r: string[], i: number): number[] => field(r, i).split(",").map(Number);
+const cell = (result: number[][], i: number): number => result[0]?.[i] ?? Number.NaN;
+
+function replayWeights(r: string[]): void {
+  const [name, x, y] = [field(r, 1), col(field(r, 2)), col(field(r, 3))];
+  const scale = num(r[12]);
+  closeAll(f.weights_trapezoid_x(x), list(r, 7), maxAbs(list(r, 7)), name);
+  closeAll(f.weights_simpson_x(x), list(r, 9), maxAbs(list(r, 9)), name);
+  close(f.simpson_x(x, y), num(r[10]), scale, name);
+  closeAll(f.cumulative_trapezoid_x(x, y), list(r, 8), scale, name);
+  closeAll(f.cumulative_simpson_x(x, y), list(r, 11), scale, name);
+}
+
+function replayUncertainty(r: string[]): void {
+  const [name, x, y] = [field(r, 1), col(field(r, 2)), col(field(r, 3))];
+  const [uy, ux] = [col(field(r, 4)), col(field(r, 5))];
+  const s = f.simpson_x_u(x, y, uy);
+  close(cell(f.trapezoid_x_u(x, y, uy), 1), num(r[13]), num(r[13]), name);
+  close(cell(s, 0), num(r[10]), num(r[12]), name);
+  close(cell(s, 1), num(r[14]), num(r[14]), name);
+  close(cell(f.trapezoid_xy_u(x, ux, y, uy), 1), num(r[17]), num(r[17]), name);
+  const w = f.weights_trapezoid_x(x);
+  close(cell(f.integral_u_with_common(w, y, uy, 0.05), 1), num(r[16]), num(r[16]), name);
+  if (r[6] !== "-") {
+    const n = x.length;
+    const cov = list(r, 6);
+    const matrix = Array.from({ length: n }, (_, i): number[] => cov.slice(i * n, i * n + n));
+    close(cell(f.integral_u_cov(w, y, matrix), 1), num(r[15]), Math.max(num(r[15]), 1e-3), name);
+  }
+}
+
+function replayPeak(r: string[]): void {
+  const [x, y, uy] = [col(field(r, 2)), col(field(r, 3)), col(field(r, 4))];
+  const u = f.peak_area_with_baseline(x, y, uy, num(r[5]), num(r[6]), num(r[7]));
+  close(cell(u, 0), num(r[8]), num(r[9]), field(r, 1));
+  close(cell(u, 1), num(r[10]), num(r[10]), field(r, 1));
+}
+
 await test("Given the reference file, when replayed, then every function agrees", async (): Promise<void> => {
   const wasm = process.env.RICEMATH_QUAD_WASM;
   assert.ok(wasm, "RICEMATH_QUAD_WASM must name the module");
@@ -32,57 +71,26 @@ await test("Given the reference file, when replayed, then every function agrees"
     .split("\n")
     .filter((line) => line !== "" && !line.startsWith("#"))
     .map((line) => line.split("\t"));
-  let cases = 0;
+  const counts: Record<string, number> = {};
   for (const r of rows) {
-    const name = r[1] ?? "";
-    if (r[0] === "case") {
-      cases++;
-      const [x, y, uy, ux] = [col(r[2] ?? ""), col(r[3] ?? ""), col(r[4] ?? ""), col(r[5] ?? "")];
-      const scale = num(r[12]);
-      const wT = (r[7] ?? "").split(",").map(Number);
-      const wS = (r[9] ?? "").split(",").map(Number);
-      closeAll(f.weights_trapezoid_x(x), wT, maxAbs(wT), name);
-      closeAll(f.weights_simpson_x(x), wS, maxAbs(wS), name);
-      close(f.simpson_x(x, y), num(r[10]), scale, name);
-      closeAll(f.cumulative_trapezoid_x(x, y), (r[8] ?? "").split(",").map(Number), scale, name);
-      closeAll(f.cumulative_simpson_x(x, y), (r[11] ?? "").split(",").map(Number), scale, name);
-      close(f.trapezoid_x_u(x, y, uy)[0]?.[1] ?? Number.NaN, num(r[13]), num(r[13]), name);
-      const s = f.simpson_x_u(x, y, uy)[0] ?? [];
-      close(s[0] ?? Number.NaN, num(r[10]), scale, name);
-      close(s[1] ?? Number.NaN, num(r[14]), num(r[14]), name);
-      close(f.trapezoid_xy_u(x, ux, y, uy)[0]?.[1] ?? Number.NaN, num(r[17]), num(r[17]), name);
-      const w = f.weights_trapezoid_x(x);
-      close(
-        f.integral_u_with_common(w, y, uy, 0.05)[0]?.[1] ?? Number.NaN,
-        num(r[16]),
-        num(r[16]),
-        name,
+    const kind = field(r, 0);
+    counts[kind] = (counts[kind] ?? 0) + 1;
+    if (kind === "case") {
+      replayWeights(r);
+      replayUncertainty(r);
+    } else if (kind === "peak") {
+      replayPeak(r);
+    } else if (kind === "between") {
+      const want = list(r, 5);
+      closeAll(
+        f.weights_between(col(field(r, 2)), num(r[3]), num(r[4])),
+        want,
+        maxAbs(want),
+        field(r, 1),
       );
-      if (r[6] !== "-") {
-        const n = x.length;
-        const cov = (r[6] ?? "").split(",").map(Number);
-        const matrix = Array.from({ length: n }, (_, i): number[] => cov.slice(i * n, i * n + n));
-        const ref = num(r[15]);
-        close(f.integral_u_cov(w, y, matrix)[0]?.[1] ?? Number.NaN, ref, Math.max(ref, 1e-3), name);
-      }
-    } else if (r[0] === "peak") {
-      const u =
-        f.peak_area_with_baseline(
-          col(r[2] ?? ""),
-          col(r[3] ?? ""),
-          col(r[4] ?? ""),
-          num(r[5]),
-          num(r[6]),
-          num(r[7]),
-        )[0] ?? [];
-      close(u[0] ?? Number.NaN, num(r[8]), num(r[9]), name);
-      close(u[1] ?? Number.NaN, num(r[10]), num(r[10]), name);
-    } else if (r[0] === "between") {
-      const want = (r[5] ?? "").split(",").map(Number);
-      closeAll(f.weights_between(col(r[2] ?? ""), num(r[3]), num(r[4])), want, maxAbs(want), name);
     }
   }
-  assert.equal(cases, 40);
+  assert.deepEqual(counts, { case: 40, peak: 10, between: 10, poly: 20 });
 });
 
 await test("Given bad input, when a function runs, then it throws #NUM! naming the input", (): void => {
