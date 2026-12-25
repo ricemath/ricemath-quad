@@ -23,7 +23,8 @@ end
 
 %!test
 %! % Given the C header, when the package folder is read, then every function has a wrapper.
-%! assert(isempty(uncovered('matlab/generated/+ricemath/+quad')), strjoin(uncovered('matlab/generated/+ricemath/+quad'), ' '));
+%! gaps = uncovered('matlab/generated/+ricemath/+quad');
+%! assert(isempty(gaps), strjoin(gaps, ' '));
 
 %!test
 %! % Given a folder without cumulative_simpson_x, when checked, then the test names it.
@@ -79,7 +80,7 @@ end
 %! assert(z.uncertainty, t.uncertainty, 1e-12);
 
 %!test
-%! % Given a flat baseline of 1, when the peak area is found (end index excluded), then it is removed.
+%! % Given a flat baseline of 1, when the peak area is found, then the baseline is removed.
 %! x = 0:9; y = [1, 1, 1, 4, 6, 4, 1, 1, 1, 1];
 %! r = ricemath.quad.peak_area_with_baseline(x, y, 0.1 * ones(1, 10), 3, 6, 3);
 %! assert(r.value, ricemath.quad.trapezoid_x(x(4:6), y(4:6)) - 2, 1e-12);
