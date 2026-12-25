@@ -4526,3 +4526,26 @@ C smoke: 204 checks
 capi page: ok (18 examples, 16 functions)
 
 == Java: required tools, Java 22 API, strict compiler and javadoc
+
+== Java: header coverage, fixture replay, errors, callbacks, threads, loader and user page
+   Compiling ricemath-quad-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/capi)
+    Finished `release` profile [optimized] target(s) in 4.20s
+Java coverage OK: 84 C functions
+Java sampled OK: 40 cases, 10 peaks
+Java replay OK: 986 fixture calls, exact bits in both precisions
+Java behavior OK: errors, callbacks, rules, QAGP and 4 threads
+Java page OK: every function and both executable examples
+Java loader OK: property, environment, jar, system path and missing library
+
+== C#: required tools, restore with no package source, strict build, format check
+  Determining projects to restore...
+  Restored /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/csharp/src/RiceMath.Quad.csproj (in 147 ms).
+  Restored /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/csharp/tests/RiceMath.Quad.Tests.csproj (in 169 ms).
+  RiceMath.Quad -> /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/target/csharp/bin/RiceMath.Quad/Release/net10.0/RiceMath.Quad.dll
+  RiceMath.Quad.Tests -> /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/target/csharp/bin/RiceMath.Quad.Tests/Release/net10.0/RiceMath.Quad.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:07.38
