@@ -9,10 +9,10 @@ method: "pair: ((h0+h1)/6)[(2 - h1/h0), (h0+h1)^2/(h0 h1), (2 - h0/h1)]; last in
 quadpack: "none"
 fixture: samples/all
 citations:
-  - source: "task text of QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS (piecewise-parabolic integration, derived for this task)"
+  - source: "the text that asked for this function (piecewise-parabolic integration, derived here)"
     locator: "missing"
     read: via
-    via: "the task text; no source code of another library was read"
+    via: "the text that asked for this function; the source was not read"
 validation:
   - route: O
     what: "exact fractions: the integrals of Lagrange basis polynomials (tools/oracle/gen_sampled.py, tests/data/sampled_cases.tsv); the fixture key above names the nearest existing fixture file of the checker; |w - o| <= 1e-13 max|w|"

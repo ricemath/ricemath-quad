@@ -1,8 +1,8 @@
 //! Integrals in 2 and more dimensions.
 //!
-//! Row QUAD-CUBATURE-RS. Signatures: [`cubature`], [`genz_malik_rule`], [`genz_malik_box`],
+//! Signatures: [`cubature`], [`genz_malik_rule`], [`genz_malik_box`],
 //! [`nested2`], [`nested3`], [`triangle_sym2`], [`tetrahedron_sym2`], [`triangle_gauss`],
-//! [`tetrahedron_gauss`]. Specs: `spec/cubature.yaml` and the other `spec/*.yaml` of the row.
+//! [`tetrahedron_gauss`]. The specifications are in `spec/cubature.yaml` and the other `spec/*.yaml` files for this module.
 //!
 //! # Method
 //!
