@@ -34,7 +34,7 @@ _SPECS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
 _COUNTS = ("i_start", "i_end", "n_base")
 
 
-def _pair_type(suffix: str, scalar: object) -> object:
+def _pair_type(suffix: str, scalar: Any) -> Any:  # noqa: ANN401
     return type(
         f"rm_quad_uncertain{suffix}",
         (ct.Structure,),
@@ -42,7 +42,7 @@ def _pair_type(suffix: str, scalar: object) -> object:
     )
 
 
-def _pointer_to(values: Sequence[float], scalar: object, keep: list[object]) -> object:
+def _pointer_to(values: Sequence[float], scalar: Any, keep: list[Any]) -> Any:  # noqa: ANN401
     """Return a pointer to the values; a matching NumPy array is not copied."""
     wanted = "float32" if scalar is ct.c_float else "float64"
     if np is not None and isinstance(values, np.ndarray):
@@ -56,10 +56,10 @@ def _pointer_to(values: Sequence[float], scalar: object, keep: list[object]) -> 
 
 def _make(name: str, suffix: str) -> object:
     kind, arrays, scalars = _SPECS[name]
-    scalar: object = ct.c_float if suffix else ct.c_double
+    scalar: Any = ct.c_float if suffix else ct.c_double
     pair = _pair_type(suffix, scalar)
-    pointer = ct.POINTER(scalar)
-    function = getattr(native.lib, f"rm_quad_{name}{suffix}")
+    pointer: Any = ct.POINTER(scalar)
+    function: Any = getattr(native.lib, f"rm_quad_{name}{suffix}")
     argtypes: list[Any] = [pointer] * len(arrays) + [ct.c_size_t]
     argtypes += [ct.c_size_t if s in _COUNTS else scalar for s in scalars]
     if name == "simpson_x_u":
