@@ -76,7 +76,7 @@ await test("Given sampled boundaries, when called, then wrapper bits and input e
 function checkBindings(members: string[], available: Record<string, unknown>): void {
   const declarations = readFileSync(new URL("../../wasm/js/quad.d.ts", import.meta.url), "utf8");
   const callbacks = new Set(
-    Array.from(declarations.matchAll(/  (\w+)\(f: Integrand/g), (m) => m[1]),
+    Array.from(declarations.matchAll(/  (\w+)\(f: (?:Integrand|\(x: Point\) => number)/g), (m) => m[1]),
   );
   for (const member of members) {
     if (callbacks.has(member)) continue;
