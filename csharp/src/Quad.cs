@@ -142,12 +142,36 @@ public static class Quad
     public static IntegralF32 Qags(IntegrandF32 f, float a, float b, uint limit, OptionsF32 options) =>
         Go<IntegralF32>(f, (nint fn, nint c, out IntegralF32 r, ref NativeDetail d) => Native.QagsF32(fn, c, a, b, limit, in options, out r, ref d));
 
+    /// <summary>Cauchy principal value of f(x) / (x - c) from a to b; c is inside the range and f leaves out the factor 1 / (x - c).</summary>
+    /// <param name="f">The function without the factor.</param> <param name="a">Lower limit.</param> <param name="b">Upper limit.</param> <param name="c">Pole, in the same units as x.</param> <param name="limit">Workspace size: 50, 200 or 1000.</param> <param name="options">Tolerances.</param>
+    /// <returns>The value, with units of f times units of x.</returns>
+    public static Integral CauchyPv(Integrand f, double a, double b, double c, uint limit, Options options) =>
+        Go<Integral>(f, (nint fn, nint cx, out Integral r, ref NativeDetail d) => Native.CauchyPv(fn, cx, a, b, c, limit, in options, out r, ref d));
+
+    /// <summary>Cauchy principal value of f(x) / (x - c) over the whole line.</summary>
+    /// <param name="f">The function without the factor.</param> <param name="c">Pole.</param> <param name="limit">Workspace size: 50, 200 or 1000.</param> <param name="options">Tolerances.</param>
+    /// <returns>The value, with units of f times units of x.</returns>
+    public static Integral CauchyPvInfinite(Integrand f, double c, uint limit, Options options) =>
+        Go<Integral>(f, (nint fn, nint cx, out Integral r, ref NativeDetail d) => Native.CauchyPvInfinite(fn, cx, c, limit, in options, out r, ref d));
+
     /// <summary>QAGI solve over an infinite range.</summary>
     /// <param name="f">The function.</param> <param name="a">First end.</param> <param name="b">Second end.</param>
     /// <param name="limit">Workspace limit: 50, 200 or 1000.</param> <param name="options">Tolerances.</param>
     /// <returns>The integral.</returns>
     public static Integral Qagi(Integrand f, double a, double b, uint limit, Options options) =>
         Go<Integral>(f, (nint fn, nint c, out Integral r, ref NativeDetail d) => Native.Qagi(fn, c, a, b, limit, in options, out r, ref d));
+
+    /// <summary>Cauchy principal value of f(x) / (x - c) from a to b; c is inside the range and f leaves out the factor 1 / (x - c).</summary>
+    /// <param name="f">The function without the factor.</param> <param name="a">Lower limit.</param> <param name="b">Upper limit.</param> <param name="c">Pole, in the same units as x.</param> <param name="limit">Workspace size: 50, 200 or 1000.</param> <param name="options">Tolerances.</param>
+    /// <returns>The value, with units of f times units of x.</returns>
+    public static IntegralF32 CauchyPv(IntegrandF32 f, float a, float b, float c, uint limit, OptionsF32 options) =>
+        Go<IntegralF32>(f, (nint fn, nint cx, out IntegralF32 r, ref NativeDetail d) => Native.CauchyPvF32(fn, cx, a, b, c, limit, in options, out r, ref d));
+
+    /// <summary>Cauchy principal value of f(x) / (x - c) over the whole line.</summary>
+    /// <param name="f">The function without the factor.</param> <param name="c">Pole.</param> <param name="limit">Workspace size: 50, 200 or 1000.</param> <param name="options">Tolerances.</param>
+    /// <returns>The value, with units of f times units of x.</returns>
+    public static IntegralF32 CauchyPvInfinite(IntegrandF32 f, float c, uint limit, OptionsF32 options) =>
+        Go<IntegralF32>(f, (nint fn, nint cx, out IntegralF32 r, ref NativeDetail d) => Native.CauchyPvInfiniteF32(fn, cx, c, limit, in options, out r, ref d));
 
     /// <summary>QAGI solve over an infinite range, float form.</summary>
     /// <param name="f">The function.</param> <param name="a">First end.</param> <param name="b">Second end.</param>
