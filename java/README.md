@@ -225,6 +225,32 @@ points is a double[] strictly inside the bounds, ordered toward b, with fewer th
 
 **It fails when:** Inputs break the stated limits or a sample is not finite.
 
+### cauchyPv
+
+**In plain words:** Adds up f(x) / (x - c) from a to b when c lies inside the range. The jump at c cancels from the two sides, so the result is finite. f does not include the factor 1 / (x - c).
+
+**Call:** `cauchyPv(f, a, b, c, limit, options) → Integral`
+
+**Inputs:** f maps an X coordinate to a Y value, without the factor. a is below b. c is the pole, in X units, not equal to a or b. limit is 50, 200 or 1000.
+
+**Result:** The value and error estimate are in X × Y units. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or f is not finite at c or at a sample. An exception thrown by f reaches the caller.
+
+**Example:** `Quad.cauchyPv(x -> 1.0, 0.0, 1.0, 0.25, 200, Quad.optionsDefault()).value()` is 1.0986122886681098, the logarithm of 3 (`BehaviorTest` checks it). Each function also has an overload with float values.
+
+### cauchyPvInfinite
+
+**In plain words:** The same sum over the whole line, from minus infinity to plus infinity.
+
+**Call:** `cauchyPvInfinite(f, c, limit, options) → Integral`
+
+**Inputs:** f, c, limit and options as for cauchyPv; c is finite.
+
+**Result:** The value and error estimate are in X × Y units. Counts have no units.
+
+**It fails when:** Inputs break the stated limits or a sample is not finite. An exception thrown by f reaches the caller.
+
 ### oouraSin
 
 **In plain words:** Adds up f(x) sin(omega x) from 0 to infinity.

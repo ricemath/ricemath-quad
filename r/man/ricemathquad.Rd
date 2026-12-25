@@ -4,6 +4,8 @@
 \alias{qags}
 \alias{qagi}
 \alias{qagp}
+\alias{cauchy_pv}
+\alias{cauchy_pv_infinite}
 \alias{tanh_sinh}
 \alias{exp_sinh}
 \alias{sinh_sinh}
@@ -24,6 +26,8 @@ qag(f, a, b, pair = 21L, limit = 200L, options = default_options())
 qags(f, a, b, limit = 200L, options = default_options())
 qagi(f, a, b, limit = 200L, options = default_options())
 qagp(f, a, b, points, limit = 200L, options = default_options())
+cauchy_pv(f, a, b, c, limit = 200L, options = default_options())
+cauchy_pv_infinite(f, c, limit = 200L, options = default_options())
 tanh_sinh(f, a, b, options = default_options())
 exp_sinh(f, a, b, options = default_options())
 sinh_sinh(f, options = default_options())

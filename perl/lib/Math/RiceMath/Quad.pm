@@ -6,20 +6,22 @@ use Exporter 'import';
 use Math::RiceMath::Quad::FFI;
 our @EXPORT_OK;
 my @functions = (
-    [ 'adaptive_simpson', 'rm_quad_adaptive_simpson', 'f a b options',             'Integral' ],
-    [ 'exp_sinh',         'rm_quad_exp_sinh',         'f a b options',             'Integral' ],
-    [ 'gauss_legendre',   'rm_quad_gauss_legendre',   'f a b n',                   'Scalar' ],
-    [ 'gauss_kronrod',    'rm_quad_gauss_kronrod',    'f a b pair',                'Rule' ],
-    [ 'qag',              'rm_quad_qag',              'f a b pair options work',   'Integral' ],
-    [ 'qags',             'rm_quad_qags',             'f a b options work',        'Integral' ],
-    [ 'qagp',             'rm_quad_qagp',             'f a b points options work', 'Integral' ],
-    [ 'qagi',             'rm_quad_qagi',             'f a b options work',        'Integral' ],
-    [ 'romberg',          'rm_quad_romberg',          'f a b options',             'Integral' ],
-    [ 'trapezoid',        'rm_quad_trapezoid',        'y dx',                      'Scalar' ],
-    [ 'trapezoid_x',      'rm_quad_trapezoid_x',      'x y',                       'Scalar' ],
-    [ 'simpson',          'rm_quad_simpson',          'y dx',                      'Scalar' ],
-    [ 'sinh_sinh',        'rm_quad_sinh_sinh',        'f options',                 'Integral' ],
-    [ 'tanh_sinh',        'rm_quad_tanh_sinh',        'f a b options',             'Integral' ],
+    [ 'adaptive_simpson',   'rm_quad_adaptive_simpson',   'f a b options',             'Integral' ],
+    [ 'exp_sinh',           'rm_quad_exp_sinh',           'f a b options',             'Integral' ],
+    [ 'gauss_legendre',     'rm_quad_gauss_legendre',     'f a b n',                   'Scalar' ],
+    [ 'gauss_kronrod',      'rm_quad_gauss_kronrod',      'f a b pair',                'Rule' ],
+    [ 'qag',                'rm_quad_qag',                'f a b pair options work',   'Integral' ],
+    [ 'qags',               'rm_quad_qags',               'f a b options work',        'Integral' ],
+    [ 'qagp',               'rm_quad_qagp',               'f a b points options work', 'Integral' ],
+    [ 'qagi',               'rm_quad_qagi',               'f a b options work',        'Integral' ],
+    [ 'cauchy_pv',          'rm_quad_cauchy_pv',          'f a b c options work',      'Integral' ],
+    [ 'cauchy_pv_infinite', 'rm_quad_cauchy_pv_infinite', 'f c options work',          'Integral' ],
+    [ 'romberg',            'rm_quad_romberg',            'f a b options',             'Integral' ],
+    [ 'trapezoid',          'rm_quad_trapezoid',          'y dx',                      'Scalar' ],
+    [ 'trapezoid_x',        'rm_quad_trapezoid_x',        'x y',                       'Scalar' ],
+    [ 'simpson',            'rm_quad_simpson',            'y dx',                      'Scalar' ],
+    [ 'sinh_sinh',          'rm_quad_sinh_sinh',          'f options',                 'Integral' ],
+    [ 'tanh_sinh',          'rm_quad_tanh_sinh',          'f a b options',             'Integral' ],
 );
 
 for my $row (@functions) {
@@ -31,7 +33,7 @@ for my $row (@functions) {
         my $suffix = $small ? '_f32' : q{};
         my $export = $name . $suffix;
         push @EXPORT_OK, $export;
-        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- generate the public API from one table
+        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- API table
         *{$export} = sub {
             my %values;
             @values{@public} = @_;
@@ -266,6 +268,74 @@ Example:
     use Math::RiceMath::Quad qw(qagi_f32);
     my $r = qagi_f32( sub { my ($x) = @_; return exp( -$x ); }, 0, HUGE_VAL, undef, 50 );
     printf "qagi_f32: %.12g\n", $r->{value};
+
+=head2 cauchy_pv
+
+Finds the Cauchy principal value of the integral of C<f(x) / (x - c)> on C<[a, b]>, where the pole
+C<c> is inside the interval. C<f> is the integrand without the factor C<1 / (x - c)>.
+
+Call form: C<cauchy_pv($f, $a, $b, $c, $options, $work)>. The single precision twin is
+C<cauchy_pv_f32>. It rounds real inputs to C<f32>.
+
+C<a> and C<b>: number. Unit: X. The two ends of the interval. Limits: Finite, C<a E<lt> b>.
+
+C<c>: number. Unit: X. The pole. Limits: Finite, not equal to C<a> or C<b>. A pole outside
+C<[a, b]> gives the ordinary integral of C<f(x) / (x - c)>.
+
+C<work>: integer. Unit: count. The step capacity of the workspace. Limits: Exactly 50, 200 or 1000.
+
+Returns: An Integral hash reference. Its fields are listed under L</FUNCTIONS>. The value is in
+units of C<f> times units of X.
+
+Errors: Invalid options or limits throw C<InvalidInput>. A value of C<f> that is not finite throws
+C<NonFiniteValue>. A Perl exception in the callback comes out of the call unchanged.
+
+Example:
+
+    use Math::RiceMath::Quad qw(cauchy_pv);
+    my $r = cauchy_pv( sub { 1 }, 0, 1, 0.25, undef, 50 );
+    printf "cauchy_pv: %.12g\n", $r->{value};
+
+=head2 cauchy_pv_f32
+
+Single precision: see L</cauchy_pv> for inputs, limits, return type and errors. Real values use C<f32>.
+
+Call form: C<cauchy_pv_f32($f, $a, $b, $c, $options, $work)>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(cauchy_pv_f32);
+    my $r = cauchy_pv_f32( sub { 1 }, 0, 1, 0.25, undef, 50 );
+    printf "cauchy_pv_f32: %.4g\n", $r->{value};
+
+=head2 cauchy_pv_infinite
+
+Finds the Cauchy principal value of the integral of C<f(x) / (x - c)> on the whole line.
+
+Call form: C<cauchy_pv_infinite($f, $c, $options, $work)>. The single precision twin is
+C<cauchy_pv_infinite_f32>.
+
+C<c>: number. Unit: X. The pole. Limits: Finite.
+
+C<work>: integer. Unit: count. The step capacity of the workspace. Limits: Exactly 50, 200 or 1000.
+
+Returns: An Integral hash reference. Errors: as for L</cauchy_pv>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(cauchy_pv_infinite);
+    my $r = cauchy_pv_infinite( sub { my ($x) = @_; return 1 / ( 1 + $x * $x ); }, 0.5, undef, 50 );
+    printf "cauchy_pv_infinite: %.12g\n", $r->{value};
+
+=head2 cauchy_pv_infinite_f32
+
+Single precision: see L</cauchy_pv_infinite>. Call form: C<cauchy_pv_infinite_f32($f, $c, $options, $work)>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(cauchy_pv_infinite_f32);
+    my $r = cauchy_pv_infinite_f32( sub { my ($x) = @_; return 1 / ( 1 + $x * $x ); }, 0, undef, 50 );
+    printf "cauchy_pv_infinite_f32: %.4g\n", abs $r->{value};
 
 =head2 tanh_sinh
 

@@ -442,6 +442,16 @@ adaptive_exports!(
     rm_quad_romberg_f32,
     rm_quad_adaptive_simpson_f32
 );
+macro_rules! principal_value_exports {
+    ($t:ty, $cpv:ident, $cpvi:ident) => {
+        adaptive_export!($t, $cpv, (a: $t, b: $t, c: $t, limit: u32), |f, o|
+            with_workspace!($t, limit, w, ricemath_quad::principal_value::cauchy_pv(f, a, b, c, &o, &mut w)));
+        adaptive_export!($t, $cpvi, (c: $t, limit: u32), |f, o|
+            with_workspace!($t, limit, w, ricemath_quad::principal_value::cauchy_pv_infinite(f, c, &o, &mut w)));
+    };
+}
+principal_value_exports!(f64, rm_quad_cauchy_pv, rm_quad_cauchy_pv_infinite);
+principal_value_exports!(f32, rm_quad_cauchy_pv_f32, rm_quad_cauchy_pv_infinite_f32);
 macro_rules! oscillating_exports {
     ($t:ty, $osin:ident, $ocos:ident, $fsin:ident, $fcos:ident) => {
         adaptive_export!($t, $osin, (omega: $t), |f, o| ricemath_quad::ooura::ooura_sin(f, omega, &o));

@@ -167,6 +167,8 @@ Each routine has two forms. `rm_quad_<name>` uses `double` (double precision). `
 | [`qags`](#qags) | Adds up the area under a curve between two points, even when the curve jumps or blows up at one end. |
 | [`qagp`](#qagp) | Adds up the area under a curve when you know the points inside the interval where the curve is rough. |
 | [`qagi`](#qagi) | Adds up the area under a curve that goes on for ever. |
+| [`cauchy_pv`](#cauchy_pv) | Finds the Cauchy principal value of the integral of f(x) / (x - c) when c lies inside the range. |
+| [`cauchy_pv_infinite`](#cauchy_pv_infinite) | Finds the Cauchy principal value of f(x) / (x - c) on the whole line. |
 | [`tanh_sinh`](#tanh_sinh) | Adds up the area under a curve when the curve is smooth inside but may blow up at an end. |
 | [`exp_sinh`](#exp_sinh) | Adds up the area under a curve that goes on for ever on one side only. |
 | [`sinh_sinh`](#sinh_sinh) | Adds up the area under a curve that goes on for ever on both sides. |
@@ -451,6 +453,48 @@ int main(void) {
 ```
 
 - **Method:** It maps the infinite range to a finite one, then works as `qags` does (QUADPACK `dqagi`).
+
+### `cauchy_pv`
+
+- **In plain words:** Finds the Cauchy principal value of the integral of `f(x) / (x - c)` on `a` to `b`, where the pole `c` is inside the range. `f` does not include the factor `1 / (x - c)`.
+
+- **Call:**
+
+```c
+int32_t rm_quad_cauchy_pv(rm_quad_fn f, void *ctx, double a, double b, double c,
+    uint32_t limit, const rm_quad_options *options, rm_quad_integral *out,
+    rm_quad_error_detail *detail);
+int32_t rm_quad_cauchy_pv_f32(rm_quad_fn_f32 f, void *ctx, float a, float b, float c,
+    uint32_t limit, const rm_quad_options_f32 *options, rm_quad_integral_f32 *out,
+    rm_quad_error_detail *detail);
+```
+
+- **Inputs:** `f`, `ctx`, `limit`, `options`, `out` and `detail` as for `rm_quad_qagi`. `a`, `b` (X): finite, `a < b`. `c` (X): finite, not `a` or `b`. A `c` outside `[a, b]` gives the ordinary integral of `f(x) / (x - c)`.
+
+- **Result:** Return value 0 and `*out` as a `rm_quad_integral`. `value` and `abserr` are in units of `f` times X.
+
+- **Errors:** A nonzero return code as for `rm_quad_qagi`: `RM_QUAD_INVALID_INPUT` for bad options, a non-finite end or `c`, `a >= b`, `c == a` or `c == b`; `RM_QUAD_NON_FINITE_VALUE` when `f` is not finite at a point that is used. `f` must not unwind or `longjmp` across the call.
+
+- **Example:** With `f(x) = 1`, `a = 0`, `b = 1`, `c = 0.25` and `limit = 200` the value is `log(3)`, 1.0986122886681098 (the test `capi/tests/principal_value_replay.rs` replays the reference rows).
+
+### `cauchy_pv_infinite`
+
+- **In plain words:** Finds the Cauchy principal value of the integral of `f(x) / (x - c)` on the whole line.
+
+- **Call:**
+
+```c
+int32_t rm_quad_cauchy_pv_infinite(rm_quad_fn f, void *ctx, double c,
+    uint32_t limit, const rm_quad_options *options, rm_quad_integral *out,
+    rm_quad_error_detail *detail);
+int32_t rm_quad_cauchy_pv_infinite_f32(rm_quad_fn_f32 f, void *ctx, float c,
+    uint32_t limit, const rm_quad_options_f32 *options, rm_quad_integral_f32 *out,
+    rm_quad_error_detail *detail);
+```
+
+- **Inputs:** As for `rm_quad_cauchy_pv`, with no `a` and `b`. `c` (X): finite.
+
+- **Result and errors:** As for `rm_quad_cauchy_pv`.
 
 ### `tanh_sinh`
 

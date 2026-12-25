@@ -18,7 +18,7 @@ This page is for programs written in GnuCOBOL 3 or later. They call the C librar
 - A `double` is `COMP-2` and a `float` is `COMP-1`. Integers have the width of the C type: `BINARY-LONG` (`int32_t`), `BINARY-LONG UNSIGNED` (`uint32_t`) and `BINARY-DOUBLE UNSIGNED` (`size_t`).
 - Pass numbers `BY VALUE` where the C function takes them by value. Pass structs, result numbers and arrays `BY REFERENCE`. Pass `NULL` for the last argument (`detail`) when you do not need the error detail.
 - The function result is the return code. Use `RETURNING` with a `BINARY-LONG` item.
-- A function that takes a callback (`rm_quad_fn` or `rm_quad_fn_f32`) cannot be called from COBOL. The C callback gets its `double` or `float` argument in a floating point register and returns its result in one. GnuCOBOL cannot read or write these in a called program, so a `PROCEDURE-POINTER` to a COBOL program does not work and the process can stop with a fault. Scalar `double` and `float` arguments BY VALUE also do not arrive: GnuCOBOL passes them in integer registers. So `rm_quad_trapezoid` and `rm_quad_simpson` (each also with `_f32`) cannot be called either. The functions with a callback that cannot be called are `rm_quad_qag`, `rm_quad_qags`, `rm_quad_qagp`, `rm_quad_qagi`, `rm_quad_tanh_sinh`, `rm_quad_exp_sinh`, `rm_quad_sinh_sinh`, `rm_quad_romberg`, `rm_quad_adaptive_simpson`, `rm_quad_gauss_kronrod` and `rm_quad_gauss_legendre`, each also with the `_f32` name. A C or Rust program can supply the callback and the COBOL program can call it.
+- A function that takes a callback (`rm_quad_fn` or `rm_quad_fn_f32`) cannot be called from COBOL. The C callback gets its `double` or `float` argument in a floating point register and returns its result in one. GnuCOBOL cannot read or write these in a called program, so a `PROCEDURE-POINTER` to a COBOL program does not work and the process can stop with a fault. Scalar `double` and `float` arguments BY VALUE also do not arrive: GnuCOBOL passes them in integer registers. So `rm_quad_trapezoid` and `rm_quad_simpson` (each also with `_f32`) cannot be called either. The functions with a callback that cannot be called are `rm_quad_qag`, `rm_quad_qags`, `rm_quad_qagp`, `rm_quad_qagi`, `rm_quad_tanh_sinh`, `rm_quad_exp_sinh`, `rm_quad_sinh_sinh`, `rm_quad_romberg`, `rm_quad_adaptive_simpson`, `rm_quad_gauss_kronrod`, `rm_quad_gauss_legendre`, `rm_quad_cauchy_pv` and `rm_quad_cauchy_pv_infinite`, each also with the `_f32` name. A C or Rust program can supply the callback and the COBOL program can call it.
 - All other functions can be called: `rm_quad_trapezoid_x` (also `_f32`), `rm_quad_epsilon_limit`, the option functions and the name functions.
 
 ## Example
@@ -205,6 +205,24 @@ Each function is a `CALL` of the name shown. The settings group is `RMQ-OPTIONS`
 **It fails when:** An option is not valid, a limit is NaN, the limits are equal, both limits are finite, or `f` returns NaN or infinity.
 
 **COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
+
+### cauchy_pv
+**In plain words:** Finds the Cauchy principal value of the integral of `f(x) / (x - c)` on `a` to `b`. The pole `c` is inside the range. `f` is the curve without the factor `1 / (x - c)`.  
+**Inputs:** `f`, `a`, `b`, the pole `c`, `options` and `work`. The result is in units of `f` times units of `x`.
+
+**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
+**It fails when:** An option is not valid, an end or `c` is not finite, `a >= b`, `c` is `a` or `b`, or `f` returns NaN or infinity.
+
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name. Reason: GnuCOBOL cannot supply the callback. The C name is `rm_quad_cauchy_pv`.
+
+### cauchy_pv_infinite
+**In plain words:** Finds the Cauchy principal value of the integral of `f(x) / (x - c)` on the whole line.  
+**Inputs:** `f`, the pole `c`, `options` and `work`.
+
+**Result:** An `Integral`, as for `cauchy_pv`.  
+**It fails when:** As for `cauchy_pv`.
+
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name. The C name is `rm_quad_cauchy_pv_infinite`.
 
 ### qags
 **In plain words:** Adds up the area under a curve between two points, even when the curve jumps or blows up at one end. Use it when the curve is rough near an end or has a sharp point.  

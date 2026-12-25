@@ -4,9 +4,13 @@ use core::sync::atomic::AtomicPtr;
 
 /// One pointer for each exported C function.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 58] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 62] = [
     AtomicPtr::new(ricemath_quad_capi::rm_quad_adaptive_simpson as *mut ()),
     AtomicPtr::new(ricemath_quad_capi::rm_quad_adaptive_simpson_f32 as *mut ()),
+    AtomicPtr::new(ricemath_quad_capi::rm_quad_cauchy_pv as *mut ()),
+    AtomicPtr::new(ricemath_quad_capi::rm_quad_cauchy_pv_f32 as *mut ()),
+    AtomicPtr::new(ricemath_quad_capi::rm_quad_cauchy_pv_infinite as *mut ()),
+    AtomicPtr::new(ricemath_quad_capi::rm_quad_cauchy_pv_infinite_f32 as *mut ()),
     AtomicPtr::new(ricemath_quad_capi::rm_quad_code_name as *mut ()),
     AtomicPtr::new(ricemath_quad_capi::rm_quad_cubature as *mut ()),
     AtomicPtr::new(ricemath_quad_capi::rm_quad_cubature_f32 as *mut ()),

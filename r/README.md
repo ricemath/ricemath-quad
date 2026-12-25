@@ -161,6 +161,40 @@ Words used below. `X` is the unit of the limits. `Y` is the unit of the function
 
 **It fails when:** the input is not valid, a limit is NaN, or `f` returns NaN, infinity or something that is not one number. The function then stops with an error of class `ricemath_quad_error`.
 
+### Principal value
+
+#### cauchy_pv
+
+**In plain words:** Finds the Cauchy principal value of the integral of `f(x) / (x - c)` on `a` to `b`, where the pole `c` is inside the range. `f` is the curve without the factor `1 / (x - c)`.
+
+**Call:** `cauchy_pv(f, a, b, c, limit = 200L, options = default_options())`
+
+**Inputs:** `f`, `limit` and `options` as in `qag`. `a`, `b`: finite ends with `a < b`. `c`: the pole, finite and not equal to `a` or `b`. Units: the result is in units of `f` times units of `x`.
+
+**Result:** A list as for `qag`.
+
+**It fails when:** the input is not valid (for example `c == a`), `f` is not finite at the points that are used, or `f` returns something that is not one number. The function then stops with an error of class `ricemath_quad_error`. An error in `f` stops the call and does not cross the C call.
+
+**Example:**
+
+```r
+cauchy_pv(function(x) 1, 0, 1, 0.25)$value  # ln(3) = 1.098612...
+```
+
+#### cauchy_pv_infinite
+
+**In plain words:** Finds the Cauchy principal value of the integral of `f(x) / (x - c)` on the whole line.
+
+**Call:** `cauchy_pv_infinite(f, c, limit = 200L, options = default_options())`
+
+**Inputs:** as for `cauchy_pv`, with no `a` and `b`.
+
+**Result:** A list as for `qag`.
+
+**It fails when:** as for `cauchy_pv`.
+
+The R package has the `double` functions only. It has no `_f32` twins, because R has no single precision number.
+
 ### Infinite intervals
 
 #### qagi

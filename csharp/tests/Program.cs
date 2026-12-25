@@ -38,6 +38,7 @@ public static class Program
         Run("coverage of the header", () => Coverage(root));
         Run("replay of the fixtures", () => Replay(tsv));
         Run("oscillating and multidimensional", OscillatingAndMulti);
+        Run("principal value", () => PrincipalValue(root));
         Run("errors", Errors);
         Run("callback exception", CallbackException);
         Run("four threads", Threads);
@@ -51,6 +52,42 @@ public static class Program
 
     private static void Near(double actual, double expected, double tol, string what) =>
         Check(Math.Abs(actual - expected) <= tol, $"{what}: {actual} != {expected}");
+
+    private static void PrincipalValue(string root)
+    {
+        // Given the mpmath rows, when each call runs, then it is within 4 times the tolerance of the Rust test.
+        int valid = 0, invalid = 0;
+        var ci = System.Globalization.CultureInfo.InvariantCulture;
+        foreach (string line in File.ReadAllLines(Path.Combine(root, "tests/fixtures/principal_value.tsv")).Where(l => !l.StartsWith('#')).Skip(1))
+        {
+            string[] p = line.Split('\t');
+            int n = int.Parse(p[2], ci);
+            double[] v = p.Skip(3).Take(5).Select(t => t == "nan" ? double.NaN : t == "inf" ? double.PositiveInfinity : double.Parse(t, ci)).ToArray();
+            Integrand f = p[1] switch { "const" => x => 1.0, "pow" => x => Math.Pow(x, n), "exp" => Math.Exp, _ => x => 1.0 / (1.0 + x * x) };
+            var o = new Options(v[4], double.Parse(p[8], ci), 200000);
+            Func<Integral> run = p[0] == "cpv" ? () => Quad.CauchyPv(f, v[0], v[1], v[2], 200, o) : () => Quad.CauchyPvInfinite(f, v[2], 200, o);
+            if (p[9] == "invalid")
+            {
+                bool bad = false;
+                try { run(); } catch (QuadException) { bad = true; }
+                Check(bad, "invalid row: " + line);
+                invalid++;
+                continue;
+            }
+            Integral r = run();
+            double want = v[3], err = Math.Abs(r.Value - want);
+            Check(err <= 4.0 * Math.Max(o.Epsabs, o.Epsrel * Math.Abs(want)) + 1e-12 * Math.Max(1.0, Math.Abs(want)), $"{line}: {r.Value}");
+            valid++;
+        }
+        Check(valid >= 30 && invalid == 5, $"rows {valid} {invalid}");
+        Near(Quad.CauchyPv(x => 1.0, 0.0, 1.0, 0.25, 200, Quad.OptionsDefault()).Value, 1.0986122886681098, 1e-9, "pv example");
+        Near(Quad.CauchyPv(x => 1.0f, 0.0f, 1.0f, 0.25f, 200, Quad.OptionsDefaultF32()).Value, Math.Log(3.0), 1e-4, "pv f32");
+        Near(Quad.CauchyPvInfinite(x => 1.0f / (1.0f + x * x), 0.0f, 200, Quad.OptionsDefaultF32()).Value, 0.0, 1e-4, "pv infinite f32");
+        // Given a callback that throws, then the exception comes back and does not cross the C call.
+        bool boom = false;
+        try { Quad.CauchyPv(x => throw new InvalidOperationException("boom"), 0.0, 1.0, 0.5, 200, Quad.OptionsDefault()); } catch (InvalidOperationException) { boom = true; }
+        Check(boom, "callback exception");
+    }
 
     private static void OscillatingAndMulti()
     {
@@ -95,7 +132,7 @@ public static class Program
         string readme = File.ReadAllText(Path.Combine(root, "csharp/README.md"));
         var names = Regex.Matches(header, @"^\s*(?:int32_t|uint32_t|const char \*)\s*(rm_quad_\w+)\(", RegexOptions.Multiline)
             .Select(m => m.Groups[1].Value).ToList();
-        Check(names.Count == 58, $"header functions: {names.Count}");
+        Check(names.Count == 62, $"header functions: {names.Count}");
         var methods = typeof(Quad).GetMethods(BindingFlags.Public | BindingFlags.Static).ToList();
         foreach (string n in names)
         {

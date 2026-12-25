@@ -136,7 +136,7 @@ SEXP C_orders(void)
 }
 
 /* method: 1 qag, 2 qags, 3 qagi, 4 qagp, 5 tanh_sinh, 6 exp_sinh, 7 sinh_sinh,
- * 8 romberg, 9 adaptive_simpson. R has checked the types of the arguments. */
+ * 8 romberg, 9 adaptive_simpson, 10 cauchy_pv, 11 cauchy_pv_infinite (the pole c is points[0]). R has checked the types of the arguments. */
 SEXP C_integral(SEXP method, SEXP f, SEXP a, SEXP b, SEXP pair, SEXP limit, SEXP points,
                 SEXP options)
 {
@@ -180,6 +180,12 @@ SEXP C_integral(SEXP method, SEXP f, SEXP a, SEXP b, SEXP pair, SEXP limit, SEXP
         break;
     case 9:
         code = rm_quad_adaptive_simpson(call_r, &ctx, lo, hi, &opt, &out, &detail);
+        break;
+    case 10:
+        code = rm_quad_cauchy_pv(call_r, &ctx, lo, hi, REAL(points)[0], lim, &opt, &out, &detail);
+        break;
+    case 11:
+        code = rm_quad_cauchy_pv_infinite(call_r, &ctx, REAL(points)[0], lim, &opt, &out, &detail);
         break;
     default:
         Rf_error("unknown method");
