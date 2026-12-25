@@ -5,7 +5,8 @@
     clippy::too_many_lines,
     clippy::borrow_as_ptr,
     clippy::multiple_unsafe_ops_per_block,
-    clippy::undocumented_unsafe_blocks
+    clippy::undocumented_unsafe_blocks,
+    reason = "test replay of C exports; panics are the failure signal"
 )]
 use ricemath_quad_capi::*;
 
