@@ -31,8 +31,17 @@ func TestCauchyPVReplay(t *testing.T) {
 	}
 	valid, invalid := 0, 0
 	for _, p := range table.Rows {
-		n, _ := strconv.Atoi(p[2])
-		num := func(i int) float64 { v, _ := strconv.ParseFloat(p[i], 64); return v }
+		n, nerr := strconv.Atoi(p[2])
+		if nerr != nil {
+			t.Fatal(nerr)
+		}
+		num := func(i int) float64 {
+			v, verr := strconv.ParseFloat(p[i], 64)
+			if verr != nil {
+				t.Fatal(verr)
+			}
+			return v
+		}
 		a, b, c, o := num(3), num(4), num(5), num(6)
 		opt := Options[float64]{Epsabs: num(7), Epsrel: num(8), MaxEvaluations: 100000}
 		work := NewWorkspace[float64](200)

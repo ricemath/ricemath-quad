@@ -100,16 +100,16 @@ func TestSimplexReplay(t *testing.T) {
 		var e []float64
 		sum := 0.0
 		for _, s := range strings.Split(row[0][len(pre):], "_") {
-			p, err := strconv.Atoi(s)
-			if err != nil {
-				t.Fatal(err)
+			p, perr := strconv.Atoi(s)
+			if perr != nil {
+				t.Fatal(perr)
 			}
 			e = append(e, float64(p))
 			sum += float64(p)
 		}
-		want, err := strconv.ParseFloat(row[2], 64)
-		if err != nil {
-			t.Fatal(err)
+		want, werr := strconv.ParseFloat(row[2], 64)
+		if werr != nil {
+			t.Fatal(werr)
 		}
 		if pre == "trimono_" {
 			checkTriMono(t, row[0], e, sum, want)
