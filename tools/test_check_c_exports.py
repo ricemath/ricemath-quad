@@ -6,7 +6,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from importlib.machinery import ModuleSpec
 from pathlib import Path
 from types import ModuleType
 
@@ -30,12 +29,12 @@ class HeaderReaderTest(unittest.TestCase):
     def test_comment_with_name_is_not_a_declaration(self) -> None:
         """A block comment naming a function declares nothing."""
         text = "/* rm_quad_ghost(double x) is only described here */\n"
-        self.assertEqual(names(text), set())
+        assert names(text) == set()
 
     def test_line_comment_with_name_is_not_a_declaration(self) -> None:
         """A line comment naming a function declares nothing."""
         text = "// rm_quad_ghost(void);\nint32_t rm_quad_real(void);\n"
-        self.assertEqual(names(text), {"rm_quad_real"})
+        assert names(text) == {"rm_quad_real"}
 
     def test_callback_parameter_is_not_a_declaration(self) -> None:
         """A callback parameter named rm_ is not a declaration."""
@@ -43,7 +42,7 @@ class HeaderReaderTest(unittest.TestCase):
             "int32_t rm_quad_apply(double (*rm_quad_cb)(double x, void *ctx),"
             " void *ctx, double *out);\n"
         )
-        self.assertEqual(names(text), {"rm_quad_apply"})
+        assert names(text) == {"rm_quad_apply"}
 
     def test_function_pointer_field_is_not_a_declaration(self) -> None:
         """A function pointer field inside a struct is not a declaration."""
@@ -54,12 +53,12 @@ class HeaderReaderTest(unittest.TestCase):
             "} rm_quad_table;\n"
             "int32_t rm_quad_size(const rm_quad_table *t);\n"
         )
-        self.assertEqual(names(text), {"rm_quad_size"})
+        assert names(text) == {"rm_quad_size"}
 
     def test_declaration_on_three_lines(self) -> None:
         """A declaration spread over three lines is one declaration."""
         text = "int32_t\nrm_quad_three(double a,\n    double b);\n"
-        self.assertEqual(names(text), {"rm_quad_three"})
+        assert names(text) == {"rm_quad_three"}
 
     def test_macro_is_not_a_declaration(self) -> None:
         """Macros, including continued macros, are not declarations."""
@@ -69,22 +68,22 @@ class HeaderReaderTest(unittest.TestCase):
             "    rm_quad_long((x))\n"
             "int32_t rm_quad_real(void);\n"
         )
-        self.assertEqual(names(text), {"rm_quad_real"})
+        assert names(text) == {"rm_quad_real"}
 
     def test_typedef_is_not_a_declaration(self) -> None:
         """A typedef of a function pointer type is not a declaration."""
         text = "typedef double (*rm_quad_fn)(double x, void *ctx);\n"
-        self.assertEqual(names(text), set())
+        assert names(text) == set()
 
     def test_static_inline_is_not_a_declaration(self) -> None:
         """A static inline function with a body is not a declaration."""
         text = "static inline int32_t rm_quad_local(void) { return 0; }\n"
-        self.assertEqual(names(text), set())
+        assert names(text) == set()
 
     def test_extern_c_wrapper_and_non_rm_names_are_ignored(self) -> None:
         """The extern C wrapper is skipped and names without rm_ are ignored."""
         text = 'extern "C" {\nint32_t rm_quad_wrapped(void);\nint32_t other_name(void);\n}\n'
-        self.assertEqual(names(text), {"rm_quad_wrapped"})
+        assert names(text) == {"rm_quad_wrapped"}
 
 
 class RemovedDeclarationTest(unittest.TestCase):
@@ -117,8 +116,8 @@ class RemovedDeclarationTest(unittest.TestCase):
                 text=True,
                 check=False,
             )
-        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn("exported, not in the header: rm_quad_trapezoid", result.stdout)
+        assert result.returncode == 1, result.stdout + result.stderr
+        assert "exported, not in the header: rm_quad_trapezoid" in result.stdout
 
 
 if __name__ == "__main__":

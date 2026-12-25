@@ -137,7 +137,7 @@ def main(argv: list[str]) -> int:
         failed = True
     if failed:
         return 1
-    print("header equals exports: %d functions" % len(exports))
+    print(f"header equals exports: {len(exports)} functions")
     return 0
 
 
