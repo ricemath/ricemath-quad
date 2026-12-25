@@ -94,6 +94,7 @@ pub mod kronrod;
 pub mod ooura;
 pub mod qag;
 pub mod qagi;
+pub mod principal_value;
 pub mod qags;
 pub mod romberg;
 pub mod sampled;
