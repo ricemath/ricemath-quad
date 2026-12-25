@@ -4,6 +4,7 @@
 # ctypes types are built at run time and have no static type: Any is the honest annotation.
 
 import ctypes as ct
+import inspect
 from collections.abc import Sequence
 from typing import Any
 
@@ -104,6 +105,10 @@ def _make(name: str, suffix: str) -> Any:
         return result.value if kind == "one" else (result.value, result.uncertainty)
 
     call.__name__ = name + suffix
+    names = list(arrays + scalars)
+    call.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
+        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in names]
+    )
     return call
 
 
