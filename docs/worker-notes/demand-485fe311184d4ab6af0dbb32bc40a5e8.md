@@ -1,1 +1,2 @@
 restore two .git-msg files to base; go-osc.txt absent in diff. then verify gate.
+- 2026-12-25T04:03:15Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: .git-msg/notes-final.txt, .git-msg/pyrmathquad-lint.txt, docs/worker-notes/demand-485fe311184d4ab6af0dbb32bc40a5e8.md.
