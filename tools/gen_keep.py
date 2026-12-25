@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Kevin J. Rice
+"""Write python/pyo3/src/keep.rs from the C header, or check that the file is current.
+
+Usage: python3 -I tools/gen_keep.py [--check]
+
+The pyo3 module links the capi crate as a Rust library. The linker drops unused exports, so
+keep.rs holds one pointer to every exported C function. The names come from the header.
+Standard library only.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+HEADER = Path("capi/include/ricemath_quad.h")
+TARGET = Path("python/pyo3/src/keep.rs")
+
+
+def names(text: str) -> list[str]:
+    """Return the sorted names of the rm_ functions declared in the header text."""
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.DOTALL)
+    text = re.sub(r"//[^\n]*", " ", text)
+    text = re.sub(r"^\s*#[^\n]*", " ", text, flags=re.MULTILINE)
+    found = set(re.findall(r"\b(rm_[a-z0-9_]+)\s*\(", text))
+    # A function-pointer typedef such as rm_quad_fn is not a declaration of a function.
+    typedefs = set(re.findall(r"typedef[^;]*?\(\s*\*\s*(rm_[a-z0-9_]+)\s*\)", text))
+    return sorted(found - typedefs)
+
+
+def render(functions: list[str]) -> str:
+    """Return the text of keep.rs for the given function names."""
+    items = "\n".join(f"    AtomicPtr::new(ricemath_quad_capi::{n} as *mut ())," for n in functions)
+    return (
+        "//! Pointers to every exported C function, so the linker keeps them in the module file.\n"
+        "//! Made by tools/gen_keep.py from capi/include/ricemath_quad.h. Do not edit by hand.\n"
+        "use core::sync::atomic::AtomicPtr;\n\n"
+        "/// One pointer for each exported C function.\n"
+        "#[used]\n"
+        f"pub(crate) static KEEP: [AtomicPtr<()>; {len(functions)}] = [\n{items}\n];\n"
+    )
+
+
+def main() -> int:
+    """Write the file, or with --check compare it."""
+    text = render(names(HEADER.read_text()))
+    if "--check" in sys.argv[1:]:
+        if not TARGET.is_file() or TARGET.read_text() != text:
+            print(f"{TARGET} is not current: run python3 -I tools/gen_keep.py", file=sys.stderr)
+            return 1
+        return 0
+    TARGET.write_text(text)
+    return 0
+
+
+sys.exit(main())
