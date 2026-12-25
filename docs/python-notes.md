@@ -170,3 +170,9 @@ The Python functions return records, tuples and floats.
 `qagp` is not in the Python package.
 A finite-range routine accepts reversed limits and rejects infinite limits.
 `qagi` needs at least one infinite limit, and `exp_sinh` needs exactly one.
+
+## Source package and free-threaded Python
+
+The source package holds the Rust sources of the library, of `capi/` and of `python/pyo3/`, and it holds no built C library.
+The pyo3 module links the crate in `capi/` as a Rust library and keeps every exported C function (the list in `python/pyo3/src/keep.rs` is made by `tools/gen_keep.py` from the C header), so the ctypes layer loads the C functions from the module file when no other library is found.
+The free-threaded wheel for Python 3.14t is built with `--no-default-features --features free-threaded`, which turns off abi3 and declares that the module does not need the GIL.
