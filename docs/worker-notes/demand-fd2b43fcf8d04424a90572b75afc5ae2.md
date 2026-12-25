@@ -1,2 +1,3 @@
 Plan: read AGENTS.md, PLAN.md, existing quad code (qag/qagi). Add src/principal_value.rs with cauchy_pv and cauchy_pv_infinite, tests, oracle generator, docs.
 - start: reading repo guidance.
+- 2026-12-25T01:23:15Z launcher: no commit for 60 s; 427 s elapsed. Files changed so far: CHANGELOG.md, PLAN.md, docs/expansion/cauchy-principal-value.md, docs/pages/functions.md, docs/worker-notes/demand-fd2b43fcf8d04424a90572b75afc5ae2.md, spec/cauchy_pv.yaml, spec/cauchy_pv_infinite.yaml, src/lib.rs, src/principal_value.rs, tests/fixtures/MANIFEST, tests/fixtures/principal_value.tsv, tests/principal_value.rs.
