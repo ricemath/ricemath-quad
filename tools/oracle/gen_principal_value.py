@@ -5,11 +5,13 @@ import hashlib
 import platform
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any, TypeAlias
 
 import mpmath as mp
 
 EA, ER = "1e-11", "1e-11"
-Mpf = mp.mpf
+Mpf: TypeAlias = Any
+mpf = mp.mpf
 
 
 def exact(kind: str, n: int, a: Mpf, b: Mpf, c: Mpf) -> Mpf:
@@ -30,7 +32,7 @@ def exact(kind: str, n: int, a: Mpf, b: Mpf, c: Mpf) -> Mpf:
 
 def integrand(kind: str, n: int) -> Callable[[Mpf], Mpf]:
     """Return f of the family without the factor 1/(x - c)."""
-    return {"const": lambda _x: Mpf(1), "pow": lambda x: x**n, "exp": mp.exp}[kind]
+    return {"const": lambda _x: mpf(1), "pow": lambda x: x**n, "exp": mp.exp}[kind]
 
 
 def cases() -> list[tuple[str, int, str, str, str]]:
@@ -52,7 +54,7 @@ def cases() -> list[tuple[str, int, str, str, str]]:
 
 def double(text: str) -> Mpf:
     """Return the double that the crate receives for the decimal text."""
-    return Mpf(float(Mpf(text)))
+    return mpf(float(mpf(text)))
 
 
 def lorentz_pv(c: Mpf) -> Mpf:
@@ -69,8 +71,10 @@ def check_split(case: tuple[str, int, Mpf, Mpf, Mpf], o: Mpf) -> None:
     sym = mp.quad(lambda t: (f(c + t) - f(c - t)) / t, [0, d])
     pieces = [(a, c - d)] if c - d > a else []
     pieces += [(c + d, b)] if c + d < b else []
-    outer = sum(mp.quad(lambda x: f(x) / (x - c), [p, q]) for p, q in pieces)
-    assert abs(sym + outer - o) < Mpf("1e-25"), (kind, n, a, b, c)
+    outer = mpf(0)
+    for p, q in pieces:
+        outer += mp.quad(lambda x: f(x) / (x - c), [p, q])
+    assert abs(sym + outer - o) < mpf("1e-25"), (kind, n, a, b, c)
 
 
 def row(*fields: object) -> str:
@@ -103,7 +107,7 @@ def generate(date: str) -> str:
     for c in ("0", "0.5", "-2", "3.25", "10"):
         c_ = double(c)
         o = -mp.pi * c_ / (1 + c_**2)
-        assert abs(lorentz_pv(c_) - o) < Mpf("1e-25"), c
+        assert abs(lorentz_pv(c_) - o) < mpf("1e-25"), c
         lines.append(row("cpv_inf", "lorentz", 0, "0", "0", c, mp.nstr(o, 20), EA, ER, "converged"))
     lines += [
         row("cpv", "const", 0, a, b, c, 0, EA, ER, "invalid")
@@ -120,7 +124,7 @@ def main() -> None:
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     fixture = root / "tests/fixtures/principal_value.tsv"
-    text = generate(args.date)
+    text: str = str(generate(args.date))
     fixture.write_text(text)
     rows = len([ln for ln in text.splitlines() if not ln.startswith("#")]) - 1
     entries = {
