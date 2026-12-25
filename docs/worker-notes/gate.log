@@ -5621,3 +5621,18 @@ ok 22 - Given Rust results, when replayed through Excel, then bits or Excel erro
    Compiling libm v0.2.16
    Compiling ricemath-quad v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work)
    Compiling ricemath-quad-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/capi)
+    Finished `release` profile [optimized] target(s) in 5.65s
+XLL static library: 5 seconds
+
+== XLL: cross build with -Werror
+XLL cross build: 7 seconds
+
+== XLL: clang-tidy and cppcheck
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/excel-xll/src/xll.c.
+77884 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/excel-xll/tests/harness.c.
+160146 warnings generated.
+XLL lint: 18 seconds
+
+== XLL: UDF harness under wine
+wine: created the configuration directory '/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/target/xll/wine'
