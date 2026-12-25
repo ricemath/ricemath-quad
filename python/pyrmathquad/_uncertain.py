@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Integrals of sampled data: weights, running integrals and uncertainty (ctypes layer)."""
-# ctypes types are built at run time and have no static type: Any is the honest annotation.
+# The ctypes types are built at run time: they are typed as object.
 
 import ctypes as ct
 import inspect
