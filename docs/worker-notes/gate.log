@@ -5574,3 +5574,39 @@ XLL cross build: 3 seconds
 [1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/excel-xll/src/xll.c.
 77884 warnings generated.
 [2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/excel-xll/tests/harness.c.
+160146 warnings generated.
+XLL lint: 24 seconds
+
+== XLL: UDF harness under wine
+replay: 168 lines replayed, 0 lines of functions not registered yet, 168 f32 lines skipped, 0 differences
+XLL harness: 0 failures, 3 registration(s)
+XLL Wine harness: 2 seconds
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 11 file(s) analysed, everything seems fine; 34 file(s) excluded from analysis
+MISS_HIT Lint Summary: 11 file(s) analysed, everything seems fine; 34 file(s) excluded from analysis
+MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 34 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
+4095 warnings generated.
+
+== MATLAB: mkoctfile --mex build and Octave tests
+    Finished `release` profile [optimized] target(s) in 0.01s
+test_docs.m: 3/3 passed
+test_errors.m: 5/5 passed
+test_part1.m: 3/3 passed
+warning: doc_cache_create: unusable help text found in file 'ricemath_quad_mex'
+warning: called from
+    doc_cache_create>handle_function at line 98 column 5
+    doc_cache_create>create_cache at line 118 column 6
+    gen_doc_cache_in_dir>@<anonymous> at line 150 column 20
+    doc_cache_create>gen_doc_cache_in_dir at line 151 column 3
+    doc_cache_create at line 62 column 6
+    install>generate_lookfor_cache at line 846 column 5
+    install at line 241 column 7
+    pkg at line 692 column 9
+    test_pkg at line 44 column 5
+
+test_pkg.m: 2/2 passed
