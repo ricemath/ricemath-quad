@@ -1,6 +1,5 @@
 with AUnit.Assertions;
 with Fixture_Support;
-with Ricemath_Quad.Generic_Floats;
 with Ricemath_Quad.Generic_Gauss;
 with Ricemath_Quad.Generic_Kronrod;
 with Ricemath_Quad.Generic_Principal_Value;
@@ -24,28 +23,28 @@ package body Principal_Value_Tests is
      Ricemath_Quad.Generic_Principal_Value
        (Long_Float, Types, H, Gauss, Kronrod, Qags_Pkg);
 
-   Kind : String (1 .. 5) := "const";
+   Kind : Natural := 0; --  0 const, 1 pow, 2 exp, else rational
    Pow  : Long_Float := 0.0;
 
    function Integrand (X : Long_Float) return Long_Float;
    function Integrand (X : Long_Float) return Long_Float is
    begin
-      if Kind = "const" then
+      if Kind = 0 then
          return 1.0;
-      elsif Kind = "pow  " then
+      elsif Kind = 1 then
          return H.Powf (X, Pow);
-      elsif Kind = "exp  " then
+      elsif Kind = 2 then
          return H.Exp (X);
       end if;
       return 1.0 / (1.0 + X * X);
    end Integrand;
 
-   function Not_A_Number (X : Long_Float) return Long_Float;
-   function Not_A_Number (X : Long_Float) return Long_Float is
+   function Nan_Integrand (X : Long_Float) return Long_Float;
+   function Nan_Integrand (X : Long_Float) return Long_Float is
       Zero : constant Long_Float := X - X;
    begin
       return Zero / Zero;
-   end Not_A_Number;
+   end Nan_Integrand;
 
    function Num (Text : String) return Long_Float;
    function Num (Text : String) return Long_Float
@@ -71,7 +70,7 @@ package body Principal_Value_Tests is
          R     : Types.Outcome;
          Err   : Long_Float;
       begin
-         Kind := (others => ' ');
+         Kind := [others => ' '];
          Kind (1 .. Name'Length) := Name;
          Pow := Num (F ("n"));
          if F ("routine") = "cpv" then
@@ -103,7 +102,7 @@ package body Principal_Value_Tests is
          Valid := Valid + 1;
       end Visit;
    begin
-      Kind := "const";
+      Kind := 0;
       Assert
         (Read ("tests/fixtures/principal_value.tsv", Visit'Access) > 0,
          "no rows");
@@ -119,7 +118,7 @@ package body Principal_Value_Tests is
       Inf  : Long_Float := Long_Float'Last;
    begin
       Inf := Inf * 2.0;
-      Kind := "const";
+      Kind := 0;
       R := Pv.Cauchy_Pv (Integrand'Unrestricted_Access, 0.0, 1.0, 0.0, Opts);
       Assert (not R.Ok and then R.Failure.Kind = Invalid_Input, "c = a");
       R := Pv.Cauchy_Pv (Integrand'Unrestricted_Access, 1.0, 0.0, 0.5, Opts);
@@ -129,7 +128,7 @@ package body Principal_Value_Tests is
       R := Pv.Cauchy_Pv_Infinite (Integrand'Unrestricted_Access, Inf, Opts);
       Assert (not R.Ok and then R.Failure.Kind = Invalid_Input, "c inf");
       R :=
-        Pv.Cauchy_Pv (Not_A_Number'Unrestricted_Access, 0.0, 1.0, 0.5, Opts);
+        Pv.Cauchy_Pv (Nan_Integrand'Unrestricted_Access, 0.0, 1.0, 0.5, Opts);
       Assert
         (not R.Ok and then R.Failure.Kind = Non_Finite_Value, "NaN integrand");
       R := Pv.Cauchy_Pv (Integrand'Unrestricted_Access, 0.0, 4.0, 1.0, Opts);
