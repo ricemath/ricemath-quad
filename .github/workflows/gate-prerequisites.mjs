@@ -566,6 +566,14 @@ test("Given all workflows, when checked, then each owns its jobs and uses portab
   }
 });
 
+// Maven and NuGet ship the baseline archives of the older targets: no level builds, no Windows on ARM64 yet.
+function shippedMatrix(text) {
+  return text
+    .split("- target: ")
+    .slice(1)
+    .filter((block) => /level: baseline\n/.test(block) && !block.startsWith("aarch64-pc-windows"))
+    .map((block) => [block.split("\n")[0], /os: (\S+)/.exec(block)[1]]);
+}
 test("Given the Maven workflow, when started manually, then publishing is disabled even for a tag", () => {
   const workflow = workflowText("maven.yml");
   const publish = workflow.slice(workflow.indexOf("\n  publish:"));
@@ -576,7 +584,7 @@ test("Given the Maven workflow, when started manually, then publishing is disabl
     assert.doesNotMatch(line, /\/\.github\/workflows\//);
   }
   const matrix = (text) => [...text.matchAll(/- target: (\S+)\n\s+os: (\S+)/g)].map((match) => match.slice(1));
-  assert.deepEqual(matrix(workflow), matrix(workflowText("c-release.yml")));
+  assert.deepEqual(matrix(workflow), shippedMatrix(workflowText("c-release.yml")));
   assert.doesNotMatch(workflow, /java\/stage\//);
   assert.match(workflow, /path: java\/target\/stage\/native/);
 });
@@ -596,5 +604,5 @@ test("Given the NuGet workflow, when read, then only a v tag publishes and every
   }
   const matrix = (text) => [...text.matchAll(/- target: (\S+)\n\s+os: (\S+)/g)].map((match) => match[2]);
   const nuget = [...workflow.matchAll(/- rid: (\S+)\n\s+os: (\S+)/g)].map((match) => match[2]);
-  assert.deepEqual(nuget, matrix(workflowText("c-release.yml")));
+  assert.deepEqual(nuget, shippedMatrix(workflowText("c-release.yml")).map((entry) => entry[1]));
 });
