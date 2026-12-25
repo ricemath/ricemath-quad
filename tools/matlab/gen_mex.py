@@ -63,14 +63,17 @@ def wide_adapter(name: str, symbol: str, arguments: str) -> tuple[str, int]:
         setup, expression, consumes = ARGUMENTS.get(ctype, ("", "&out", False))
         if pname in ("buf", "work") and ctype == "double *":
             # Output vector (buf) or hidden scratch (work), one value per sample.
-            setup = f"mxArray *{pname}_array = vector_array(s0.length);"
+            qualifier = "" if pname == "buf" else "const "
+            setup = f"{qualifier}mxArray *{pname}_array = vector_array(s0.length);"
             expression, consumes = f"mxGetPr({pname}_array)", False
             vector = vector or pname == "buf"
         elif ctype not in ARGUMENTS:
             kind = ctype.removesuffix(" *")
         if ctype == "size_t":
-            for k in range(1, slices):
-                lines.append(f"square_length(s0, s{k});" if names[k] == "cov" else f"same_length(s0, s{k});")
+            lines.extend(
+                f"square_length(s0, s{k});" if names[k] == "cov" else f"same_length(s0, s{k});"
+                for k in range(1, slices)
+            )
         values = {"item": f"a[{user}]", "slice": slices}
         lines.extend([setup.format(**values)] if setup else [])
         call.append(expression.format(**values))

@@ -337,7 +337,7 @@ static mxArray *call_simpson_x_u(const mxArray *const *a)
     const Slice s2 = slice_arg(a[2]);
     same_length(s0, s1);
     same_length(s0, s2);
-    mxArray *work_array = vector_array(s0.length);
+    const mxArray *work_array = vector_array(s0.length);
     rm_quad_uncertain out;
     (void)memset(&out, 0, sizeof(out));
     const int32_t code = rm_quad_simpson_x_u(s0.data, s1.data, s2.data, s0.length, mxGetPr(work_array), &out, &detail);
