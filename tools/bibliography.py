@@ -188,7 +188,11 @@ def check_entry(root: Path, fns: dict, works: dict, n: str, e: dict) -> list:
         return bad
     m = e.get("method")
     heads = headings(root, m) if m else None
-    if (not m or not wild) and (heads is None or m.partition("#")[2] not in heads) and (not wild or m):
+    if not m:
+        miss = not wild
+    else:
+        miss = heads is None or m.partition("#")[2] not in heads
+    if miss:
         bad.append(f"{n}: method heading is missing; write docs/methods/<module>.md#<heading> and its section")
     for r in e.get("refs", []):
         bad += check_ref(n, r, works)
