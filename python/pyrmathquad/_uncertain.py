@@ -15,6 +15,8 @@ try:  # NumPy is optional: its arrays are passed without a copy.
 except ImportError:  # pragma: no cover
     np = None  # type: ignore[assignment]
 
+_Dyn = Any  # ctypes types are built at run time
+
 # name: (kind, arrays, scalars); kind: fill (array), one (number), unc ((value, uncertainty)).
 _SPECS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     "weights_trapezoid_x": ("fill", ("x",), ()),
@@ -38,7 +40,7 @@ _SPECS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
 _COUNTS = ("i_start", "i_end", "n_base")
 
 
-def _pair_type(suffix: str, scalar: type) -> type:
+def _pair_type(suffix: str, scalar: _Dyn) -> _Dyn:
     return type(
         f"rm_quad_uncertain{suffix}",
         (ct.Structure,),
@@ -46,7 +48,7 @@ def _pair_type(suffix: str, scalar: type) -> type:
     )
 
 
-def _pointer_to(values: Sequence[float], scalar: type, keep: list[object]) -> object:
+def _pointer_to(values: Sequence[float], scalar: _Dyn, keep: list[object]) -> _Dyn:
     """Return a pointer to the values; a matching NumPy array is not copied."""
     wanted = "float32" if scalar is ct.c_float else "float64"
     if np is not None and isinstance(values, np.ndarray):
@@ -115,7 +117,7 @@ def _make(name: str, suffix: str) -> object:
     return call
 
 
-def _is_numpy(args: tuple[Any, ...]) -> bool:
+def _is_numpy(args: tuple[_Dyn, ...]) -> bool:
     return np is not None and any(isinstance(a, np.ndarray) for a in args)
 
 
