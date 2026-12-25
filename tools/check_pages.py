@@ -55,7 +55,8 @@ RUST_ONLY = {"ooura_sin", "ooura_cos", "filon_sin", "filon_cos"}
 # Functions that are not at the crate root. The pages of C, COBOL and Ada must give each of
 # them a section, or name it on the line "Not in this language".
 STRICT_EXTRA = ["ooura_sin", "ooura_cos", "filon_sin", "filon_cos", "cubature",
-                "triangle_sym2", "tetrahedron_sym2", "triangle_gauss", "tetrahedron_gauss"]  # fmt: skip
+                "triangle_sym2", "tetrahedron_sym2", "triangle_gauss",
+                "tetrahedron_gauss"]  # fmt: skip
 STRICT_PAGES = ("docs/c-api.md", "cobol/README.md", "docs/ada.md")
 
 
