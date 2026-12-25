@@ -220,9 +220,8 @@ export async function load(source) {
         const limit = uint(options.limit === undefined ? 50 : options.limit);
         if (options.maxEvaluations !== undefined) uint(options.maxEvaluations);
         const fallback = defaults();
-        /** @type {(at: number[]) => number} */
-        
-        return arrays([lower, upper], (pl, pu, n) => callback(/** @type {never} */ (wrapped),
+        return arrays([lower, upper], (pl, pu, n) => callback(
+          /** @type {Integrand} */ (at => f(Array.from(new Floats(exports.memory.buffer, at, n)))),
           handle => fn('cubature')(handle, n, pl, pu, limit,
             options.epsabs === undefined ? fallback.epsabs : options.epsabs,
             options.epsrel === undefined ? fallback.epsrel : options.epsrel,
