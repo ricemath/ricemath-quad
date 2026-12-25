@@ -172,10 +172,19 @@ Each routine has two forms. `rm_quad_<name>` uses `double` (double precision). `
 | [`tanh_sinh`](#tanh_sinh) | Adds up the area under a curve when the curve is smooth inside but may blow up at an end. |
 | [`exp_sinh`](#exp_sinh) | Adds up the area under a curve that goes on for ever on one side only. |
 | [`sinh_sinh`](#sinh_sinh) | Adds up the area under a curve that goes on for ever on both sides. |
+| [`ooura_sin`](#ooura_sin) | Adds up `f(x)` times `sin(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / x`. |
+| [`ooura_cos`](#ooura_cos) | Adds up `f(x)` times `cos(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / (1 + x * x)`. |
+| [`filon_sin`](#filon_sin) | Adds up `f(x)` times `sin(omega * x)` over a finite range. Use it for a fast wave where a plain rule would need very many points. |
+| [`filon_cos`](#filon_cos) | Adds up `f(x)` times `cos(omega * x)` over a finite range. With `omega = 0` it is the plain integral of `f`. |
 | [`romberg`](#romberg) | Adds up the area under a smooth curve with a few calls of `f`. |
 | [`adaptive_simpson`](#adaptive_simpson) | Adds up the area under a curve and spends more calls of `f` only where the curve bends. |
 | [`gauss_legendre`](#gauss_legendre) | Adds up the area under a smooth curve with a fixed number of points. |
 | [`gauss_kronrod`](#gauss_kronrod) | Adds up the area under a curve with one rule, and also tells you how far off the answer may be. |
+| [`cubature`](#cubature) | Adds up a function of 2 to 8 variables over a box, and splits the box where the estimate of the error is largest. |
+| [`triangle_sym2`](#triangle_sym2) | Adds up a function over a triangle with a symmetric rule of degree 2. |
+| [`tetrahedron_sym2`](#tetrahedron_sym2) | Adds up a function over a tetrahedron with a symmetric rule of degree 2. |
+| [`triangle_gauss`](#triangle_gauss) | Adds up a function over a triangle by mapping a square or cube onto it and using the Gauss-Legendre rule. |
+| [`tetrahedron_gauss`](#tetrahedron_gauss) | Adds up a function over a tetrahedron by mapping a square or cube onto it and using the Gauss-Legendre rule. |
 | [`trapezoid`](#trapezoid) | Adds up the area under a line of measured values that are the same distance apart. |
 | [`trapezoid_x`](#trapezoid_x) | Adds up the area under a line of measured values when the distance between values changes. |
 | [`simpson`](#simpson) | Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than `trapezoid`. |
@@ -686,6 +695,192 @@ int main(void) {
 
 - **Method:** It changes the variable with a double exponential map and uses a trapezoid sum.
 
+### `ooura_sin`
+
+- **In plain words:** Adds up `f(x)` times `sin(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / x`.
+
+- **Call:**
+
+```c
+int32_t rm_quad_ooura_sin(rm_quad_fn f, void *ctx, double omega,
+    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error_detail *detail);
+int32_t rm_quad_ooura_sin_f32(rm_quad_fn_f32 f, void *ctx, float omega,
+    const rm_quad_options_f32 *options, rm_quad_integral_f32 *out, rm_quad_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `rm_quad_fn` | in X, out Y | Callback `double f(double x, void *ctx)`. | Not null. Must return a finite value. Must not unwind or `longjmp` |
+| ctx | `void *` | none | Passed unchanged to `f`. | May be null. The caller owns it. Valid during the call |
+| omega | `double` | radian per X | How fast the wave swings. | Finite and above 0 |
+| options | `const rm_quad_options *` | `epsabs` X·Y; `epsrel` none; `max_evaluations` count | Accuracy goals and the call budget. Fill it with `rm_quad_options_default`. | Not null. `epsabs`, `epsrel` finite and at least 0; `max_evaluations` at least 1; if `epsabs` is 0, `epsrel` must be at least max(50 × EPSILON, 0.5e-28) |
+| out | `rm_quad_integral *` | see Result | Where the result goes. | Not null. Writable. Not shared with another argument |
+| detail | `rm_quad_error_detail *` | none | Where the error detail goes. | May be null. Written once for every outcome |
+
+- **Result:** The return value is an `int32_t` code (0 is success). On success `*out` is a `rm_quad_integral`: `double value` (X·Y, the integral), `double abserr` (X·Y, the error estimate), `uint32_t evaluations` (count of calls of `f`), `uint32_t steps` (count of subintervals or levels) and `int32_t status` (0 `RM_QUAD_STATUS_CONVERGED`, 1 `SUBDIVISION_LIMIT`, 2 `ROUNDOFF`, 3 `BAD_INTEGRAND`, 4 `NO_CONVERGENCE`, 5 `DIVERGENT`, 6 `EVALUATION_LIMIT`, 7 `UNKNOWN`). A status other than 0 comes with return code 0 and the best value found. Single precision: `rm_quad_integral_f32` has `float` in place of `double`.
+
+- **Errors:** A nonzero return code. It is `kind + 256 * (position + 1)`; the kind is 2 (`RM_QUAD_NON_FINITE_VALUE`, `f` returned NaN or infinity), 3 (`RM_QUAD_INVALID_INPUT`), 5 (`RM_QUAD_NULL_POINTER`), 6 (`RM_QUAD_PANIC`) or 7 (`RM_QUAD_UNKNOWN_ERROR`). The call fails when: `omega` is not finite or not above 0, an option is not valid, or `f` returns NaN or infinity. Read `detail->reason` and `detail->field`, correct that argument, and call again. A failed call leaves `*out` unchanged.
+
+- **Single precision:** the second declaration above. Its callback is `float f(float x, void *ctx)`. The units, limits and errors are the same.
+
+- **Example:**
+
+```c
+#include <math.h>
+#include <stdio.h>
+#include "ricemath_quad.h"
+
+static double inv_x(double x, void *ctx) { (void)ctx; return 1.0 / x; }
+static double lorentz(double x, void *ctx) { (void)ctx; return 1.0 / (1.0 + x * x); }
+static double ramp(double x, void *ctx) { (void)ctx; return x; }
+static double one(double x, void *ctx) { (void)x; (void)ctx; return 1.0; }
+static float inv_x32(float x, void *ctx) { (void)ctx; return 1.0f / x; }
+
+int main(void) {
+    rm_quad_options options;
+    rm_quad_options_f32 options32;
+    rm_quad_integral r;
+    rm_quad_integral_f32 r32;
+    rm_quad_options_default(&options);
+    rm_quad_options_default_f32(&options32);
+    if (rm_quad_ooura_sin(inv_x, NULL, 1.0, &options, &r, NULL) != RM_QUAD_OK) return 1;
+    printf("ooura_sin %.10g\n", r.value);
+    if (rm_quad_ooura_cos(lorentz, NULL, 1.0, &options, &r, NULL) != RM_QUAD_OK) return 1;
+    printf("ooura_cos %.10g\n", r.value);
+    if (rm_quad_filon_sin(ramp, NULL, 0.0, 1.0, 10.0, &options, &r, NULL) != RM_QUAD_OK) return 1;
+    printf("filon_sin %.10g\n", r.value);
+    if (rm_quad_filon_cos(one, NULL, 0.0, 1.0, 100.0, &options, &r, NULL) != RM_QUAD_OK) return 1;
+    printf("filon_cos %.10g\n", r.value);
+    if (rm_quad_ooura_sin_f32(inv_x32, NULL, 1.0f, &options32, &r32, NULL) != RM_QUAD_OK) return 1;
+    printf("ooura_sin_f32 %.5g\n", (double)r32.value);
+    return 0;
+}
+```
+
+```text
+ooura_sin 1.570796327
+ooura_cos 0.5778636749
+filon_sin 0.0784669418
+filon_cos -0.005063656411
+ooura_sin_f32 1.5708
+```
+
+- **Method:** It changes the variable with the double exponential map of Ooura and adds with a trapezoid sum (the integral runs from 0 to infinity).
+
+### `ooura_cos`
+
+- **In plain words:** Adds up `f(x)` times `cos(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / (1 + x * x)`.
+
+- **Call:**
+
+```c
+int32_t rm_quad_ooura_cos(rm_quad_fn f, void *ctx, double omega,
+    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error_detail *detail);
+int32_t rm_quad_ooura_cos_f32(rm_quad_fn_f32 f, void *ctx, float omega,
+    const rm_quad_options_f32 *options, rm_quad_integral_f32 *out, rm_quad_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `rm_quad_fn` | in X, out Y | Callback `double f(double x, void *ctx)`. | Not null. Must return a finite value. Must not unwind or `longjmp` |
+| ctx | `void *` | none | Passed unchanged to `f`. | May be null. The caller owns it. Valid during the call |
+| omega | `double` | radian per X | How fast the wave swings. | Finite and above 0 |
+| options | `const rm_quad_options *` | `epsabs` X·Y; `epsrel` none; `max_evaluations` count | Accuracy goals and the call budget. Fill it with `rm_quad_options_default`. | Not null. `epsabs`, `epsrel` finite and at least 0; `max_evaluations` at least 1; if `epsabs` is 0, `epsrel` must be at least max(50 × EPSILON, 0.5e-28) |
+| out | `rm_quad_integral *` | see Result | Where the result goes. | Not null. Writable. Not shared with another argument |
+| detail | `rm_quad_error_detail *` | none | Where the error detail goes. | May be null. Written once for every outcome |
+
+- **Result:** The return value is an `int32_t` code (0 is success). On success `*out` is a `rm_quad_integral`: `double value` (X·Y, the integral), `double abserr` (X·Y, the error estimate), `uint32_t evaluations` (count of calls of `f`), `uint32_t steps` (count of subintervals or levels) and `int32_t status` (0 `RM_QUAD_STATUS_CONVERGED`, 1 `SUBDIVISION_LIMIT`, 2 `ROUNDOFF`, 3 `BAD_INTEGRAND`, 4 `NO_CONVERGENCE`, 5 `DIVERGENT`, 6 `EVALUATION_LIMIT`, 7 `UNKNOWN`). A status other than 0 comes with return code 0 and the best value found. Single precision: `rm_quad_integral_f32` has `float` in place of `double`.
+
+- **Errors:** A nonzero return code. It is `kind + 256 * (position + 1)`; the kind is 2 (`RM_QUAD_NON_FINITE_VALUE`, `f` returned NaN or infinity), 3 (`RM_QUAD_INVALID_INPUT`), 5 (`RM_QUAD_NULL_POINTER`), 6 (`RM_QUAD_PANIC`) or 7 (`RM_QUAD_UNKNOWN_ERROR`). The call fails when: `omega` is not finite or not above 0, an option is not valid, or `f` returns NaN or infinity. Read `detail->reason` and `detail->field`, correct that argument, and call again. A failed call leaves `*out` unchanged.
+
+- **Single precision:** the second declaration above. Its callback is `float f(float x, void *ctx)`. The units, limits and errors are the same.
+
+- **Example:**
+
+The example of `ooura_sin` calls this function too.
+
+- **Method:** It changes the variable with the double exponential map of Ooura and adds with a trapezoid sum (the integral runs from 0 to infinity).
+
+### `filon_sin`
+
+- **In plain words:** Adds up `f(x)` times `sin(omega * x)` over a finite range. Use it for a fast wave where a plain rule would need very many points.
+
+- **Call:**
+
+```c
+int32_t rm_quad_filon_sin(rm_quad_fn f, void *ctx, double a, double b, double omega,
+    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error_detail *detail);
+int32_t rm_quad_filon_sin_f32(rm_quad_fn_f32 f, void *ctx, float a, float b, float omega,
+    const rm_quad_options_f32 *options, rm_quad_integral_f32 *out, rm_quad_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `rm_quad_fn` | in X, out Y | Callback `double f(double x, void *ctx)`. | Not null. Must return a finite value. Must not unwind or `longjmp` |
+| ctx | `void *` | none | Passed unchanged to `f`. | May be null. The caller owns it. Valid during the call |
+| a | `double` | X | First end. | Finite; reverse order allowed (the result changes sign) |
+| b | `double` | X | Second end. | Finite; reverse order allowed (the result changes sign) |
+| omega | `double` | radian per X | How fast the wave swings. | Finite; 0 is allowed |
+| options | `const rm_quad_options *` | `epsabs` X·Y; `epsrel` none; `max_evaluations` count | Accuracy goals and the call budget. Fill it with `rm_quad_options_default`. | Not null. `epsabs`, `epsrel` finite and at least 0; `max_evaluations` at least 1; if `epsabs` is 0, `epsrel` must be at least max(50 × EPSILON, 0.5e-28) |
+| out | `rm_quad_integral *` | see Result | Where the result goes. | Not null. Writable. Not shared with another argument |
+| detail | `rm_quad_error_detail *` | none | Where the error detail goes. | May be null. Written once for every outcome |
+
+- **Result:** The return value is an `int32_t` code (0 is success). On success `*out` is a `rm_quad_integral`: `double value` (X·Y, the integral), `double abserr` (X·Y, the error estimate), `uint32_t evaluations` (count of calls of `f`), `uint32_t steps` (count of subintervals or levels) and `int32_t status` (0 `RM_QUAD_STATUS_CONVERGED`, 1 `SUBDIVISION_LIMIT`, 2 `ROUNDOFF`, 3 `BAD_INTEGRAND`, 4 `NO_CONVERGENCE`, 5 `DIVERGENT`, 6 `EVALUATION_LIMIT`, 7 `UNKNOWN`). A status other than 0 comes with return code 0 and the best value found. Single precision: `rm_quad_integral_f32` has `float` in place of `double`.
+
+- **Errors:** A nonzero return code. It is `kind + 256 * (position + 1)`; the kind is 2 (`RM_QUAD_NON_FINITE_VALUE`, `f` returned NaN or infinity), 3 (`RM_QUAD_INVALID_INPUT`), 5 (`RM_QUAD_NULL_POINTER`), 6 (`RM_QUAD_PANIC`) or 7 (`RM_QUAD_UNKNOWN_ERROR`). The call fails when: a limit or `omega` is not finite, an option is not valid, or `f` returns NaN or infinity. Read `detail->reason` and `detail->field`, correct that argument, and call again. A failed call leaves `*out` unchanged.
+
+- **Single precision:** the second declaration above. Its callback is `float f(float x, void *ctx)`. The units, limits and errors are the same.
+
+- **Example:**
+
+The example of `ooura_sin` calls this function too.
+
+- **Method:** It replaces `f` on each small piece by a degree 4 polynomial and integrates the polynomial times the wave exactly.
+
+### `filon_cos`
+
+- **In plain words:** Adds up `f(x)` times `cos(omega * x)` over a finite range. With `omega = 0` it is the plain integral of `f`.
+
+- **Call:**
+
+```c
+int32_t rm_quad_filon_cos(rm_quad_fn f, void *ctx, double a, double b, double omega,
+    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error_detail *detail);
+int32_t rm_quad_filon_cos_f32(rm_quad_fn_f32 f, void *ctx, float a, float b, float omega,
+    const rm_quad_options_f32 *options, rm_quad_integral_f32 *out, rm_quad_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `rm_quad_fn` | in X, out Y | Callback `double f(double x, void *ctx)`. | Not null. Must return a finite value. Must not unwind or `longjmp` |
+| ctx | `void *` | none | Passed unchanged to `f`. | May be null. The caller owns it. Valid during the call |
+| a | `double` | X | First end. | Finite; reverse order allowed (the result changes sign) |
+| b | `double` | X | Second end. | Finite; reverse order allowed (the result changes sign) |
+| omega | `double` | radian per X | How fast the wave swings. | Finite; 0 is allowed |
+| options | `const rm_quad_options *` | `epsabs` X·Y; `epsrel` none; `max_evaluations` count | Accuracy goals and the call budget. Fill it with `rm_quad_options_default`. | Not null. `epsabs`, `epsrel` finite and at least 0; `max_evaluations` at least 1; if `epsabs` is 0, `epsrel` must be at least max(50 × EPSILON, 0.5e-28) |
+| out | `rm_quad_integral *` | see Result | Where the result goes. | Not null. Writable. Not shared with another argument |
+| detail | `rm_quad_error_detail *` | none | Where the error detail goes. | May be null. Written once for every outcome |
+
+- **Result:** The return value is an `int32_t` code (0 is success). On success `*out` is a `rm_quad_integral`: `double value` (X·Y, the integral), `double abserr` (X·Y, the error estimate), `uint32_t evaluations` (count of calls of `f`), `uint32_t steps` (count of subintervals or levels) and `int32_t status` (0 `RM_QUAD_STATUS_CONVERGED`, 1 `SUBDIVISION_LIMIT`, 2 `ROUNDOFF`, 3 `BAD_INTEGRAND`, 4 `NO_CONVERGENCE`, 5 `DIVERGENT`, 6 `EVALUATION_LIMIT`, 7 `UNKNOWN`). A status other than 0 comes with return code 0 and the best value found. Single precision: `rm_quad_integral_f32` has `float` in place of `double`.
+
+- **Errors:** A nonzero return code. It is `kind + 256 * (position + 1)`; the kind is 2 (`RM_QUAD_NON_FINITE_VALUE`, `f` returned NaN or infinity), 3 (`RM_QUAD_INVALID_INPUT`), 5 (`RM_QUAD_NULL_POINTER`), 6 (`RM_QUAD_PANIC`) or 7 (`RM_QUAD_UNKNOWN_ERROR`). The call fails when: a limit or `omega` is not finite, an option is not valid, or `f` returns NaN or infinity. Read `detail->reason` and `detail->field`, correct that argument, and call again. A failed call leaves `*out` unchanged.
+
+- **Single precision:** the second declaration above. Its callback is `float f(float x, void *ctx)`. The units, limits and errors are the same.
+
+- **Example:**
+
+The example of `ooura_sin` calls this function too.
+
+- **Method:** It replaces `f` on each small piece by a degree 4 polynomial and integrates the polynomial times the wave exactly.
+
 ### `romberg`
 
 - **In plain words:** Adds up the area under a smooth curve with a few calls of `f`. Use it when `f` has a finite value at both ends and no sharp points.
@@ -931,6 +1126,235 @@ int main(void) {
 ```
 
 - **Method:** It runs a Gauss rule and a Kronrod rule on the same points and compares them (QUADPACK `dqk15` to `dqk61`).
+
+### `cubature`
+
+- **In plain words:** Adds up a function of 2 to 8 variables over a box, and splits the box where the estimate of the error is largest.
+
+- **Call:**
+
+```c
+int32_t rm_quad_cubature(rm_quad_fn_n f, void *ctx, uint32_t dimension,
+    const double *lower, const double *upper, uint32_t limit,
+    const rm_quad_options *options, rm_quad_integral *out, rm_quad_error_detail *detail);
+int32_t rm_quad_cubature_f32(rm_quad_fn_n_f32 f, void *ctx, uint32_t dimension,
+    const float *lower, const float *upper, uint32_t limit,
+    const rm_quad_options_f32 *options, rm_quad_integral_f32 *out, rm_quad_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `rm_quad_fn_n` | in X, out Y | Callback `double f(const double *x, size_t n, void *ctx)`. It gets the point `x` of `n` values. | Not null. Must return a finite value. Must not unwind or `longjmp` |
+| ctx | `void *` | none | Passed unchanged to `f`. | May be null. The caller owns it. Valid during the call |
+| dimension | `uint32_t` | count | Number of variables. | 2 to 8 |
+| lower | `const double *` | X | The lower corner of the box, `dimension` values. | Not null. No NaN. A limit may be infinite; the range is then mapped to a finite one |
+| upper | `const double *` | X | The upper corner of the box, `dimension` values. | Not null. No NaN. A limit may be infinite; the range is then mapped to a finite one |
+| limit | `uint32_t` | count | The largest number of boxes (on the stack). | 25, 50 or 100 |
+| options | `const rm_quad_options *` | `epsabs` X·Y; `epsrel` none; `max_evaluations` count | Accuracy goals and the call budget. Fill it with `rm_quad_options_default`. | Not null. `epsabs`, `epsrel` finite and at least 0; `max_evaluations` at least 1; if `epsabs` is 0, `epsrel` must be at least max(50 × EPSILON, 0.5e-28) |
+| out | `rm_quad_integral *` | see Result | Where the result goes. | Not null. Writable. Not shared with another argument |
+| detail | `rm_quad_error_detail *` | none | Where the error detail goes. | May be null. Written once for every outcome |
+
+- **Result:** The return value is an `int32_t` code (0 is success). On success `*out` is a `rm_quad_integral`: `double value` (X·Y, the integral), `double abserr` (X·Y, the error estimate), `uint32_t evaluations` (count of calls of `f`), `uint32_t steps` (count of subintervals or levels) and `int32_t status` (0 `RM_QUAD_STATUS_CONVERGED`, 1 `SUBDIVISION_LIMIT`, 2 `ROUNDOFF`, 3 `BAD_INTEGRAND`, 4 `NO_CONVERGENCE`, 5 `DIVERGENT`, 6 `EVALUATION_LIMIT`, 7 `UNKNOWN`). A status other than 0 comes with return code 0 and the best value found. Single precision: `rm_quad_integral_f32` has `float` in place of `double`.
+
+- **Errors:** A nonzero return code. It is `kind + 256 * (position + 1)`; the kind is 2 (`RM_QUAD_NON_FINITE_VALUE`, `f` returned NaN or infinity), 3 (`RM_QUAD_INVALID_INPUT`), 5 (`RM_QUAD_NULL_POINTER`), 6 (`RM_QUAD_PANIC`) or 7 (`RM_QUAD_UNKNOWN_ERROR`). The call fails when: `dimension` is not 2 to 8, a limit is NaN, `limit` is not 25, 50 or 100, an option is not valid, or `f` returns NaN or infinity. A full box list or the evaluation limit gives the best value with a status other than 0. Read `detail->reason` and `detail->field`, correct that argument, and call again. A failed call leaves `*out` unchanged.
+
+- **Single precision:** the second declaration above. Its callback is `float f(const float *x, size_t n, void *ctx)`. The units, limits and errors are the same.
+
+- **Example:**
+
+```c
+#include <math.h>
+#include <stdio.h>
+#include "ricemath_quad.h"
+
+static double exp_sum(const double *x, size_t n, void *ctx) { (void)n; (void)ctx; return exp(x[0] + x[1]); }
+static double xy(const double *x, size_t n, void *ctx) { (void)n; (void)ctx; return x[0] * x[1]; }
+static double xyz_sum(const double *x, size_t n, void *ctx) { (void)n; (void)ctx; return x[0] + x[1] + x[2]; }
+static double xxy(const double *x, size_t n, void *ctx) { (void)n; (void)ctx; return x[0] * x[0] * x[1]; }
+static double xyz(const double *x, size_t n, void *ctx) { (void)n; (void)ctx; return x[0] * x[1] * x[2]; }
+static float xy32(const float *x, size_t n, void *ctx) { (void)n; (void)ctx; return x[0] * x[1]; }
+
+int main(void) {
+    const double lower[2] = {0.0, 0.0};
+    const double upper[2] = {1.0, 1.0};
+    const double tri[6] = {0, 0, 1, 0, 0, 1};
+    const double tet[12] = {0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1};
+    const float tri32[6] = {0, 0, 1, 0, 0, 1};
+    rm_quad_options options;
+    rm_quad_integral r;
+    double v;
+    float v32;
+    rm_quad_options_default(&options);
+    if (rm_quad_cubature(exp_sum, NULL, 2, lower, upper, 25, &options, &r, NULL) != RM_QUAD_OK) return 1;
+    printf("cubature %.8g\n", r.value);
+    if (rm_quad_triangle_sym2(xy, NULL, tri, &v, NULL) != RM_QUAD_OK) return 1;
+    printf("triangle_sym2 %.8g\n", v);
+    if (rm_quad_tetrahedron_sym2(xyz_sum, NULL, tet, &v, NULL) != RM_QUAD_OK) return 1;
+    printf("tetrahedron_sym2 %.8g\n", v);
+    if (rm_quad_triangle_gauss(xxy, NULL, tri, 3, &v, NULL) != RM_QUAD_OK) return 1;
+    printf("triangle_gauss %.8g\n", v);
+    if (rm_quad_tetrahedron_gauss(xyz, NULL, tet, 3, &v, NULL) != RM_QUAD_OK) return 1;
+    printf("tetrahedron_gauss %.8g\n", v);
+    if (rm_quad_triangle_sym2_f32(xy32, NULL, tri32, &v32, NULL) != RM_QUAD_OK) return 1;
+    printf("triangle_sym2_f32 %.5g\n", (double)v32);
+    return 0;
+}
+```
+
+```text
+cubature 2.9524924
+triangle_sym2 0.041666667
+tetrahedron_sym2 0.125
+triangle_gauss 0.016666667
+tetrahedron_gauss 0.0013888889
+triangle_sym2_f32 0.041667
+```
+
+- **Method:** It applies a rule of degree 7 and a rule of degree 5 on each box and splits the box with the largest difference.
+
+### `triangle_sym2`
+
+- **In plain words:** Adds up a function over a triangle with a symmetric rule of degree 2.
+
+- **Call:**
+
+```c
+int32_t rm_quad_triangle_sym2(rm_quad_fn_n f, void *ctx, const double *vertices,
+    double *out, rm_quad_error_detail *detail);
+int32_t rm_quad_triangle_sym2_f32(rm_quad_fn_n_f32 f, void *ctx, const float *vertices,
+    float *out, rm_quad_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `rm_quad_fn_n` | in X, out Y | Callback `double f(const double *x, size_t n, void *ctx)`. It gets the point `x` of `n` values. | Not null. Must return a finite value. Must not unwind or `longjmp` |
+| ctx | `void *` | none | Passed unchanged to `f`. | May be null. The caller owns it. Valid during the call |
+| vertices | `const double *` | X | The 3 corners, one after the other, 2 values each (x, y). That is 6 values. | Not null. All finite |
+| out | `double *` | X·Y | Where the value goes. | Not null. Writable |
+| detail | `rm_quad_error_detail *` | none | Where the error detail goes. | May be null. Written once for every outcome |
+
+- **Result:** The return value is an `int32_t` code (0 is success). On success `*out` is the value, one `double` (X·Y). Single precision: `float`.
+
+- **Errors:** A nonzero return code. It is `kind + 256 * (position + 1)`; the kind is 2 (`RM_QUAD_NON_FINITE_VALUE`, `f` returned NaN or infinity), 3 (`RM_QUAD_INVALID_INPUT`), 5 (`RM_QUAD_NULL_POINTER`), 6 (`RM_QUAD_PANIC`) or 7 (`RM_QUAD_UNKNOWN_ERROR`). The call fails when: a corner is not finite, or `f` returns NaN or infinity. Read `detail->reason` and `detail->field`, correct that argument, and call again. A failed call leaves `*out` unchanged.
+
+- **Single precision:** the second declaration above. Its callback is `float f(const float *x, size_t n, void *ctx)`. The units, limits and errors are the same.
+
+- **Example:**
+
+The example of `cubature` calls this function too.
+
+- **Method:** It uses the middle of each edge with equal weights.
+
+### `tetrahedron_sym2`
+
+- **In plain words:** Adds up a function over a tetrahedron with a symmetric rule of degree 2.
+
+- **Call:**
+
+```c
+int32_t rm_quad_tetrahedron_sym2(rm_quad_fn_n f, void *ctx, const double *vertices,
+    double *out, rm_quad_error_detail *detail);
+int32_t rm_quad_tetrahedron_sym2_f32(rm_quad_fn_n_f32 f, void *ctx, const float *vertices,
+    float *out, rm_quad_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `rm_quad_fn_n` | in X, out Y | Callback `double f(const double *x, size_t n, void *ctx)`. It gets the point `x` of `n` values. | Not null. Must return a finite value. Must not unwind or `longjmp` |
+| ctx | `void *` | none | Passed unchanged to `f`. | May be null. The caller owns it. Valid during the call |
+| vertices | `const double *` | X | The 4 corners, one after the other, 3 values each (x, y, z). That is 12 values. | Not null. All finite |
+| out | `double *` | X·Y | Where the value goes. | Not null. Writable |
+| detail | `rm_quad_error_detail *` | none | Where the error detail goes. | May be null. Written once for every outcome |
+
+- **Result:** The return value is an `int32_t` code (0 is success). On success `*out` is the value, one `double` (X·Y). Single precision: `float`.
+
+- **Errors:** A nonzero return code. It is `kind + 256 * (position + 1)`; the kind is 2 (`RM_QUAD_NON_FINITE_VALUE`, `f` returned NaN or infinity), 3 (`RM_QUAD_INVALID_INPUT`), 5 (`RM_QUAD_NULL_POINTER`), 6 (`RM_QUAD_PANIC`) or 7 (`RM_QUAD_UNKNOWN_ERROR`). The call fails when: a corner is not finite, or `f` returns NaN or infinity. Read `detail->reason` and `detail->field`, correct that argument, and call again. A failed call leaves `*out` unchanged.
+
+- **Single precision:** the second declaration above. Its callback is `float f(const float *x, size_t n, void *ctx)`. The units, limits and errors are the same.
+
+- **Example:**
+
+The example of `cubature` calls this function too.
+
+- **Method:** It uses four points with equal weights; each has the barycentric coordinates (1 - 3 s, s, s, s) with s = (5 - sqrt 5) / 20.
+
+### `triangle_gauss`
+
+- **In plain words:** Adds up a function over a triangle by mapping a square or cube onto it and using the Gauss-Legendre rule.
+
+- **Call:**
+
+```c
+int32_t rm_quad_triangle_gauss(rm_quad_fn_n f, void *ctx, const double *vertices,
+    uint32_t order, double *out, rm_quad_error_detail *detail);
+int32_t rm_quad_triangle_gauss_f32(rm_quad_fn_n_f32 f, void *ctx, const float *vertices,
+    uint32_t order, float *out, rm_quad_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `rm_quad_fn_n` | in X, out Y | Callback `double f(const double *x, size_t n, void *ctx)`. It gets the point `x` of `n` values. | Not null. Must return a finite value. Must not unwind or `longjmp` |
+| ctx | `void *` | none | Passed unchanged to `f`. | May be null. The caller owns it. Valid during the call |
+| vertices | `const double *` | X | The 3 corners, one after the other, 2 values each (x, y). That is 6 values. | Not null. All finite |
+| order | `uint32_t` | count | Number of points in each direction. | 1 to 20, 24, 32, 40, 48, 64, 96 or 128 (`rm_quad_gauss_legendre_order` lists them) |
+| out | `double *` | X·Y | Where the value goes. | Not null. Writable |
+| detail | `rm_quad_error_detail *` | none | Where the error detail goes. | May be null. Written once for every outcome |
+
+- **Result:** The return value is an `int32_t` code (0 is success). On success `*out` is the value, one `double` (X·Y). Single precision: `float`.
+
+- **Errors:** A nonzero return code. It is `kind + 256 * (position + 1)`; the kind is 2 (`RM_QUAD_NON_FINITE_VALUE`, `f` returned NaN or infinity), 3 (`RM_QUAD_INVALID_INPUT`), 5 (`RM_QUAD_NULL_POINTER`), 6 (`RM_QUAD_PANIC`) or 7 (`RM_QUAD_UNKNOWN_ERROR`). The call fails when: a corner is not finite, `order` has no table, or `f` returns NaN or infinity. Read `detail->reason` and `detail->field`, correct that argument, and call again. A failed call leaves `*out` unchanged.
+
+- **Single precision:** the second declaration above. Its callback is `float f(const float *x, size_t n, void *ctx)`. The units, limits and errors are the same.
+
+- **Example:**
+
+The example of `cubature` calls this function too.
+
+- **Method:** It collapses one side of the unit square or cube to a point and multiplies by the factor of the map.
+
+### `tetrahedron_gauss`
+
+- **In plain words:** Adds up a function over a tetrahedron by mapping a square or cube onto it and using the Gauss-Legendre rule.
+
+- **Call:**
+
+```c
+int32_t rm_quad_tetrahedron_gauss(rm_quad_fn_n f, void *ctx, const double *vertices,
+    uint32_t order, double *out, rm_quad_error_detail *detail);
+int32_t rm_quad_tetrahedron_gauss_f32(rm_quad_fn_n_f32 f, void *ctx, const float *vertices,
+    uint32_t order, float *out, rm_quad_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `rm_quad_fn_n` | in X, out Y | Callback `double f(const double *x, size_t n, void *ctx)`. It gets the point `x` of `n` values. | Not null. Must return a finite value. Must not unwind or `longjmp` |
+| ctx | `void *` | none | Passed unchanged to `f`. | May be null. The caller owns it. Valid during the call |
+| vertices | `const double *` | X | The 4 corners, one after the other, 3 values each (x, y, z). That is 12 values. | Not null. All finite |
+| order | `uint32_t` | count | Number of points in each direction. | 1 to 20, 24, 32, 40, 48, 64, 96 or 128 (`rm_quad_gauss_legendre_order` lists them) |
+| out | `double *` | X·Y | Where the value goes. | Not null. Writable |
+| detail | `rm_quad_error_detail *` | none | Where the error detail goes. | May be null. Written once for every outcome |
+
+- **Result:** The return value is an `int32_t` code (0 is success). On success `*out` is the value, one `double` (X·Y). Single precision: `float`.
+
+- **Errors:** A nonzero return code. It is `kind + 256 * (position + 1)`; the kind is 2 (`RM_QUAD_NON_FINITE_VALUE`, `f` returned NaN or infinity), 3 (`RM_QUAD_INVALID_INPUT`), 5 (`RM_QUAD_NULL_POINTER`), 6 (`RM_QUAD_PANIC`) or 7 (`RM_QUAD_UNKNOWN_ERROR`). The call fails when: a corner is not finite, `order` has no table, or `f` returns NaN or infinity. Read `detail->reason` and `detail->field`, correct that argument, and call again. A failed call leaves `*out` unchanged.
+
+- **Single precision:** the second declaration above. Its callback is `float f(const float *x, size_t n, void *ctx)`. The units, limits and errors are the same.
+
+- **Example:**
+
+The example of `cubature` calls this function too.
+
+- **Method:** It collapses one side of the unit square or cube to a point and multiplies by the factor of the map.
 
 ### `trapezoid`
 
@@ -1339,7 +1763,7 @@ The common adaptive form is `(f, ctx, a, b, options, out, detail)`.
 writable result and error structs. In the table, parameters are in call order;
 “adds” means after `b` and before `options`. Fixed rules have no `options`.
 Scalar results use `double *out` or `float *out`.
-All 40 exported functions are listed below; the header gives full declarations.
+All 58 exported functions are listed below; the header gives full declarations.
 
 | C function | Core function or data | Differences from common form |
 |---|---|---|
@@ -1375,6 +1799,24 @@ All 40 exported functions are listed below; the header gives full declarations.
 | `rm_quad_simpson_f32` | `sampled::simpson` | `(y, n, dx, out, detail)`; scalar output |
 | `rm_quad_epsilon_limit` | `EpsilonTable::push` | `(terms, n, out, detail)`; extrapolation output |
 | `rm_quad_epsilon_limit_f32` | `EpsilonTable::push` | `(terms, n, out, detail)`; extrapolation output |
+| `rm_quad_ooura_sin` | `ooura::ooura_sin` | `(f, ctx, omega, options, out, detail)`; integral from 0 to infinity |
+| `rm_quad_ooura_sin_f32` | `ooura::ooura_sin` | `(f, ctx, omega, options, out, detail)`; integral from 0 to infinity |
+| `rm_quad_ooura_cos` | `ooura::ooura_cos` | `(f, ctx, omega, options, out, detail)`; integral from 0 to infinity |
+| `rm_quad_ooura_cos_f32` | `ooura::ooura_cos` | `(f, ctx, omega, options, out, detail)`; integral from 0 to infinity |
+| `rm_quad_filon_sin` | `filon::filon_sin` | Adds `omega` |
+| `rm_quad_filon_sin_f32` | `filon::filon_sin` | Adds `omega` |
+| `rm_quad_filon_cos` | `filon::filon_cos` | Adds `omega` |
+| `rm_quad_filon_cos_f32` | `filon::filon_cos` | Adds `omega` |
+| `rm_quad_cubature` | `cubature::cubature` | `(f, ctx, dimension, lower, upper, limit, options, out, detail)`; callback gets a point |
+| `rm_quad_cubature_f32` | `cubature::cubature` | `(f, ctx, dimension, lower, upper, limit, options, out, detail)`; callback gets a point |
+| `rm_quad_triangle_sym2` | `cubature::triangle_sym2` | `(f, ctx, vertices, out, detail)`; scalar output |
+| `rm_quad_triangle_sym2_f32` | `cubature::triangle_sym2` | `(f, ctx, vertices, out, detail)`; scalar output |
+| `rm_quad_tetrahedron_sym2` | `cubature::tetrahedron_sym2` | `(f, ctx, vertices, out, detail)`; scalar output |
+| `rm_quad_tetrahedron_sym2_f32` | `cubature::tetrahedron_sym2` | `(f, ctx, vertices, out, detail)`; scalar output |
+| `rm_quad_triangle_gauss` | `cubature::triangle_gauss` | `(f, ctx, vertices, order, out, detail)`; scalar output |
+| `rm_quad_triangle_gauss_f32` | `cubature::triangle_gauss` | `(f, ctx, vertices, order, out, detail)`; scalar output |
+| `rm_quad_tetrahedron_gauss` | `cubature::tetrahedron_gauss` | `(f, ctx, vertices, order, out, detail)`; scalar output |
+| `rm_quad_tetrahedron_gauss_f32` | `cubature::tetrahedron_gauss` | `(f, ctx, vertices, order, out, detail)`; scalar output |
 | `rm_quad_gauss_legendre_order_count` | `GAUSS_LEGENDRE_ORDERS.len` | No parameters; returns `uint32_t` count |
 | `rm_quad_gauss_legendre_order` | `GAUSS_LEGENDRE_ORDERS` | `(index)`; returns order, or 0 for invalid index |
 | `rm_quad_pair_points` | `Pair::kronrod_points` | `(pair)`; returns point count, or 0 for invalid pair |

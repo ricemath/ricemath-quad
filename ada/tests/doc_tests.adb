@@ -1,6 +1,7 @@
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with AUnit.Assertions;
+with Oscillating_Example;
 with Quad_Example;
 with Sampled_Example;
 
@@ -19,6 +20,11 @@ package body Doc_Tests is
    Sampled_Output_Marker : constant String :=
      "<!-- expected output of ada/examples/sampled_example.adb -->";
 
+   Oscillating_Code_Marker   : constant String :=
+     "<!-- code of ada/examples/oscillating_example.adb -->";
+   Oscillating_Output_Marker : constant String :=
+     "<!-- expected output of ada/examples/oscillating_example.adb -->";
+
    type Name_List is array (Positive range <>) of access constant String;
 
    --  The public functions, as the sections of the page name them.
@@ -33,6 +39,10 @@ package body Doc_Tests is
    Trapezoid_Name        : aliased constant String := "Trapezoid";
    Trapezoid_X_Name      : aliased constant String := "Trapezoid_X";
    Simpson_Name          : aliased constant String := "Simpson";
+   Ooura_Sin_Name        : aliased constant String := "Ooura_Sin";
+   Ooura_Cos_Name        : aliased constant String := "Ooura_Cos";
+   Filon_Sin_Name        : aliased constant String := "Filon_Sin";
+   Filon_Cos_Name        : aliased constant String := "Filon_Cos";
    Names_13              :
      constant array (1 .. 13) of access constant String :=
        [new String'("Weights_Trapezoid_X"),
@@ -60,13 +70,19 @@ package body Doc_Tests is
       Adaptive_Simpson_Name'Access,
       Trapezoid_Name'Access,
       Trapezoid_X_Name'Access,
-      Simpson_Name'Access];
+      Simpson_Name'Access,
+      Ooura_Sin_Name'Access,
+      Ooura_Cos_Name'Access,
+      Filon_Sin_Name'Access,
+      Filon_Cos_Name'Access];
 
    type Lines is array (Positive range <>) of Unbounded_String;
 
    procedure Test_Example (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Functions (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Sampled_Example
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Oscillating_Example
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check_Section (Doc : Lines; Name : String);
    procedure Check_Section (Doc : Lines; Name : String) is
@@ -209,6 +225,35 @@ package body Doc_Tests is
          "sampled example output");
    end Test_Sampled_Example;
 
+   procedure Test_Oscillating_Example
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Doc    : constant Lines := Read (Page);
+      File   : Ada.Text_IO.File_Type;
+      Output : Lines (1 .. 100);
+      Count  : Natural := 0;
+   begin
+      Same
+        (Read ("ada/examples/oscillating_example.adb"),
+         Block (Doc, Oscillating_Code_Marker),
+         "oscillating example code");
+      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "");
+      Ada.Text_IO.Set_Output (File);
+      Oscillating_Example;
+      Ada.Text_IO.Set_Output (Ada.Text_IO.Standard_Output);
+      Ada.Text_IO.Reset (File, Ada.Text_IO.In_File);
+      while not Ada.Text_IO.End_Of_File (File) loop
+         Count := Count + 1;
+         Output (Count) := To_Unbounded_String (Ada.Text_IO.Get_Line (File));
+      end loop;
+      Ada.Text_IO.Close (File);
+      Same
+        (Output (1 .. Count),
+         Block (Doc, Oscillating_Output_Marker),
+         "oscillating example output");
+   end Test_Oscillating_Example;
+
    overriding
    function Name (T : Case_Type) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -224,5 +269,9 @@ package body Doc_Tests is
       Register_Routine (T, Test_Functions'Access, "Page names each function");
       Register_Routine
         (T, Test_Sampled_Example'Access, "Sampled example equals the page");
+      Register_Routine
+        (T,
+         Test_Oscillating_Example'Access,
+         "Oscillating example equals the page");
    end Register_Tests;
 end Doc_Tests;

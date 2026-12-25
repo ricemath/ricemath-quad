@@ -245,6 +245,151 @@ function Sinh_Sinh
 
 **Example:** instantiate `Ricemath_Quad.Generic_Sinh_Sinh` as shown above, then call `Sinh_Sinh` in the same way as in the Example section.
 
+## Oscillating integrals
+
+The four functions live in `Ricemath_Quad.Generic_Ooura` (`Ooura_Sin`, `Ooura_Cos`; integral from 0 to infinity) and `Ricemath_Quad.Generic_Filon` (`Filon_Sin`, `Filon_Cos`; finite range). Instantiate each with `Real`, `Types` and `Floats`, as shown in the program below. The integrand type of each package is its own `Integrand`.
+
+### Ooura_Sin
+**In plain words:** Adds up `f(x)` times `sin(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / x`.
+
+**Ada call** (in `Ricemath_Quad.Generic_Ooura`):
+
+```ada
+function Ooura_Sin
+  (F : Integrand; Omega : Real; Opts : Types.Options) return Types.Outcome;
+```
+
+**Inputs:** `F`: the integrand, `Real` to `Real`; it must be finite at every number above 0 and fade away for large `X`. `Omega`: how fast the wave swings, in radians for each unit of x; it must be finite and above 0. `Opts`: the options.
+
+**Units:** Integrand units times x units.
+
+**Result:** A `Types.Outcome`.
+
+**It fails when:** `Invalid_Input` when `Omega` is not finite or not above 0, or for bad options; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+**Example:** see the program in the Oscillating integrals section.
+
+### Ooura_Cos
+**In plain words:** Adds up `f(x)` times `cos(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / (1 + x * x)`.
+
+**Ada call** (in `Ricemath_Quad.Generic_Ooura`):
+
+```ada
+function Ooura_Cos
+  (F : Integrand; Omega : Real; Opts : Types.Options) return Types.Outcome;
+```
+
+**Inputs:** `F`: the integrand, `Real` to `Real`; it must be finite at every number above 0 and fade away for large `X`. `Omega`: how fast the wave swings, in radians for each unit of x; it must be finite and above 0. `Opts`: the options.
+
+**Units:** Integrand units times x units.
+
+**Result:** A `Types.Outcome`.
+
+**It fails when:** `Invalid_Input` when `Omega` is not finite or not above 0, or for bad options; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+**Example:** see the program in the Oscillating integrals section.
+
+### Filon_Sin
+**In plain words:** Adds up `f(x)` times `sin(omega * x)` over a finite range. Use it for a fast wave where a plain rule would need very many points.
+
+**Ada call** (in `Ricemath_Quad.Generic_Filon`):
+
+```ada
+function Filon_Sin
+  (F : Integrand; A, B, Omega : Real; Opts : Types.Options)
+   return Types.Outcome;
+```
+
+**Inputs:** `F`: the integrand, `Real` to `Real`; it must be finite at every number that is tried. `A`, `B`: finite limits in units of x (may be reversed; the result then changes sign). `Omega`: how fast the wave swings, in radians for each unit of x; it must be finite, and 0 is allowed. `Opts`: the options.
+
+**Units:** Integrand units times x units.
+
+**Result:** A `Types.Outcome`.
+
+**It fails when:** `Invalid_Input` when a limit or `Omega` is not finite, or for bad options; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+**Example:** see the program in the Oscillating integrals section.
+
+### Filon_Cos
+**In plain words:** Adds up `f(x)` times `cos(omega * x)` over a finite range. With `omega = 0` it is the plain integral of `f`.
+
+**Ada call** (in `Ricemath_Quad.Generic_Filon`):
+
+```ada
+function Filon_Cos
+  (F : Integrand; A, B, Omega : Real; Opts : Types.Options)
+   return Types.Outcome;
+```
+
+**Inputs:** `F`: the integrand, `Real` to `Real`; it must be finite at every number that is tried. `A`, `B`: finite limits in units of x (may be reversed; the result then changes sign). `Omega`: how fast the wave swings, in radians for each unit of x; it must be finite, and 0 is allowed. `Opts`: the options.
+
+**Units:** Integrand units times x units.
+
+**Result:** A `Types.Outcome`.
+
+**It fails when:** `Invalid_Input` when a limit or `Omega` is not finite, or for bad options; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+**Example:** see the program in the Oscillating integrals section.
+
+The program `ada/examples/oscillating_example.adb` below is run by an AUnit test, which compares its code and its output with this page. It calls the four functions, then shows the error value of `Ooura_Sin` with `Omega` of 0.
+
+<!-- code of ada/examples/oscillating_example.adb -->
+```ada
+with Ada.Text_IO;
+with Ricemath_Quad.Generic_Filon;
+with Ricemath_Quad.Generic_Floats;
+with Ricemath_Quad.Generic_Ooura;
+with Ricemath_Quad.Long_Float_Types;
+
+procedure Oscillating_Example is
+   subtype Real is Long_Float;
+   package Types renames Ricemath_Quad.Long_Float_Types;
+   package Floats is new Ricemath_Quad.Generic_Floats (Real);
+   package Ooura is new Ricemath_Quad.Generic_Ooura (Real, Types, Floats);
+   package Filon is new Ricemath_Quad.Generic_Filon (Real, Types, Floats);
+
+   function Inverse (X : Real) return Real
+   is (1.0 / X);
+   function Lorentz (X : Real) return Real
+   is (1.0 / (1.0 + X * X));
+   function Ramp (X : Real) return Real
+   is (X);
+   function One (X : Real) return Real
+   is (1.0 + 0.0 * X);
+
+   Opts : constant Types.Options := Types.Default_Options;
+   S    : constant Types.Outcome :=
+     Ooura.Ooura_Sin (Inverse'Access, 1.0, Opts);
+   C    : constant Types.Outcome :=
+     Ooura.Ooura_Cos (Lorentz'Access, 1.0, Opts);
+   FS   : constant Types.Outcome :=
+     Filon.Filon_Sin (Ramp'Access, 0.0, 1.0, 10.0, Opts);
+   FC   : constant Types.Outcome :=
+     Filon.Filon_Cos (One'Access, 0.0, 1.0, 100.0, Opts);
+   Bad  : constant Types.Outcome :=
+     Ooura.Ooura_Sin (Inverse'Access, 0.0, Opts);
+begin
+   if S.Ok and then C.Ok and then FS.Ok and then FC.Ok then
+      Ada.Text_IO.Put_Line ("ooura_sin: " & Types.Image (S.Value.Value));
+      Ada.Text_IO.Put_Line ("ooura_cos: " & Types.Image (C.Value.Value));
+      Ada.Text_IO.Put_Line ("filon_sin: " & Types.Image (FS.Value.Value));
+      Ada.Text_IO.Put_Line ("filon_cos: " & Types.Image (FC.Value.Value));
+   end if;
+   if not Bad.Ok then
+      Ada.Text_IO.Put_Line ("error: " & Types.Message (Bad.Failure));
+   end if;
+end Oscillating_Example;
+```
+
+<!-- expected output of ada/examples/oscillating_example.adb -->
+```text
+ooura_sin: 1.5707963267948943
+ooura_cos: 0.577863674895461
+filon_sin: 0.07846694179875163
+filon_cos: -0.005063656411097593
+error: invalid input: omega must be finite and above 0
+```
+
 ## Cauchy principal value
 
 Both functions live in `Ricemath_Quad.Generic_Principal_Value`. Instantiate it with the packages of `Qags`, as shown for `Qag` above, and one instance of `Ricemath_Quad.Generic_Qags`.
@@ -434,7 +579,7 @@ function Simpson (Y : Real_Array; Dx : Real) return Sample_Result;
 
 **Example:** instantiate `Ricemath_Quad.Generic_Sampled` as shown above, then call `Simpson` in the same way as in the Example section.
 
-Not in this language: qags qagi
+Not in this language: `qags`, `qagi`, `cubature`, `triangle_sym2`, `tetrahedron_sym2`, `triangle_gauss`, `tetrahedron_gauss`.
 
 ## Example
 
@@ -770,6 +915,7 @@ All functions of the C header have an Ada function, except the ones that Ada giv
 - New: `Triangle_Sym2`, `Tetrahedron_Sym2`, `Triangle_Gauss`, `Tetrahedron_Gauss` and `Qagp`. `Cubature` is new in `Generic_Cubature`.
 - Next: the 13 sampled-data functions with uncertainty (`Weights_Trapezoid_X` to `Peak_Area_With_Baseline`).
 - 0.1.1: the first Ada release. It has `Qag`, `Romberg`, `Tanh_Sinh`, `Adaptive_Simpson`, `Gauss_Legendre`, `Gauss_Kronrod`, `Exp_Sinh`, `Sinh_Sinh`, `Trapezoid`, `Trapezoid_X` and `Simpson`. `Qags`, `Qagi` and `Qagp` came later.
+- Added: `Ooura_Sin`, `Ooura_Cos`, `Filon_Sin` and `Filon_Cos`.
 
 ## Tests
 

@@ -271,6 +271,56 @@ Each function is a `CALL` of the name shown. The settings group is `RMQ-OPTIONS`
 
 **COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
 
+### ooura_sin
+**In plain words:** Adds up `f(x)` times `sin(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / x`.  
+**Inputs:**
+- `f`: the function that multiplies the wave. It must be finite at every number above zero, and it must fade away for large `x`.
+- `omega`: how fast the wave swings, in radians for each unit of `x`. It must be finite and above zero.
+- `options`: the accuracy you want.
+
+**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
+**It fails when:** `omega` is not finite or not above zero, an option is not valid, or `f` returns NaN or infinity.  
+
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
+
+### ooura_cos
+**In plain words:** Adds up `f(x)` times `cos(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / (1 + x * x)`.  
+**Inputs:**
+- `f`: the function that multiplies the wave. It must be finite at every number above zero, and it must fade away for large `x`.
+- `omega`: how fast the wave swings, in radians for each unit of `x`. It must be finite and above zero.
+- `options`: the accuracy you want.
+
+**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
+**It fails when:** `omega` is not finite or not above zero, an option is not valid, or `f` returns NaN or infinity.  
+
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
+
+### filon_sin
+**In plain words:** Adds up `f(x)` times `sin(omega * x)` over a finite range. Use it for a fast wave where a plain rule would need very many points.  
+**Inputs:**
+- `f`: the function that multiplies the wave. It must be finite at every number that is tried.
+- `a`, `b`: the ends of the range. They must be finite. If `a` is above `b`, the result is the negative of the area from `b` to `a`.
+- `omega`: how fast the wave swings, in radians for each unit of `x`. It must be finite. Zero is allowed.
+- `options`: the accuracy you want.
+
+**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
+**It fails when:** a limit or `omega` is not finite, an option is not valid, or `f` returns NaN or infinity.  
+
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
+
+### filon_cos
+**In plain words:** Adds up `f(x)` times `cos(omega * x)` over a finite range. With `omega = 0` it is the plain integral of `f`.  
+**Inputs:**
+- `f`: the function that multiplies the wave. It must be finite at every number that is tried.
+- `a`, `b`: the ends of the range. They must be finite. If `a` is above `b`, the result is the negative of the area from `b` to `a`.
+- `omega`: how fast the wave swings, in radians for each unit of `x`. It must be finite. Zero is allowed.
+- `options`: the accuracy you want.
+
+**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
+**It fails when:** a limit or `omega` is not finite, an option is not valid, or `f` returns NaN or infinity.  
+
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
+
 ### tanh_sinh
 **In plain words:** Adds up the area under a curve when the curve is smooth inside but may blow up at an end. It never asks `f` for a value at the ends.  
 **Inputs:**
@@ -280,6 +330,65 @@ Each function is a `CALL` of the name shown. The settings group is `RMQ-OPTIONS`
 
 **Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
 **It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.
+
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
+
+### cubature
+**In plain words:** Adds up a function of 2 to 8 variables over a box, and splits the box where the estimate of the error is largest.  
+**Inputs:**
+- `f`: the function. It takes the point as a slice and must be finite at every point that is tried.
+- `lower`, `upper`: the corners of the box. A limit may be infinite; the range is then mapped to a finite one.
+- `options`: the accuracy you want.
+- `boxes`: memory for the list of boxes. It gives the largest number of boxes.
+
+**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
+**It fails when:** the lengths of `lower` and `upper` differ or are not 2 to 8, a limit is NaN, `boxes` is empty, an option is not valid, or `f` returns NaN or infinity. A full `boxes` or the evaluation limit gives the best value with a `Status` other than `Converged`.  
+
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
+
+### triangle_sym2
+**In plain words:** Adds up a function over a triangle with a symmetric rule of degree 2.  
+**Inputs:**
+- `f`: the function of the coordinates.
+- `v`: the 3 corners, each as `[x, y]`.
+
+**Result:** The value of the integral, in the units of `f` times area or volume.  
+**It fails when:** a corner is not finite, or `f` returns NaN or infinity.  
+
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
+
+### tetrahedron_sym2
+**In plain words:** Adds up a function over a tetrahedron with a symmetric rule of degree 2.  
+**Inputs:**
+- `f`: the function of the coordinates.
+- `v`: the 4 corners, each as `[x, y, z]`.
+
+**Result:** The value of the integral, in the units of `f` times area or volume.  
+**It fails when:** a corner is not finite, or `f` returns NaN or infinity.  
+
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
+
+### triangle_gauss
+**In plain words:** Adds up a function over a triangle by mapping a square or cube onto it and using the Gauss-Legendre rule.  
+**Inputs:**
+- `f`: the function of the coordinates.
+- `v`: the 3 corners, each as `[x, y]`.
+- `order`: the number of points in each direction. It must be an order that [gauss_legendre](#gauss_legendre) has.
+
+**Result:** The value of the integral, in the units of `f` times area or volume.  
+**It fails when:** a corner is not finite, `order` has no table, or `f` returns NaN or infinity.  
+
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
+
+### tetrahedron_gauss
+**In plain words:** Adds up a function over a tetrahedron by mapping a square or cube onto it and using the Gauss-Legendre rule.  
+**Inputs:**
+- `f`: the function of the coordinates.
+- `v`: the 4 corners, each as `[x, y, z]`.
+- `order`: the number of points in each direction. It must be an order that [gauss_legendre](#gauss_legendre) has.
+
+**Result:** The value of the integral, in the units of `f` times area or volume.  
+**It fails when:** a corner is not finite, `order` has no table, or `f` returns NaN or infinity.  
 
 **COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
 
