@@ -1,5 +1,8 @@
 //! Regression checks for the generated Rust table presentation.
 
+#[path = "tool_present/mod.rs"]
+mod tool_present;
+
 #[test]
 fn generated_table_literals_have_readable_digit_groups() {
     // Given generated tables, when inspecting float literals, then long digit runs are grouped.
@@ -40,6 +43,9 @@ fn generated_table_docs_escape_code_identifiers() {
 #[test]
 fn emitter_reproduces_all_table_literals_and_documentation() {
     // Given table values, when running the presentation emitter, then all bits and docs survive.
+    if !tool_present::tool_present("python3", "--version") {
+        return;
+    }
     let result = std::process::Command::new("python3")
         .args(["-I", "-c", EMITTER_CHECK])
         .current_dir(env!("CARGO_MANIFEST_DIR"))

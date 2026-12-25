@@ -1,6 +1,9 @@
 //! The gate fails when the Python package version differs from the crate version.
 #![cfg(unix)]
 
+#[path = "tool_present/mod.rs"]
+mod tool_present;
+
 use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
@@ -10,6 +13,9 @@ const STEP: &str = "step \"pyrmathquad version equals the crate version\"";
 /// Runs the version step of `tools/gate.sh` on two manifests with the given versions.
 /// Returns `None` in the published package, which has no `tools/` folder.
 fn run_step(name: &str, crate_version: &str, python_version: &str) -> Option<Output> {
+    if !tool_present::tool_present("bash", "--version") {
+        return None;
+    }
     let gate = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/gate.sh");
     let gate = fs::read_to_string(gate).ok()?;
     let start = gate.find(STEP).expect("gate has the version step");
