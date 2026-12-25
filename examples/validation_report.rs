@@ -240,7 +240,7 @@ mod oscillatory_rows;
 mod reference {
     use super::oscillatory_rows;
     use super::{
-        CubBox, Error, Float, Options, Status, Workspace, cauchy_pv, cauchy_pv_infinite, cubature,
+        CubBox, Error, Options, Status, Workspace, cauchy_pv, cauchy_pv_infinite, cubature,
         genz_malik_box, genz_malik_rule, nested2, nested3, tetrahedron_gauss, tetrahedron_sym2,
         triangle_gauss, triangle_sym2,
     };
