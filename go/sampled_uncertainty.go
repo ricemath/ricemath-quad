@@ -334,10 +334,10 @@ func TrapezoidXYU[T Float](x, uX, y, uY []T) (Uncertain[T], error) {
 		w := trapWeight(x, i)
 		value += w * y[i]
 		var d T
-		switch {
-		case i == 0:
+		switch i {
+		case 0:
 			d = 0 - (y[0]+y[1])*0.5
-		case i == n-1:
+		case n - 1:
 			d = (y[n-2] + y[n-1]) * 0.5
 		default:
 			d = (y[i-1] - y[i+1]) * 0.5

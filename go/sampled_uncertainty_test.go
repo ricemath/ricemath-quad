@@ -178,15 +178,17 @@ func TestDocsGoSampledExample(t *testing.T) {
 	if !ok {
 		t.Fatal("missing Output comment")
 	}
-	var lines []string
-	for _, l := range strings.Split(strings.TrimSpace(code), "\n") {
+	codeLines := strings.Split(strings.TrimSpace(code), "\n")
+	lines := make([]string, 0, len(codeLines))
+	for _, l := range codeLines {
 		lines = append(lines, strings.TrimPrefix(l, "\t"))
 	}
 	if !strings.Contains(doc, "```go\n"+strings.Join(lines, "\n")+"\n```") {
 		t.Fatal("docs/go.md: code of ExampleTrapezoidXU differs")
 	}
-	var want []string
-	for _, l := range strings.Split(strings.TrimSpace(strings.SplitN(outputPart, "\n}", 2)[0]), "\n") {
+	outLines := strings.Split(strings.TrimSpace(strings.SplitN(outputPart, "\n}", 2)[0]), "\n")
+	want := make([]string, 0, len(outLines))
+	for _, l := range outLines {
 		want = append(want, strings.TrimPrefix(strings.TrimSpace(l), "// "))
 	}
 	marker := "<!-- expected output of go/sampled_example_test.go -->\n```text\n"
