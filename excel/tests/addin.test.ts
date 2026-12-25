@@ -84,7 +84,7 @@ await test("Given metadata, when registered, then the map covers every function"
     functions: { id: string; result: { dimensionality: string } }[];
   };
   assert.deepEqual(Object.keys(registrations).sort(), metadata.functions.map((fn) => fn.id).sort());
-  assert.equal(metadata.functions.length, 5);
+  assert.equal(metadata.functions.length, 18);
   assert.ok(ready);
   globalThis.fetch = (): Promise<Response> => Promise.resolve(new Response("", { status: 503 }));
   await assert.rejects(ready(), /module fetch failed: 503/);

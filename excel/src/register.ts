@@ -1,6 +1,25 @@
 import { load } from "../../wasm/js/quad.js";
 import { setEngine, setErrorFactory } from "./engine.ts";
-import { defaults, epsilon_limit, simpson, trapezoid, trapezoid_x } from "./functions.ts";
+import {
+  defaults,
+  epsilon_limit,
+  simpson,
+  trapezoid,
+  trapezoid_x,
+  weights_trapezoid_x,
+  cumulative_trapezoid_x,
+  cumulative_trapezoid,
+  weights_simpson_x,
+  simpson_x,
+  cumulative_simpson_x,
+  weights_between,
+  trapezoid_x_u,
+  simpson_x_u,
+  integral_u_cov,
+  integral_u_with_common,
+  trapezoid_xy_u,
+  peak_area_with_baseline,
+} from "./functions.ts";
 
 declare const Office: { onReady(callback: () => Promise<void>): void };
 declare const CustomFunctions: {
@@ -16,6 +35,19 @@ export const registrations = {
   SIMPSON: simpson,
   DEFAULTS: defaults,
   EPSILON_LIMIT: epsilon_limit,
+  WEIGHTS_TRAPEZOID_X: weights_trapezoid_x,
+  CUMULATIVE_TRAPEZOID_X: cumulative_trapezoid_x,
+  CUMULATIVE_TRAPEZOID: cumulative_trapezoid,
+  WEIGHTS_SIMPSON_X: weights_simpson_x,
+  SIMPSON_X: simpson_x,
+  CUMULATIVE_SIMPSON_X: cumulative_simpson_x,
+  WEIGHTS_BETWEEN: weights_between,
+  TRAPEZOID_X_U: trapezoid_x_u,
+  SIMPSON_X_U: simpson_x_u,
+  INTEGRAL_U_COV: integral_u_cov,
+  INTEGRAL_U_WITH_COMMON: integral_u_with_common,
+  TRAPEZOID_XY_U: trapezoid_xy_u,
+  PEAK_AREA_WITH_BASELINE: peak_area_with_baseline,
 };
 
 Office.onReady(async (): Promise<void> => {
