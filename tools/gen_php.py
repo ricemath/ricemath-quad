@@ -14,7 +14,7 @@ OUTPUT = ROOT / "php" / "src" / "declarations.h"
 BANNER = "/* Made by tools/gen_php.py from capi/include/ricemath_quad.h. Do not edit by hand. */\n"
 
 
-def declarations(text):
+def declarations(text: str) -> str:
     """Return the header without comments, preprocessor lines and the C++ guard."""
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
     lines = []
@@ -33,13 +33,12 @@ def declarations(text):
     return BANNER + "\n" + body
 
 
-def main(argv):
+def main(argv: list[str]) -> None:
+    """Write or check the declarations file."""
     wanted = declarations(HEADER.read_text())
     if argv[1:] == ["--check"]:
         if not OUTPUT.exists() or OUTPUT.read_text() != wanted:
-            sys.exit(
-                "gen_php: php/src/declarations.h is not current; run tools/gen_php.py"
-            )
+            sys.exit("gen_php: php/src/declarations.h is not current; run tools/gen_php.py")
         print("gen_php: php/src/declarations.h is current")
         return
     if argv[1:]:

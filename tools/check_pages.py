@@ -25,7 +25,8 @@ LANGUAGES = "**Languages:** " + " | ".join(
      _lang("Ada", "docs/ada.md"), _lang("Kotlin", "kotlin/README.md"),
      _lang("Fortran", "fortran/README.md"),
      _wait("MATLAB and Octave", "matlab"),
-     _lang("C# and .NET", "csharp/README.md"), _lang("Excel", "docs/excel.md"), _lang("PHP", "php/README.md"),
+     _lang("C# and .NET", "csharp/README.md"), _lang("Excel", "docs/excel.md"),
+     _lang("PHP", "php/README.md"),
      _wait("Swift", "swift"), _wait("Visual Basic", "vb")]
 )  # fmt: skip
 MATLAB_LANGUAGES = LANGUAGES.replace(
