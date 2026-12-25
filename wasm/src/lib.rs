@@ -223,6 +223,85 @@ sampled_ext!(f32, rm_quad_wasm_buffers_f32, rm_quad_wasm_sampled_ext_f32, rm_qua
 rm_quad_cumulative_trapezoid_f32, rm_quad_weights_simpson_x_f32, rm_quad_simpson_x_f32, rm_quad_cumulative_simpson_x_f32, rm_quad_weights_between_f32,
 rm_quad_trapezoid_x_u_f32, rm_quad_simpson_x_u_f32, rm_quad_integral_u_cov_f32, rm_quad_integral_u_with_common_f32, rm_quad_trapezoid_xy_u_f32,
 rm_quad_peak_area_with_baseline_f32);
+macro_rules! cauchy {
+    ($t:ty, $trampoline:ident, $buffers:ident, $cauchy:ident, $cpv:ident, $cpvi:ident) => {
+        /// Runs routine 0 (`cauchy_pv`) or 1 (`cauchy_pv_infinite`; `a` and `b` are ignored).
+        /// Writes integral on success and error on every return.
+        #[unsafe(no_mangle)]
+        pub extern "C" fn $cauchy(
+            routine: u32,
+            handle: u32,
+            a: $t,
+            b: $t,
+            c: $t,
+            limit: u32,
+            epsabs: $t,
+            epsrel: $t,
+            max_evaluations: u32,
+        ) -> i32 {
+            let options = RmQuadOptions {
+                epsabs,
+                epsrel,
+                max_evaluations,
+            };
+            let ctx = core::ptr::without_provenance_mut::<c_void>(handle as usize);
+            let mut out = RmQuadIntegral::default();
+            let mut detail = detail();
+            // SAFETY: C calls receive only local, disjoint outputs and a non-unwinding trampoline.
+            let code = unsafe {
+                match routine {
+                    0 => capi::$cpv(
+                        Some($trampoline),
+                        ctx,
+                        a,
+                        b,
+                        c,
+                        limit,
+                        &options,
+                        &mut out,
+                        &mut detail,
+                    ),
+                    1 => capi::$cpvi(
+                        Some($trampoline),
+                        ctx,
+                        c,
+                        limit,
+                        &options,
+                        &mut out,
+                        &mut detail,
+                    ),
+                    _ => RM_QUAD_WASM_UNKNOWN_ROUTINE,
+                }
+            };
+            let code = capi::rm_quad_error_kind(code);
+            // SAFETY: no reference into shared storage exists during callbacks.
+            unsafe {
+                let p = $buffers().cast_mut();
+                (*p).error = module_error(code, &detail);
+                if code == 0 {
+                    (*p).integral = out;
+                }
+            }
+            code
+        }
+    };
+}
+cauchy!(
+    f64,
+    trampoline,
+    rm_quad_wasm_buffers,
+    rm_quad_wasm_cauchy,
+    rm_quad_cauchy_pv,
+    rm_quad_cauchy_pv_infinite
+);
+cauchy!(
+    f32,
+    trampoline_f32,
+    rm_quad_wasm_buffers_f32,
+    rm_quad_wasm_cauchy_f32,
+    rm_quad_cauchy_pv_f32,
+    rm_quad_cauchy_pv_infinite_f32
+);
 macro_rules! oscillating {
     ($t:ty, $index:tt, $trampoline:ident, $trampoline_n:ident, $buffers:ident, $osc:ident, $cub:ident, $osin:ident, $ocos:ident, $fsin:ident, $fcos:ident, $cubature:ident) => {
         unsafe extern "C" fn $trampoline(x: $t, ctx: *mut c_void) -> $t {

@@ -44,7 +44,7 @@ function exampleBlocks() {
 
 test('every example block prints the output that the block after it shows', () => {
   const blocks = exampleBlocks();
-  assert.ok(blocks.length >= 17, `only ${blocks.length} example blocks`);
+  assert.ok(blocks.length >= 19, `only ${blocks.length} example blocks`);
   for (const { code, shown, line } of blocks) {
     const script = join(app, 'example.mjs');
     writeFileSync(script, code.join('\n') + '\n');
@@ -55,7 +55,7 @@ test('every example block prints the output that the block after it shows', () =
 
 test('each function of the package has a section with the fixed labels', () => {
   const names = ['qag', 'qags', 'qagi', 'tanhSinh', 'expSinh', 'sinhSinh', 'romberg', 'adaptiveSimpson',
-    'gaussLegendre', 'gaussKronrod', 'trapezoid', 'trapezoidX', 'simpson', 'epsilonLimit', 'oouraSin', 'oouraCos', 'filonSin', 'filonCos', 'cubature', 'defaults'];
+    'gaussLegendre', 'gaussKronrod', 'trapezoid', 'trapezoidX', 'simpson', 'epsilonLimit', 'oouraSin', 'oouraCos', 'filonSin', 'filonCos', 'cauchyPv', 'cauchyPvInfinite', 'cubature', 'defaults'];
   for (const name of names) {
     const at = lines.indexOf(`### \`${name}\``);
     assert.ok(at >= 0, `section ${name} missing`);

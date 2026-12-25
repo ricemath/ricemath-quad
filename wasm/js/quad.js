@@ -169,6 +169,17 @@ export async function load(source) {
         options.epsrel === undefined ? fallback.epsrel : options.epsrel,
         options.maxEvaluations === undefined ? fallback.maxEvaluations : options.maxEvaluations), integral);
     }
+    /** @param {number} routine @param {Integrand} f @param {number} a @param {number} b
+     * @param {number} c @param {Options} [options] */
+    function cauchy(routine, f, a, b, c, options = {}) {
+      const limit = uint(options.limit === undefined ? 50 : options.limit);
+      if (options.maxEvaluations !== undefined) uint(options.maxEvaluations);
+      const fallback = defaults();
+      return callback(f, handle => fn('cauchy')(routine, handle, a, b, c, limit,
+        options.epsabs === undefined ? fallback.epsabs : options.epsabs,
+        options.epsrel === undefined ? fallback.epsrel : options.epsrel,
+        options.maxEvaluations === undefined ? fallback.maxEvaluations : options.maxEvaluations), integral);
+    }
     /** @template T
      * @param {Samples[]} inputs @param {(...pointersAndLength: number[]) => number} call
      * @param {() => T} read @returns {T} */
@@ -265,6 +276,8 @@ export async function load(source) {
       oouraCos: (f, omega, options) => oscillating(1, f, 0, 0, omega, options),
       filonSin: (f, a, b, omega, options) => oscillating(2, f, a, b, omega, options),
       filonCos: (f, a, b, omega, options) => oscillating(3, f, a, b, omega, options),
+      cauchyPv: (f, a, b, c, options) => cauchy(0, f, a, b, c, options),
+      cauchyPvInfinite: (f, c, options) => cauchy(1, f, 0, 0, c, options),
       cubature(f, lower, upper, options = {}) {
         if (lower.length !== upper.length) throw invalid('lower and upper must have equal lengths');
         const limit = uint(options.limit === undefined ? 50 : options.limit);

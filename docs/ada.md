@@ -220,6 +220,62 @@ function Sinh_Sinh
 
 **Example:** instantiate `Ricemath_Quad.Generic_Sinh_Sinh` as shown above, then call `Sinh_Sinh` in the same way as in the Example section.
 
+## Cauchy principal value
+
+Both functions live in `Ricemath_Quad.Generic_Principal_Value`. Instantiate it with the packages of `Qags`, as shown for `Qag` above, and one instance of `Ricemath_Quad.Generic_Qags`.
+
+### Cauchy_Pv
+**In plain words:** Finds the Cauchy principal value of the integral of `f(x) / (x - c)` from `A` to `B`. The pole `C` is inside the range. `F` is the curve without the factor `1 / (x - c)`. It is a native Ada port of `cauchy_pv`.
+
+**Ada call:**
+
+```ada
+function Cauchy_Pv
+  (F : Gauss.Integrand; A, B, C : Real; Opts : Types.Options;
+   Capacity : Natural := Default_Capacity) return Types.Outcome;
+```
+
+**Inputs:** `F`: the integrand without the factor `1 / (x - c)`. `A`, `B`: finite limits with `A` below `B`. `C`: the finite pole. If it is outside the range the integral is an ordinary one. `Opts`: the options. `Capacity`: the number of segments of the work area.
+
+**Units:** `A`, `B` and `C` are in units of x. The value and `Abserr` are in units of the integrand times x. `Evaluations` counts calls of `F`; a difference quotient counts two.
+
+**Result:** A `Types.Outcome`. `Value` is a `Types.Integral`; the error estimate includes the rounding-noise level near `C`.
+
+**It fails when:** `Invalid_Input` for bad options, a limit or `C` that is not finite, `A >= B`, `C = A` or `C = B`; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+**Example:** the principal value of `1 / (x - 0.25)` on 0 to 1 is `ln (3)`. After the instantiation, the call is:
+
+```ada
+Result : constant Types.Outcome :=
+  Cauchy_Pv (One'Access, 0.0, 1.0, 0.25, Types.Default_Options);
+```
+
+Here `One` returns `1.0`. The test `ada/tests/principal_value_tests.adb` runs this call and checks that `Value` rounds to the line below.
+
+<!-- expected output of ada/tests/principal_value_tests.adb -->
+```text
+Cauchy_Pv: 1.098612289 Converged
+```
+
+### Cauchy_Pv_Infinite
+**In plain words:** Finds the Cauchy principal value of the integral of `f(x) / (x - c)` over the whole line. It is a native Ada port of `cauchy_pv_infinite`.
+
+**Ada call:**
+
+```ada
+function Cauchy_Pv_Infinite
+  (F : Gauss.Integrand; C : Real; Opts : Types.Options;
+   Capacity : Natural := Default_Capacity) return Types.Outcome;
+```
+
+**Inputs:** `F`: the integrand without the factor `1 / (x - c)`; `f(x) / x` must fall fast enough. `C`: the finite pole. `Opts`: the options. `Capacity`: as above.
+
+**Units:** As for `Cauchy_Pv`.
+
+**Result:** A `Types.Outcome`, as for `Cauchy_Pv`.
+
+**It fails when:** `Invalid_Input` for bad options or a `C` that is not finite; `Non_Finite_Value` when `F` returns NaN or infinity.
+
 ## Measured data
 
 ### Trapezoid

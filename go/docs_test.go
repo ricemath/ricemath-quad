@@ -35,7 +35,7 @@ func docSection(t *testing.T, text, start, end string) string {
 // Given the marked examples, when documentation is checked, then code and output agree.
 func TestDocsGoHoldsTheExample(t *testing.T) {
 	doc, source := readGoDocFiles(t)
-	for _, name := range []string{"ExampleQAGS", "Example_errors"} {
+	for _, name := range []string{"ExampleQAGS", "Example_errors", "ExampleCauchyPV"} {
 		t.Run(name, func(t *testing.T) {
 			body := docSection(t, source, "func "+name+"() {\n", "\n}")
 			code := strings.TrimSpace(docSection(t, body, "// docs:start\n", "// docs:end"))
@@ -80,7 +80,7 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 	for _, name := range []string{
 		"GaussLegendre", "GaussKronrod", "QAG", "QAGS", "QAGI", "QAGP", "TanhSinh",
 		"ExpSinh", "SinhSinh", "Romberg", "AdaptiveSimpson", "Trapezoid", "TrapezoidX", "Simpson",
-		"OouraSin", "OouraCos", "FilonSin", "FilonCos",
+		"OouraSin", "OouraCos", "FilonSin", "FilonCos", "CauchyPV", "CauchyPVInfinite",
 		"DefaultOptions", "NewWorkspace", "NewEpsilonTable", "GaussLegendreOrders", "AllPairs",
 	} {
 		if !strings.Contains(doc, "`"+name+"`") {

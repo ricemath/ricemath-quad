@@ -86,7 +86,7 @@ One instance runs on one thread; callbacks may call the module again. Results fr
 Read buffers before another call overwrites them. Alloc is the only allocation; a Rust panic traps as `WebAssembly.RuntimeError`.
 All pointers are offsets into the module's linear memory. Strings are static and NUL terminated.
 
-The 25 exports below use T = f64, or f32 for names ending in `_f32`.
+The 27 exports below use T = f64, or f32 for names ending in `_f32`.
 Computational calls return an i32 code, write error on every return, and write results only for code 0.
 Code 100 means `unknown_routine`; invalid routines do not call the host.
 
@@ -96,6 +96,8 @@ Code 100 means `unknown_routine`; invalid routines do not call the host.
 | `rm_quad_wasm_integrate_f32` | routine, handle: u32; a, b: f32; pair, limit: u32; epsabs, epsrel: f32; max_evaluations: u32 | i32 | integral, error |
 | `rm_quad_wasm_oscillating` | routine, handle: u32; a, b, omega: f64; epsabs, epsrel: f64; max_evaluations: u32 | i32 | integral, error |
 | `rm_quad_wasm_oscillating_f32` | routine, handle: u32; a, b, omega: f32; epsabs, epsrel: f32; max_evaluations: u32 | i32 | integral, error |
+| `rm_quad_wasm_cauchy` | routine, handle: u32; a, b, c: f64; limit: u32; epsabs, epsrel: f64; max_evaluations: u32 | i32 | integral, error |
+| `rm_quad_wasm_cauchy_f32` | routine, handle: u32; a, b, c: f32; limit: u32; epsabs, epsrel: f32; max_evaluations: u32 | i32 | integral, error |
 | `rm_quad_wasm_cubature` | handle, dimension: u32; lower, upper: *const f64; limit: u32; epsabs, epsrel: f64; max_evaluations: u32 | i32 | integral, error |
 | `rm_quad_wasm_cubature_f32` | handle, dimension: u32; lower, upper: *const f32; limit: u32; epsabs, epsrel: f32; max_evaluations: u32 | i32 | integral, error |
 | `rm_quad_wasm_gauss_legendre` | handle: u32; a, b: f64; n: u32 | i32 | scalar[0], error |
@@ -120,7 +122,7 @@ Code 100 means `unknown_routine`; invalid routines do not call the host.
 
 Routines: 0 qag, 1 qags, 2 qagi, 3 tanh_sinh, 4 exp_sinh, 5 sinh_sinh, 6 romberg, 7 adaptive_simpson.
 Only qag uses pair; routines 0 through 2 use limit (50, 200 or 1000); sinh_sinh ignores a and b.
-Oscillating routines: 0 ooura_sin, 1 ooura_cos, 2 filon_sin, 3 filon_cos; routines 0 and 1 ignore a and b. Cubature limit: 25, 50 or 100 boxes.
+Cauchy routines: 0 cauchy_pv, 1 cauchy_pv_infinite (routine 1 ignores a and b). Oscillating routines: 0 ooura_sin, 1 ooura_cos, 2 filon_sin, 3 filon_cos; routines 0 and 1 ignore a and b. Cubature limit: 25, 50 or 100 boxes.
 Sampled rules: 0 trapezoid(y, dx), 1 trapezoid_x(x, y), 2 simpson(y, dx).
 Required input arrays must be aligned, readable for n elements, and disjoint from buffers; unused arrays are ignored.
 Alloc uses alignment 8; bytes = 0 returns null. Free ignores null; other pointers require the original byte count.
@@ -172,6 +174,8 @@ Both precision objects have these members; `f` is a function of one number:
 | `peakAreaWithBaseline` | `x, y, uY, iStart, iEnd, nBase` | `{ value, uncertainty }` |
 | `oouraSin`, `oouraCos` | `f, omega, options?` | Integral |
 | `filonSin`, `filonCos` | `f, a, b, omega, options?` | Integral |
+| `cauchyPv` | `f, a, b, c, options?` | Integral; principal value of `f(x) / (x - c)` |
+| `cauchyPvInfinite` | `f, c, options?` | Integral; the whole line |
 | `cubature` | `f, lower, upper, options?` | Integral; `f` gets one array per point |
 
 Integral is `{ value, abserr, evaluations, steps, status }`, with status a string

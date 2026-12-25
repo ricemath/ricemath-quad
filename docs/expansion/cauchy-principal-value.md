@@ -59,6 +59,8 @@ not below the true error in any row (`tests/principal_value.rs`).
 - R: both functions, double only (R has no single precision number).
 - Fortran: both functions in module `ricemath_quad`, double only; the `_f32` C names are declared in
   `ricemath_quad_c`.
+- Go and Ada: both functions, native ports of the Rust code (Go: `CauchyPV` and `CauchyPVInfinite`, generic over `float32` and `float64`; Ada: `Cauchy_Pv` and `Cauchy_Pv_Infinite` in `Generic_Principal_Value`).
+- WebAssembly and JavaScript: `cauchyPv` and `cauchyPvInfinite` in `quad.f64` and `quad.f32` (exports `rm_quad_wasm_cauchy` and `_f32`).
 - COBOL and Excel: not offered. Both need a callback, which these languages cannot give (see the
   pages of the languages).
 
