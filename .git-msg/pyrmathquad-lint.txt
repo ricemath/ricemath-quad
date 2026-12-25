@@ -1,0 +1,8 @@
+QUAD-PYPI-NAME-PYRMATH: fix pyright findings in pyrmathquad fallback layer
+
+- __init__.py: suppress reportUnsupportedDunderAll with a reason; the exported
+  names are bound at import time, so static analysis cannot see them.
+- _rules.py, _sampled.py: type the ctypes output as Any so attribute access
+  (abserr, steps, status, ...) type-checks against the struct actually returned.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
