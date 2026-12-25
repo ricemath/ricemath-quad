@@ -83,7 +83,7 @@ package body Qagp_Tests is
          if Expect /= "converged" then
             return;
          end if;
-         Kind := (others => ' ');
+         Kind := [others => ' '];
          Kind (1 .. Family'Length) := Family;
          Centre := Num (Field (Columns, Data, "c"));
          Power := Num (Field (Columns, Data, "p"));
