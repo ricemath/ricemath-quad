@@ -22,6 +22,28 @@ func ExampleGaussLegendre() {
 	// gauss_legendre: 0.166666666667 evaluations 3
 }
 
+func ExampleOouraSin() {
+	// The integral of sin(x) / x from 0 to infinity is pi / 2.
+	r, err := quad.OouraSin(func(x float64) float64 { return 1 / x }, 1, quad.DefaultOptions[float64]())
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("ooura_sin: %.7f converged %t\n", r.Value, r.IsConverged())
+	// Output:
+	// ooura_sin: 1.5707963 converged true
+}
+
+func ExampleFilonSin() {
+	// The integral of x sin(10 x) from 0 to 1 is sin(10) / 100 - cos(10) / 10.
+	r, err := quad.FilonSin(func(x float64) float64 { return x }, 0, 1, 10, quad.DefaultOptions[float64]())
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("filon_sin: %.10f converged %t\n", r.Value, r.IsConverged())
+	// Output:
+	// filon_sin: 0.0784669418 converged true
+}
+
 func ExampleQAG() {
 	work := quad.NewWorkspace[float64](quad.DefaultCapacity)
 	r, err := quad.QAG(func(x float64) float64 { return x * x }, 0, 1,

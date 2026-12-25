@@ -55,7 +55,7 @@ test('every example block prints the output that the block after it shows', () =
 
 test('each function of the package has a section with the fixed labels', () => {
   const names = ['qag', 'qags', 'qagi', 'tanhSinh', 'expSinh', 'sinhSinh', 'romberg', 'adaptiveSimpson',
-    'gaussLegendre', 'gaussKronrod', 'trapezoid', 'trapezoidX', 'simpson', 'epsilonLimit', 'defaults'];
+    'gaussLegendre', 'gaussKronrod', 'trapezoid', 'trapezoidX', 'simpson', 'epsilonLimit', 'oouraSin', 'oouraCos', 'filonSin', 'filonCos', 'cubature', 'defaults'];
   for (const name of names) {
     const at = lines.indexOf(`### \`${name}\``);
     assert.ok(at >= 0, `section ${name} missing`);
