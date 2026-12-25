@@ -203,7 +203,7 @@ is
 
       Failed         : Boolean := False;
       Fail_X, Fail_V : Real := 0.0;
-      Dinf           : constant Real := (if K.Inf >= 1 then 1.0 else 0.0);
+      Dinf           : constant Real := (if K.Inf < 0 then -1.0 else 1.0);
       Centr          : constant Real := 0.5 * (A + B);
       Hlgth          : constant Real := 0.5 * (B - A);
 
