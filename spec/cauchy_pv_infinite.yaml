@@ -1,0 +1,27 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: cauchy_pv_infinite
+module: principal_value
+status: implemented
+row: QUAD-CAUCHY-PRINCIPAL-VALUE-RS
+signature: "pub fn cauchy_pv_infinite<T: Float, F: FnMut(T) -> T, const N: usize>(f: F, c: T, options: &Options<T>, work: &mut Workspace<T, N>) -> Result<Integral<T>, Error<T>>"
+summary: "Cauchy principal value of the integral of f(x)/(x - c) over the whole line."
+method: "the integral from 0 to infinity of (f(c + t) - f(c - t))/t through qagi; the absolute tolerance is raised to the rounding-noise level 1000 EPSILON |f(c)| and that level is added to abserr"
+quadpack: "dqagi.f (through qagi)"
+fixture: principal_value/cpv_inf
+citations:
+  - source: "The equations of the task QUAD-CAUCHY-PRINCIPAL-VALUE-RS (whole-line difference quotient)"
+    locator: "task text, item 1 Work"
+    read: via
+    via: "task QUAD-CAUCHY-PRINCIPAL-VALUE-RS"
+validation:
+  - route: O
+    what: "Hilbert transform of 1/(1 + x^2): -pi c / (1 + c^2), confirmed by mpmath.quad at 60 digits in tools/oracle/gen_principal_value.py; tests/fixtures/principal_value.tsv; |value - o| <= 4 max(epsabs, epsrel |o|) at 1e-11"
+    test: tests/principal_value.rs
+  - route: X
+    what: "the generator asserts the closed form against mpmath.quad of the difference quotient on [0, inf) (a second way, same oracle program)"
+    test: tests/principal_value.rs
+  - route: P
+    what: "properties: abserr not below the true error, invalid input for a non-finite c and for bad options, a non-finite integrand is an error"
+    test: tests/principal_value.rs
+evaluations: "two calls of f per point of the transformed rule, plus one; at most options.max_evaluations"
+types: [f32, f64]
