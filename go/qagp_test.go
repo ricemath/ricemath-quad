@@ -86,7 +86,7 @@ func qagpRow[T Float](t *testing.T, line string) bool {
 		ruleCheck(t, e == nil, "number %q", col[i])
 		return v
 	}
-	var points []T
+	points := make([]T, 0, 8)
 	for _, s := range strings.Split(col[4], ",") {
 		v, _ := strconv.ParseFloat(s, 64)
 		points = append(points, T(v))

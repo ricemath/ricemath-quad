@@ -56,27 +56,7 @@ func QAGP[T Float](f func(T) T, a, b T, points []T, opts Options[T], work *Works
 	if done {
 		return out, nil
 	}
-	s := &run[T]{
-		work: work, opts: opts, rule: rl, out: out, points: 21, area: first.Result, errsum: errsum, errbnd: errbnd,
-		levels: true, levelMax: 1,
-	}
-	s.table.Append(s.area)
-	s.out.Abserr = maxValue[T]()
-	s.small, s.erlarg, s.ertest = T(0.375)*fabs(b-a), errsum, errbnd
-	s.order = make([]int, work.Capacity())
-	for i := range work.segments {
-		s.order[i] = i
-	}
-	slices.SortStableFunc(s.order[:work.Len()], func(i, j int) int { return cmp.Compare(work.segments[j].Abserr, work.segments[i].Abserr) })
-	s.index = s.order[0]
-	if err := s.loop(); err != nil {
-		return s.out, err
-	}
-	s.finish(fabs(first.Result) >= T(1-T(50)*epsilon[T]())*first.Resabs, first.Resabs)
-	if s.out.Abserr < 0 {
-		_, s.out.Abserr = work.Sums()
-	}
-	return s.out, nil
+	return bisectPieces(rl, b, opts, work, first, out, errsum, errbnd)
 }
 
 func checkPoints[T Float](a, b T, points []T, work *Workspace[T]) error {
@@ -128,4 +108,29 @@ func prepareSegments[T Float](work *Workspace[T], firstErr T, out *Integral[T]) 
 		return errsum, true
 	}
 	return errsum, false
+}
+
+// bisectPieces runs the bisection and extrapolation loop on the seeded pieces.
+func bisectPieces[T Float](rl func(x, y T) (RuleEstimate[T], error), b T, opts Options[T], work *Workspace[T], first RuleEstimate[T], out Integral[T], errsum, errbnd T) (Integral[T], error) {
+	s := &run[T]{
+		work: work, opts: opts, rule: rl, out: out, points: 21, area: first.Result, errsum: errsum, errbnd: errbnd,
+		levels: true, levelMax: 1,
+	}
+	s.table.Append(s.area)
+	s.out.Abserr = maxValue[T]()
+	s.small, s.erlarg, s.ertest = T(0.375)*fabs(b-work.segments[0].Lo), errsum, errbnd
+	s.order = make([]int, work.Capacity())
+	for i := range work.segments {
+		s.order[i] = i
+	}
+	slices.SortStableFunc(s.order[:work.Len()], func(i, j int) int { return cmp.Compare(work.segments[j].Abserr, work.segments[i].Abserr) })
+	s.index = s.order[0]
+	if err := s.loop(); err != nil {
+		return s.out, err
+	}
+	s.finish(fabs(first.Result) >= T(1-T(50)*epsilon[T]())*first.Resabs, first.Resabs)
+	if s.out.Abserr < 0 {
+		_, s.out.Abserr = work.Sums()
+	}
+	return s.out, nil
 }
