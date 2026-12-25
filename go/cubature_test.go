@@ -18,7 +18,10 @@ func TestCubatureReplay(t *testing.T) {
 	}
 	var weights, monos, sums int
 	for _, row := range table.Rows {
-		n, _ := strconv.Atoi(row[1])
+		n, err := strconv.Atoi(row[1])
+		if err != nil {
+			t.Fatal(err)
+		}
 		want, err := strconv.ParseFloat(row[2], 64)
 		if err != nil {
 			continue
@@ -46,7 +49,10 @@ func checkWeight(t *testing.T, key string, n int, want float64) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	i, _ := strconv.Atoi(key[3:])
+	i, err := strconv.Atoi(key[3:])
+	if err != nil {
+		t.Fatal(err)
+	}
 	got := rule.W7[:]
 	if key[1] == '5' {
 		got = rule.W5[:]
@@ -59,7 +65,10 @@ func checkWeight(t *testing.T, key string, n int, want float64) {
 func checkMono(t *testing.T, key string, n int, want float64) {
 	e := make([]int, 0, 8)
 	for _, s := range strings.Split(key[5:], "_") {
-		p, _ := strconv.Atoi(s)
+		p, err := strconv.Atoi(s)
+		if err != nil {
+			t.Fatal(err)
+		}
 		e = append(e, p)
 	}
 	r, err := GenzMalikBox(func(x []float64) float64 {
