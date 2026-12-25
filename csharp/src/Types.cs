@@ -136,3 +136,11 @@ public delegate double IntegrandN(ReadOnlySpan<double> x);
 /// <param name="x">The point, one value per dimension.</param>
 /// <returns>The value at the point.</returns>
 public delegate float IntegrandNF32(ReadOnlySpan<float> x);
+
+/// <summary>A value and its standard uncertainty.</summary>
+/// <param name="Value">The value.</param> <param name="Uncertainty">The standard uncertainty.</param>
+public readonly record struct Uncertain(double Value, double Uncertainty);
+
+/// <summary>A float value and its standard uncertainty.</summary>
+/// <param name="Value">The value.</param> <param name="Uncertainty">The standard uncertainty.</param>
+public readonly record struct UncertainF32(float Value, float Uncertainty);

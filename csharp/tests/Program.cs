@@ -38,6 +38,7 @@ public static class Program
         Run("coverage of the header", () => Coverage(root));
         Run("replay of the fixtures", () => Replay(tsv));
         Run("oscillating and multidimensional", OscillatingAndMulti);
+        Run("sampled data replay", () => Sampled(root));
         Run("errors", Errors);
         Run("callback exception", CallbackException);
         Run("four threads", Threads);
@@ -51,6 +52,61 @@ public static class Program
 
     private static void Near(double actual, double expected, double tol, string what) =>
         Check(Math.Abs(actual - expected) <= tol, $"{what}: {actual} != {expected}");
+
+    private static double[] L(string t) => t.Split(',').Select(v => double.Parse(v, CultureInfo.InvariantCulture)).ToArray();
+    private static double P(string t) => double.Parse(t, CultureInfo.InvariantCulture);
+
+    private static void Close(double got, double want, double scale, string what) =>
+        Check(Math.Abs(got - want) <= 1e-13 * scale, $"{what}: {got} != {want}");
+
+    private static void CloseAll(double[] got, double[] want, double scale, string what)
+    {
+        Check(got.Length == want.Length, $"{what}: length");
+        for (int i = 0; i < got.Length; i++) Close(got[i], want[i], scale, $"{what}[{i}]");
+    }
+
+    // Replays tests/data/sampled_cases.tsv (read in place) and tests one invalid input.
+    private static void Sampled(string root)
+    {
+        int cases = 0;
+        foreach (string line in File.ReadAllLines(Path.Combine(root, "tests/data/sampled_cases.tsv")))
+        {
+            if (line.StartsWith('#')) continue;
+            var r = line.Split('\t');
+            if (r[0] == "case")
+            {
+                double[] x = L(r[2]), y = L(r[3]), uy = L(r[4]), ux = L(r[5]), wt = L(r[7]), ws = L(r[9]);
+                double scale = P(r[12]), n = 0;
+                string name = r[1];
+                CloseAll(Quad.WeightsTrapezoidX(x), wt, wt.Max(Math.Abs), name);
+                CloseAll(Quad.WeightsSimpsonX(x), ws, ws.Max(Math.Abs), name);
+                Close(Quad.SimpsonX(x, y), P(r[10]), scale, name);
+                CloseAll(Quad.CumulativeTrapezoidX(x, y), L(r[8]), scale, name);
+                CloseAll(Quad.CumulativeSimpsonX(x, y), L(r[11]), scale, name);
+                Close(Quad.TrapezoidXU(x, y, uy).Uncertainty, P(r[13]), P(r[13]), name);
+                var s = Quad.SimpsonXU(x, y, uy);
+                Close(s.Value, P(r[10]), scale, name);
+                Close(s.Uncertainty, P(r[14]), P(r[14]), name);
+                Close(Quad.TrapezoidXyU(x, ux, y, uy).Uncertainty, P(r[17]), P(r[17]), name);
+                Close(Quad.IntegralUWithCommon(wt, y, uy, 0.05).Uncertainty, P(r[16]), P(r[16]), name);
+                if (r[6] != "-") Close(Quad.IntegralUCov(wt, y, L(r[6])).Uncertainty, P(r[15]), Math.Max(P(r[15]), 1e-3), name);
+                cases += 1 + (int)n;
+            }
+            else if (r[0] == "peak")
+            {
+                var p = Quad.PeakAreaWithBaseline(L(r[2]), L(r[3]), L(r[4]), int.Parse(r[5]), int.Parse(r[6]), int.Parse(r[7]));
+                Close(p.Value, P(r[8]), P(r[9]), r[1]);
+                Close(p.Uncertainty, P(r[10]), P(r[10]), r[1]);
+            }
+        }
+        Check(cases == 40, $"sampled cases: {cases}");
+        var f = Quad.TrapezoidXU(new float[] { 0f, 1f, 3f }, new float[] { 1f, 2f, 4f }, new float[] { 0.1f, 0.1f, 0.1f });
+        Check(Math.Abs(f.Value - 7.5f) < 1e-6, "float value");
+        bool thrown = false;
+        try { Quad.SimpsonX(new double[] { 0, 1, 1 }, new double[] { 1, 1, 1 }); }
+        catch (QuadException) { thrown = true; }
+        Check(thrown, "equal coordinates must raise QuadException");
+    }
 
     private static void OscillatingAndMulti()
     {
@@ -95,7 +151,7 @@ public static class Program
         string readme = File.ReadAllText(Path.Combine(root, "csharp/README.md"));
         var names = Regex.Matches(header, @"^\s*(?:int32_t|uint32_t|const char \*)\s*(rm_quad_\w+)\(", RegexOptions.Multiline)
             .Select(m => m.Groups[1].Value).ToList();
-        Check(names.Count == 58, $"header functions: {names.Count}");
+        Check(names.Count == 84, $"header functions: {names.Count}");
         var methods = typeof(Quad).GetMethods(BindingFlags.Public | BindingFlags.Static).ToList();
         foreach (string n in names)
         {

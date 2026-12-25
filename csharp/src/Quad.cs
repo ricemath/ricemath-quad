@@ -476,4 +476,356 @@ public static class Quad
         return Go<float>(f, (nint fn, nint c, out float r, ref NativeDetail d) =>
             Native.TetrahedronGaussF32(fn, c, in MemoryMarshal.GetReference(v.AsSpan()), order, out r, ref d));
     }
+
+    /// <summary>Trapezoid weights for the coordinates.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <returns>The result.</returns>
+    public static double[] WeightsTrapezoidX(ReadOnlySpan<double> x)
+    {
+        var d = default(NativeDetail);
+        var buf = new double[x.Length];
+        Check(Native.WeightsTrapezoidX(in MemoryMarshal.GetReference(x), (nuint)x.Length, ref MemoryMarshal.GetReference(buf.AsSpan()), ref d), ref d);
+        return buf;
+    }
+
+    /// <summary>Running trapezoid integral at each coordinate.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <returns>The result.</returns>
+    public static double[] CumulativeTrapezoidX(ReadOnlySpan<double> x, ReadOnlySpan<double> y)
+    {
+        var d = default(NativeDetail);
+        if (y.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        var buf = new double[x.Length];
+        Check(Native.CumulativeTrapezoidX(in MemoryMarshal.GetReference(x), in MemoryMarshal.GetReference(y), (nuint)x.Length, ref MemoryMarshal.GetReference(buf.AsSpan()), ref d), ref d);
+        return buf;
+    }
+
+    /// <summary>Running trapezoid integral for equal spacing.</summary>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <param name="dx">Scalar input.</param>
+    /// <returns>The result.</returns>
+    public static double[] CumulativeTrapezoid(ReadOnlySpan<double> y, double dx)
+    {
+        var d = default(NativeDetail);
+        var buf = new double[y.Length];
+        Check(Native.CumulativeTrapezoid(in MemoryMarshal.GetReference(y), (nuint)y.Length, dx, ref MemoryMarshal.GetReference(buf.AsSpan()), ref d), ref d);
+        return buf;
+    }
+
+    /// <summary>Simpson weights for the coordinates.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <returns>The result.</returns>
+    public static double[] WeightsSimpsonX(ReadOnlySpan<double> x)
+    {
+        var d = default(NativeDetail);
+        var buf = new double[x.Length];
+        Check(Native.WeightsSimpsonX(in MemoryMarshal.GetReference(x), (nuint)x.Length, ref MemoryMarshal.GetReference(buf.AsSpan()), ref d), ref d);
+        return buf;
+    }
+
+    /// <summary>Running Simpson integral at each coordinate.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <returns>The result.</returns>
+    public static double[] CumulativeSimpsonX(ReadOnlySpan<double> x, ReadOnlySpan<double> y)
+    {
+        var d = default(NativeDetail);
+        if (y.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        var buf = new double[x.Length];
+        Check(Native.CumulativeSimpsonX(in MemoryMarshal.GetReference(x), in MemoryMarshal.GetReference(y), (nuint)x.Length, ref MemoryMarshal.GetReference(buf.AsSpan()), ref d), ref d);
+        return buf;
+    }
+
+    /// <summary>Weights for the area between the limits a and b.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <param name="a">Scalar input.</param>
+    /// <param name="b">Scalar input.</param>
+    /// <returns>The result.</returns>
+    public static double[] WeightsBetween(ReadOnlySpan<double> x, double a, double b)
+    {
+        var d = default(NativeDetail);
+        var buf = new double[x.Length];
+        Check(Native.WeightsBetween(in MemoryMarshal.GetReference(x), (nuint)x.Length, a, b, ref MemoryMarshal.GetReference(buf.AsSpan()), ref d), ref d);
+        return buf;
+    }
+
+    /// <summary>Simpson rule with coordinates.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <returns>The result.</returns>
+    public static double SimpsonX(ReadOnlySpan<double> x, ReadOnlySpan<double> y)
+    {
+        var d = default(NativeDetail);
+        if (y.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        Check(Native.SimpsonX(in MemoryMarshal.GetReference(x), in MemoryMarshal.GetReference(y), (nuint)x.Length, out double r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Trapezoid integral and its standard uncertainty.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <param name="uY">Values; all arrays have the same length.</param>
+    /// <returns>The result.</returns>
+    public static Uncertain TrapezoidXU(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> uY)
+    {
+        var d = default(NativeDetail);
+        if (y.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        if (uY.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        Check(Native.TrapezoidXU(in MemoryMarshal.GetReference(x), in MemoryMarshal.GetReference(y), in MemoryMarshal.GetReference(uY), (nuint)x.Length, out Uncertain r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Simpson integral and its standard uncertainty.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <param name="uY">Values; all arrays have the same length.</param>
+    /// <returns>The result.</returns>
+    public static Uncertain SimpsonXU(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> uY)
+    {
+        var d = default(NativeDetail);
+        if (y.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        if (uY.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        var work = new double[x.Length];
+        Check(Native.SimpsonXU(in MemoryMarshal.GetReference(x), in MemoryMarshal.GetReference(y), in MemoryMarshal.GetReference(uY), (nuint)x.Length, ref MemoryMarshal.GetReference(work.AsSpan()), out Uncertain r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Weighted integral and its uncertainty for a covariance matrix (n * n values, row by row).</summary>
+    /// <param name="weights">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <param name="cov">Covariance matrix, row by row.</param>
+    /// <returns>The result.</returns>
+    public static Uncertain IntegralUCov(ReadOnlySpan<double> weights, ReadOnlySpan<double> y, ReadOnlySpan<double> cov)
+    {
+        var d = default(NativeDetail);
+        if (y.Length != weights.Length) throw new ArgumentException("The arrays must have the same length.");
+        if ((long)weights.Length * weights.Length != cov.Length) throw new ArgumentException("cov must hold n * n values.");
+        Check(Native.IntegralUCov(in MemoryMarshal.GetReference(weights), in MemoryMarshal.GetReference(y), in MemoryMarshal.GetReference(cov), (nuint)weights.Length, out Uncertain r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Weighted integral and its uncertainty with a common uncertainty.</summary>
+    /// <param name="weights">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <param name="uY">Values; all arrays have the same length.</param>
+    /// <param name="uCommon">Scalar input.</param>
+    /// <returns>The result.</returns>
+    public static Uncertain IntegralUWithCommon(ReadOnlySpan<double> weights, ReadOnlySpan<double> y, ReadOnlySpan<double> uY, double uCommon)
+    {
+        var d = default(NativeDetail);
+        if (y.Length != weights.Length) throw new ArgumentException("The arrays must have the same length.");
+        if (uY.Length != weights.Length) throw new ArgumentException("The arrays must have the same length.");
+        Check(Native.IntegralUWithCommon(in MemoryMarshal.GetReference(weights), in MemoryMarshal.GetReference(y), in MemoryMarshal.GetReference(uY), (nuint)weights.Length, uCommon, out Uncertain r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Trapezoid integral and its uncertainty when x and y are uncertain.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <param name="uX">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <param name="uY">Values; all arrays have the same length.</param>
+    /// <returns>The result.</returns>
+    public static Uncertain TrapezoidXyU(ReadOnlySpan<double> x, ReadOnlySpan<double> uX, ReadOnlySpan<double> y, ReadOnlySpan<double> uY)
+    {
+        var d = default(NativeDetail);
+        if (uX.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        if (y.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        if (uY.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        Check(Native.TrapezoidXyU(in MemoryMarshal.GetReference(x), in MemoryMarshal.GetReference(uX), in MemoryMarshal.GetReference(y), in MemoryMarshal.GetReference(uY), (nuint)x.Length, out Uncertain r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Peak area over a straight baseline and its uncertainty.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <param name="uY">Values; all arrays have the same length.</param>
+    /// <param name="iStart">First peak index.</param>
+    /// <param name="iEnd">Last peak index.</param>
+    /// <param name="nBase">Samples in each baseline window.</param>
+    /// <returns>The result.</returns>
+    public static Uncertain PeakAreaWithBaseline(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> uY, int iStart, int iEnd, int nBase)
+    {
+        var d = default(NativeDetail);
+        if (y.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        if (uY.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        Check(Native.PeakAreaWithBaseline(in MemoryMarshal.GetReference(x), in MemoryMarshal.GetReference(y), in MemoryMarshal.GetReference(uY), (nuint)x.Length, (nuint)iStart, (nuint)iEnd, (nuint)nBase, out Uncertain r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Trapezoid weights for the coordinates.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <returns>The result.</returns>
+    public static float[] WeightsTrapezoidX(ReadOnlySpan<float> x)
+    {
+        var d = default(NativeDetail);
+        var buf = new float[x.Length];
+        Check(Native.WeightsTrapezoidXF32(in MemoryMarshal.GetReference(x), (nuint)x.Length, ref MemoryMarshal.GetReference(buf.AsSpan()), ref d), ref d);
+        return buf;
+    }
+
+    /// <summary>Running trapezoid integral at each coordinate.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <returns>The result.</returns>
+    public static float[] CumulativeTrapezoidX(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
+    {
+        var d = default(NativeDetail);
+        if (y.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        var buf = new float[x.Length];
+        Check(Native.CumulativeTrapezoidXF32(in MemoryMarshal.GetReference(x), in MemoryMarshal.GetReference(y), (nuint)x.Length, ref MemoryMarshal.GetReference(buf.AsSpan()), ref d), ref d);
+        return buf;
+    }
+
+    /// <summary>Running trapezoid integral for equal spacing.</summary>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <param name="dx">Scalar input.</param>
+    /// <returns>The result.</returns>
+    public static float[] CumulativeTrapezoid(ReadOnlySpan<float> y, float dx)
+    {
+        var d = default(NativeDetail);
+        var buf = new float[y.Length];
+        Check(Native.CumulativeTrapezoidF32(in MemoryMarshal.GetReference(y), (nuint)y.Length, dx, ref MemoryMarshal.GetReference(buf.AsSpan()), ref d), ref d);
+        return buf;
+    }
+
+    /// <summary>Simpson weights for the coordinates.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <returns>The result.</returns>
+    public static float[] WeightsSimpsonX(ReadOnlySpan<float> x)
+    {
+        var d = default(NativeDetail);
+        var buf = new float[x.Length];
+        Check(Native.WeightsSimpsonXF32(in MemoryMarshal.GetReference(x), (nuint)x.Length, ref MemoryMarshal.GetReference(buf.AsSpan()), ref d), ref d);
+        return buf;
+    }
+
+    /// <summary>Running Simpson integral at each coordinate.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <returns>The result.</returns>
+    public static float[] CumulativeSimpsonX(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
+    {
+        var d = default(NativeDetail);
+        if (y.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        var buf = new float[x.Length];
+        Check(Native.CumulativeSimpsonXF32(in MemoryMarshal.GetReference(x), in MemoryMarshal.GetReference(y), (nuint)x.Length, ref MemoryMarshal.GetReference(buf.AsSpan()), ref d), ref d);
+        return buf;
+    }
+
+    /// <summary>Weights for the area between the limits a and b.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <param name="a">Scalar input.</param>
+    /// <param name="b">Scalar input.</param>
+    /// <returns>The result.</returns>
+    public static float[] WeightsBetween(ReadOnlySpan<float> x, float a, float b)
+    {
+        var d = default(NativeDetail);
+        var buf = new float[x.Length];
+        Check(Native.WeightsBetweenF32(in MemoryMarshal.GetReference(x), (nuint)x.Length, a, b, ref MemoryMarshal.GetReference(buf.AsSpan()), ref d), ref d);
+        return buf;
+    }
+
+    /// <summary>Simpson rule with coordinates.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <returns>The result.</returns>
+    public static float SimpsonX(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
+    {
+        var d = default(NativeDetail);
+        if (y.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        Check(Native.SimpsonXF32(in MemoryMarshal.GetReference(x), in MemoryMarshal.GetReference(y), (nuint)x.Length, out float r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Trapezoid integral and its standard uncertainty.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <param name="uY">Values; all arrays have the same length.</param>
+    /// <returns>The result.</returns>
+    public static UncertainF32 TrapezoidXU(ReadOnlySpan<float> x, ReadOnlySpan<float> y, ReadOnlySpan<float> uY)
+    {
+        var d = default(NativeDetail);
+        if (y.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        if (uY.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        Check(Native.TrapezoidXUF32(in MemoryMarshal.GetReference(x), in MemoryMarshal.GetReference(y), in MemoryMarshal.GetReference(uY), (nuint)x.Length, out UncertainF32 r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Simpson integral and its standard uncertainty.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <param name="uY">Values; all arrays have the same length.</param>
+    /// <returns>The result.</returns>
+    public static UncertainF32 SimpsonXU(ReadOnlySpan<float> x, ReadOnlySpan<float> y, ReadOnlySpan<float> uY)
+    {
+        var d = default(NativeDetail);
+        if (y.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        if (uY.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        var work = new float[x.Length];
+        Check(Native.SimpsonXUF32(in MemoryMarshal.GetReference(x), in MemoryMarshal.GetReference(y), in MemoryMarshal.GetReference(uY), (nuint)x.Length, ref MemoryMarshal.GetReference(work.AsSpan()), out UncertainF32 r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Weighted integral and its uncertainty for a covariance matrix (n * n values, row by row).</summary>
+    /// <param name="weights">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <param name="cov">Covariance matrix, row by row.</param>
+    /// <returns>The result.</returns>
+    public static UncertainF32 IntegralUCov(ReadOnlySpan<float> weights, ReadOnlySpan<float> y, ReadOnlySpan<float> cov)
+    {
+        var d = default(NativeDetail);
+        if (y.Length != weights.Length) throw new ArgumentException("The arrays must have the same length.");
+        if ((long)weights.Length * weights.Length != cov.Length) throw new ArgumentException("cov must hold n * n values.");
+        Check(Native.IntegralUCovF32(in MemoryMarshal.GetReference(weights), in MemoryMarshal.GetReference(y), in MemoryMarshal.GetReference(cov), (nuint)weights.Length, out UncertainF32 r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Weighted integral and its uncertainty with a common uncertainty.</summary>
+    /// <param name="weights">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <param name="uY">Values; all arrays have the same length.</param>
+    /// <param name="uCommon">Scalar input.</param>
+    /// <returns>The result.</returns>
+    public static UncertainF32 IntegralUWithCommon(ReadOnlySpan<float> weights, ReadOnlySpan<float> y, ReadOnlySpan<float> uY, float uCommon)
+    {
+        var d = default(NativeDetail);
+        if (y.Length != weights.Length) throw new ArgumentException("The arrays must have the same length.");
+        if (uY.Length != weights.Length) throw new ArgumentException("The arrays must have the same length.");
+        Check(Native.IntegralUWithCommonF32(in MemoryMarshal.GetReference(weights), in MemoryMarshal.GetReference(y), in MemoryMarshal.GetReference(uY), (nuint)weights.Length, uCommon, out UncertainF32 r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Trapezoid integral and its uncertainty when x and y are uncertain.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <param name="uX">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <param name="uY">Values; all arrays have the same length.</param>
+    /// <returns>The result.</returns>
+    public static UncertainF32 TrapezoidXyU(ReadOnlySpan<float> x, ReadOnlySpan<float> uX, ReadOnlySpan<float> y, ReadOnlySpan<float> uY)
+    {
+        var d = default(NativeDetail);
+        if (uX.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        if (y.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        if (uY.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        Check(Native.TrapezoidXyUF32(in MemoryMarshal.GetReference(x), in MemoryMarshal.GetReference(uX), in MemoryMarshal.GetReference(y), in MemoryMarshal.GetReference(uY), (nuint)x.Length, out UncertainF32 r, ref d), ref d);
+        return r;
+    }
+
+    /// <summary>Peak area over a straight baseline and its uncertainty.</summary>
+    /// <param name="x">Values; all arrays have the same length.</param>
+    /// <param name="y">Values; all arrays have the same length.</param>
+    /// <param name="uY">Values; all arrays have the same length.</param>
+    /// <param name="iStart">First peak index.</param>
+    /// <param name="iEnd">Last peak index.</param>
+    /// <param name="nBase">Samples in each baseline window.</param>
+    /// <returns>The result.</returns>
+    public static UncertainF32 PeakAreaWithBaseline(ReadOnlySpan<float> x, ReadOnlySpan<float> y, ReadOnlySpan<float> uY, int iStart, int iEnd, int nBase)
+    {
+        var d = default(NativeDetail);
+        if (y.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        if (uY.Length != x.Length) throw new ArgumentException("The arrays must have the same length.");
+        Check(Native.PeakAreaWithBaselineF32(in MemoryMarshal.GetReference(x), in MemoryMarshal.GetReference(y), in MemoryMarshal.GetReference(uY), (nuint)x.Length, (nuint)iStart, (nuint)iEnd, (nuint)nBase, out UncertainF32 r, ref d), ref d);
+        return r;
+    }
 }
