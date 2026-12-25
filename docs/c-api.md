@@ -1642,24 +1642,6 @@ These functions return their data directly, not a return code. A returned string
 
 | Function | Call | Result |
 |---|---|---|
-| `rm_quad_ooura_sin` | `ooura::ooura_sin` | `(f, ctx, omega, options, out, detail)`; integral from 0 to infinity |
-| `rm_quad_ooura_sin_f32` | `ooura::ooura_sin` | `(f, ctx, omega, options, out, detail)`; integral from 0 to infinity |
-| `rm_quad_ooura_cos` | `ooura::ooura_cos` | `(f, ctx, omega, options, out, detail)`; integral from 0 to infinity |
-| `rm_quad_ooura_cos_f32` | `ooura::ooura_cos` | `(f, ctx, omega, options, out, detail)`; integral from 0 to infinity |
-| `rm_quad_filon_sin` | `filon::filon_sin` | Adds `omega` |
-| `rm_quad_filon_sin_f32` | `filon::filon_sin` | Adds `omega` |
-| `rm_quad_filon_cos` | `filon::filon_cos` | Adds `omega` |
-| `rm_quad_filon_cos_f32` | `filon::filon_cos` | Adds `omega` |
-| `rm_quad_cubature` | `cubature::cubature` | `(f, ctx, dimension, lower, upper, limit, options, out, detail)`; callback gets a point |
-| `rm_quad_cubature_f32` | `cubature::cubature` | `(f, ctx, dimension, lower, upper, limit, options, out, detail)`; callback gets a point |
-| `rm_quad_triangle_sym2` | `cubature::triangle_sym2` | `(f, ctx, vertices, out, detail)`; scalar output |
-| `rm_quad_triangle_sym2_f32` | `cubature::triangle_sym2` | `(f, ctx, vertices, out, detail)`; scalar output |
-| `rm_quad_tetrahedron_sym2` | `cubature::tetrahedron_sym2` | `(f, ctx, vertices, out, detail)`; scalar output |
-| `rm_quad_tetrahedron_sym2_f32` | `cubature::tetrahedron_sym2` | `(f, ctx, vertices, out, detail)`; scalar output |
-| `rm_quad_triangle_gauss` | `cubature::triangle_gauss` | `(f, ctx, vertices, order, out, detail)`; scalar output |
-| `rm_quad_triangle_gauss_f32` | `cubature::triangle_gauss` | `(f, ctx, vertices, order, out, detail)`; scalar output |
-| `rm_quad_tetrahedron_gauss` | `cubature::tetrahedron_gauss` | `(f, ctx, vertices, order, out, detail)`; scalar output |
-| `rm_quad_tetrahedron_gauss_f32` | `cubature::tetrahedron_gauss` | `(f, ctx, vertices, order, out, detail)`; scalar output |
 | `rm_quad_gauss_legendre_order_count` | `uint32_t rm_quad_gauss_legendre_order_count(void)` | How many Gauss-Legendre orders exist |
 | `rm_quad_gauss_legendre_order` | `uint32_t rm_quad_gauss_legendre_order(uint32_t index)` | The order at a zero-based index, or 0 for a bad index |
 | `rm_quad_pair_points` | `uint32_t rm_quad_pair_points(uint32_t pair)` | The Kronrod point count of a pair, or 0 for a bad pair |
@@ -1817,6 +1799,24 @@ All 58 exported functions are listed below; the header gives full declarations.
 | `rm_quad_simpson_f32` | `sampled::simpson` | `(y, n, dx, out, detail)`; scalar output |
 | `rm_quad_epsilon_limit` | `EpsilonTable::push` | `(terms, n, out, detail)`; extrapolation output |
 | `rm_quad_epsilon_limit_f32` | `EpsilonTable::push` | `(terms, n, out, detail)`; extrapolation output |
+| `rm_quad_ooura_sin` | `ooura::ooura_sin` | `(f, ctx, omega, options, out, detail)`; integral from 0 to infinity |
+| `rm_quad_ooura_sin_f32` | `ooura::ooura_sin` | `(f, ctx, omega, options, out, detail)`; integral from 0 to infinity |
+| `rm_quad_ooura_cos` | `ooura::ooura_cos` | `(f, ctx, omega, options, out, detail)`; integral from 0 to infinity |
+| `rm_quad_ooura_cos_f32` | `ooura::ooura_cos` | `(f, ctx, omega, options, out, detail)`; integral from 0 to infinity |
+| `rm_quad_filon_sin` | `filon::filon_sin` | Adds `omega` |
+| `rm_quad_filon_sin_f32` | `filon::filon_sin` | Adds `omega` |
+| `rm_quad_filon_cos` | `filon::filon_cos` | Adds `omega` |
+| `rm_quad_filon_cos_f32` | `filon::filon_cos` | Adds `omega` |
+| `rm_quad_cubature` | `cubature::cubature` | `(f, ctx, dimension, lower, upper, limit, options, out, detail)`; callback gets a point |
+| `rm_quad_cubature_f32` | `cubature::cubature` | `(f, ctx, dimension, lower, upper, limit, options, out, detail)`; callback gets a point |
+| `rm_quad_triangle_sym2` | `cubature::triangle_sym2` | `(f, ctx, vertices, out, detail)`; scalar output |
+| `rm_quad_triangle_sym2_f32` | `cubature::triangle_sym2` | `(f, ctx, vertices, out, detail)`; scalar output |
+| `rm_quad_tetrahedron_sym2` | `cubature::tetrahedron_sym2` | `(f, ctx, vertices, out, detail)`; scalar output |
+| `rm_quad_tetrahedron_sym2_f32` | `cubature::tetrahedron_sym2` | `(f, ctx, vertices, out, detail)`; scalar output |
+| `rm_quad_triangle_gauss` | `cubature::triangle_gauss` | `(f, ctx, vertices, order, out, detail)`; scalar output |
+| `rm_quad_triangle_gauss_f32` | `cubature::triangle_gauss` | `(f, ctx, vertices, order, out, detail)`; scalar output |
+| `rm_quad_tetrahedron_gauss` | `cubature::tetrahedron_gauss` | `(f, ctx, vertices, order, out, detail)`; scalar output |
+| `rm_quad_tetrahedron_gauss_f32` | `cubature::tetrahedron_gauss` | `(f, ctx, vertices, order, out, detail)`; scalar output |
 | `rm_quad_gauss_legendre_order_count` | `GAUSS_LEGENDRE_ORDERS.len` | No parameters; returns `uint32_t` count |
 | `rm_quad_gauss_legendre_order` | `GAUSS_LEGENDRE_ORDERS` | `(index)`; returns order, or 0 for invalid index |
 | `rm_quad_pair_points` | `Pair::kronrod_points` | `(pair)`; returns point count, or 0 for invalid pair |
