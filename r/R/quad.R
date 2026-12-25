@@ -97,6 +97,15 @@ qagp <- function(f, a, b, points, limit = 200L, options = default_options()) {
   integral(4L, f, a, b, 0L, check_int(limit, "limit"), check_vec(points, "points"), options)
 }
 
+# Cauchy principal value of the integral of f(x) / (x - c); f has no 1 / (x - c) factor.
+cauchy_pv <- function(f, a, b, c, limit = 200L, options = default_options()) {
+  integral(10L, f, a, b, 0L, check_int(limit, "limit"), check_num(c, "c"), options)
+}
+
+cauchy_pv_infinite <- function(f, c, limit = 200L, options = default_options()) {
+  integral(11L, f, 0, 0, 0L, check_int(limit, "limit"), check_num(c, "c"), options)
+}
+
 tanh_sinh <- function(f, a, b, options = default_options()) {
   integral(5L, f, a, b, 0L, 0L, numeric(0), options)
 }
