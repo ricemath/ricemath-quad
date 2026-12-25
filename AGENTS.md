@@ -92,6 +92,8 @@
 
 12. The Kotlin package `kotlin/` (`com.ricemath.quad.kotlin`) is a thin layer over the Java classes in `java/`: no calculation and no native call of its own. Kotlin rows edit only `kotlin/`, `docs/language-coverage.md` and the user pages they name, keep the Kotlin step of `tools/gate.sh` green, and fail the gate when `kotlinc` is missing (no skip, no download); build output goes to `target/kotlin`.
 
+13. The PHP package `php/` (`RiceMath\Quad`, PHP 8.2 or later, `ext-ffi`, no other package) calls the C library through FFI: no calculation of its own. `tools/gen_php.py` makes `php/src/declarations.h` from the C header (the gate runs it with `--check`; never edit the file by hand). PHP rows edit only `php/`, `tools/gen_php.py`, `docs/language-coverage.md` and the user pages they name, keep the PHP step of `tools/gate.sh` green, and fail the gate when `php` is missing or has no `ffi` (no skip, no download); build output goes to `target/php`.
+
 ## 6. Where things are
 
 | Path | Content |
