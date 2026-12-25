@@ -61,10 +61,15 @@ SPECS = [
 ]
 # Functions written by hand in Support.swift: C name, Swift call.
 HAND = {
-    "options_default": "Options.standard", "gauss_legendre_order_count": "Quad.gaussLegendreOrderCount",
-    "gauss_legendre_order": "Quad.gaussLegendreOrder", "pair_points": "Quad.pairPoints",
-    "code_name": "Quad.codeName", "error_kind": "ErrorKind(code:)", "error_kind_name": "Quad.errorKindName",
-    "status_name": "Quad.statusName", "version": "Quad.version",
+    "options_default": "Options.standard",
+    "gauss_legendre_order_count": "Quad.gaussLegendreOrderCount",
+    "gauss_legendre_order": "Quad.gaussLegendreOrder",
+    "pair_points": "Quad.pairPoints",
+    "code_name": "Quad.codeName",
+    "error_kind": "ErrorKind(code:)",
+    "error_kind_name": "Quad.errorKindName",
+    "status_name": "Quad.statusName",
+    "version": "Quad.version",
 }
 
 
@@ -136,13 +141,21 @@ def emit(base: str, params: str, out: str, single: bool) -> str:
             if first_array is None:
                 first_array = name
             elif kind == "A":
-                checks.append(f'guard {name}.count == {first_array}.count else {{ throw QuadError.invalid("{name}", "length differs from {first_array}") }}')
+                checks.append(
+                    f'guard {name}.count == {first_array}.count else {{ throw QuadError.invalid("{name}", "length differs from {first_array}") }}'
+                )
             elif kind == "A2":
-                checks.append(f'guard {name}.count == {first_array}.count * {first_array}.count else {{ throw QuadError.invalid("{name}", "length is not n * n") }}')
+                checks.append(
+                    f'guard {name}.count == {first_array}.count * {first_array}.count else {{ throw QuadError.invalid("{name}", "length is not n * n") }}'
+                )
             elif kind in ("A6", "A12"):
-                checks.append(f'guard {name}.count == {kind[1:]} else {{ throw QuadError.invalid("{name}", "length is not {kind[1:]}") }}')
+                checks.append(
+                    f'guard {name}.count == {kind[1:]} else {{ throw QuadError.invalid("{name}", "length is not {kind[1:]}") }}'
+                )
     if base == "cubature":
-        checks.append('guard upper.count == lower.count else { throw QuadError.invalid("upper", "length differs from lower") }')
+        checks.append(
+            'guard upper.count == lower.count else { throw QuadError.invalid("upper", "length differs from lower") }'
+        )
     callback = any(k.endswith(":F") or k.endswith(":FN") for k in toks)
     tail = []
     if out == "buf":
@@ -160,12 +173,16 @@ def emit(base: str, params: str, out: str, single: bool) -> str:
         tail.append("&out")
         ret, result = f"{out}<{t}>", f"{out}<{t}>(out)"
     call = f"rm_quad_{base}{sfx}({', '.join(cargs + tail + ['&detail'])})"
-    lines = [f"    public static func {camel(base)}({', '.join(decl)}) throws -> {ret} {{"]
+    lines = [
+        f"    public static func {camel(base)}({', '.join(decl)}) throws -> {ret} {{"
+    ]
     lines += [f"        {c}" for c in checks]
     body = ["var detail = rm_quad_error_detail()"] + extra
     if callback:
         kind = "BoxN" if ":FN" in params else "Box"
-        lines.append(f"        return try withoutActuallyEscaping(f) {{ (fe) throws -> {ret} in")
+        lines.append(
+            f"        return try withoutActuallyEscaping(f) {{ (fe) throws -> {ret} in"
+        )
         lines.append(f"            let box = {kind}<{t}>(fe)")
         lines.append("            let ctx = Unmanaged.passUnretained(box).toOpaque()")
         for b in body:
