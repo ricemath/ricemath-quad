@@ -9,6 +9,7 @@ module ricemath_quad
   private
 
   public :: rm_quad_error_detail, rm_quad_options, rm_quad_integral, rm_quad_rule
+  public :: rm_quad_uncertain, rm_quad_uncertain_f32, integrand_n
   public :: rm_quad_extrapolation, rm_quad_options_f32, rm_quad_integral_f32
   public :: rm_quad_rule_f32, rm_quad_extrapolation_f32
   public :: RM_QUAD_OK, RM_QUAD_NON_FINITE_VALUE, RM_QUAD_INVALID_INPUT
@@ -25,6 +26,15 @@ module ricemath_quad
   public :: quad_gauss_legendre_order_count, quad_gauss_legendre_order, quad_pair_points
   public :: quad_code_name, quad_error_kind, quad_error_kind_name, quad_status_name
   public :: quad_version, quad_detail_reason
+  public :: quad_weights_trapezoid_x, quad_weights_trapezoid_x_f32, quad_weights_simpson_x, quad_weights_simpson_x_f32
+  public :: quad_cumulative_trapezoid_x, quad_cumulative_trapezoid_x_f32, quad_cumulative_simpson_x, quad_cumulative_simpson_x_f32
+  public :: quad_cumulative_trapezoid, quad_cumulative_trapezoid_f32, quad_weights_between, quad_weights_between_f32
+  public :: quad_simpson_x, quad_simpson_x_f32, quad_trapezoid_x_u, quad_trapezoid_x_u_f32
+  public :: quad_simpson_x_u, quad_simpson_x_u_f32, quad_integral_u_cov, quad_integral_u_cov_f32
+  public :: quad_integral_u_with_common, quad_integral_u_with_common_f32, quad_trapezoid_xy_u, quad_trapezoid_xy_u_f32
+  public :: quad_peak_area_with_baseline, quad_peak_area_with_baseline_f32, quad_ooura_sin, quad_ooura_cos
+  public :: quad_filon_sin, quad_filon_cos, quad_cubature, quad_triangle_sym2
+  public :: quad_tetrahedron_sym2, quad_triangle_gauss, quad_tetrahedron_gauss
 
   !> The function to integrate: y = f(x).
   abstract interface
@@ -34,6 +44,19 @@ module ricemath_quad
       real(c_double) :: y
     end function integrand
   end interface
+
+  !> The function to integrate on a region of n dimensions: y = f(x) with x(1:n).
+  abstract interface
+    function integrand_n(x) result(y)
+      import :: c_double
+      real(c_double), intent(in) :: x(:)
+      real(c_double) :: y
+    end function integrand_n
+  end interface
+
+  type :: holder_n
+    procedure(integrand_n), pointer, nopass :: f => null()
+  end type holder_n
 
   type :: holder
     procedure(integrand), pointer, nopass :: f => null()
@@ -49,6 +72,18 @@ contains
     call c_f_pointer(ctx, h)
     y = h%f(x)
   end function trampoline
+
+  function trampoline_n(x, n, ctx) bind(c) result(y)
+    type(c_ptr), value :: x
+    integer(c_size_t), value :: n
+    type(c_ptr), value :: ctx
+    real(c_double) :: y
+    type(holder_n), pointer :: h
+    real(c_double), pointer :: xs(:)
+    call c_f_pointer(ctx, h)
+    call c_f_pointer(x, xs, [int(n)])
+    y = h%f(xs)
+  end function trampoline_n
 
   function dptr(detail) result(p)
     type(rm_quad_error_detail), intent(in), optional, target :: detail
@@ -431,5 +466,761 @@ contains
     character(len=:), allocatable :: s
     s = text(rm_quad_version())
   end function quad_version
+
+  subroutine quad_weights_trapezoid_x(x, buf, stat, detail)
+    real(c_double), intent(in), target :: x(:)
+    real(c_double), intent(inout), target :: buf(:)
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_buf
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(buf) < n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_buf = c_null_ptr
+    if (size(buf) > 0) p_buf = c_loc(buf)
+    stat = rm_quad_weights_trapezoid_x(p_x, int(n, c_size_t), p_buf, dptr(detail))
+  end subroutine quad_weights_trapezoid_x
+
+  subroutine quad_weights_trapezoid_x_f32(x, buf, stat, detail)
+    real(c_float), intent(in), target :: x(:)
+    real(c_float), intent(inout), target :: buf(:)
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_buf
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(buf) < n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_buf = c_null_ptr
+    if (size(buf) > 0) p_buf = c_loc(buf)
+    stat = rm_quad_weights_trapezoid_x_f32(p_x, int(n, c_size_t), p_buf, dptr(detail))
+  end subroutine quad_weights_trapezoid_x_f32
+
+  subroutine quad_weights_simpson_x(x, buf, stat, detail)
+    real(c_double), intent(in), target :: x(:)
+    real(c_double), intent(inout), target :: buf(:)
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_buf
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(buf) < n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_buf = c_null_ptr
+    if (size(buf) > 0) p_buf = c_loc(buf)
+    stat = rm_quad_weights_simpson_x(p_x, int(n, c_size_t), p_buf, dptr(detail))
+  end subroutine quad_weights_simpson_x
+
+  subroutine quad_weights_simpson_x_f32(x, buf, stat, detail)
+    real(c_float), intent(in), target :: x(:)
+    real(c_float), intent(inout), target :: buf(:)
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_buf
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(buf) < n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_buf = c_null_ptr
+    if (size(buf) > 0) p_buf = c_loc(buf)
+    stat = rm_quad_weights_simpson_x_f32(p_x, int(n, c_size_t), p_buf, dptr(detail))
+  end subroutine quad_weights_simpson_x_f32
+
+  subroutine quad_cumulative_trapezoid_x(x, y, buf, stat, detail)
+    real(c_double), intent(in), target :: x(:)
+    real(c_double), intent(in), target :: y(:)
+    real(c_double), intent(inout), target :: buf(:)
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_y, p_buf
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(y) /= n .or. size(buf) < n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    p_buf = c_null_ptr
+    if (size(buf) > 0) p_buf = c_loc(buf)
+    stat = rm_quad_cumulative_trapezoid_x(p_x, p_y, int(n, c_size_t), p_buf, dptr(detail))
+  end subroutine quad_cumulative_trapezoid_x
+
+  subroutine quad_cumulative_trapezoid_x_f32(x, y, buf, stat, detail)
+    real(c_float), intent(in), target :: x(:)
+    real(c_float), intent(in), target :: y(:)
+    real(c_float), intent(inout), target :: buf(:)
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_y, p_buf
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(y) /= n .or. size(buf) < n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    p_buf = c_null_ptr
+    if (size(buf) > 0) p_buf = c_loc(buf)
+    stat = rm_quad_cumulative_trapezoid_x_f32(p_x, p_y, int(n, c_size_t), p_buf, dptr(detail))
+  end subroutine quad_cumulative_trapezoid_x_f32
+
+  subroutine quad_cumulative_simpson_x(x, y, buf, stat, detail)
+    real(c_double), intent(in), target :: x(:)
+    real(c_double), intent(in), target :: y(:)
+    real(c_double), intent(inout), target :: buf(:)
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_y, p_buf
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(y) /= n .or. size(buf) < n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    p_buf = c_null_ptr
+    if (size(buf) > 0) p_buf = c_loc(buf)
+    stat = rm_quad_cumulative_simpson_x(p_x, p_y, int(n, c_size_t), p_buf, dptr(detail))
+  end subroutine quad_cumulative_simpson_x
+
+  subroutine quad_cumulative_simpson_x_f32(x, y, buf, stat, detail)
+    real(c_float), intent(in), target :: x(:)
+    real(c_float), intent(in), target :: y(:)
+    real(c_float), intent(inout), target :: buf(:)
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_y, p_buf
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(y) /= n .or. size(buf) < n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    p_buf = c_null_ptr
+    if (size(buf) > 0) p_buf = c_loc(buf)
+    stat = rm_quad_cumulative_simpson_x_f32(p_x, p_y, int(n, c_size_t), p_buf, dptr(detail))
+  end subroutine quad_cumulative_simpson_x_f32
+
+  subroutine quad_cumulative_trapezoid(y, dx, buf, stat, detail)
+    real(c_double), intent(in), target :: y(:)
+    real(c_double), intent(in) :: dx
+    real(c_double), intent(inout), target :: buf(:)
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_y, p_buf
+    n = size(y)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(buf) < n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    p_buf = c_null_ptr
+    if (size(buf) > 0) p_buf = c_loc(buf)
+    stat = rm_quad_cumulative_trapezoid(p_y, int(n, c_size_t), dx, p_buf, dptr(detail))
+  end subroutine quad_cumulative_trapezoid
+
+  subroutine quad_cumulative_trapezoid_f32(y, dx, buf, stat, detail)
+    real(c_float), intent(in), target :: y(:)
+    real(c_float), intent(in) :: dx
+    real(c_float), intent(inout), target :: buf(:)
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_y, p_buf
+    n = size(y)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(buf) < n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    p_buf = c_null_ptr
+    if (size(buf) > 0) p_buf = c_loc(buf)
+    stat = rm_quad_cumulative_trapezoid_f32(p_y, int(n, c_size_t), dx, p_buf, dptr(detail))
+  end subroutine quad_cumulative_trapezoid_f32
+
+  subroutine quad_weights_between(x, a, b, buf, stat, detail)
+    real(c_double), intent(in), target :: x(:)
+    real(c_double), intent(in) :: a
+    real(c_double), intent(in) :: b
+    real(c_double), intent(inout), target :: buf(:)
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_buf
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(buf) < n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_buf = c_null_ptr
+    if (size(buf) > 0) p_buf = c_loc(buf)
+    stat = rm_quad_weights_between(p_x, int(n, c_size_t), a, b, p_buf, dptr(detail))
+  end subroutine quad_weights_between
+
+  subroutine quad_weights_between_f32(x, a, b, buf, stat, detail)
+    real(c_float), intent(in), target :: x(:)
+    real(c_float), intent(in) :: a
+    real(c_float), intent(in) :: b
+    real(c_float), intent(inout), target :: buf(:)
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_buf
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(buf) < n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_buf = c_null_ptr
+    if (size(buf) > 0) p_buf = c_loc(buf)
+    stat = rm_quad_weights_between_f32(p_x, int(n, c_size_t), a, b, p_buf, dptr(detail))
+  end subroutine quad_weights_between_f32
+
+  subroutine quad_simpson_x(x, y, result, stat, detail)
+    real(c_double), intent(in), target :: x(:)
+    real(c_double), intent(in), target :: y(:)
+    real(c_double), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_y
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(y) /= n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    stat = rm_quad_simpson_x(p_x, p_y, int(n, c_size_t), c_loc(result), dptr(detail))
+  end subroutine quad_simpson_x
+
+  subroutine quad_simpson_x_f32(x, y, result, stat, detail)
+    real(c_float), intent(in), target :: x(:)
+    real(c_float), intent(in), target :: y(:)
+    real(c_float), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_y
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(y) /= n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    stat = rm_quad_simpson_x_f32(p_x, p_y, int(n, c_size_t), c_loc(result), dptr(detail))
+  end subroutine quad_simpson_x_f32
+
+  subroutine quad_trapezoid_x_u(x, y, u_y, result, stat, detail)
+    real(c_double), intent(in), target :: x(:)
+    real(c_double), intent(in), target :: y(:)
+    real(c_double), intent(in), target :: u_y(:)
+    type(rm_quad_uncertain), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_y, p_u_y
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(y) /= n .or. size(u_y) /= n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    p_u_y = c_null_ptr
+    if (size(u_y) > 0) p_u_y = c_loc(u_y)
+    stat = rm_quad_trapezoid_x_u(p_x, p_y, p_u_y, int(n, c_size_t), c_loc(result), dptr(detail))
+  end subroutine quad_trapezoid_x_u
+
+  subroutine quad_trapezoid_x_u_f32(x, y, u_y, result, stat, detail)
+    real(c_float), intent(in), target :: x(:)
+    real(c_float), intent(in), target :: y(:)
+    real(c_float), intent(in), target :: u_y(:)
+    type(rm_quad_uncertain_f32), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_y, p_u_y
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(y) /= n .or. size(u_y) /= n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    p_u_y = c_null_ptr
+    if (size(u_y) > 0) p_u_y = c_loc(u_y)
+    stat = rm_quad_trapezoid_x_u_f32(p_x, p_y, p_u_y, int(n, c_size_t), c_loc(result), dptr(detail))
+  end subroutine quad_trapezoid_x_u_f32
+
+  subroutine quad_simpson_x_u(x, y, u_y, result, stat, detail)
+    real(c_double), intent(in), target :: x(:)
+    real(c_double), intent(in), target :: y(:)
+    real(c_double), intent(in), target :: u_y(:)
+    type(rm_quad_uncertain), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_y, p_u_y, p_work
+    real(c_double), allocatable, target :: work(:)
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(y) /= n .or. size(u_y) /= n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    p_u_y = c_null_ptr
+    if (size(u_y) > 0) p_u_y = c_loc(u_y)
+    allocate (work(max(n, 1)))
+    p_work = c_loc(work)
+    stat = rm_quad_simpson_x_u(p_x, p_y, p_u_y, int(n, c_size_t), p_work, c_loc(result), dptr(detail))
+  end subroutine quad_simpson_x_u
+
+  subroutine quad_simpson_x_u_f32(x, y, u_y, result, stat, detail)
+    real(c_float), intent(in), target :: x(:)
+    real(c_float), intent(in), target :: y(:)
+    real(c_float), intent(in), target :: u_y(:)
+    type(rm_quad_uncertain_f32), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_y, p_u_y, p_work
+    real(c_float), allocatable, target :: work(:)
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(y) /= n .or. size(u_y) /= n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    p_u_y = c_null_ptr
+    if (size(u_y) > 0) p_u_y = c_loc(u_y)
+    allocate (work(max(n, 1)))
+    p_work = c_loc(work)
+    stat = rm_quad_simpson_x_u_f32(p_x, p_y, p_u_y, int(n, c_size_t), p_work, c_loc(result), dptr(detail))
+  end subroutine quad_simpson_x_u_f32
+
+  subroutine quad_integral_u_cov(weights, y, cov, result, stat, detail)
+    real(c_double), intent(in), target :: weights(:)
+    real(c_double), intent(in), target :: y(:)
+    real(c_double), intent(in) :: cov(:, :)
+    type(rm_quad_uncertain), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_weights, p_y, p_cov
+    real(c_double), allocatable, target :: cov_rows(:)
+    n = size(weights)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(y) /= n .or. size(cov, 1) /= n .or. size(cov, 2) /= n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_weights = c_null_ptr
+    if (size(weights) > 0) p_weights = c_loc(weights)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    allocate (cov_rows(n * n))
+    cov_rows = reshape(transpose(cov), [n * n])
+    p_cov = c_null_ptr
+    if (n > 0) p_cov = c_loc(cov_rows)
+    stat = rm_quad_integral_u_cov(p_weights, p_y, p_cov, int(n, c_size_t), c_loc(result), dptr(detail))
+  end subroutine quad_integral_u_cov
+
+  subroutine quad_integral_u_cov_f32(weights, y, cov, result, stat, detail)
+    real(c_float), intent(in), target :: weights(:)
+    real(c_float), intent(in), target :: y(:)
+    real(c_float), intent(in) :: cov(:, :)
+    type(rm_quad_uncertain_f32), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_weights, p_y, p_cov
+    real(c_float), allocatable, target :: cov_rows(:)
+    n = size(weights)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(y) /= n .or. size(cov, 1) /= n .or. size(cov, 2) /= n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_weights = c_null_ptr
+    if (size(weights) > 0) p_weights = c_loc(weights)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    allocate (cov_rows(n * n))
+    cov_rows = reshape(transpose(cov), [n * n])
+    p_cov = c_null_ptr
+    if (n > 0) p_cov = c_loc(cov_rows)
+    stat = rm_quad_integral_u_cov_f32(p_weights, p_y, p_cov, int(n, c_size_t), c_loc(result), dptr(detail))
+  end subroutine quad_integral_u_cov_f32
+
+  subroutine quad_integral_u_with_common(weights, y, u_y, u_common, result, stat, detail)
+    real(c_double), intent(in), target :: weights(:)
+    real(c_double), intent(in), target :: y(:)
+    real(c_double), intent(in), target :: u_y(:)
+    real(c_double), intent(in) :: u_common
+    type(rm_quad_uncertain), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_weights, p_y, p_u_y
+    n = size(weights)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(y) /= n .or. size(u_y) /= n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_weights = c_null_ptr
+    if (size(weights) > 0) p_weights = c_loc(weights)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    p_u_y = c_null_ptr
+    if (size(u_y) > 0) p_u_y = c_loc(u_y)
+    stat = rm_quad_integral_u_with_common(p_weights, p_y, p_u_y, int(n, c_size_t), u_common, c_loc(result), dptr(detail))
+  end subroutine quad_integral_u_with_common
+
+  subroutine quad_integral_u_with_common_f32(weights, y, u_y, u_common, result, stat, detail)
+    real(c_float), intent(in), target :: weights(:)
+    real(c_float), intent(in), target :: y(:)
+    real(c_float), intent(in), target :: u_y(:)
+    real(c_float), intent(in) :: u_common
+    type(rm_quad_uncertain_f32), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_weights, p_y, p_u_y
+    n = size(weights)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(y) /= n .or. size(u_y) /= n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_weights = c_null_ptr
+    if (size(weights) > 0) p_weights = c_loc(weights)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    p_u_y = c_null_ptr
+    if (size(u_y) > 0) p_u_y = c_loc(u_y)
+    stat = rm_quad_integral_u_with_common_f32(p_weights, p_y, p_u_y, int(n, c_size_t), u_common, c_loc(result), dptr(detail))
+  end subroutine quad_integral_u_with_common_f32
+
+  subroutine quad_trapezoid_xy_u(x, u_x, y, u_y, result, stat, detail)
+    real(c_double), intent(in), target :: x(:)
+    real(c_double), intent(in), target :: u_x(:)
+    real(c_double), intent(in), target :: y(:)
+    real(c_double), intent(in), target :: u_y(:)
+    type(rm_quad_uncertain), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_u_x, p_y, p_u_y
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(u_x) /= n .or. size(y) /= n .or. size(u_y) /= n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_u_x = c_null_ptr
+    if (size(u_x) > 0) p_u_x = c_loc(u_x)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    p_u_y = c_null_ptr
+    if (size(u_y) > 0) p_u_y = c_loc(u_y)
+    stat = rm_quad_trapezoid_xy_u(p_x, p_u_x, p_y, p_u_y, int(n, c_size_t), c_loc(result), dptr(detail))
+  end subroutine quad_trapezoid_xy_u
+
+  subroutine quad_trapezoid_xy_u_f32(x, u_x, y, u_y, result, stat, detail)
+    real(c_float), intent(in), target :: x(:)
+    real(c_float), intent(in), target :: u_x(:)
+    real(c_float), intent(in), target :: y(:)
+    real(c_float), intent(in), target :: u_y(:)
+    type(rm_quad_uncertain_f32), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_u_x, p_y, p_u_y
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(u_x) /= n .or. size(y) /= n .or. size(u_y) /= n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_u_x = c_null_ptr
+    if (size(u_x) > 0) p_u_x = c_loc(u_x)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    p_u_y = c_null_ptr
+    if (size(u_y) > 0) p_u_y = c_loc(u_y)
+    stat = rm_quad_trapezoid_xy_u_f32(p_x, p_u_x, p_y, p_u_y, int(n, c_size_t), c_loc(result), dptr(detail))
+  end subroutine quad_trapezoid_xy_u_f32
+
+  subroutine quad_peak_area_with_baseline(x, y, u_y, i_start, i_end, n_base, result, stat, detail)
+    real(c_double), intent(in), target :: x(:)
+    real(c_double), intent(in), target :: y(:)
+    real(c_double), intent(in), target :: u_y(:)
+    integer, intent(in) :: i_start
+    integer, intent(in) :: i_end
+    integer, intent(in) :: n_base
+    type(rm_quad_uncertain), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_y, p_u_y
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(y) /= n .or. size(u_y) /= n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    p_u_y = c_null_ptr
+    if (size(u_y) > 0) p_u_y = c_loc(u_y)
+    stat = rm_quad_peak_area_with_baseline(p_x, p_y, p_u_y, int(n, c_size_t), int(i_start, c_size_t), int(i_end, c_size_t), int(n_base, c_size_t), c_loc(result), dptr(detail))
+  end subroutine quad_peak_area_with_baseline
+
+  subroutine quad_peak_area_with_baseline_f32(x, y, u_y, i_start, i_end, n_base, result, stat, detail)
+    real(c_float), intent(in), target :: x(:)
+    real(c_float), intent(in), target :: y(:)
+    real(c_float), intent(in), target :: u_y(:)
+    integer, intent(in) :: i_start
+    integer, intent(in) :: i_end
+    integer, intent(in) :: n_base
+    type(rm_quad_uncertain_f32), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    integer :: n
+    type(c_ptr) :: p_x, p_y, p_u_y
+    n = size(x)
+    ! A length mismatch is an invalid input; the buffers are never written past their size.
+    if (size(y) /= n .or. size(u_y) /= n) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    p_x = c_null_ptr
+    if (size(x) > 0) p_x = c_loc(x)
+    p_y = c_null_ptr
+    if (size(y) > 0) p_y = c_loc(y)
+    p_u_y = c_null_ptr
+    if (size(u_y) > 0) p_u_y = c_loc(u_y)
+    stat = rm_quad_peak_area_with_baseline_f32(p_x, p_y, p_u_y, int(n, c_size_t), int(i_start, c_size_t), int(i_end, c_size_t), int(n_base, c_size_t), c_loc(result), dptr(detail))
+  end subroutine quad_peak_area_with_baseline_f32
+
+  subroutine quad_ooura_sin(f, omega, options, result, stat, detail)
+    procedure(integrand) :: f
+    real(c_double), intent(in) :: omega
+    type(rm_quad_options), intent(in), target :: options
+    type(rm_quad_integral), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    type(holder), target :: h
+    h%f => f
+    stat = rm_quad_ooura_sin(c_funloc(trampoline), c_loc(h), omega, c_loc(options), &
+                        c_loc(result), dptr(detail))
+  end subroutine quad_ooura_sin
+
+  subroutine quad_ooura_cos(f, omega, options, result, stat, detail)
+    procedure(integrand) :: f
+    real(c_double), intent(in) :: omega
+    type(rm_quad_options), intent(in), target :: options
+    type(rm_quad_integral), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    type(holder), target :: h
+    h%f => f
+    stat = rm_quad_ooura_cos(c_funloc(trampoline), c_loc(h), omega, c_loc(options), &
+                        c_loc(result), dptr(detail))
+  end subroutine quad_ooura_cos
+
+  subroutine quad_filon_sin(f, a, b, omega, options, result, stat, detail)
+    procedure(integrand) :: f
+    real(c_double), intent(in) :: a, b, omega
+    type(rm_quad_options), intent(in), target :: options
+    type(rm_quad_integral), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    type(holder), target :: h
+    h%f => f
+    stat = rm_quad_filon_sin(c_funloc(trampoline), c_loc(h), a, b, omega, c_loc(options), &
+                        c_loc(result), dptr(detail))
+  end subroutine quad_filon_sin
+
+  subroutine quad_filon_cos(f, a, b, omega, options, result, stat, detail)
+    procedure(integrand) :: f
+    real(c_double), intent(in) :: a, b, omega
+    type(rm_quad_options), intent(in), target :: options
+    type(rm_quad_integral), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    type(holder), target :: h
+    h%f => f
+    stat = rm_quad_filon_cos(c_funloc(trampoline), c_loc(h), a, b, omega, c_loc(options), &
+                        c_loc(result), dptr(detail))
+  end subroutine quad_filon_cos
+
+  subroutine quad_cubature(f, lower, upper, limit, options, result, stat, detail)
+    procedure(integrand_n) :: f
+    real(c_double), intent(in), target :: lower(:), upper(:)
+    integer, intent(in) :: limit
+    type(rm_quad_options), intent(in), target :: options
+    type(rm_quad_integral), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    type(holder_n), target :: h
+    ! lower and upper must have the same size, which is the dimension.
+    if (size(lower) /= size(upper) .or. size(lower) == 0) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    h%f => f
+    stat = rm_quad_cubature(c_funloc(trampoline_n), c_loc(h), int(size(lower), c_int32_t), &
+                            c_loc(lower), c_loc(upper), int(limit, c_int32_t), c_loc(options), &
+                            c_loc(result), dptr(detail))
+  end subroutine quad_cubature
+
+  subroutine quad_triangle_sym2(f, vertices, result, stat, detail)
+    procedure(integrand_n) :: f
+    real(c_double), intent(in), target :: vertices(:, :)
+    real(c_double), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    type(holder_n), target :: h
+    ! vertices(:, k) is corner k: 2 coordinates for each of 3 corners.
+    if (size(vertices, 1) /= 2 .or. size(vertices, 2) /= 3) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    h%f => f
+    stat = rm_quad_triangle_sym2(c_funloc(trampoline_n), c_loc(h), c_loc(vertices), &
+                        c_loc(result), dptr(detail))
+  end subroutine quad_triangle_sym2
+
+  subroutine quad_tetrahedron_sym2(f, vertices, result, stat, detail)
+    procedure(integrand_n) :: f
+    real(c_double), intent(in), target :: vertices(:, :)
+    real(c_double), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    type(holder_n), target :: h
+    ! vertices(:, k) is corner k: 3 coordinates for each of 4 corners.
+    if (size(vertices, 1) /= 3 .or. size(vertices, 2) /= 4) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    h%f => f
+    stat = rm_quad_tetrahedron_sym2(c_funloc(trampoline_n), c_loc(h), c_loc(vertices), &
+                        c_loc(result), dptr(detail))
+  end subroutine quad_tetrahedron_sym2
+
+  subroutine quad_triangle_gauss(f, vertices, order, result, stat, detail)
+    procedure(integrand_n) :: f
+    real(c_double), intent(in), target :: vertices(:, :)
+    integer, intent(in) :: order
+    real(c_double), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    type(holder_n), target :: h
+    ! vertices(:, k) is corner k: 2 coordinates for each of 3 corners.
+    if (size(vertices, 1) /= 2 .or. size(vertices, 2) /= 3) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    h%f => f
+    stat = rm_quad_triangle_gauss(c_funloc(trampoline_n), c_loc(h), c_loc(vertices), int(order, c_int32_t), &
+                        c_loc(result), dptr(detail))
+  end subroutine quad_triangle_gauss
+
+  subroutine quad_tetrahedron_gauss(f, vertices, order, result, stat, detail)
+    procedure(integrand_n) :: f
+    real(c_double), intent(in), target :: vertices(:, :)
+    integer, intent(in) :: order
+    real(c_double), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    type(holder_n), target :: h
+    ! vertices(:, k) is corner k: 3 coordinates for each of 4 corners.
+    if (size(vertices, 1) /= 3 .or. size(vertices, 2) /= 4) then
+      stat = RM_QUAD_INVALID_INPUT
+      return
+    end if
+    h%f => f
+    stat = rm_quad_tetrahedron_gauss(c_funloc(trampoline_n), c_loc(h), c_loc(vertices), int(order, c_int32_t), &
+                        c_loc(result), dptr(detail))
+  end subroutine quad_tetrahedron_gauss
 
 end module ricemath_quad
