@@ -35,7 +35,7 @@ def enumerate_fns(root: Path) -> dict:
             continue
         ctx = None
         for i, line in enumerate(p.read_text(encoding="utf-8").splitlines()):
-            if line.startswith("#[cfg(test)]") or line.startswith("mod tests"):
+            if line.startswith(("#[cfg(test)]", "mod tests")):
                 break
             if line.startswith("impl"):
                 m = IMPL.match(line)
@@ -115,7 +115,7 @@ def spec_cites(root: Path) -> dict:
     out = {}
     for p in sorted((root / "spec").glob("*.yaml")):
         t = p.read_text(encoding="utf-8")
-        m = re.search(r"(?m)^citations:\n(.*?)(?=^\S)", t + "\nx", re.S)
+        m = re.search(r"(?m)^citations:\n(.*?)(?=^\S)", t + "\nx", re.DOTALL)
         if not m:
             continue
         for blk in re.split(r"(?m)^  - ", m.group(1))[1:]:
@@ -126,20 +126,23 @@ def spec_cites(root: Path) -> dict:
     return out
 
 
-def check_data(root: Path, fns: dict, works, funcs, gaps, first) -> list:
-    """Faults of the register data (without the generated files)."""
+def check_works(works: dict) -> list:
+    """Faults of the works table."""
     bad = []
     for key, w in works.items():
         if w.get("kind") not in WORK_KINDS:
             bad.append(f"work {key}: kind must be one of {sorted(WORK_KINDS)}")
-        for f in ("authors", "title", "checked"):
-            if f not in w:
-                bad.append(f"work {key}: write the key {f}")
+        bad += [f"work {key}: write the key {f}" for f in ("authors", "title", "checked") if f not in w]
+    return bad
+
+
+def check_gaps(root: Path, fns: dict, funcs, gaps, first) -> list:
+    """Faults of the gap list and of missing entries."""
+    bad = []
     for n in fns:
         if lookup(funcs, n) is None and n not in gaps:
             bad.append(f"{n}: no entry; add it to docs/bibliography/functions.toml or to docs/missing-citations.txt")
-    for n in fns:
-        if lookup(funcs, n) is not None and n not in gaps and not is_complete(root, funcs, n):
+        elif lookup(funcs, n) is not None and n not in gaps and not is_complete(root, funcs, n):
             bad.append(f"{n}: not complete (no read source with a locator, no derivation); add it to docs/missing-citations.txt with a reason")
     for n in gaps:
         if n not in first:
@@ -148,36 +151,53 @@ def check_data(root: Path, fns: dict, works, funcs, gaps, first) -> list:
             bad.append(f"{n}: gap name does not exist in src/")
         elif is_complete(root, funcs, n):
             bad.append(f"{n}: complete, remove it from docs/missing-citations.txt")
-    for n, e in funcs.items():
-        wild = n.endswith("::*")
-        if wild:
-            if not any(x.startswith(n[:-1]) for x in fns):
-                bad.append(f"{n}: no such type in src/")
-        elif n not in fns:
-            bad.append(f"{n}: name does not exist in src/")
-        k = e.get("kind")
-        if k not in KINDS:
-            bad.append(f"{n}: kind must be one of {sorted(KINDS)}")
-            continue
-        if k == "same-as":
-            if e.get("of") not in fns:
-                bad.append(f"{n}: same-as needs `of` = a public function")
-            continue
-        m = e.get("method")
-        if not m or not wild and (headings(root, m) is None or m.partition("#")[2] not in headings(root, m)):
-            if not wild or m:
-                bad.append(f"{n}: method heading is missing; write docs/methods/<module>.md#<heading> and its section")
-        for r in e.get("refs", []):
-            if r.get("work") not in works:
-                bad.append(f"{n}: ref names no work ({r.get('work')}); add it to docs/bibliography/works.toml")
-            if r.get("read") not in READS:
-                bad.append(f"{n}: read must be direct, via or none")
-            if r.get("role") not in ROLES:
-                bad.append(f"{n}: role must be one of {sorted(ROLES)}")
-            if r.get("read") == "via" and r.get("via") not in works:
-                bad.append(f"{n}: read via needs `via` = the key of the work that was read")
-            if r.get("read") in ("direct", "via") and r.get("locator", "missing") == "missing":
-                bad.append(f"{n}: a direct or via ref needs a locator; write the page or equation that was read")
+    return bad
+
+
+def check_ref(n: str, r: dict, works: dict) -> list:
+    """Faults of one ref."""
+    bad = []
+    if r.get("work") not in works:
+        bad.append(f"{n}: ref names no work ({r.get('work')}); add it to docs/bibliography/works.toml")
+    if r.get("read") not in READS:
+        bad.append(f"{n}: read must be direct, via or none")
+    if r.get("role") not in ROLES:
+        bad.append(f"{n}: role must be one of {sorted(ROLES)}")
+    if r.get("read") == "via" and r.get("via") not in works:
+        bad.append(f"{n}: read via needs `via` = the key of the work that was read")
+    if r.get("read") in ("direct", "via") and r.get("locator", "missing") == "missing":
+        bad.append(f"{n}: a direct or via ref needs a locator; write the page or equation that was read")
+    return bad
+
+
+def check_entry(root: Path, fns: dict, works: dict, n: str, e: dict) -> list:
+    """Faults of one entry of functions.toml."""
+    bad = []
+    wild = n.endswith("::*")
+    if wild:
+        if not any(x.startswith(n[:-1]) for x in fns):
+            bad.append(f"{n}: no such type in src/")
+    elif n not in fns:
+        bad.append(f"{n}: name does not exist in src/")
+    k = e.get("kind")
+    if k not in KINDS:
+        return [*bad, f"{n}: kind must be one of {sorted(KINDS)}"]
+    if k == "same-as":
+        if e.get("of") not in fns:
+            bad.append(f"{n}: same-as needs `of` = a public function")
+        return bad
+    m = e.get("method")
+    heads = headings(root, m) if m else None
+    if (not m or not wild) and (heads is None or m.partition("#")[2] not in heads) and (not wild or m):
+        bad.append(f"{n}: method heading is missing; write docs/methods/<module>.md#<heading> and its section")
+    for r in e.get("refs", []):
+        bad += check_ref(n, r, works)
+    return bad
+
+
+def check_spec(root: Path, works: dict, funcs: dict) -> list:
+    """Faults of the spec citations that carry a work key."""
+    bad = []
     for n, cs in spec_cites(root).items():
         for w, rd in cs:
             reg = [READS[r.get("read", "none")] for fn, e in funcs.items() if fn == n for r in e.get("refs", []) if r.get("work") == w]
@@ -186,6 +206,14 @@ def check_data(root: Path, fns: dict, works, funcs, gaps, first) -> list:
             elif reg and READS.get(rd, 0) > max(reg):
                 bad.append(f"spec/{n}.yaml: read {rd} says more than the register")
     return bad
+
+
+def check_data(root: Path, fns: dict, works, funcs, gaps, first) -> list:
+    """Faults of the register data (without the generated files)."""
+    bad = check_works(works) + check_gaps(root, fns, funcs, gaps, first)
+    for n, e in funcs.items():
+        bad += check_entry(root, fns, works, n, e)
+    return bad + check_spec(root, works, funcs)
 
 
 def cite(w: dict) -> str:
@@ -269,9 +297,9 @@ def rustdoc(text: str, edits: dict) -> str:
     """Rewrite the References part of the doc comment of each function. edits: line index to lines."""
     lines = text.split("\n")
     for i in sorted(edits, reverse=True):
-        ind = re.match(r"\s*", lines[i]).group(0)
+        ind = lines[i][: len(lines[i]) - len(lines[i].lstrip())]
         j = i - 1
-        while j >= 0 and (lines[j].strip().startswith("///") or lines[j].strip().startswith("#[")):
+        while j >= 0 and (lines[j].strip().startswith(("///", "#["))):
             j -= 1
         s = j + 1
         docs = [x for x in range(s, i) if lines[x].strip().startswith("///")]
@@ -297,7 +325,7 @@ def expected(root: Path, fns, works, funcs, gaps) -> dict:
     out[root / "docs/bibliography/works.bib"] = make_bib(works)
     out[root / "docs/pages/bibliography.md"] = make_page(works, funcs)
     per = {}
-    for n, e in funcs.items():
+    for n in funcs:
         if n in fns and not n.endswith("::*"):
             p, i, _ = fns[n]
             per.setdefault(p, {})[i] = fn_lines(works, funcs, gaps, n, is_complete(root, funcs, n))
