@@ -3,7 +3,6 @@ package quad
 import (
 	"errors"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -36,14 +35,11 @@ func TestQAGPReplay(t *testing.T) {
 
 // qagpReplay compares QAGP with the rows of tests/data/qagp*.tsv, read in place.
 func qagpReplay[T Float](t *testing.T) {
-	name := "../tests/data/qagp.tsv"
+	name := "tests/data/qagp.tsv"
 	if is32[T]() {
-		name = "../tests/data/qagp_f32.tsv"
+		name = "tests/data/qagp_f32.tsv"
 	}
-	data, err := os.ReadFile(name)
-	if err != nil {
-		t.Fatal(err)
-	}
+	data := repoFile(t, name)
 	rows, converged := 0, 0
 	header := true
 	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
