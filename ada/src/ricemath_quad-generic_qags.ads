@@ -4,7 +4,7 @@ with Ricemath_Quad.Generic_Kronrod;
 with Ricemath_Quad.Generic_Types;
 
 --  Port of src/qags.rs, src/qagi.rs and src/extrapolation.rs (QUADPACK
---  dqagse, dqagie, dqk15i and the epsilon algorithm dqelg).
+--  dqagse, dqagie, dqagpe, dqk15i and the epsilon algorithm dqelg).
 
 generic
    type Real is digits <>;
@@ -44,6 +44,25 @@ is
    function Qagi
      (F        : Gauss.Integrand;
       A, B     : Real;
+      Opts     : Types.Options;
+      Capacity : Natural := Default_Capacity) return Types.Outcome;
+
+   --  The break points of Qagp, in the order of integration.
+   type Real_Vector is array (Positive range <>) of Real;
+
+   --  Integrates F over [A, B] with break points at known places (QUADPACK
+   --  dqagp). Points must lie strictly inside the interval, in the order
+   --  from A toward B, and fewer than Capacity. Empty Points call Qags.
+   --  Each gap between points starts as one piece of the 21-point pair.
+   --  Reversed limits negate the value.
+   --  Units: as for Qags.
+   --  Errors: Invalid_Input for bad options, a limit that is not finite or
+   --  bad Points (reason "points"); Non_Finite_Value when F returns NaN or
+   --  infinity.
+   function Qagp
+     (F        : Gauss.Integrand;
+      A, B     : Real;
+      Points   : Real_Vector;
       Opts     : Types.Options;
       Capacity : Natural := Default_Capacity) return Types.Outcome;
 end Ricemath_Quad.Generic_Qags;
