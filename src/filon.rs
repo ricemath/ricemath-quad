@@ -51,7 +51,7 @@ const DEPTH: usize = 64;
 /// # References
 ///
 /// - Method: `docs/methods/filon.md#filon_sin`.
-/// - Source gap: derivation of the panel rule and of the moments is not written in full.
+/// - Source gap: `derivation of the panel rule and of the moments is not written in full`.
 pub fn filon_sin<T: Float, F: FnMut(T) -> T>(
     f: F,
     a: T,
@@ -93,7 +93,7 @@ pub fn filon_sin<T: Float, F: FnMut(T) -> T>(
 /// # References
 ///
 /// - Method: `docs/methods/filon.md#filon_cos`.
-/// - Source gap: derivation of the panel rule and of the moments is not written in full.
+/// - Source gap: `derivation of the panel rule and of the moments is not written in full`.
 pub fn filon_cos<T: Float, F: FnMut(T) -> T>(
     f: F,
     a: T,

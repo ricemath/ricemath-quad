@@ -70,7 +70,7 @@ fn simpson<T: Float>(a: T, b: T, fa: T, fm: T, fb: T) -> T {
 /// # References
 ///
 /// - Method: `docs/methods/adaptive_simpson.md#adaptive_simpson`.
-/// - Source gap: the spec names only the classical adaptive Simpson method; no source was read.
+/// - Source gap: `the spec names only the classical adaptive Simpson method; no source was read`.
 pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

@@ -65,7 +65,7 @@ pub const GAUSS_LEGENDRE_ORDERS: &[u32] = &tables::GL_ORDERS;
 /// # References
 ///
 /// - Method: `docs/methods/gauss.md#gauss_legendre`.
-/// - Rice, tools/oracle/rules.py of this repository (generator of the node and weight tables) (constants; locator: functions gauss_legendre, check_degree; read: direct).
+/// - `ricemath-oracle`: constants; locator `functions gauss_legendre, check_degree`; read: direct.
 pub fn gauss_legendre<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

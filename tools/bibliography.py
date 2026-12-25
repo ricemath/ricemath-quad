@@ -256,14 +256,12 @@ def fn_lines(works: dict, funcs: dict, gaps: dict, name: str, complete: bool) ->
     """The lines of the References part of the rustdoc of one function."""
     e = funcs[name]
     if e["kind"] == "same-as":
-        return [f"Same method as `{e["of"]}`."] + ([] if complete else [f"Source gap: {gaps.get(name, 'see docs/missing-citations.txt')}."])
+        return [f"Same method as `{e['of']}`."] + ([] if complete else [f"Source gap: `{gaps.get(name, 'see docs/missing-citations.txt')}`."])
     out = [f"Method: `{e['method']}`."]
     for r in e.get("refs", []):
-        w = works[r["work"]]
-        short = f"{w['authors'][0].split(',')[0]} {w.get('year', '')}".strip()
-        out.append(f"{short}, {w['title']} ({r['role']}; locator: {r.get('locator', 'missing')}; read: {r['read']}).")
+        out.append(f"`{r['work']}`: {r['role']}; locator `{r.get('locator', 'missing')}`; read: {r['read']}.")
     if not complete:
-        out.append(f"Source gap: {gaps.get(name, 'see docs/missing-citations.txt')}.")
+        out.append(f"Source gap: `{gaps.get(name, 'see docs/missing-citations.txt')}`.")
     return out
 
 

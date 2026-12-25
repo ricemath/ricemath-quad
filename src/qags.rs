@@ -56,9 +56,9 @@ use crate::{Error, Float, Integral, Options, Status, Workspace};
 /// # References
 ///
 /// - Method: `docs/methods/qags.md#qags`.
-/// - Piessens, QUADPACK Fortran routines dqag, dqage, dqags, dqagse, dqagi, dqagie, dqk15 to dqk61, dqk15i, dqelg, dqpsrt (public domain) (algorithm; locator: subroutines dqags, dqagse, dqpsrt (prologue and code); read: direct).
-/// - Piessens 1983, QUADPACK: A Subroutine Package for Automatic Integration (see-also; locator: missing; read: none).
-/// - SciPy developers, scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py) (see-also; locator: missing; read: none).
+/// - `quadpack-netlib`: algorithm; locator `subroutines dqags, dqagse, dqpsrt (prologue and code)`; read: direct.
+/// - `quadpack1983`: see-also; locator `missing`; read: none.
+/// - `scipy-1-16-3`: see-also; locator `missing`; read: none.
 pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(
     mut f: F,
     a: T,
@@ -127,8 +127,8 @@ pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(
 /// # References
 ///
 /// - Method: `docs/methods/qags.md#qagp`.
-/// - Piessens, QUADPACK Fortran routines dqag, dqage, dqags, dqagse, dqagi, dqagie, dqk15 to dqk61, dqk15i, dqelg, dqpsrt (public domain) (algorithm; locator: missing; read: none).
-/// - Source gap: only the QUADPACK routine dqagpe is named and it was not read; derivation not written.
+/// - `quadpack-netlib`: algorithm; locator `missing`; read: none.
+/// - Source gap: `only the QUADPACK routine dqagpe is named and it was not read; derivation not written`.
 pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(
     mut f: F,
     a: T,

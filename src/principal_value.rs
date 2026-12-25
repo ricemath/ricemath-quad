@@ -90,7 +90,7 @@ fn first_bad(a: Status, b: Status) -> Status {
 /// # References
 ///
 /// - Method: `docs/methods/principal_value.md#cauchy_pv`.
-/// - Piessens 1983, QUADPACK: A Subroutine Package for Automatic Integration (see-also; locator: missing; read: none).
+/// - `quadpack1983`: see-also; locator `missing`; read: none.
 pub fn cauchy_pv<T: Float, F: FnMut(T) -> T, const N: usize>(
     mut f: F,
     a: T,

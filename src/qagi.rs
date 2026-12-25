@@ -58,8 +58,8 @@ use crate::{Error, Float, Integral, Options, Workspace};
 /// # References
 ///
 /// - Method: `docs/methods/qagi.md#qagi`.
-/// - Piessens, QUADPACK Fortran routines dqag, dqage, dqags, dqagse, dqagi, dqagie, dqk15 to dqk61, dqk15i, dqelg, dqpsrt (public domain) (algorithm; locator: subroutines dqagi, dqagie, dqk15i (prologue and code); read: direct).
-/// - Piessens 1983, QUADPACK: A Subroutine Package for Automatic Integration (see-also; locator: missing; read: none).
+/// - `quadpack-netlib`: algorithm; locator `subroutines dqagi, dqagie, dqk15i (prologue and code)`; read: direct.
+/// - `quadpack1983`: see-also; locator `missing`; read: none.
 pub fn qagi<T: Float, F: FnMut(T) -> T, const N: usize>(
     mut f: F,
     a: T,

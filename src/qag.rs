@@ -65,8 +65,8 @@ use crate::workspace::{Segment, Workspace};
 /// # References
 ///
 /// - Method: `docs/methods/qag.md#qag`.
-/// - Piessens, QUADPACK Fortran routines dqag, dqage, dqags, dqagse, dqagi, dqagie, dqk15 to dqk61, dqk15i, dqelg, dqpsrt (public domain) (algorithm; locator: subroutines dqag, dqage, dqpsrt (prologue and code); read: direct).
-/// - Piessens 1983, QUADPACK: A Subroutine Package for Automatic Integration (see-also; locator: missing; read: none).
+/// - `quadpack-netlib`: algorithm; locator `subroutines dqag, dqage, dqpsrt (prologue and code)`; read: direct.
+/// - `quadpack1983`: see-also; locator `missing`; read: none.
 pub fn qag<T: Float, F: FnMut(T) -> T, const N: usize>(
     mut f: F,
     a: T,

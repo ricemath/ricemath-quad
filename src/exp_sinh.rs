@@ -50,9 +50,9 @@ use crate::{Error, Float, Integral, Options, Status};
 /// # References
 ///
 /// - Method: `docs/methods/exp_sinh.md#exp_sinh`.
-/// - Takahasi 1973, Double Exponential Formulas for Numerical Integration (algorithm; locator: missing; read: none).
-/// - SciPy developers, scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py) (see-also; locator: missing; read: none).
-/// - Source gap: only a paper that nobody read; derivation is not written.
+/// - `takahasi1974`: algorithm; locator `missing`; read: none.
+/// - `scipy-1-16-3`: see-also; locator `missing`; read: none.
+/// - Source gap: `only a paper that nobody read; derivation is not written`.
 pub fn exp_sinh<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

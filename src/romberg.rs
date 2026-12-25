@@ -55,7 +55,7 @@ use crate::{Error, Float, Integral, Options, Status};
 /// # References
 ///
 /// - Method: `docs/methods/romberg.md#romberg`.
-/// - Source gap: the spec names only the classical Romberg method; no source was read.
+/// - Source gap: `the spec names only the classical Romberg method; no source was read`.
 pub fn romberg<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

@@ -64,7 +64,7 @@ fn validate<T: Float>(values: &[T]) -> Result<(), Error<T>> {
 /// # References
 ///
 /// - Method: `docs/methods/sampled.md#trapezoid`.
-/// - SciPy developers, scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py) (see-also; locator: function trapezoid (numpy); read: none).
+/// - `scipy-1-16-3`: see-also; locator `function trapezoid (numpy)`; read: none.
 pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
     validate(y)?;
     validate(&[dx])?;
@@ -124,7 +124,7 @@ pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
 /// # References
 ///
 /// - Method: `docs/methods/sampled.md#trapezoid_x`.
-/// - SciPy developers, scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py) (see-also; locator: function trapezoid (numpy); read: none).
+/// - `scipy-1-16-3`: see-also; locator `function trapezoid (numpy)`; read: none.
 pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
     if x.len() != y.len() {
         return Err(Error::InvalidInput {
@@ -202,8 +202,8 @@ pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
 /// # References
 ///
 /// - Method: `docs/methods/sampled.md#simpson`.
-/// - SciPy developers, scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py) (algorithm; locator: function simpson and _basic_simpson; read: direct).
-/// - Cartwright 2017, Simpson's Rule Cumulative Integration with MS Excel and Irregularly-spaced Data (see-also; locator: cited in the References of scipy.integrate.simpson (scipy 1.16.3); the paper was not read; read: via).
+/// - `scipy-1-16-3`: algorithm; locator `function simpson and _basic_simpson`; read: direct.
+/// - `cartwright2017`: see-also; locator `cited in the References of scipy.integrate.simpson (scipy 1.16.3); the paper was not read`; read: via.
 pub fn simpson<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
     validate(y)?;
     validate(&[dx])?;
@@ -512,7 +512,7 @@ pub fn cumulative_trapezoid<T: Float>(y: &[T], dx: T, out: &mut [T]) -> Result<(
 /// # References
 ///
 /// - Method: `docs/methods/sampled.md#weights_simpson_x`.
-/// - Source gap: derivation of the weights is not written in full.
+/// - Source gap: `derivation of the weights is not written in full`.
 pub fn weights_simpson_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error<T>> {
     check_x(x)?;
     check_len(x.len(), out.len())?;
@@ -567,7 +567,7 @@ pub fn weights_simpson_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error<T
 /// # References
 ///
 /// - Method: `docs/methods/sampled.md#simpson_x`.
-/// - Source gap: derivation of the weights is not written in full; see weights_simpson_x.
+/// - Source gap: `derivation of the weights is not written in full; see weights_simpson_x`.
 pub fn simpson_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
     check_x(x)?;
     check_len(x.len(), y.len())?;
@@ -622,7 +622,7 @@ pub fn simpson_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
 /// # References
 ///
 /// - Method: `docs/methods/sampled.md#cumulative_simpson_x`.
-/// - Source gap: derivation of the strip formulas is not written in full.
+/// - Source gap: `derivation of the strip formulas is not written in full`.
 pub fn cumulative_simpson_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Result<(), Error<T>> {
     check_x(x)?;
     check_len(x.len(), y.len())?;
@@ -676,7 +676,7 @@ pub fn cumulative_simpson_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Result
 /// # References
 ///
 /// - Method: `docs/methods/sampled.md#weights_between`.
-/// - Source gap: derivation of the cut-strip weights is not written in full.
+/// - Source gap: `derivation of the cut-strip weights is not written in full`.
 pub fn weights_between<T: Float>(x: &[T], a: T, b: T, out: &mut [T]) -> Result<(), Error<T>> {
     check_x(x)?;
     check_len(x.len(), out.len())?;
@@ -1003,7 +1003,7 @@ pub fn trapezoid_xy_u<T: Float>(
 /// # References
 ///
 /// - Method: `docs/methods/sampled.md#peak_area_with_baseline`.
-/// - Source gap: derivation of the baseline and its uncertainty is not written in full.
+/// - Source gap: `derivation of the baseline and its uncertainty is not written in full`.
 pub fn peak_area_with_baseline<T: Float>(
     x: &[T],
     y: &[T],
