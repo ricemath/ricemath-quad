@@ -258,7 +258,7 @@ The double exponential functions ([exp_sinh](#exp_sinh), [sinh_sinh](#sinh_sinh)
 
 ## Oscillating integrals
 
-Functions for a curve multiplied by a sine or cosine wave, for example `sin(x) / x`. A plain rule needs very many points for a fast wave. These rules use the wave exactly, so they stay accurate from a slow wave to a very fast one. Go and JavaScript (WebAssembly) have `ooura_sin`, `ooura_cos`, `filon_sin` and `filon_cos` as `OouraSin`, `OouraCos`, `FilonSin`, `FilonCos` and `oouraSin`, `oouraCos`, `filonSin`, `filonCos`. Ada and the Excel add-in do not have them yet.
+Functions for a curve multiplied by a sine or cosine wave, for example `sin(x) / x`. A plain rule needs very many points for a fast wave. These rules use the wave exactly, so they stay accurate from a slow wave to a very fast one. Go and JavaScript (WebAssembly) have `ooura_sin`, `ooura_cos`, `filon_sin` and `filon_cos` as `OouraSin`, `OouraCos`, `FilonSin`, `FilonCos` and `oouraSin`, `oouraCos`, `filonSin`, `filonCos`. The Excel add-in cannot offer them, because a cell range holds data and not a function. Ada does not have them yet.
 
 ### ooura_sin
 **In plain words:** Adds up `f(x)` times `sin(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / x`.  
@@ -316,7 +316,7 @@ Functions for a curve multiplied by a sine or cosine wave, for example `sin(x) /
 
 ## Integrals in 2 or more dimensions
 
-Functions for an integral over a box, over a region whose limits depend on the outer variables, or over a triangle or a tetrahedron. They live in the module `cubature`. A box of 2 to 8 dimensions is the job of [cubature](#cubature). Above 6 dimensions, or for a rough function, a quasi-Monte Carlo library (`qmc`) is the better choice. The functions with no `_u` variant have no first-order rule that is useful here, because the closures give values only. `cubature` is in Rust, Go and JavaScript (WebAssembly, `quad.f64.cubature`). The other functions of this section, Ada and the Excel add-in are not available there yet.
+Functions for an integral over a box, over a region whose limits depend on the outer variables, or over a triangle or a tetrahedron. They live in the module `cubature`. A box of 2 to 8 dimensions is the job of [cubature](#cubature). Above 6 dimensions, or for a rough function, a quasi-Monte Carlo library (`qmc`) is the better choice. The functions with no `_u` variant have no first-order rule that is useful here, because the closures give values only. `cubature` is in Rust, Go and JavaScript (WebAssembly, `quad.f64.cubature`). The other functions of this section are not available in WebAssembly yet. Ada does not have this section yet, and the Excel add-in cannot offer it, because a cell range holds no function.
 
 ### cubature
 **In plain words:** Adds up a function of 2 to 8 variables over a box, and splits the box where the estimate of the error is largest.  

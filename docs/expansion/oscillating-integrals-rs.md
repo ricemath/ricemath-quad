@@ -48,7 +48,8 @@ forms and exact integration by parts). Test: `tests/oscillatory.rs` at `epsabs =
 
 - Go: `OouraSin`, `OouraCos`, `FilonSin`, `FilonCos` (`go/oscillating.go`, test `go/oscillating_test.go`).
 - WebAssembly and JavaScript: `oouraSin`, `oouraCos`, `filonSin`, `filonCos` (`wasm/js/quad.js`, test `wasm/tests/oscillating.mjs`).
-- Ada and the Excel add-in: not yet.
+- Excel add-in: not offered. An Excel range holds data, not a function to call; `docs/excel.md` names the four functions and sends the reader to the WebAssembly wrapper.
+- Ada: not yet.
 
 ## Left out, with the reason
 
