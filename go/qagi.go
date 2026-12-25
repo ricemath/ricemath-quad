@@ -93,6 +93,8 @@ type run[T Float] struct {
 	iroff1, iroff2, iroff3       int
 	extrap, noext, ierro, direct bool
 	points                       uint32
+	levels                       bool   // QAGP: rank pieces by bisection level, not by width
+	levelMax                     uint32 // level limit when levels is set
 }
 
 func adaptive[T Float](rl rule[T], points uint32, opts Options[T], work *Workspace[T]) (Integral[T], error) {
@@ -208,7 +210,7 @@ func (s *run[T]) bisect() (old Segment[T], mid, erro12 T, err error) {
 // extrapolate runs the dqagse extrapolation branch; it returns true when the loop must stop.
 func (s *run[T]) extrapolate(old Segment[T], mid, erro12 T) bool {
 	w := s.work
-	if w.Len() == 2 {
+	if w.Len() == 2 && !s.levels {
 		s.erlarg, s.ertest = s.errsum, s.errbnd
 		s.table.Append(s.area)
 		return false
@@ -217,11 +219,11 @@ func (s *run[T]) extrapolate(old Segment[T], mid, erro12 T) bool {
 		return false
 	}
 	s.erlarg -= old.Abserr
-	if fabs(mid-old.A) > s.small {
+	if (s.levels && old.Level+1 < s.levelMax) || (!s.levels && fabs(mid-old.A) > s.small) {
 		s.erlarg += erro12
 	}
 	if !s.extrap {
-		if seg := w.segments[s.index]; fabs(seg.B-seg.A) > s.small {
+		if s.large(w.segments[s.index]) {
 			return false
 		}
 		s.extrap, s.rank = true, 1
@@ -247,7 +249,18 @@ func (s *run[T]) extrapolate(old Segment[T], mid, erro12 T) bool {
 	}
 	s.index, _ = w.LargestError()
 	s.rank, s.extrap, s.small, s.erlarg = 0, false, s.small*T(0.5), s.errsum
+	if s.levels {
+		s.levelMax++
+	}
 	return false
+}
+
+// large reports whether a piece still needs splitting before extrapolation.
+func (s *run[T]) large(seg Segment[T]) bool {
+	if s.levels {
+		return seg.Level < s.levelMax
+	}
+	return fabs(seg.B-seg.A) > s.small
 }
 
 // nextLarge looks for the next ranked interval that is still large; it sets s.index when found.
@@ -258,7 +271,7 @@ func (s *run[T]) nextLarge() bool {
 	}
 	for ; s.rank < upper; s.rank++ {
 		s.index = s.order[s.rank]
-		if seg := s.work.segments[s.index]; fabs(seg.B-seg.A) > s.small {
+		if s.large(s.work.segments[s.index]) {
 			return true
 		}
 	}

@@ -127,3 +127,15 @@ func Example_errors() {
 	// x = 0.5, value = NaN
 	// error: the integrand returned NaN at x = 0.5
 }
+
+func ExampleQAGP() {
+	work := quad.NewWorkspace[float64](quad.DefaultCapacity)
+	r, err := quad.QAGP(func(x float64) float64 { return math.Abs(x - 0.25) },
+		0, 1, []float64{0.25}, quad.DefaultOptions[float64](), work)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("qagp: %.12g %s evaluations %d steps %d\n", r.Value, r.Status, r.Evaluations, r.Steps)
+	// Output:
+	// qagp: 0.3125 Converged evaluations 42 steps 2
+}
