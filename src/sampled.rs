@@ -408,10 +408,10 @@ pub fn cumulative_trapezoid_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Resu
     check_len(x.len(), out.len())?;
     check_samples(y)?;
     let mut acc = T::ZERO;
-    out[0] = acc;
+    put(out, 0, acc);
     for i in 1..x.len() {
-        acc += (x[i] - x[i - 1]) * (y[i - 1] + y[i]) * T::HALF;
-        out[i] = acc;
+        acc += (at(x, i) - at(x, i - 1)) * (at(y, i - 1) + at(y, i)) * T::HALF;
+        put(out, i, acc);
     }
     Ok(())
 }
@@ -446,10 +446,10 @@ pub fn cumulative_trapezoid<T: Float>(y: &[T], dx: T, out: &mut [T]) -> Result<(
     validate(&[dx])?;
     check_len(y.len(), out.len())?;
     let mut acc = T::ZERO;
-    out[0] = acc;
+    put(out, 0, acc);
     for i in 1..y.len() {
-        acc += dx * (y[i - 1] + y[i]) * T::HALF;
-        out[i] = acc;
+        acc += dx * (at(y, i - 1) + at(y, i)) * T::HALF;
+        put(out, i, acc);
     }
     Ok(())
 }
@@ -493,15 +493,18 @@ pub fn weights_simpson_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error<T
     let intervals = n - 1;
     for p in 0..intervals / 2 {
         let i = 2 * p;
-        let w = pair_weights(x[i + 1] - x[i], x[i + 2] - x[i + 1]);
+        let w = pair_weights(at(x, i + 1) - at(x, i), at(x, i + 2) - at(x, i + 1));
         for (k, wk) in w.iter().enumerate() {
-            out[i + k] += *wk;
+            add_at(out, i + k, *wk);
         }
     }
     if intervals % 2 == 1 {
-        let w = tail_weights(x[n - 2] - x[n - 3], x[n - 1] - x[n - 2]);
+        let w = tail_weights(
+            at(x, n - 2) - at(x, n - 3),
+            at(x, n - 1) - at(x, n - 2),
+        );
         for (k, wk) in w.iter().enumerate() {
-            out[n - 3 + k] += *wk;
+            add_at(out, n - 3 + k, *wk);
         }
     }
     Ok(())
@@ -536,18 +539,21 @@ pub fn simpson_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
     check_samples(y)?;
     let n = x.len();
     if n == 2 {
-        return Ok((x[1] - x[0]) * (y[0] + y[1]) * T::HALF);
+        return Ok((at(x, 1) - at(x, 0)) * (at(y, 0) + at(y, 1)) * T::HALF);
     }
     let intervals = n - 1;
     let mut sum = T::ZERO;
     for p in 0..intervals / 2 {
         let i = 2 * p;
-        let w = pair_weights(x[i + 1] - x[i], x[i + 2] - x[i + 1]);
-        sum += w[0] * y[i] + w[1] * y[i + 1] + w[2] * y[i + 2];
+        let w = pair_weights(at(x, i + 1) - at(x, i), at(x, i + 2) - at(x, i + 1));
+        sum += dot3(&w, y, i);
     }
     if intervals % 2 == 1 {
-        let w = tail_weights(x[n - 2] - x[n - 3], x[n - 1] - x[n - 2]);
-        sum += w[0] * y[n - 3] + w[1] * y[n - 2] + w[2] * y[n - 1];
+        let w = tail_weights(
+            at(x, n - 2) - at(x, n - 3),
+            at(x, n - 1) - at(x, n - 2),
+        );
+        sum += dot3(&w, y, n - 3);
     }
     Ok(sum)
 }
@@ -587,18 +593,18 @@ pub fn cumulative_simpson_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Result
     check_samples(y)?;
     let n = x.len();
     let mut acc = T::ZERO;
-    out[0] = acc;
+    put(out, 0, acc);
     for i in 0..n - 1 {
         if n == 2 {
-            acc += (x[1] - x[0]) * (y[0] + y[1]) * T::HALF;
+            acc += (at(x, 1) - at(x, 0)) * (at(y, 0) + at(y, 1)) * T::HALF;
         } else if i == 0 {
-            let w = head_weights(x[1] - x[0], x[2] - x[1]);
-            acc += w[0] * y[0] + w[1] * y[1] + w[2] * y[2];
+            let w = head_weights(at(x, 1) - at(x, 0), at(x, 2) - at(x, 1));
+            acc += dot3(&w, y, 0);
         } else {
-            let w = tail_weights(x[i] - x[i - 1], x[i + 1] - x[i]);
-            acc += w[0] * y[i - 1] + w[1] * y[i] + w[2] * y[i + 1];
+            let w = tail_weights(at(x, i) - at(x, i - 1), at(x, i + 1) - at(x, i));
+            acc += dot3(&w, y, i - 1);
         }
-        out[i + 1] = acc;
+        put(out, i + 1, acc);
     }
     Ok(())
 }
@@ -633,22 +639,23 @@ pub fn weights_between<T: Float>(x: &[T], a: T, b: T, out: &mut [T]) -> Result<(
     check_x(x)?;
     check_len(x.len(), out.len())?;
     let n = x.len();
-    if !a.is_finite() || !b.is_finite() || !(a < b) || a < x[0] || b > x[n - 1] {
+    if !a.is_finite() || !b.is_finite() || a >= b || a < at(x, 0) || b > at(x, n - 1) {
         return Err(bad("limits must satisfy x[0] <= a < b <= x[n-1]"));
     }
     for o in out.iter_mut() {
         *o = T::ZERO;
     }
     for i in 0..n - 1 {
-        let lo = a.max(x[i]);
-        let hi = b.min(x[i + 1]);
+        let (xi, xn) = (at(x, i), at(x, i + 1));
+        let lo = a.max(xi);
+        let hi = b.min(xn);
         if lo < hi {
-            let h = x[i + 1] - x[i];
-            let s_lo = (lo - x[i]) / h;
-            let s_hi = (hi - x[i]) / h;
+            let h = xn - xi;
+            let s_lo = (lo - xi) / h;
+            let s_hi = (hi - xi) / h;
             let half_w = (hi - lo) * T::HALF;
-            out[i] += half_w * ((T::ONE - s_lo) + (T::ONE - s_hi));
-            out[i + 1] += half_w * (s_lo + s_hi);
+            add_at(out, i, half_w * ((T::ONE - s_lo) + (T::ONE - s_hi)));
+            add_at(out, i + 1, half_w * (s_lo + s_hi));
         }
     }
     Ok(())
@@ -699,8 +706,8 @@ pub fn trapezoid_x_u<T: Float>(x: &[T], y: &[T], u_y: &[T]) -> Result<(T, T), Er
     let mut var = T::ZERO;
     for i in 0..x.len() {
         let w = trap_weight(x, i);
-        value += w * y[i];
-        let t = w * u_y[i];
+        value += w * at(y, i);
+        let t = w * at(u_y, i);
         var += t * t;
     }
     Ok((value, var.sqrt()))
