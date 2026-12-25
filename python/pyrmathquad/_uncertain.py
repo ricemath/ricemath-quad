@@ -5,7 +5,6 @@
 import ctypes as ct
 from collections.abc import Sequence
 
-
 from . import _native as native
 from ._errors import InvalidInputError, check
 
