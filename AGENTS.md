@@ -130,3 +130,9 @@
 1. A Swift row edits `swift/`, `tools/gen_swift.py`, `tools/gate.sh`, `docs/language-coverage.md` and the user pages that the task names. `swift/Sources/RiceMathQuad/Quad.swift` is made by `tools/gen_swift.py`; do not edit it by hand.
 2. The manifest has no `unsafeFlags`; the tests have no skip call. Build output goes to `target/swift`, never to `swift/.build/` (listed in `.gitignore`).
 3. A missing tool, library file or symbol is a failure of the gate, not a skip.
+
+## 10. Visual Basic rows (`vb/`)
+
+1. A Visual Basic row edits `vb/`, `tools/gate.sh`, `tools/check_pages.py` and the user pages that the task names. Visual Basic has no wrapper of its own: it calls the C# assembly `RiceMath.Quad`.
+2. `vb/example/` holds the example that the page `vb/README.md` shows; the gate compares the page with it. `vb/tests/` holds a plain test program (no test package).
+3. Build output goes to `target/vb`, never to `vb/`. A missing tool (`dotnet`) is a failure of the gate, not a skip.

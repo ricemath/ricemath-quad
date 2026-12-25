@@ -514,6 +514,8 @@ printfn "area: %.6f" r.Value
 
 ## Visual Basic
 
+There is a [page for Visual Basic](https://github.com/ricemath/ricemath-quad/blob/main/vb/README.md) with a tested example.
+
 ```vb
 Imports RiceMath.Quad
 
