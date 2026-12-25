@@ -1,11 +1,9 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Integrals of sampled data: weights, running integrals and uncertainty (ctypes layer)."""
 # ctypes types are built at run time and have no static type: Any is the honest annotation.
-# ruff: noqa: ANN401
 
 import ctypes as ct
 from collections.abc import Sequence
-from inspect import Parameter, Signature
 from typing import Any
 
 from . import _native as native
@@ -105,9 +103,6 @@ def _make(name: str, suffix: str) -> Any:
         return result.value if kind == "one" else (result.value, result.uncertainty)
 
     call.__name__ = name + suffix
-    call.__signature__ = Signature(  # type: ignore[attr-defined]
-        [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in arrays + scalars]
-    )
     return call
 
 
