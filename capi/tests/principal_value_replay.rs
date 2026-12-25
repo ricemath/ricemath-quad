@@ -39,8 +39,18 @@ fn run(
     c: f64,
     eps: (f64, f64),
 ) -> (i32, RmQuadIntegral<f64>) {
-    let o = RmQuadOptions { epsabs: eps.0, epsrel: eps.1, max_evaluations: 200_000 };
-    let mut out = RmQuadIntegral { value: 0.0, abserr: 0.0, evaluations: 0, steps: 0, status: -1 };
+    let o = RmQuadOptions {
+        epsabs: eps.0,
+        epsrel: eps.1,
+        max_evaluations: 200_000,
+    };
+    let mut out = RmQuadIntegral {
+        value: 0.0,
+        abserr: 0.0,
+        evaluations: 0,
+        steps: 0,
+        status: -1,
+    };
     let mut d = detail();
     let (po, pout, pd) = (&raw const o, &raw mut out, &raw mut d);
     let code = match args {
@@ -59,7 +69,10 @@ fn rows_match_reference() {
     for line in ROWS.lines().filter(|l| !l.starts_with('#')).skip(1) {
         let p: Vec<&str> = line.split('\t').collect();
         let num = |i: usize| p[i].parse::<f64>().unwrap();
-        let mut fam = Family { kind: p[1].to_string(), n: p[2].parse().unwrap() };
+        let mut fam = Family {
+            kind: p[1].to_string(),
+            n: p[2].parse().unwrap(),
+        };
         let ctx = (&raw mut fam).cast::<c_void>();
         let args = (p[0] == "cpv").then(|| (num(3), num(4)));
         let (code, out) = run(Some(family), ctx, args, num(5), (num(7), num(8)));
@@ -82,25 +95,48 @@ fn rows_match_reference() {
 #[test]
 fn invalid_inputs_and_bad_callback() {
     // Given bad arguments, when each export runs, then it returns a nonzero code and does not unwind.
-    let mut fam = Family { kind: "const".into(), n: 0 };
+    let mut fam = Family {
+        kind: "const".into(),
+        n: 0,
+    };
     let ctx = (&raw mut fam).cast::<c_void>();
-    assert_ne!(run(Some(family), ctx, Some((0.0, 1.0)), 0.0, (1e-9, 1e-9)).0, 0);
-    assert_ne!(run(Some(family), ctx, Some((1.0, 0.0)), 0.5, (1e-9, 1e-9)).0, 0);
+    assert_ne!(
+        run(Some(family), ctx, Some((0.0, 1.0)), 0.0, (1e-9, 1e-9)).0,
+        0
+    );
+    assert_ne!(
+        run(Some(family), ctx, Some((1.0, 0.0)), 0.5, (1e-9, 1e-9)).0,
+        0
+    );
     assert_ne!(run(None, ctx, Some((0.0, 1.0)), 0.5, (1e-9, 1e-9)).0, 0);
     assert_ne!(run(Some(nan), ctx, None, 0.5, (1e-9, 1e-9)).0, 0);
-    assert_ne!(run(Some(family), ctx, Some((0.0, 1.0)), 0.5, (-1.0, -1.0)).0, 0);
+    assert_ne!(
+        run(Some(family), ctx, Some((0.0, 1.0)), 0.5, (-1.0, -1.0)).0,
+        0
+    );
 }
 
 #[test]
 fn f32_exports_run() {
     // Given f = 1 on [0, 1] with c = 0.25, then the float export gives ln 3 within 1e-4.
-    let o = RmQuadOptions::<f32> { epsabs: 1e-5, epsrel: 1e-5, max_evaluations: 100_000 };
-    let mut out = RmQuadIntegral::<f32> { value: 0.0, abserr: 0.0, evaluations: 0, steps: 0, status: -1 };
+    let o = RmQuadOptions::<f32> {
+        epsabs: 1e-5,
+        epsrel: 1e-5,
+        max_evaluations: 100_000,
+    };
+    let mut out = RmQuadIntegral::<f32> {
+        value: 0.0,
+        abserr: 0.0,
+        evaluations: 0,
+        steps: 0,
+        status: -1,
+    };
     let mut d = detail();
     let (po, pout, pd) = (&raw const o, &raw mut out, &raw mut d);
     let null = core::ptr::null_mut();
     // SAFETY: all pointers are live and valid for the call.
-    let code = unsafe { rm_quad_cauchy_pv_f32(Some(one32), null, 0.0, 1.0, 0.25, 200, po, pout, pd) };
+    let code =
+        unsafe { rm_quad_cauchy_pv_f32(Some(one32), null, 0.0, 1.0, 0.25, 200, po, pout, pd) };
     assert_eq!(code, 0);
     assert!((out.value - 3.0f32.ln()).abs() < 1e-4, "{}", out.value);
     // SAFETY: all pointers are live and valid for the call.
