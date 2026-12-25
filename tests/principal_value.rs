@@ -38,8 +38,15 @@ fn rows_agree_with_the_oracle_and_the_error_estimate_is_honest() {
         let r = r.unwrap();
         let err = (r.value - o).abs();
         assert_eq!(r.status, Status::Converged, "{line}");
-        assert!(err <= 4.0 * opt.tolerance(o) + 1e-12 * o.abs().max(1.0), "{line}: err {err}");
-        assert!(r.abserr >= err, "{line}: abserr {} below error {err}", r.abserr);
+        assert!(
+            err <= 4.0 * opt.tolerance(o) + 1e-12 * o.abs().max(1.0),
+            "{line}: err {err}"
+        );
+        assert!(
+            r.abserr >= err,
+            "{line}: abserr {} below error {err}",
+            r.abserr
+        );
         assert!(r.evaluations > 0, "{line}");
         valid += 1;
     }

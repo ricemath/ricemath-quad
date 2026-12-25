@@ -135,9 +135,7 @@ pub fn cauchy_pv<T: Float, F: FnMut(T) -> T, const N: usize>(
         value: sym.value,
         // The end c + d (or c - d) is rounded: its error of EPSILON * max(|a|, |b|, |c|) moves
         // the symmetric interval, and the integrand there is about F / d.
-        abserr: sym.abserr
-            + level
-            + T::EPSILON * a.abs().max(b.abs()).max(c.abs()) * scale / d,
+        abserr: sym.abserr + level + T::EPSILON * a.abs().max(b.abs()).max(c.abs()) * scale / d,
         evaluations: calls,
         steps: sym.steps,
         status: sym.status,
