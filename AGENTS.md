@@ -90,6 +90,8 @@
 
 11. The MATLAB/Octave functions (`ricemath.quad`) call the C library through one MEX gateway; `tools/matlab/gen_mex.py` writes `matlab/generated/` (never edit it by hand; a row that changes the C header reruns it); MATLAB rows edit only `matlab/` and that generator (the document row also `docs/matlab.md` and `README.md`), add at most 6 new files, keep the MATLAB steps of `tools/gate.sh` green, and write a lint exception only as `%| pragma Justify(mh_metric, "<metric>", "<reason>");` or `% mh:ignore_style -- <reason>`.
 
+12. The Kotlin package `kotlin/` (`com.ricemath.quad.kotlin`) is a thin layer over the Java classes in `java/`: no calculation and no native call of its own. Kotlin rows edit only `kotlin/`, `docs/language-coverage.md` and the user pages they name, keep the Kotlin step of `tools/gate.sh` green, and fail the gate when `kotlinc` is missing (no skip, no download); build output goes to `target/kotlin`.
+
 ## 6. Where things are
 
 | Path | Content |

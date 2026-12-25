@@ -537,6 +537,18 @@ if "mvn" in text_all[:text_all.index("\n  publish:")] and "deploy" in text_all[:
 print("maven pom and workflow OK")
 PYTHON
 
+step "Kotlin: required tool, strict compile over the Java classes, coverage, replay, errors and user page"
+command -v kotlinc >/dev/null 2>&1 || { echo "ERROR: required tool kotlinc is not installed"; exit 1; }
+kotlin_home=$(dirname "$(readlink -f "$(command -v kotlinc)")")/..
+kotlin_stdlib="$kotlin_home/lib/kotlin-stdlib.jar"
+[ -f "$kotlin_stdlib" ] || fail "required file kotlin-stdlib.jar is missing next to kotlinc"
+mkdir -p target/kotlin/java target/kotlin/classes
+javac --release 22 -d target/kotlin/java java/src/main/java/com/ricemath/quad/*.java
+kotlinc -Werror -jvm-target 22 -cp "target/kotlin/java:$kotlin_stdlib" -d target/kotlin/classes kotlin/src/main/kotlin/com/ricemath/quad/kotlin/*.kt kotlin/src/test/kotlin/*.kt
+for test in coverage replay errors page; do
+  java --enable-native-access=ALL-UNNAMED -Dricemath.quad.lib="$PWD/target/release/libricemath_quad_capi.so" -cp "target/kotlin/classes:target/kotlin/java:$kotlin_stdlib" TestMainKt "$test"
+done
+
 step "WebAssembly: module builds; wrapper smoke test and types check under Node"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-quad-wasm
 mkdir -p target/wasm
