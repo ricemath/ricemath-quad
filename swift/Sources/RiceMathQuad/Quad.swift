@@ -567,7 +567,7 @@ extension Quad {
         return Uncertain<Float>(out)
     }
 
-    public static func integralUWithCommon(_ weights: [Double], _ y: [Double], _ uY: [Double], _ uCommon: Double) throws -> Uncertain<Double> {
+    public static func integralUWithCommon(_ weights: [Double], _ y: [Double], _ uY: [Double], uCommon: Double) throws -> Uncertain<Double> {
         guard y.count == weights.count else { throw QuadError.invalid("y", "length differs from weights") }
         guard uY.count == weights.count else { throw QuadError.invalid("uY", "length differs from weights") }
         var detail = rm_quad_error_detail()
@@ -577,7 +577,7 @@ extension Quad {
         return Uncertain<Double>(out)
     }
 
-    public static func integralUWithCommon(_ weights: [Float], _ y: [Float], _ uY: [Float], _ uCommon: Float) throws -> Uncertain<Float> {
+    public static func integralUWithCommon(_ weights: [Float], _ y: [Float], _ uY: [Float], uCommon: Float) throws -> Uncertain<Float> {
         guard y.count == weights.count else { throw QuadError.invalid("y", "length differs from weights") }
         guard uY.count == weights.count else { throw QuadError.invalid("uY", "length differs from weights") }
         var detail = rm_quad_error_detail()
@@ -609,7 +609,7 @@ extension Quad {
         return Uncertain<Float>(out)
     }
 
-    public static func peakAreaWithBaseline(_ x: [Double], _ y: [Double], _ uY: [Double], _ iStart: Int, _ iEnd: Int, _ nBase: Int) throws -> Uncertain<Double> {
+    public static func peakAreaWithBaseline(_ x: [Double], _ y: [Double], _ uY: [Double], iStart: Int, iEnd: Int, nBase: Int) throws -> Uncertain<Double> {
         guard y.count == x.count else { throw QuadError.invalid("y", "length differs from x") }
         guard uY.count == x.count else { throw QuadError.invalid("uY", "length differs from x") }
         var detail = rm_quad_error_detail()
@@ -619,7 +619,7 @@ extension Quad {
         return Uncertain<Double>(out)
     }
 
-    public static func peakAreaWithBaseline(_ x: [Float], _ y: [Float], _ uY: [Float], _ iStart: Int, _ iEnd: Int, _ nBase: Int) throws -> Uncertain<Float> {
+    public static func peakAreaWithBaseline(_ x: [Float], _ y: [Float], _ uY: [Float], iStart: Int, iEnd: Int, nBase: Int) throws -> Uncertain<Float> {
         guard y.count == x.count else { throw QuadError.invalid("y", "length differs from x") }
         guard uY.count == x.count else { throw QuadError.invalid("uY", "length differs from x") }
         var detail = rm_quad_error_detail()
@@ -827,7 +827,7 @@ extension Quad {
         }
     }
 
-    public static func triangleGauss(_ f: ([Double]) throws -> Double, _ vertices: [Double], _ order: UInt32) throws -> Double {
+    public static func triangleGauss(_ f: ([Double]) throws -> Double, _ vertices: [Double], order: UInt32) throws -> Double {
         return try withoutActuallyEscaping(f) { (fe) throws -> Double in
             let box = BoxN<Double>(fe)
             let ctx = Unmanaged.passUnretained(box).toOpaque()
@@ -839,7 +839,7 @@ extension Quad {
         }
     }
 
-    public static func triangleGauss(_ f: ([Float]) throws -> Float, _ vertices: [Float], _ order: UInt32) throws -> Float {
+    public static func triangleGauss(_ f: ([Float]) throws -> Float, _ vertices: [Float], order: UInt32) throws -> Float {
         return try withoutActuallyEscaping(f) { (fe) throws -> Float in
             let box = BoxN<Float>(fe)
             let ctx = Unmanaged.passUnretained(box).toOpaque()
@@ -851,7 +851,7 @@ extension Quad {
         }
     }
 
-    public static func tetrahedronGauss(_ f: ([Double]) throws -> Double, _ vertices: [Double], _ order: UInt32) throws -> Double {
+    public static func tetrahedronGauss(_ f: ([Double]) throws -> Double, _ vertices: [Double], order: UInt32) throws -> Double {
         return try withoutActuallyEscaping(f) { (fe) throws -> Double in
             let box = BoxN<Double>(fe)
             let ctx = Unmanaged.passUnretained(box).toOpaque()
@@ -863,7 +863,7 @@ extension Quad {
         }
     }
 
-    public static func tetrahedronGauss(_ f: ([Float]) throws -> Float, _ vertices: [Float], _ order: UInt32) throws -> Float {
+    public static func tetrahedronGauss(_ f: ([Float]) throws -> Float, _ vertices: [Float], order: UInt32) throws -> Float {
         return try withoutActuallyEscaping(f) { (fe) throws -> Float in
             let box = BoxN<Float>(fe)
             let ctx = Unmanaged.passUnretained(box).toOpaque()

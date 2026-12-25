@@ -68,6 +68,10 @@ HAND = {
 }
 
 
+# Parameters that a caller names.
+LABELLED = {"order", "uCommon", "iStart", "iEnd", "nBase"}
+
+
 def camel(name: str) -> str:
     """snake_case to camelCase."""
     first, *rest = name.split("_")
@@ -115,11 +119,11 @@ def emit(base: str, params: str, out: str, single: bool) -> str:
             decl.append(f"_ {name}: ([{t}]) throws -> {t}")
             cargs.append(f"callbackN{p}, ctx")
         elif kind == "R":
-            decl.append(f"_ {name}: {t}")
+            decl.append(f"{'' if name in LABELLED else '_ '}{name}: {t}")
             cargs.append(name)
         elif kind in ("U", "I"):
             ty = "UInt32" if kind == "U" else "Int"
-            label = "_ " if not default else ""
+            label = "" if default or name in LABELLED else "_ "
             decl.append(f"{label}{name}: {ty}{default}")
             cargs.append(name)
         elif kind == "O":
