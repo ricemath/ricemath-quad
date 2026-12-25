@@ -342,8 +342,248 @@ error: the integrand returned inf at x = 0.04691007703066802
 
 An AUnit test runs the program and compares its code and its output with this page.
 
+## Sampled data with uncertainty
+
+The Ada port has all 13 functions of `ricemath_quad::sampled`. It is a translation of the Rust code. A result with a value and an uncertainty is the record `Uncertain_Result`; a failure is `Ok => False` with `Failure`. A function that fills an array has an `out` array and a `Status : out Status_Result`. An array output must have the length that the call needs. On a failure it holds zeros. `I_Start`, `I_End` and `N_Base` count from 0 as in Rust.
+
+### Weights_Trapezoid_X
+**In plain words:** Gives the weight of each measured value in the trapezoid area. The area is the sum of weight times value.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sampled`):
+
+```ada
+procedure Weights_Trapezoid_X (X : Real_Array; Weights : out Real_Array; Status : out Status_Result);
+```
+
+**Inputs:** `X`: positions, at least two, finite, rising strictly. `Weights`: the output, the same length as `X`.
+
+**Result:** `Weights` holds one weight per sample, in x units.
+
+**It fails when:** `Invalid_Input` for a bad list, a wrong length, positions that do not rise, or a negative uncertainty. The reason text names the input. No exception is raised.
+
+### Cumulative_Trapezoid_X
+**In plain words:** Gives the running trapezoid area at uneven positions.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sampled`):
+
+```ada
+procedure Cumulative_Trapezoid_X (X, Y : Real_Array; Running : out Real_Array; Status : out Status_Result);
+```
+
+**Inputs:** `X`: positions as above. `Y`: the values, finite, as many as `X`. `Running`: the output, the same length.
+
+**Result:** `Running (first)` is 0. Each next value is the area from the first position. Units: x times y.
+
+**It fails when:** `Invalid_Input` for a bad list, a wrong length, positions that do not rise, or a negative uncertainty. The reason text names the input. No exception is raised.
+
+### Cumulative_Trapezoid
+**In plain words:** Gives the running trapezoid area when the values are the same distance apart.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sampled`):
+
+```ada
+procedure Cumulative_Trapezoid (Y : Real_Array; Dx : Real; Running : out Real_Array; Status : out Status_Result);
+```
+
+**Inputs:** `Y`: the values, at least one, finite. `Dx`: the spacing, finite. `Running`: the output, the same length as `Y`.
+
+**Result:** `Running (first)` is 0. Units: x times y.
+
+**It fails when:** `Invalid_Input` for a bad list, a wrong length, positions that do not rise, or a negative uncertainty. The reason text names the input. No exception is raised.
+
+### Weights_Simpson_X
+**In plain words:** Gives the weight of each measured value in Simpson's rule at uneven positions.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sampled`):
+
+```ada
+procedure Weights_Simpson_X (X : Real_Array; Weights : out Real_Array; Status : out Status_Result);
+```
+
+**Inputs:** `X`: positions as above. `Weights`: the output, the same length as `X`.
+
+**Result:** One weight per sample, in x units.
+
+**It fails when:** `Invalid_Input` for a bad list, a wrong length, positions that do not rise, or a negative uncertainty. The reason text names the input. No exception is raised.
+
+### Simpson_X
+**In plain words:** Adds up the area at uneven positions with a rule that follows curves.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sampled`):
+
+```ada
+function Simpson_X (X, Y : Real_Array) return Sample_Result;
+```
+
+**Inputs:** `X`: positions as above. `Y`: the values, finite, as many as `X`.
+
+**Result:** The area, in x times y units, as a `Sample_Result`.
+
+**It fails when:** `Invalid_Input` for a bad list, a wrong length, positions that do not rise, or a negative uncertainty. The reason text names the input. No exception is raised.
+
+### Cumulative_Simpson_X
+**In plain words:** Gives the running area at uneven positions with a rule that follows curves.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sampled`):
+
+```ada
+procedure Cumulative_Simpson_X (X, Y : Real_Array; Running : out Real_Array; Status : out Status_Result);
+```
+
+**Inputs:** `X` and `Y` as above. `Running`: the output, the same length.
+
+**Result:** `Running (first)` is 0. Units: x times y.
+
+**It fails when:** `Invalid_Input` for a bad list, a wrong length, positions that do not rise, or a negative uncertainty. The reason text names the input. No exception is raised.
+
+### Weights_Between
+**In plain words:** Gives the trapezoid weights for the area between two limits.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sampled`):
+
+```ada
+procedure Weights_Between (X : Real_Array; A, B : Real; Weights : out Real_Array; Status : out Status_Result);
+```
+
+**Inputs:** `X`: positions as above. `A`, `B`: the limits in x units; `X (first) <= A < B <= X (last)`.
+
+**Result:** One weight per sample, in x units.
+
+**It fails when:** `Invalid_Input` for a bad list, a wrong length, positions that do not rise, or a negative uncertainty. The reason text names the input. No exception is raised.
+
+### Trapezoid_X_U
+**In plain words:** Gives the trapezoid area and its exact uncertainty.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sampled`):
+
+```ada
+function Trapezoid_X_U (X, Y, U_Y : Real_Array) return Uncertain_Result;
+```
+
+**Inputs:** `X`, `Y` as above. `U_Y`: the standard uncertainty of each value, finite and not negative, in y units.
+
+**Result:** `Value` and `Uncertainty` in x times y units.
+
+**It fails when:** `Invalid_Input` for a bad list, a wrong length, positions that do not rise, or a negative uncertainty. The reason text names the input. No exception is raised.
+
+### Simpson_X_U
+**In plain words:** Gives the area from Simpson's rule at uneven positions and its uncertainty.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sampled`):
+
+```ada
+function Simpson_X_U (X, Y, U_Y : Real_Array; Work : in out Real_Array) return Uncertain_Result;
+```
+
+**Inputs:** `X`, `Y`, `U_Y` as above. `Work`: a scratch array with the length of `X`.
+
+**Result:** `Value` and `Uncertainty` in x times y units.
+
+**It fails when:** `Invalid_Input` for a bad list, a wrong length, positions that do not rise, or a negative uncertainty. The reason text names the input. No exception is raised.
+
+### Integral_U_Cov
+**In plain words:** Gives the weighted sum and its uncertainty from a full covariance matrix.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sampled`):
+
+```ada
+function Integral_U_Cov (Weights, Y, Cov : Real_Array) return Uncertain_Result;
+```
+
+**Inputs:** `Weights`: one per sample. `Y`: the values. `Cov`: the n by n covariance in y squared, row by row; the diagonal is not negative.
+
+**Result:** `Value` and `Uncertainty` in x times y units.
+
+**It fails when:** `Invalid_Input` for a bad list, a wrong length, positions that do not rise, or a negative uncertainty. The reason text names the input. No exception is raised.
+
+### Integral_U_With_Common
+**In plain words:** Gives the weighted sum and its uncertainty when all values share one uncertainty as well.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sampled`):
+
+```ada
+function Integral_U_With_Common (Weights, Y, U_Y : Real_Array; U_Common : Real) return Uncertain_Result;
+```
+
+**Inputs:** `Weights`, `Y`, `U_Y` as above. `U_Common`: the shared standard uncertainty, finite and not negative.
+
+**Result:** `Value` and `Uncertainty` in x times y units.
+
+**It fails when:** `Invalid_Input` for a bad list, a wrong length, positions that do not rise, or a negative uncertainty. The reason text names the input. No exception is raised.
+
+### Trapezoid_XY_U
+**In plain words:** Gives the trapezoid area and its uncertainty when positions and values are uncertain.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sampled`):
+
+```ada
+function Trapezoid_XY_U (X, U_X, Y, U_Y : Real_Array) return Uncertain_Result;
+```
+
+**Inputs:** `X`, `Y` as above. `U_X`, `U_Y`: the standard uncertainties, finite and not negative.
+
+**Result:** `Value` and `Uncertainty` in x times y units.
+
+**It fails when:** `Invalid_Input` for a bad list, a wrong length, positions that do not rise, or a negative uncertainty. The reason text names the input. No exception is raised.
+
+### Peak_Area_With_Baseline
+**In plain words:** Gives the area of a peak above a straight baseline, with its uncertainty.
+
+**Ada call** (in `Ricemath_Quad.Generic_Sampled`):
+
+```ada
+function Peak_Area_With_Baseline (X, Y, U_Y : Real_Array; I_Start, I_End, N_Base : Natural) return Uncertain_Result;
+```
+
+**Inputs:** `X`, `Y`, `U_Y` as above. `I_Start`, `I_End`: the first and last sample of the peak, counted from 0. `N_Base`: the samples in each baseline group, at least 1.
+
+**Result:** `Value` and `Uncertainty` in x times y units.
+
+**It fails when:** `Invalid_Input` for a bad list, a wrong length, positions that do not rise, or a negative uncertainty. The reason text names the input. No exception is raised.
+
+An AUnit test replays `tests/data/sampled_cases.tsv` (read in place) with the tolerance 1e-13 of the Rust test, and tests one invalid input. The program `ada/examples/sampled_example.adb` below is run by a second AUnit test, which compares its code and its output with this page.
+
+<!-- code of ada/examples/sampled_example.adb -->
+```ada
+with Ada.Text_IO;
+with Ricemath_Quad.Generic_Floats;
+with Ricemath_Quad.Generic_Sampled;
+with Ricemath_Quad.Long_Float_Types;
+
+procedure Sampled_Example is
+   subtype Real is Long_Float;
+   package Types renames Ricemath_Quad.Long_Float_Types;
+   package Floats is new Ricemath_Quad.Generic_Floats (Real);
+   package Sampled is new Ricemath_Quad.Generic_Sampled (Real, Types, Floats);
+   use Sampled;
+
+   Area : constant Uncertain_Result :=
+     Trapezoid_X_U ([0.0, 1.0, 3.0], [1.0, 2.0, 4.0], [0.1, 0.1, 0.1]);
+   Bad  : constant Sample_Result :=
+     Simpson_X ([0.0, 1.0, 1.0], [1.0, 1.0, 1.0]);
+begin
+   if Area.Ok then
+      Ada.Text_IO.Put_Line
+        ("trapezoid_x_u: "
+         & Types.Image (Area.Value)
+         & " "
+         & Types.Image (Area.Uncertainty));
+   end if;
+   if not Bad.Ok then
+      Ada.Text_IO.Put_Line ("error: " & Types.Message (Bad.Failure));
+   end if;
+end Sampled_Example;
+```
+
+<!-- expected output of ada/examples/sampled_example.adb -->
+```text
+trapezoid_x_u: 7.5 0.18708286933869708
+error: invalid input: coordinates must rise strictly
+```
+
 ## Release notes
 
+- Next: the 13 sampled-data functions with uncertainty (`Weights_Trapezoid_X` to `Peak_Area_With_Baseline`).
 - 0.1.1: the first Ada release. It has `Qag`, `Romberg`, `Tanh_Sinh`, `Adaptive_Simpson`, `Gauss_Legendre`, `Gauss_Kronrod`, `Exp_Sinh`, `Sinh_Sinh`, `Trapezoid`, `Trapezoid_X` and `Simpson`. `Qags`, `Qagi` and `Qagp` are not in the Ada port yet.
 
 ## Tests

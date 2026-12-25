@@ -7,8 +7,7 @@ procedure Sampled_Example is
    subtype Real is Long_Float;
    package Types renames Ricemath_Quad.Long_Float_Types;
    package Floats is new Ricemath_Quad.Generic_Floats (Real);
-   package Sampled is new
-     Ricemath_Quad.Generic_Sampled (Real, Types, Floats);
+   package Sampled is new Ricemath_Quad.Generic_Sampled (Real, Types, Floats);
    use Sampled;
 
    Area : constant Uncertain_Result :=

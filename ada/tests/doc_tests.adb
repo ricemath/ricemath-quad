@@ -33,20 +33,21 @@ package body Doc_Tests is
    Trapezoid_Name        : aliased constant String := "Trapezoid";
    Trapezoid_X_Name      : aliased constant String := "Trapezoid_X";
    Simpson_Name          : aliased constant String := "Simpson";
-   Names_13              : constant array (1 .. 13) of access constant String :=
-     [new String'("Weights_Trapezoid_X"),
-      new String'("Cumulative_Trapezoid_X"),
-      new String'("Cumulative_Trapezoid"),
-      new String'("Weights_Simpson_X"),
-      new String'("Simpson_X"),
-      new String'("Cumulative_Simpson_X"),
-      new String'("Weights_Between"),
-      new String'("Trapezoid_X_U"),
-      new String'("Simpson_X_U"),
-      new String'("Integral_U_Cov"),
-      new String'("Integral_U_With_Common"),
-      new String'("Trapezoid_XY_U"),
-      new String'("Peak_Area_With_Baseline")];
+   Names_13              :
+     constant array (1 .. 13) of access constant String :=
+       [new String'("Weights_Trapezoid_X"),
+        new String'("Cumulative_Trapezoid_X"),
+        new String'("Cumulative_Trapezoid"),
+        new String'("Weights_Simpson_X"),
+        new String'("Simpson_X"),
+        new String'("Cumulative_Simpson_X"),
+        new String'("Weights_Between"),
+        new String'("Trapezoid_X_U"),
+        new String'("Simpson_X_U"),
+        new String'("Integral_U_Cov"),
+        new String'("Integral_U_With_Common"),
+        new String'("Trapezoid_XY_U"),
+        new String'("Peak_Area_With_Baseline")];
 
    Functions : constant Name_List :=
      [Gauss_Legendre_Name'Access,
@@ -65,7 +66,8 @@ package body Doc_Tests is
 
    procedure Test_Example (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Functions (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Sampled_Example (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sampled_Example
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check_Section (Doc : Lines; Name : String);
    procedure Check_Section (Doc : Lines; Name : String) is
       Found : Boolean := False;
