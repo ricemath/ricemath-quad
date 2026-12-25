@@ -103,6 +103,8 @@ All 13 functions of the Rust crate are here, and so is `qagp`.
 | [`qags`](#qags) | [`qags($f, $a, $b, $options, $work)` | Adds up the area under a curve between two points, even when the curve jumps or blows up at one end. |
 | [`qagp`](#qagp) | [`qagp($f, $a, $b, $points, $options, $work)` | Adds up the area under a curve when you know the points inside the interval where the curve is rough. |
 | [`qagi`](#qagi) | [`qagi($f, $a, $b, $options, $work)` | Adds up the area under a curve that goes on for ever. |
+| [`cauchy_pv`](#cauchy_pv) | [`cauchy_pv($f, $a, $b, $c, $options, $work)` | Finds the principal value of the integral of f(x) / (x - c) when c lies inside the interval. |
+| [`cauchy_pv_infinite`](#cauchy_pv_infinite) | [`cauchy_pv_infinite($f, $c, $options, $work)` | Finds the principal value of the integral of f(x) / (x - c) on the whole line. |
 | [`tanh_sinh`](#tanh_sinh) | [`tanh_sinh($f, $a, $b, $options)` | Adds up the area under a curve when the curve is smooth inside but may blow up at an end. |
 | [`exp_sinh`](#exp_sinh) | [`exp_sinh($f, $a, $b, $options)` | Adds up the area under a curve that goes on for ever on one side only. |
 | [`sinh_sinh`](#sinh_sinh) | [`sinh_sinh($f, $options)` | Adds up the area under a curve that goes on for ever on both sides. |
@@ -250,6 +252,58 @@ qagi: 1
 ```
 
 - **Method:** It maps the infinite range to a finite one, then works as `qags` does (QUADPACK `dqagi`).
+
+### `cauchy_pv`
+
+- **In plain words:** Finds the Cauchy principal value of the integral of `f(x) / (x - c)` on `a` to `b`, where the pole `c` is inside the interval. `f` is the curve without the factor `1 / (x - c)`.
+
+- **Call:** `cauchy_pv($f, $a, $b, $c, $options, $work)`. The single precision twin is `cauchy_pv_f32`. It takes the same arguments and rounds them to `f32`.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | code reference | in X, out Y | The function, without the factor `1 / (x - c)`. | Must return finite numbers. |
+| `a`, `b` | number | X | The two ends of the interval. | Finite, `a < b`. |
+| `c` | number | X | The pole. | Finite, not `a` or `b`. Outside `[a, b]` gives the ordinary integral. |
+| `options` | hash reference or `undef` | X × Y, none, count | Keys `epsabs`, `epsrel` and `max_evaluations`. A missing key, `undef` or `{}` gives the default. | Tolerances finite and at least 0. `max_evaluations` at least 1. |
+| `work` | integer | count | The step capacity of the workspace. | Exactly 50, 200 or 1000. |
+
+- **Result:** A hash reference. `value` (number, units of `f` × X) is the estimate. `abserr` is the error estimate, not a bound. `evaluations`, `steps` and `status` are as for `qagi`. Read a field as `$r->{value}`.
+
+- **Errors:** `Math::RiceMath::Quad::Error::InvalidInput` when an option, a limit, an end or `c` is not valid (`a >= b`, `c` equal to `a` or `b`): correct that argument. `Math::RiceMath::Quad::Error::NonFiniteValue` when `f` is NaN or infinite at a point of the rule: make `f` finite. If `f` dies, the module rethrows your exception unchanged and it does not cross the C call.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Quad qw(cauchy_pv);
+my $r = cauchy_pv( sub { 1 }, 0, 1, 0.25, undef, 50 );
+printf "cauchy_pv: %.12g\n", $r->{value};
+```
+
+Output: `cauchy_pv: 1.09861228867`
+
+### `cauchy_pv_infinite`
+
+- **In plain words:** Finds the Cauchy principal value of the integral of `f(x) / (x - c)` on the whole line.
+
+- **Call:** `cauchy_pv_infinite($f, $c, $options, $work)`. The single precision twin is `cauchy_pv_infinite_f32`.
+
+- **Inputs:** `f`, `options` and `work` as for `cauchy_pv`. `c` (number, X): the pole, finite.
+
+- **Result:** A hash reference. `value` (number, units of `f` × X) is the estimate. `abserr` is the error estimate, not a bound. `evaluations`, `steps` and `status` are as for `qagi`. Read a field as `$r->{value}`.
+
+- **Errors:** `Math::RiceMath::Quad::Error::InvalidInput` when an option, a limit, an end or `c` is not valid (`a >= b`, `c` equal to `a` or `b`): correct that argument. `Math::RiceMath::Quad::Error::NonFiniteValue` when `f` is NaN or infinite at a point of the rule: make `f` finite. If `f` dies, the module rethrows your exception unchanged and it does not cross the C call.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Quad qw(cauchy_pv_infinite);
+my $r = cauchy_pv_infinite( sub { my ($x) = @_; return 1 / ( 1 + $x * $x ); }, 0.5, undef, 50 );
+printf "cauchy_pv_infinite: %.12g\n", $r->{value};
+```
+
+Output: `cauchy_pv_infinite: -0.5026548246`
 
 ### `tanh_sinh`
 
