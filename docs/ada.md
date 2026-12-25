@@ -733,13 +733,38 @@ trapezoid_x_u: 7.5 0.18708286933869708
 error: invalid input: coordinates must rise strictly
 ```
 
+## Cubature
+
+The function lives in `Ricemath_Quad.Generic_Cubature`. Instantiate it with `Real`, the `Types` package and the `Floats` package. `F` gets a `Point` with one value for each dimension.
+
+### Cubature
+**In plain words:** Adds up a function over a box of 2 to 8 dimensions. It splits the box where the error is largest, until the error is small enough. It is a native Ada port of `cubature`.
+
+**Ada call:**
+
+```ada
+function Cubature
+  (F : Integrand; Lower : Point; Upper : Point; Opts : Types.Options;
+   Capacity : Natural := 200) return Types.Outcome;
+```
+
+**Inputs:** `F`: the function of the coordinates. `Lower` and `Upper`: the corners of the box, 2 to 8 values each. A limit can be infinite. `Opts`: the options. `Capacity`: the largest number of boxes.
+
+**Units:** The limits are in units of x. The value has the units of `F` times the volume of the box.
+
+**Result:** A `Types.Outcome`. `Value.Value` is the integral and `Value.Abserr` is the error estimate. The status is `Converged`, `Subdivision_Limit` (the list of boxes is full) or `Evaluation_Limit`. Reversed limits give the negative value.
+
+**It fails when:** `Invalid_Input` for bad options, limits of different length or not 2 to 8, a NaN limit, `Capacity` of 0, or `Max_Evaluations` below one rule application; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+The test `ada/tests/cubature_tests.adb` replays the reference rows `exp_sum` and `peak` of `cubature.tsv` and calls `Cubature` with invalid input.
+
 ## Functions that are not in the Ada port
 
-`Cubature` (adaptive integral over a box of 2 to 8 dimensions) is not in the Ada port yet. Use the Rust, C or Go library for it. The script `tools/check_ada_coverage.py` reads the C header and fails when a function is missing from `ada/src` and not in its list of exceptions.
+All functions of the C header have an Ada function, except the ones that Ada gives in another way: the error names, the options, the order tables and the version. The script `tools/check_ada_coverage.py` reads the C header and fails when a function is missing from `ada/src` and not in its list of exceptions.
 
 ## Release notes
 
-- New: `Triangle_Sym2`, `Tetrahedron_Sym2`, `Triangle_Gauss`, `Tetrahedron_Gauss` and `Qagp`. `Cubature` is still open in the Ada port.
+- New: `Triangle_Sym2`, `Tetrahedron_Sym2`, `Triangle_Gauss`, `Tetrahedron_Gauss` and `Qagp`. `Cubature` is new in `Generic_Cubature`.
 - Next: the 13 sampled-data functions with uncertainty (`Weights_Trapezoid_X` to `Peak_Area_With_Baseline`).
 - 0.1.1: the first Ada release. It has `Qag`, `Romberg`, `Tanh_Sinh`, `Adaptive_Simpson`, `Gauss_Legendre`, `Gauss_Kronrod`, `Exp_Sinh`, `Sinh_Sinh`, `Trapezoid`, `Trapezoid_X` and `Simpson`. `Qags`, `Qagi` and `Qagp` came later.
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Ada: new package `Generic_Cubature` with `Cubature` (adaptive integral over a box of 2 to 8 dimensions). The Ada coverage test has no exception for it now.
 - Ada: new package `Generic_Simplex` with `Triangle_Sym2`, `Tetrahedron_Sym2`, `Triangle_Gauss` and `Tetrahedron_Gauss`. Ada: new function `Qagp` (integral with known rough points). `Cubature` is not in Ada yet.
 - R: 21 new functions: `ooura_sin`, `ooura_cos`, `filon_sin`, `filon_cos`, `cubature`, the four triangle and tetrahedron rules, and the 13 functions for measured data with uncertainty (including `simpson_x`, `trapezoid_x_u`, `simpson_x_u` and `trapezoid_xy_u`); a test reads the C header.
 - WebAssembly and JavaScript: new functions `triangleSym2`, `tetrahedronSym2`, `triangleGauss` and `tetrahedronGauss` in `quad.f64` and `quad.f32`; a coverage test reads the C header.

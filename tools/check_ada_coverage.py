@@ -11,7 +11,6 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # C name -> the reason that Ada has no function of that name.
 EXCEPTIONS = {
-    "cubature": "adaptive box integral: not in the Ada port; docs/ada.md names it",
     "error_kind": "Ada reports errors as values of Types.Error",
     "error_kind_name": "Ada reports errors as values of Types.Error",
     "code_name": "Ada reports errors as values of Types.Error",
