@@ -2,6 +2,7 @@
 """Integrals of sampled data: weights, running integrals and uncertainty (ctypes layer)."""
 
 import ctypes as ct
+import inspect
 from collections.abc import Sequence
 from typing import Any
 
@@ -98,6 +99,9 @@ def _make(name: str, suffix: str) -> object:
         return result.value if kind == "one" else (result.value, result.uncertainty)
 
     call.__name__ = name + suffix
+    call.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
+        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in arrays + scalars]
+    )
     return call
 
 

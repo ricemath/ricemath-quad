@@ -4698,3 +4698,55 @@ All checks passed!
 
 == Python: package tests under pytest (ctypes over the C library)
     Checking ricemath-quad-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/capi)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.46s
+   Compiling libm v0.2.16
+   Compiling ricemath-quad v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work)
+   Compiling ricemath-quad-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/capi)
+    Finished `release` profile [optimized] target(s) in 7.50s
+.F.............................................ssss.s................... [ 72%]
+............................                                             [100%]
+=================================== FAILURES ===================================
+_________________________________ test_package _________________________________
+
+tmp_path = PosixPath('/tmp/skybuild-worker-demand-a6779ecf711b4da0a3f5e66c31e1fb9c/pytest-of-kevin/pytest-0/test_package0')
+
+    def test_package(tmp_path: Path) -> None:
+        """Given the package, when inspecting it, then signatures, metadata and loader agree."""
+        tree = ast.parse((ROOT / "python/pyrmathquad/__init__.pyi").read_text())
+        package = ROOT / "python/pyrmathquad"
+        for module in ("_errors", "_missing", "_native", "_sampled"):
+            tree.body.extend(ast.parse((package / f"{module}.py").read_text()).body)
+        declarations = {
+            node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
+        }
+        for name in quad.__all__:
+            node = declarations[name]
+            if isinstance(node, ast.ClassDef):
+                constructors = [
+                    item
+                    for item in node.body
+                    if isinstance(item, ast.FunctionDef) and item.name == "__init__"
+                ]
+                if not constructors:
+                    continue
+                node = constructors[0]
+            parameters = [arg.arg for arg in node.args.args if arg.arg != "self"]
+>           expect(list(inspect.signature(getattr(quad, name)).parameters) == parameters)
+
+python/tests/test_package.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.case.TestCase testMethod=runTest>, expr = False
+msg = 'False is not true'
+
+    def assertTrue(self, expr, msg=None):
+        """Check that the expression is true."""
+        if not expr:
+            msg = self._formatMessage(msg, "%s is not true" % safe_repr(expr))
+>           raise self.failureException(msg)
+E           AssertionError: False is not true
+
+/opt/skybuild-tools/python-3.14.6/cpython-3.14.6-linux-x86_64-gnu/lib/python3.14/unittest/case.py:762: AssertionError
+=========================== short test summary info ============================
+FAILED python/tests/test_package.py::test_package - AssertionError: False is ...
+1 failed, 94 passed, 5 skipped in 1.91s
