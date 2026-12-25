@@ -9,7 +9,7 @@ method: "w_0 = (x_1 - x_0)/2, w_i = (x_{i+1} - x_{i-1})/2, w_{n-1} = (x_{n-1} - 
 quadpack: "none"
 fixture: samples/all
 citations:
-  - source: "task text of QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS (piecewise-linear integration, derived for this task)"
+  - source: "the text that asked for this function (piecewise-linear integration, derived here)"
     locator: "missing"
     read: via
     via: "the task text; no source code of another library was read"

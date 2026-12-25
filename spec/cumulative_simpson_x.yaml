@@ -9,7 +9,7 @@ method: "strip i >= 1 uses the parabola through x_{i-1}, x_i, x_{i+1}; the first
 quadpack: "none"
 fixture: samples/all
 citations:
-  - source: "task text of QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS (piecewise-parabolic integration, derived for this task; the first-strip rule is the mirror of the last-interval formula)"
+  - source: "the text that asked for this function (piecewise-parabolic integration, derived here; the first-strip rule is the mirror of the last-interval formula)"
     locator: "missing"
     read: via
     via: "the task text; no source code of another library was read"

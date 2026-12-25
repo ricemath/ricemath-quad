@@ -9,7 +9,7 @@ method: "per strip, the integral of the straight line over the part of the strip
 quadpack: "none"
 fixture: samples/all
 citations:
-  - source: "task text of QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS (piecewise-linear integration, derived for this task)"
+  - source: "the text that asked for this function (piecewise-linear integration, derived here)"
     locator: "missing"
     read: via
     via: "the task text; no source code of another library was read"

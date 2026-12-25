@@ -9,7 +9,7 @@ method: "u^2 = w' V w, with V given row by row (n * n values)"
 quadpack: "none"
 fixture: samples/all
 citations:
-  - source: "task text of QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS (first-order propagation of a linear sum, derived for this task)"
+  - source: "the text that asked for this function (first-order propagation of a linear sum, derived here)"
     locator: "missing"
     read: via
     via: "the task text; no source code of another library was read"

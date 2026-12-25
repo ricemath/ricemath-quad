@@ -9,7 +9,7 @@ method: "sum of the weights of weights_simpson_x times y; two points use the tra
 quadpack: "none"
 fixture: samples/all
 citations:
-  - source: "task text of QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS (piecewise-parabolic integration, derived for this task)"
+  - source: "the text that asked for this function (piecewise-parabolic integration, derived here)"
     locator: "missing"
     read: via
     via: "the task text; no source code of another library was read"

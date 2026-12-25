@@ -9,7 +9,7 @@ method: "baseline through (mean x, mean y) of the n_base samples ending at i_sta
 quadpack: "none"
 fixture: samples/all
 citations:
-  - source: "task text of QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS (baseline and weights, derived for this task)"
+  - source: "the text that asked for this function (baseline and weights, derived here)"
     locator: "missing"
     read: via
     via: "the task text; no source code of another library was read"

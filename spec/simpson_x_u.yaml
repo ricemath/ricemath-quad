@@ -9,7 +9,7 @@ method: "weights of weights_simpson_x in the caller's work slice; I = sum w_i y_
 quadpack: "none"
 fixture: samples/all
 citations:
-  - source: "task text of QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS (first-order propagation of a linear sum, derived for this task)"
+  - source: "the text that asked for this function (first-order propagation of a linear sum, derived here)"
     locator: "missing"
     read: via
     via: "the task text; no source code of another library was read"

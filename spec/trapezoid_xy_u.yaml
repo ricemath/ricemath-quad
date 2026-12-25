@@ -9,7 +9,7 @@ method: "u^2 = sum w_i^2 u_y_i^2 + sum (dI/dx_i)^2 u_x_i^2; dI/dx_0 = -(y_0+y_1)
 quadpack: "none"
 fixture: samples/all
 citations:
-  - source: "task text of QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS (first-order propagation, derived for this task)"
+  - source: "the text that asked for this function (first-order propagation, derived here)"
     locator: "missing"
     read: via
     via: "the task text; no source code of another library was read"

@@ -9,10 +9,10 @@ method: "the integral from 0 to infinity of (f(c + t) - f(c - t))/t through qagi
 quadpack: "dqagi.f (through qagi)"
 fixture: principal_value/cpv_inf
 citations:
-  - source: "The equations of the task QUAD-CAUCHY-PRINCIPAL-VALUE-RS (whole-line difference quotient)"
+  - source: "The equations (whole-line difference quotient)"
     locator: "task text, item 1 Work"
     read: via
-    via: "task QUAD-CAUCHY-PRINCIPAL-VALUE-RS"
+    via: "the text that asked for this function; the source was not read"
 validation:
   - route: O
     what: "Hilbert transform of 1/(1 + x^2): -pi c / (1 + c^2), confirmed by mpmath.quad at 60 digits in tools/oracle/gen_principal_value.py; tests/fixtures/principal_value.tsv; |value - o| <= 4 max(epsabs, epsrel |o|) at 1e-11"
