@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Sources and methods of every public function (standard library only).
 
 Usage: python3 -I tools/bibliography.py [--root DIR] --check | --write
@@ -23,7 +24,7 @@ HEAD = "/// # References"
 
 
 def slug(h: str) -> str:
-    """The anchor that GitHub makes for a heading."""
+    """Return the anchor that GitHub makes for a heading."""
     return re.sub(r"[^\w\- ]", "", h.strip().lower()).replace(" ", "-")
 
 
@@ -49,7 +50,7 @@ def enumerate_fns(root: Path) -> dict:
     return out
 
 
-def load(root: Path):
+def load(root: Path) -> tuple[dict, dict, dict, list]:
     """Read the data files."""
     d = root / "docs"
     works = tomllib.loads((d / "bibliography/works.toml").read_text(encoding="utf-8"))
@@ -63,7 +64,7 @@ def load(root: Path):
     return works, funcs, gaps, first
 
 
-def headings(root: Path, method: str):
+def headings(root: Path, method: str) -> set[str] | None:
     """Return the set of heading slugs of the file of a method link, or None."""
     f, _, _ = method.partition("#")
     p = root / f
@@ -73,7 +74,7 @@ def headings(root: Path, method: str):
 
 
 def section(root: Path, method: str) -> str:
-    """The text of the section of a method link."""
+    """Return the text of the section of a method link."""
     f, _, a = method.partition("#")
     text = (root / f).read_text(encoding="utf-8")
     parts = re.split(r"(?m)^(?=#+\s)", text)
@@ -84,23 +85,23 @@ def section(root: Path, method: str) -> str:
     return ""
 
 
-def lookup(funcs: dict, name: str):
-    """The entry of a name, or the wildcard entry of its type."""
+def lookup(funcs: dict, name: str) -> dict | None:
+    """Return the entry of a name, or the wildcard entry of its type."""
     if name in funcs:
         return funcs[name]
     if "::" in name:
-        return funcs.get(name.split("::")[0] + "::*")
+        return funcs.get(name.partition("::")[0] + "::*")
     return None
 
 
-def is_complete(root: Path, funcs: dict, name: str, seen=()) -> bool:
-    """The completeness rule of the register."""
+def is_complete(root: Path, funcs: dict, name: str, seen: tuple = ()) -> bool:
+    """Return true when the register rule calls the function complete."""
     e = lookup(funcs, name)
     if e is None or name in seen:
         return False
     k = e.get("kind")
     if k == "same-as":
-        return is_complete(root, funcs, e.get("of", ""), seen + (name,))
+        return is_complete(root, funcs, e.get("of", ""), (*seen, name))
     if k in ("definition", "derived"):
         m = e.get("method", "")
         return bool(m) and headings(root, m) is not None and bool(re.search(r"(?m)^(Derivation|Definition):", section(root, m)))
@@ -132,11 +133,11 @@ def check_works(works: dict) -> list:
     for key, w in works.items():
         if w.get("kind") not in WORK_KINDS:
             bad.append(f"work {key}: kind must be one of {sorted(WORK_KINDS)}")
-        bad += [f"work {key}: write the key {f}" for f in ("authors", "title", "checked") if f not in w]
+        bad.extend(f"work {key}: write the key {f}" for f in ("authors", "title", "checked") if f not in w)
     return bad
 
 
-def check_gaps(root: Path, fns: dict, funcs, gaps, first) -> list:
+def check_gaps(root: Path, fns: dict, funcs: dict, gaps: dict, first: list) -> list:
     """Faults of the gap list and of missing entries."""
     bad = []
     for n in fns:
@@ -188,10 +189,7 @@ def check_entry(root: Path, fns: dict, works: dict, n: str, e: dict) -> list:
         return bad
     m = e.get("method")
     heads = headings(root, m) if m else None
-    if not m:
-        miss = not wild
-    else:
-        miss = heads is None or m.partition("#")[2] not in heads
+    miss = (not wild) if not m else (heads is None or m.partition("#")[2] not in heads)
     if miss:
         bad.append(f"{n}: method heading is missing; write docs/methods/<module>.md#<heading> and its section")
     for r in e.get("refs", []):
@@ -212,8 +210,9 @@ def check_spec(root: Path, works: dict, funcs: dict) -> list:
     return bad
 
 
-def check_data(root: Path, fns: dict, works, funcs, gaps, first) -> list:
+def check_data(root: Path, fns: dict, reg: tuple) -> list:
     """Faults of the register data (without the generated files)."""
+    works, funcs, gaps, first = reg
     bad = check_works(works) + check_gaps(root, fns, funcs, gaps, first)
     for n, e in funcs.items():
         bad += check_entry(root, fns, works, n, e)
@@ -239,7 +238,7 @@ def cite(w: dict) -> str:
 
 
 def read_words(r: str) -> str:
-    """The read state in plain words."""
+    """Return the read state in plain words."""
     return {
         "direct": "the authors of this crate read it",
         "via": "taken from another work that was read",
@@ -248,7 +247,7 @@ def read_words(r: str) -> str:
 
 
 def make_bib(works: dict) -> str:
-    """The BibTeX file."""
+    """Return the BibTeX file."""
     t = {"paper": "article", "book": "book", "report": "techreport"}
     out = []
     for k, w in sorted(works.items()):
@@ -270,7 +269,7 @@ def uses(funcs: dict) -> dict:
 
 
 def make_page(works: dict, funcs: dict) -> str:
-    """The bibliography page."""
+    """Return the bibliography page."""
     u = uses(funcs)
     out = ["# Bibliography", "", "Every work that a public function names, the functions that use it, and whether anybody read it for this crate. Made by `tools/bibliography.py --write`; do not edit by hand.", ""]
     for k, w in sorted(works.items()):
@@ -284,14 +283,15 @@ def make_page(works: dict, funcs: dict) -> str:
     return "\n".join(out)
 
 
-def fn_lines(works: dict, funcs: dict, gaps: dict, name: str, complete: bool) -> list:
-    """The lines of the References part of the rustdoc of one function."""
+def fn_lines(funcs: dict, gaps: dict, name: str, *, complete: bool) -> list:
+    """Return the lines of the References part of the rustdoc of one function."""
     e = funcs[name]
     if e["kind"] == "same-as":
-        return [f"Same method as `{e['of']}`."] + ([] if complete else [f"Source gap: `{gaps.get(name, 'see docs/missing-citations.txt')}`."])
+        gap = [] if complete else [f"Source gap: `{gaps.get(name, 'see docs/missing-citations.txt')}`."]
+        return [f"Same method as `{e['of']}`.", *gap]
     out = [f"Method: `{e['method']}`."]
-    for r in e.get("refs", []):
-        out.append(f"`{r['work']}`: {r['role']}; locator `{r.get('locator', 'missing')}`; read: {r['read']}.")
+    out.extend(f"`{r['work']}`: {r['role']}; locator `{r.get('locator', 'missing')}`; read: {r['read']}."
+               for r in e.get("refs", []))
     if not complete:
         out.append(f"Source gap: `{gaps.get(name, 'see docs/missing-citations.txt')}`.")
     return out
@@ -318,13 +318,14 @@ def rustdoc(text: str, edits: dict) -> str:
             del lines[docs[-1]]
             docs.pop()
         last = docs[-1] if docs else s
-        new = [f"{ind}///", f"{ind}{HEAD}", f"{ind}///"] + [f"{ind}/// - {x}" for x in edits[i]]
+        new = [f"{ind}///", f"{ind}{HEAD}", f"{ind}///", *[f"{ind}/// - {x}" for x in edits[i]]]
         lines[last + 1 : last + 1] = new
     return "\n".join(lines)
 
 
-def expected(root: Path, fns, works, funcs, gaps) -> dict:
+def expected(root: Path, fns: dict, reg: tuple) -> dict:
     """Map path to the text that --write gives for every generated file."""
+    works, funcs, gaps, _ = reg
     out = {}
     out[root / "docs/bibliography/works.bib"] = make_bib(works)
     out[root / "docs/pages/bibliography.md"] = make_page(works, funcs)
@@ -332,12 +333,12 @@ def expected(root: Path, fns, works, funcs, gaps) -> dict:
     for n in funcs:
         if n in fns and not n.endswith("::*"):
             p, i, _ = fns[n]
-            per.setdefault(p, {})[i] = fn_lines(works, funcs, gaps, n, is_complete(root, funcs, n))
+            per.setdefault(p, {})[i] = fn_lines(funcs, gaps, n, complete=is_complete(root, funcs, n))
     for p, ed in per.items():
         out[p] = rustdoc(p.read_text(encoding="utf-8"), ed)
     fp = root / "docs/pages/functions.md"
     if fp.exists():
-        out[fp] = page_sources(fp.read_text(encoding="utf-8"), root, works, funcs, gaps)
+        out[fp] = page_sources(fp.read_text(encoding="utf-8"), root, (works, funcs, gaps))
     rp = root / "README.md"
     total = len(fns)
     gap = len([g for g in gaps if g in fns])
@@ -352,13 +353,14 @@ def expected(root: Path, fns, works, funcs, gaps) -> dict:
     return out
 
 
-def page_sources(text: str, root, works, funcs, gaps) -> str:
+def page_sources(text: str, root: Path, reg: tuple) -> str:
     """Put one Sources line at the end of each function section of the functions page."""
+    works, funcs, gaps = reg
     parts = re.split(r"(?m)^(?=#{2,3} )", text)
     res = []
-    for s in parts:
-        m = re.match(r"### (\w+)\n", s)
-        s = re.sub(r"(?m)^\*\*Sources:\*\*.*\n", "", s)
+    for sec in parts:
+        m = re.match(r"### (\w+)\n", sec)
+        s = re.sub(r"(?m)^\*\*Sources:\*\*.*\n", "", sec)
         if m and m.group(1) in funcs:
             n = m.group(1)
             e = funcs[n]
@@ -374,13 +376,13 @@ def page_sources(text: str, root, works, funcs, gaps) -> str:
     return "".join(res)
 
 
-def run(root: Path, write: bool) -> int:
+def run(root: Path, *, write: bool) -> int:
     """Check or write; return the exit code."""
     fns = enumerate_fns(root)
     works, funcs, gaps, first = load(root)
-    bad = check_data(root, fns, works, funcs, gaps, first)
+    bad = check_data(root, fns, (works, funcs, gaps, first))
     if not bad:
-        for p, t in expected(root, fns, works, funcs, gaps).items():
+        for p, t in expected(root, fns, (works, funcs, gaps, first)).items():
             if write:
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_text(t if t.endswith("\n") else t + "\n", encoding="utf-8")
@@ -400,9 +402,9 @@ def main() -> int:
     if len(a) == 3 and a[0] == "--root":
         root, a = Path(a[1]).resolve(), a[2:]
     if a == ["--check"]:
-        return run(root, False)
+        return run(root, write=False)
     if a == ["--write"]:
-        return run(root, True)
+        return run(root, write=True)
     print(__doc__)
     return 2
 

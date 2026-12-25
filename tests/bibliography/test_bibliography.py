@@ -1,3 +1,4 @@
+# ruff: noqa: E501, PT009, S603
 """Each failure of tools/bibliography.py --check, proved on a small sample tree (standard library)."""
 
 import shutil
@@ -28,7 +29,8 @@ SRC = "/// Doc.\npub fn foo() {}\n"
 class Sample:
     """A small repository in a temporary folder."""
 
-    def __init__(self, **over):
+    def __init__(self, **over: str) -> None:
+        """Write the sample files; `over` replaces files by path."""
         self.dir = Path(tempfile.mkdtemp())
         files = {
             "src/a.rs": SRC,
@@ -46,87 +48,106 @@ class Sample:
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(text, encoding="utf-8")
 
-    def run(self, flag):
+    def run(self, flag: str) -> tuple[int, str]:
+        """Run the tool with one flag; return the exit code and stderr."""
         r = subprocess.run([sys.executable, "-I", str(TOOL), "--root", str(self.dir), flag], capture_output=True, text=True, check=False)
         return r.returncode, r.stderr
 
-    def good(self):
+    def good(self) -> None:
         """Write the generated files, so that the sample is green."""
         code, err = self.run("--write")
         assert code == 0, err
 
 
 class Tests(unittest.TestCase):
-    def tearDown(self):
+    """One test for each failure of the check."""
+
+    def tearDown(self) -> None:
+        """Remove the sample folders."""
         for d in getattr(self, "samples", []):
             shutil.rmtree(d.dir, ignore_errors=True)
 
-    def sample(self, **over):
+    def sample(self, **over: str) -> Sample:
+        """Make a sample and keep it for the clean up."""
         s = Sample(**over)
-        self.samples = getattr(self, "samples", []) + [s]
+        self.samples = [*getattr(self, "samples", []), s]
         return s
 
-    def fails(self, s, text):
+    def fails(self, s: Sample, text: str) -> None:
+        """Assert that the check fails with the text."""
         code, err = s.run("--check")
         self.assertEqual(code, 1, err)
         self.assertIn(text, err)
 
-    def test_green_sample(self):
+    def test_green_sample(self) -> None:
+        """Check: green sample."""
         s = self.sample()
         s.good()
         self.assertEqual(s.run("--check")[0], 0)
 
-    def test_function_without_entry(self):
+    def test_function_without_entry(self) -> None:
+        """Check: function without entry."""
         s = self.sample(**{"docs/bibliography/functions.toml": "", "src/a.rs": SRC + "pub fn bar() {}\n"})
         self.fails(s, "bar: no entry")
 
-    def test_complete_function_in_gap_list(self):
+    def test_complete_function_in_gap_list(self) -> None:
+        """Check: complete function in gap list."""
         s = self.sample(**{"docs/missing-citations.txt": "foo\twhy\n", "docs/bibliography/first-gaps.txt": "foo\n"})
         self.fails(s, "foo: complete, remove it")
 
-    def test_gap_not_in_first_gaps(self):
+    def test_gap_not_in_first_gaps(self) -> None:
+        """Check: gap not in first gaps."""
         funcs = FUNCS.replace('read = "direct"', 'read = "none"').replace('"p. 1"', '"missing"')
         s = self.sample(**{"docs/bibliography/functions.toml": funcs, "docs/missing-citations.txt": "foo\twhy\n"})
         self.fails(s, "foo: gap name is not in docs/bibliography/first-gaps.txt")
 
-    def test_incomplete_function_in_gap_list_is_green(self):
+    def test_incomplete_function_in_gap_list_is_green(self) -> None:
+        """Check: incomplete function in gap list is green."""
         funcs = FUNCS.replace('read = "direct"', 'read = "none"').replace('"p. 1"', '"missing"')
         s = self.sample(**{"docs/bibliography/functions.toml": funcs, "docs/missing-citations.txt": "foo\twhy\n", "docs/bibliography/first-gaps.txt": "foo\n"})
         s.good()
         self.assertEqual(s.run("--check")[0], 0)
 
-    def test_incomplete_function_not_in_gap_list(self):
+    def test_incomplete_function_not_in_gap_list(self) -> None:
+        """Check: incomplete function not in gap list."""
         funcs = FUNCS.replace('read = "direct"', 'read = "none"').replace('"p. 1"', '"missing"')
         s = self.sample(**{"docs/bibliography/functions.toml": funcs})
         self.fails(s, "foo: not complete")
 
-    def test_name_not_in_src(self):
+    def test_name_not_in_src(self) -> None:
+        """Check: name not in src."""
         s = self.sample(**{"docs/bibliography/functions.toml": FUNCS + '\n["ghost"]\nkind = "same-as"\nof = "foo"\n'})
         self.fails(s, "ghost: name does not exist in src/")
 
-    def test_ref_names_no_work(self):
+    def test_ref_names_no_work(self) -> None:
+        """Check: ref names no work."""
         s = self.sample(**{"docs/bibliography/functions.toml": FUNCS.replace('work = "w1"', 'work = "nope"')})
         self.fails(s, "ref names no work (nope)")
 
-    def test_via_missing(self):
+    def test_via_missing(self) -> None:
+        """Check: via missing."""
         s = self.sample(**{"docs/bibliography/functions.toml": FUNCS.replace('read = "direct"', 'read = "via"')})
         self.fails(s, "read via needs `via`")
 
-    def test_heading_missing(self):
+    def test_heading_missing(self) -> None:
+        """Check: heading missing."""
         s = self.sample(**{"docs/methods/m.md": "# M\n"})
         self.fails(s, "foo: method heading is missing")
 
-    def test_locator_missing(self):
+    def test_locator_missing(self) -> None:
+        """Check: locator missing."""
         s = self.sample(**{"docs/bibliography/functions.toml": FUNCS.replace('"p. 1"', '"missing"')})
         self.fails(s, "needs a locator")
 
-    def test_written_file_differs(self):
+    def test_written_file_differs(self) -> None:
+        """Check: written file differs."""
         s = self.sample()
         s.good()
         (s.dir / "docs/bibliography/works.bib").write_text("changed\n", encoding="utf-8")
         self.fails(s, "works.bib: differs from the output of --write")
 
-    def test_spec_read_above_register(self):
+    def test_spec_read_above_register(self) -> None:
+        """Check: spec read above register."""
         spec = 'name: foo\ncitations:\n  - source: "S"\n    locator: "x"\n    work: w1\n    read: via\n'
         funcs = FUNCS.replace('read = "direct"', 'read = "none"').replace('"p. 1"', '"missing"')
         s = self.sample(**{"spec/foo.yaml": spec, "docs/bibliography/functions.toml": funcs, "docs/missing-citations.txt": "foo\twhy\n", "docs/bibliography/first-gaps.txt": "foo\n"})
