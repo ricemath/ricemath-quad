@@ -692,6 +692,13 @@ pub fn trapezoid_x_u<T: Float>(x: &[T], y: &[T], u_y: &[T]) -> Result<(T, T), Er
 /// assert_eq!(i, 9.0);
 /// assert!((u - 0.1 * (2.25_f64 * 2.25 + 0.75 * 0.75).sqrt()).abs() < 1e-15);
 /// ```
+///
+/// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`). Units: `u_y` has the unit of `y`; the uncertainty has the unit of the integral.
+/// See `spec/simpson_x_u.yaml` for source/read status.
+///
+/// # See also
+/// [`trapezoid_x_u`], [`simpson_x`], [`weights_simpson_x`].
 pub fn simpson_x_u<T: Float>(
     x: &[T],
     y: &[T],
@@ -722,6 +729,13 @@ pub fn simpson_x_u<T: Float>(
 /// let (i, u) = integral_u_cov(&[0.5_f64, 0.5], &[1.0, 3.0], &[1.0, 1.0, 1.0, 1.0]).unwrap();
 /// assert_eq!((i, u), (2.0, 1.0));
 /// ```
+///
+/// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`). Units: `cov` has the unit of `y` squared; the uncertainty has the unit of the integral.
+/// See `spec/integral_u_cov.yaml` for source/read status.
+///
+/// # See also
+/// [`integral_u_with_common`], [`weights_trapezoid_x`], [`weights_simpson_x`].
 pub fn integral_u_cov<T: Float>(weights: &[T], y: &[T], cov: &[T]) -> Result<(T, T), Error<T>> {
     let n = weights.len();
     check_len(n, y.len())?;
@@ -771,6 +785,13 @@ pub fn integral_u_cov<T: Float>(weights: &[T], y: &[T], cov: &[T]) -> Result<(T,
 /// let (i, u) = integral_u_with_common(&[0.5_f64, 0.5], &[1.0, 3.0], &[0.0, 0.0], 0.1).unwrap();
 /// assert_eq!((i, u), (2.0, 0.1));
 /// ```
+///
+/// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`). Units: `u_y` and `u_common` have the unit of `y`; the uncertainty has the unit of the integral.
+/// See `spec/integral_u_with_common.yaml` for source/read status.
+///
+/// # See also
+/// [`integral_u_cov`], [`trapezoid_x_u`].
 pub fn integral_u_with_common<T: Float>(
     weights: &[T],
     y: &[T],
@@ -809,6 +830,13 @@ pub fn integral_u_with_common<T: Float>(
 /// assert_eq!(i, 1.0);
 /// assert!((u - 0.1 * 2.0_f64.sqrt()).abs() < 1e-15);
 /// ```
+///
+/// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`). Units: `u_x` has the unit of `x`, `u_y` the unit of `y`; the uncertainty has the unit of the integral.
+/// See `spec/trapezoid_xy_u.yaml` for source/read status.
+///
+/// # See also
+/// [`trapezoid_x_u`], [`integral_u_cov`].
 pub fn trapezoid_xy_u<T: Float>(
     x: &[T],
     u_x: &[T],
@@ -864,6 +892,13 @@ pub fn trapezoid_xy_u<T: Float>(
 /// let (area, _u) = peak_area_with_baseline(&x, &y, &[0.1; 5], 1, 3, 1).unwrap();
 /// assert_eq!(area, 2.0);
 /// ```
+///
+/// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`). Units: the area has the unit of `y` times the unit of `x`; indices count samples.
+/// See `spec/peak_area_with_baseline.yaml` for source/read status.
+///
+/// # See also
+/// [`trapezoid_x_u`], [`weights_between`].
 pub fn peak_area_with_baseline<T: Float>(
     x: &[T],
     y: &[T],
