@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- PHP: a package `RiceMath\Quad` in `php/` over the C library with FFI (static methods, read-only results, one exception class), with tests and a user page `php/README.md` in the gate; PHP has its page and no longer says "under construction".
 - Kotlin: a package `com.ricemath.quad.kotlin` in `kotlin/` over the Java package (named and default arguments, results with field names, lambdas), with tests and a user page `kotlin/README.md` in the gate; Kotlin has its page and no longer says "under construction".
 - Go, Ada, WebAssembly with JavaScript, and Excel: the 13 `sampled` functions for measured data with uncertainty (weights, running integrals, `simpson_x`, integrals with uncertainty, peak area). The Excel add-in has them as `QUAD.WEIGHTS_TRAPEZOID_X` to `QUAD.PEAK_AREA_WITH_BASELINE`.
 - C library, Java, C# and Python (ctypes and pyo3): the 13 `sampled` functions for measured data with uncertainty (weights, running integrals, `simpson_x`, integrals with uncertainty, peak area), each for `double` and `float`. Perl, MATLAB/Octave, R, Fortran, COBOL and the Excel XLL do not have them yet.
