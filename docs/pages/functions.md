@@ -316,7 +316,7 @@ Functions for a curve multiplied by a sine or cosine wave, for example `sin(x) /
 
 ## Integrals with a pole on the path (principal value)
 
-Functions for an integral of `f(x) / (x - c)` where the pole `c` lies inside the range. The integral is taken as the Cauchy principal value. They live in the module `principal_value`. You give `f` without the factor `1 / (x - c)`. They have no `_u` variant: a first-order rule needs the derivative of `f`. Languages: Rust, the C library, C#, Java, Python, Perl, MATLAB and Octave, R and Fortran have them. R and Fortran have the `double` form only. COBOL and Excel do not, because they cannot give a callback.
+Functions for an integral of `f(x) / (x - c)` where the pole `c` lies inside the range. The integral is taken as the Cauchy principal value. They live in the module `principal_value`. You give `f` without the factor `1 / (x - c)`. They have no `_u` variant: a first-order rule needs the derivative of `f`. Languages: Rust, the C library, C#, Java, Python, Perl, MATLAB and Octave, R, Fortran, Go, Ada, and WebAssembly and JavaScript have them. Go and Ada have native ports of the Rust code (`CauchyPV` and `CauchyPVInfinite` in Go; `Cauchy_Pv` and `Cauchy_Pv_Infinite` in Ada); WebAssembly and JavaScript have `cauchyPv` and `cauchyPvInfinite` in `quad.f64` and `quad.f32`. R and Fortran have the `double` form only. COBOL and Excel do not, because they cannot give a callback.
 
 ### cauchy_pv
 **In plain words:** Adds up the area under `f(x) / (x - c)` from `a` to `b` when the curve goes to infinity at `c` and the two sides cancel (the principal value). It is in the module `principal_value`.  
@@ -329,7 +329,7 @@ Functions for an integral of `f(x) / (x - c)` where the pole `c` lies inside the
 **Result:** An `Integral` with the value, an error estimate (it includes the rounding-noise level near `c`), the number of calls of `f`, and a `Status`. The units are the units of `f` times the units of `x`.  
 **It fails when:** an option is not valid, a limit or `c` is not finite, `a` is not below `b`, `c` equals `a` or `b`, or `f` returns NaN or infinity.  
 **Method:** The part within the distance `d` of `c` (`d` is the nearer end) is the integral from 0 to `d` of `(f(c + t) - f(c - t)) / t`. The rest is an ordinary integral. Both use [qags](#qags).  
-**More detail:** For example, `f(x) = 1` on 0 to 1 with `c = 0.25` gives `ln(3)`. In Rust: `cauchy_pv(|_| 1.0_f64, 0.0, 1.0, 0.25, &Options::default(), &mut Workspace::<_, 50>::new())?`.  
+**More detail:** For example, `f(x) = 1` on 0 to 1 with `c = 0.25` gives `ln(3)`. In Rust: `cauchy_pv(|_| 1.0_f64, 0.0, 1.0, 0.25, &Options::default(), &mut Workspace::<_, 50>::new())?`. In Go: `quad.CauchyPV(func(float64) float64 { return 1 }, 0, 1, 0.25, quad.DefaultOptions[float64](), work)`. In Ada: `Cauchy_Pv (One'Access, 0.0, 1.0, 0.25, Types.Default_Options)`. In JavaScript: `quad.f64.cauchyPv(() => 1, 0, 1, 0.25)`. Each page of a language has an example whose output the gate checks.  
 **How it fits:** Use [cauchy_pv_infinite](#cauchy_pv_infinite) for the whole line, and [qags](#qags) when there is no pole.
 
 ### cauchy_pv_infinite
@@ -342,7 +342,7 @@ Functions for an integral of `f(x) / (x - c)` where the pole `c` lies inside the
 **Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
 **It fails when:** an option is not valid, `c` is not finite, or `f` returns NaN or infinity.  
 **Method:** It integrates `(f(c + t) - f(c - t)) / t` from 0 to infinity with [qagi](#qagi).  
-**More detail:** For example, `f(x) = 1 / (1 + x^2)` with `c = 0.5` gives `-pi * 0.5 / 1.25` (the Hilbert transform). In Rust: `cauchy_pv_infinite(|x: f64| 1.0 / (1.0 + x * x), 0.5, &Options::default(), &mut Workspace::<_, 50>::new())?`.  
+**More detail:** For example, `f(x) = 1 / (1 + x^2)` with `c = 0.5` gives `-pi * 0.5 / 1.25` (the Hilbert transform). In Rust: `cauchy_pv_infinite(|x: f64| 1.0 / (1.0 + x * x), 0.5, &Options::default(), &mut Workspace::<_, 50>::new())?`. In Go: `quad.CauchyPVInfinite(f, 0.5, opts, work)`. In Ada: `Cauchy_Pv_Infinite (F'Access, 0.5, Opts)`. In JavaScript: `quad.f64.cauchyPvInfinite(f, 0.5)`.  
 **How it fits:** Use [cauchy_pv](#cauchy_pv) for a finite range.
 
 ## Integrals in 2 or more dimensions
