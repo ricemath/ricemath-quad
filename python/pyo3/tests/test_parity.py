@@ -12,7 +12,7 @@ import pytest
 from pyrmathquad import (  # pyright: ignore[reportMissingModuleSource]
     _errors,
     _missing,
-    _native_pyo3,
+    _native_pyo3,  # pyright: ignore[reportMissingModuleSource]
     _rules,
     _sampled,
     _uncertain,
