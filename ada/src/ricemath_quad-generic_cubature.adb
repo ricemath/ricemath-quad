@@ -245,6 +245,44 @@ is
       M        : Mapping;
       Sign     : Real := 1.0;
       Ctr, Hlf : Vec := [others => 0.0];
+
+      function Map_Axis (I : Positive) return Boolean;
+      function Map_Axis (I : Positive) return Boolean is
+         Lo     : constant Real := Lower (Lower'First + I - 1);
+         Hi     : constant Real := Upper (Upper'First + I - 1);
+         Lo_Fin : constant Boolean := Floats.Is_Finite (Lo);
+         Hi_Fin : constant Boolean := Floats.Is_Finite (Hi);
+      begin
+         if Floats.Is_Nan (Lo)
+           or else Floats.Is_Nan (Hi)
+           or else (not Lo_Fin and then Lo > 0.0)
+           or else (not Hi_Fin and then Hi < 0.0)
+         then
+            return False;
+         end if;
+         if Lo_Fin and then Hi_Fin then
+            if Lo > Hi then
+               Sign := -Sign;
+            end if;
+            Ctr (I) := (Lo + Hi) * 0.5;
+            Hlf (I) := abs (Hi - Lo) * 0.5;
+         elsif Lo_Fin then
+            M.Kind (I) := Upper_Open;
+            M.Base (I) := Lo;
+            Ctr (I) := 0.5;
+            Hlf (I) := 0.5;
+         elsif Hi_Fin then
+            M.Kind (I) := Lower_Open;
+            M.Base (I) := Hi;
+            Ctr (I) := 0.5;
+            Hlf (I) := 0.5;
+         else
+            M.Kind (I) := Whole;
+            Ctr (I) := 0.0;
+            Hlf (I) := 1.0;
+         end if;
+         return True;
+      end Map_Axis;
    begin
       if Bad /= null then
          return Fail (Bad);
@@ -254,41 +292,9 @@ is
       end if;
       M.N := N;
       for I in 1 .. N loop
-         declare
-            Lo     : constant Real := Lower (Lower'First + I - 1);
-            Hi     : constant Real := Upper (Upper'First + I - 1);
-            Lo_Fin : constant Boolean := Floats.Is_Finite (Lo);
-            Hi_Fin : constant Boolean := Floats.Is_Finite (Hi);
-         begin
-            if Floats.Is_Nan (Lo)
-              or else Floats.Is_Nan (Hi)
-              or else (not Lo_Fin and then Lo > 0.0)
-              or else (not Hi_Fin and then Hi < 0.0)
-            then
-               return Fail (Limit_Reason'Access);
-            end if;
-            if Lo_Fin and then Hi_Fin then
-               if Lo > Hi then
-                  Sign := -Sign;
-               end if;
-               Ctr (I) := (Lo + Hi) * 0.5;
-               Hlf (I) := abs (Hi - Lo) * 0.5;
-            elsif Lo_Fin then
-               M.Kind (I) := Upper_Open;
-               M.Base (I) := Lo;
-               Ctr (I) := 0.5;
-               Hlf (I) := 0.5;
-            elsif Hi_Fin then
-               M.Kind (I) := Lower_Open;
-               M.Base (I) := Hi;
-               Ctr (I) := 0.5;
-               Hlf (I) := 0.5;
-            else
-               M.Kind (I) := Whole;
-               Ctr (I) := 0.0;
-               Hlf (I) := 1.0;
-            end if;
-         end;
+         if not Map_Axis (I) then
+            return Fail (Limit_Reason'Access);
+         end if;
       end loop;
       if Capacity < 1 then
          return Fail (Room_Reason'Access);
@@ -325,6 +331,22 @@ is
             end loop;
          end Totals;
 
+         procedure Split;
+         procedure Split is
+         begin
+            Parent := Boxes (Worst);
+            K := Parent.Axis;
+            NH := Parent.Half (K) * 0.5;
+            Lo_B := Parent;
+            Hi_B := Parent;
+            Lo_B.Half (K) := NH;
+            Hi_B.Half (K) := NH;
+            Lo_B.Center (K) := Parent.Center (K) - NH;
+            Hi_B.Center (K) := Parent.Center (K) + NH;
+            Apply (M, F, Rl, Lo_B, S);
+            Apply (M, F, Rl, Hi_B, S);
+         end Split;
+
          function Failure return Types.Outcome
          is (Ok      => False,
              Failure =>
@@ -353,17 +375,7 @@ is
                Status := Evaluation_Limit;
                exit;
             end if;
-            Parent := Boxes (Worst);
-            K := Parent.Axis;
-            NH := Parent.Half (K) * 0.5;
-            Lo_B := Parent;
-            Hi_B := Parent;
-            Lo_B.Half (K) := NH;
-            Hi_B.Half (K) := NH;
-            Lo_B.Center (K) := Parent.Center (K) - NH;
-            Hi_B.Center (K) := Parent.Center (K) + NH;
-            Apply (M, F, Rl, Lo_B, S);
-            Apply (M, F, Rl, Hi_B, S);
+            Split;
             if S.Failed then
                return Failure;
             end if;

@@ -788,8 +788,7 @@ is
       Capacity : Natural := Default_Capacity) return Types.Outcome
    is
       Bad     : constant String_Access := Invalid_Options (Opts);
-      Ordered : Boolean := True;
-      Prev    : Real := A;
+      Ordered : Boolean;
       K       : constant Rule_Kind := (F, True, 0.0, 0);
       Count   : Natural;
       S       : State (Capacity);
@@ -825,20 +824,87 @@ is
                Steps         => S.Steps,
                Result_Status => S.Stat));
       end Final;
+      function Points_Ordered return Boolean;
+      function Points_Ordered return Boolean is
+         Good : Boolean := True;
+         Last : Real := A;
+      begin
+         for P of Points loop
+            if not ((A < B and then Last < P and then P < B)
+                    or else (A > B and then Last > P and then P > B))
+            then
+               Good := False;
+            end if;
+            Last := P;
+         end loop;
+         return Good;
+      end Points_Ordered;
+
+      function Seed return Boolean;
+      function Seed return Boolean is
+      begin
+         Lo := A;
+         for I in 1 .. Count loop
+            Hi := (if I = Count then B else Points (Points'First + I - 1));
+            declare
+               R : constant Estimate_Result := Apply (K, Lo, Hi);
+            begin
+               if not R.Ok then
+                  Fail := R.Failure;
+                  return False;
+               end if;
+               First.Result := First.Result + R.Value.Result;
+               First.Abserr := First.Abserr + R.Value.Abserr;
+               First.Resabs := First.Resabs + R.Value.Resabs;
+               S.Segs (S.Len) :=
+                 (Lo,
+                  Hi,
+                  R.Value.Result,
+                  R.Value.Abserr,
+                  (if R.Value.Abserr /= 0.0
+                     and then R.Value.Abserr = R.Value.Resasc
+                   then 1
+                   else 0));
+               S.Len := S.Len + 1;
+            end;
+            Lo := Hi;
+         end loop;
+         return True;
+      end Seed;
+
+      function Refine return Boolean;
+      function Refine return Boolean is
+      begin
+         while S.Len < S.N loop
+            if 2 * 21 > Opts.Max_Evaluations - S.Evaluations then
+               S.Stat := Evaluation_Limit;
+               exit;
+            end if;
+            Bisect (K, 21, Opts, S, Old, Mid, Erro12, Ok, Fail);
+            if not Ok then
+               return False;
+            end if;
+            case Prepare (S, Old, Mid, Erro12) is
+               when Stop           =>
+                  exit;
+
+               when Go_On          =>
+                  null;
+
+               when Do_Extrapolate =>
+                  Extrapolate (S, Opts, Done);
+                  exit when Done;
+            end case;
+         end loop;
+         return True;
+      end Refine;
    begin
       if Bad /= null then
          return (Ok => False, Failure => (Invalid_Input, Bad));
       elsif not Floats.Is_Finite (A) or else not Floats.Is_Finite (B) then
          return (Ok => False, Failure => Gauss.Limits_Error);
       end if;
-      for P of Points loop
-         if not ((A < B and then Prev < P and then P < B)
-                 or else (A > B and then Prev > P and then P > B))
-         then
-            Ordered := False;
-         end if;
-         Prev := P;
-      end loop;
+      Ordered := Points_Ordered;
       if Points'Length >= Capacity or else not Ordered then
          return
            (Ok      => False,
@@ -850,31 +916,9 @@ is
       if Count > Opts.Max_Evaluations / 21 then
          return (Ok => True, Value => Result);
       end if;
-      Lo := A;
-      for I in 1 .. Count loop
-         Hi := (if I = Count then B else Points (Points'First + I - 1));
-         declare
-            R : constant Estimate_Result := Apply (K, Lo, Hi);
-         begin
-            if not R.Ok then
-               return (Ok => False, Failure => R.Failure);
-            end if;
-            First.Result := First.Result + R.Value.Result;
-            First.Abserr := First.Abserr + R.Value.Abserr;
-            First.Resabs := First.Resabs + R.Value.Resabs;
-            S.Segs (S.Len) :=
-              (Lo,
-               Hi,
-               R.Value.Result,
-               R.Value.Abserr,
-               (if R.Value.Abserr /= 0.0
-                  and then R.Value.Abserr = R.Value.Resasc
-                then 1
-                else 0));
-            S.Len := S.Len + 1;
-         end;
-         Lo := Hi;
-      end loop;
+      if not Seed then
+         return (Ok => False, Failure => Fail);
+      end if;
       S.Evaluations := 21 * Count;
       S.Errbnd := Tolerance (Opts, First.Result);
       Bound := S.Errbnd;
@@ -918,27 +962,9 @@ is
          S.Order (I) := I;
       end loop;
       Sort (S);
-      while S.Len < S.N loop
-         if 2 * 21 > Opts.Max_Evaluations - S.Evaluations then
-            S.Stat := Evaluation_Limit;
-            exit;
-         end if;
-         Bisect (K, 21, Opts, S, Old, Mid, Erro12, Ok, Fail);
-         if not Ok then
-            return (Ok => False, Failure => Fail);
-         end if;
-         case Prepare (S, Old, Mid, Erro12) is
-            when Stop           =>
-               exit;
-
-            when Go_On          =>
-               null;
-
-            when Do_Extrapolate =>
-               Extrapolate (S, Opts, Done);
-               exit when Done;
-         end case;
-      end loop;
+      if not Refine then
+         return (Ok => False, Failure => Fail);
+      end if;
       return Final;
    end Qagp;
 
