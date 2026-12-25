@@ -6,22 +6,22 @@ use Exporter 'import';
 use Math::RiceMath::Quad::FFI;
 our @EXPORT_OK;
 my @functions = (
-    [ 'adaptive_simpson', 'rm_quad_adaptive_simpson', 'f a b options',             'Integral' ],
-    [ 'exp_sinh',         'rm_quad_exp_sinh',         'f a b options',             'Integral' ],
-    [ 'gauss_legendre',   'rm_quad_gauss_legendre',   'f a b n',                   'Scalar' ],
-    [ 'gauss_kronrod',    'rm_quad_gauss_kronrod',    'f a b pair',                'Rule' ],
-    [ 'qag',              'rm_quad_qag',              'f a b pair options work',   'Integral' ],
-    [ 'qags',             'rm_quad_qags',             'f a b options work',        'Integral' ],
-    [ 'qagp',             'rm_quad_qagp',             'f a b points options work', 'Integral' ],
-    [ 'qagi',             'rm_quad_qagi',             'f a b options work',        'Integral' ],
-    [ 'cauchy_pv',        'rm_quad_cauchy_pv',        'f a b c options work',      'Integral' ],
-    [ 'cauchy_pv_infinite', 'rm_quad_cauchy_pv_infinite', 'f c options work',      'Integral' ],
-    [ 'romberg',          'rm_quad_romberg',          'f a b options',             'Integral' ],
-    [ 'trapezoid',        'rm_quad_trapezoid',        'y dx',                      'Scalar' ],
-    [ 'trapezoid_x',      'rm_quad_trapezoid_x',      'x y',                       'Scalar' ],
-    [ 'simpson',          'rm_quad_simpson',          'y dx',                      'Scalar' ],
-    [ 'sinh_sinh',        'rm_quad_sinh_sinh',        'f options',                 'Integral' ],
-    [ 'tanh_sinh',        'rm_quad_tanh_sinh',        'f a b options',             'Integral' ],
+    [ 'adaptive_simpson',   'rm_quad_adaptive_simpson',   'f a b options',             'Integral' ],
+    [ 'exp_sinh',           'rm_quad_exp_sinh',           'f a b options',             'Integral' ],
+    [ 'gauss_legendre',     'rm_quad_gauss_legendre',     'f a b n',                   'Scalar' ],
+    [ 'gauss_kronrod',      'rm_quad_gauss_kronrod',      'f a b pair',                'Rule' ],
+    [ 'qag',                'rm_quad_qag',                'f a b pair options work',   'Integral' ],
+    [ 'qags',               'rm_quad_qags',               'f a b options work',        'Integral' ],
+    [ 'qagp',               'rm_quad_qagp',               'f a b points options work', 'Integral' ],
+    [ 'qagi',               'rm_quad_qagi',               'f a b options work',        'Integral' ],
+    [ 'cauchy_pv',          'rm_quad_cauchy_pv',          'f a b c options work',      'Integral' ],
+    [ 'cauchy_pv_infinite', 'rm_quad_cauchy_pv_infinite', 'f c options work',          'Integral' ],
+    [ 'romberg',            'rm_quad_romberg',            'f a b options',             'Integral' ],
+    [ 'trapezoid',          'rm_quad_trapezoid',          'y dx',                      'Scalar' ],
+    [ 'trapezoid_x',        'rm_quad_trapezoid_x',        'x y',                       'Scalar' ],
+    [ 'simpson',            'rm_quad_simpson',            'y dx',                      'Scalar' ],
+    [ 'sinh_sinh',          'rm_quad_sinh_sinh',          'f options',                 'Integral' ],
+    [ 'tanh_sinh',          'rm_quad_tanh_sinh',          'f a b options',             'Integral' ],
 );
 
 for my $row (@functions) {
@@ -33,7 +33,8 @@ for my $row (@functions) {
         my $suffix = $small ? '_f32' : q{};
         my $export = $name . $suffix;
         push @EXPORT_OK, $export;
-        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- generate the public API from one table
+        no strict 'refs'
+            ; ## no critic (TestingAndDebugging::ProhibitNoStrict) -- generate the public API from one table
         *{$export} = sub {
             my %values;
             @values{@public} = @_;
