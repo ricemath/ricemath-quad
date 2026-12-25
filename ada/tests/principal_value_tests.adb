@@ -187,7 +187,9 @@ package body Principal_Value_Tests is
            & " Converged";
       begin
          while not Ada.Text_IO.End_Of_File (File) loop
-            Found := Found or else Ada.Text_IO.Get_Line (File) = Want;
+            if Ada.Text_IO.Get_Line (File) = Want then
+               Found := True;
+            end if;
          end loop;
          Ada.Text_IO.Close (File);
          Assert (Found, "docs/ada.md does not show: " & Want);
