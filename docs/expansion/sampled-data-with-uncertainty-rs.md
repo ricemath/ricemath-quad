@@ -534,4 +534,4 @@ fn main() {
 
 ## Languages that have these functions now
 
-C library (`rm_quad_*` and `rm_quad_*_f32`, 26 exports), Java, C# and Python (ctypes and pyo3) have all 13 functions. Perl, MATLAB and Octave, R, Fortran, COBOL and the Excel XLL do not have them yet. The pyo3 layer copies its input; only the ctypes layer reads NumPy arrays without a copy.
+C library (`rm_quad_*` and `rm_quad_*_f32`, 26 exports), Java, C# and Python (ctypes and pyo3) have all 13 functions. Go (`go/sampled_uncertainty.go`), Ada (`Ricemath_Quad.Generic_Sampled`), WebAssembly with JavaScript (`wasm/js/quad.js`, one module export per precision) and the Excel add-in (13 custom functions) have all 13 functions too. Perl, MATLAB and Octave, R, Fortran, COBOL and the Excel XLL do not have them yet. The pyo3 layer copies its input; only the ctypes layer reads NumPy arrays without a copy.

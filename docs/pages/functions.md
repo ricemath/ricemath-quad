@@ -581,6 +581,26 @@ These functions are in the module `ricemath_quad::sampled`. The caller gives eve
 **Result:** `(area, u)`. The baseline joins the mean point of `n_base` samples that end at `i_start` and the mean point of `n_base` samples that start at `i_end`.  
 **Example:** with `y = [1, 1, 3, 1, 1]` at `x = 0..4`, `peak_area_with_baseline(&x, &y, &[0.1; 5], 1, 3, 1)` gives `(2.0, 0.122474)`.
 
+## Sampled data in the other languages
+
+Go, Ada, WebAssembly with JavaScript, and the Excel add-in have all 13 functions above now. Each has the plain call first: give the lists, get the result. A result with a value and an uncertainty is a struct in Go (`Uncertain`), a record in Ada (`Uncertain_Result`), an object `{ value, uncertainty }` in JavaScript, and one row of two cells in Excel. The Excel functions that give a list return one column of cells. Go, Ada and Excel offer every function; no function is left out. The language pages have the inputs, units, errors and a checked example: [Go](../go.md#sampled-data-with-uncertainty), [Ada](../ada.md#sampled-data-with-uncertainty), [WebAssembly and JavaScript](../wasm.md#sampled-data-with-uncertainty), [Excel](../excel.md#functions).
+
+| Rust | Go | Ada | JavaScript | Excel |
+|---|---|---|---|---|
+| `weights_trapezoid_x` | `WeightsTrapezoidX` | `Weights_Trapezoid_X` | `weightsTrapezoidX` | `QUAD.WEIGHTS_TRAPEZOID_X` |
+| `cumulative_trapezoid_x` | `CumulativeTrapezoidX` | `Cumulative_Trapezoid_X` | `cumulativeTrapezoidX` | `QUAD.CUMULATIVE_TRAPEZOID_X` |
+| `cumulative_trapezoid` | `CumulativeTrapezoid` | `Cumulative_Trapezoid` | `cumulativeTrapezoid` | `QUAD.CUMULATIVE_TRAPEZOID` |
+| `weights_simpson_x` | `WeightsSimpsonX` | `Weights_Simpson_X` | `weightsSimpsonX` | `QUAD.WEIGHTS_SIMPSON_X` |
+| `simpson_x` | `SimpsonX` | `Simpson_X` | `simpsonX` | `QUAD.SIMPSON_X` |
+| `cumulative_simpson_x` | `CumulativeSimpsonX` | `Cumulative_Simpson_X` | `cumulativeSimpsonX` | `QUAD.CUMULATIVE_SIMPSON_X` |
+| `weights_between` | `WeightsBetween` | `Weights_Between` | `weightsBetween` | `QUAD.WEIGHTS_BETWEEN` |
+| `trapezoid_x_u` | `TrapezoidXU` | `Trapezoid_X_U` | `trapezoidXU` | `QUAD.TRAPEZOID_X_U` |
+| `simpson_x_u` | `SimpsonXU` | `Simpson_X_U` | `simpsonXU` | `QUAD.SIMPSON_X_U` |
+| `integral_u_cov` | `IntegralUCov` | `Integral_U_Cov` | `integralUCov` | `QUAD.INTEGRAL_U_COV` |
+| `integral_u_with_common` | `IntegralUWithCommon` | `Integral_U_With_Common` | `integralUWithCommon` | `QUAD.INTEGRAL_U_WITH_COMMON` |
+| `trapezoid_xy_u` | `TrapezoidXYU` | `Trapezoid_XY_U` | `trapezoidXyU` | `QUAD.TRAPEZOID_XY_U` |
+| `peak_area_with_baseline` | `PeakAreaWithBaseline` | `Peak_Area_With_Baseline` | `peakAreaWithBaseline` | `QUAD.PEAK_AREA_WITH_BASELINE` |
+
 ## Sequences and settings
 
 Helpers for series of numbers and for the accuracy settings.

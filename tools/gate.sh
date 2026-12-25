@@ -545,6 +545,7 @@ node tools/wasm-replay/check-types.mjs target/wasm/ricemath_quad_wasm.wasm
 node tools/wasm-replay/smoke.mjs target/wasm/ricemath_quad_wasm.wasm
 node tools/wasm-replay/forced.mjs target/wasm/ricemath_quad_wasm.wasm
 node wasm/tests/oscillating.mjs target/wasm/ricemath_quad_wasm.wasm
+node wasm/tests/sampled.mjs target/wasm/ricemath_quad_wasm.wasm
 node wasm/tests/principal_value.mjs target/wasm/ricemath_quad_wasm.wasm
 
 step "WebAssembly: fixture replay under Node, same bits as the Rust core (f64 and f32)"

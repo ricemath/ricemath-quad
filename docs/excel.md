@@ -48,6 +48,20 @@ Numbers use 12 significant digits. ` | ` separates the cells of a spilled row. T
 =QUAD.DEFAULTS() => 1.49000000000e-8 | 1.49000000000e-8 | 100000.000000
 =QUAD.EPSILON_LIMIT({1;1.5;1.75;1.875;1.9375;1.96875}) => 2.00000000000 | 2.00000000000
 =QUAD.TRAPEZOID_X({0;1},{2}) => #NUM!: invalid input: coordinates and samples must have equal lengths
+=QUAD.WEIGHTS_TRAPEZOID_X({0;1;3}) => 0.500000000000; 1.50000000000; 1.00000000000
+=QUAD.CUMULATIVE_TRAPEZOID_X({0;1;3},{1;2;4}) => 0.00000000000; 1.50000000000; 7.50000000000
+=QUAD.CUMULATIVE_TRAPEZOID({1;2;4},1) => 0.00000000000; 1.50000000000; 4.50000000000
+=QUAD.WEIGHTS_SIMPSON_X({0;1;3}) => 0.00000000000; 2.25000000000; 0.750000000000
+=QUAD.SIMPSON_X({0;1;3},{1;2;4}) => 7.50000000000
+=QUAD.CUMULATIVE_SIMPSON_X({0;1;3},{1;2;4}) => 0.00000000000; 1.50000000000; 7.50000000000
+=QUAD.WEIGHTS_BETWEEN({0;1;3},0.5,2) => 0.125000000000; 1.12500000000; 0.250000000000
+=QUAD.TRAPEZOID_X_U({0;1;3},{1;2;4},{0.1;0.1;0.1}) => 7.50000000000 | 0.187082869339
+=QUAD.SIMPSON_X_U({0;1;3},{1;2;4},{0.1;0.1;0.1}) => 7.50000000000 | 0.237170824513
+=QUAD.INTEGRAL_U_COV({0.5;1.5;1},{1;2;4},{0.01,0,0;0,0.01,0;0,0,0.01}) => 7.50000000000 | 0.187082869339
+=QUAD.INTEGRAL_U_WITH_COMMON({0.5;1.5;1},{1;2;4},{0.1;0.1;0.1},0.05) => 7.50000000000 | 0.239791576166
+=QUAD.TRAPEZOID_XY_U({0;1;3},{0.01;0.01;0.01},{1;2;4},{0.1;0.1;0.1}) => 7.50000000000 | 0.190656759649
+=QUAD.PEAK_AREA_WITH_BASELINE({0;1;2;3;4},{1;1;3;1;1},{0.1;0.1;0.1;0.1;0.1},1,3,1) => 2.00000000000 | 0.122474487139
+=QUAD.WEIGHTS_TRAPEZOID_X({0;1;1}) => #NUM!: invalid input: coordinates must rise strictly
 =QUAD.TRAPEZOID({0;1;4},1) [injected wrapper failure] => #VALUE!: unknown_error (code 7): example wrapper failure
 ```
 
@@ -62,6 +76,19 @@ The namespace is `QUAD`. All calculations use double precision. Let X be the uni
 | [`QUAD.SIMPSON`](#quadsimpson) | `=QUAD.SIMPSON(y, dx)` | Integral (I) |
 | [`QUAD.DEFAULTS`](#quaddefaults) | `=QUAD.DEFAULTS()` | One row of three cells |
 | [`QUAD.EPSILON_LIMIT`](#quadepsilon_limit) | `=QUAD.EPSILON_LIMIT(terms)` | One row of two cells |
+| [`QUAD.WEIGHTS_TRAPEZOID_X`](#quadweights_trapezoid_x) | `=QUAD.WEIGHTS_TRAPEZOID_X(x)` | One column of cells |
+| [`QUAD.CUMULATIVE_TRAPEZOID_X`](#quadcumulative_trapezoid_x) | `=QUAD.CUMULATIVE_TRAPEZOID_X(x, y)` | One column of cells |
+| [`QUAD.CUMULATIVE_TRAPEZOID`](#quadcumulative_trapezoid) | `=QUAD.CUMULATIVE_TRAPEZOID(y, dx)` | One column of cells |
+| [`QUAD.WEIGHTS_SIMPSON_X`](#quadweights_simpson_x) | `=QUAD.WEIGHTS_SIMPSON_X(x)` | One column of cells |
+| [`QUAD.SIMPSON_X`](#quadsimpson_x) | `=QUAD.SIMPSON_X(x, y)` | Integral (I) |
+| [`QUAD.CUMULATIVE_SIMPSON_X`](#quadcumulative_simpson_x) | `=QUAD.CUMULATIVE_SIMPSON_X(x, y)` | One column of cells |
+| [`QUAD.WEIGHTS_BETWEEN`](#quadweights_between) | `=QUAD.WEIGHTS_BETWEEN(x, a, b)` | One column of cells |
+| [`QUAD.TRAPEZOID_X_U`](#quadtrapezoid_x_u) | `=QUAD.TRAPEZOID_X_U(x, y, u_y)` | One row of two cells: value and uncertainty |
+| [`QUAD.SIMPSON_X_U`](#quadsimpson_x_u) | `=QUAD.SIMPSON_X_U(x, y, u_y)` | One row of two cells: value and uncertainty |
+| [`QUAD.INTEGRAL_U_COV`](#quadintegral_u_cov) | `=QUAD.INTEGRAL_U_COV(weights, y, cov)` | One row of two cells: value and uncertainty |
+| [`QUAD.INTEGRAL_U_WITH_COMMON`](#quadintegral_u_with_common) | `=QUAD.INTEGRAL_U_WITH_COMMON(weights, y, u_y, u_common)` | One row of two cells: value and uncertainty |
+| [`QUAD.TRAPEZOID_XY_U`](#quadtrapezoid_xy_u) | `=QUAD.TRAPEZOID_XY_U(x, u_x, y, u_y)` | One row of two cells: value and uncertainty |
+| [`QUAD.PEAK_AREA_WITH_BASELINE`](#quadpeak_area_with_baseline) | `=QUAD.PEAK_AREA_WITH_BASELINE(x, y, u_y, i_start, i_end, n_base)` | One row of two cells: value and uncertainty |
 
 A range is read row by row. Use one row or one column when the order matters. Excel ranges hold data, not functions. So the functions that need a function to call are not in Excel. This holds for the oscillating functions `ooura_sin`, `ooura_cos`, `filon_sin` and `filon_cos`, and for the cubature functions that take a function of 2 to 8 numbers. For those, use the [WebAssembly wrapper](https://github.com/ricemath/ricemath-quad/blob/main/docs/wasm.md).
 
@@ -169,6 +196,264 @@ None. This function takes no argument.
 
 - **Method:** It applies the Wynn epsilon algorithm (QUADPACK `dqelg`) to the terms in turn and returns the last result.
 
+### `QUAD.WEIGHTS_TRAPEZOID_X`
+
+- **In plain words:** Give the weight of each sample in the trapezoid area.
+- **Call:** `=QUAD.WEIGHTS_TRAPEZOID_X(x)`
+- **Inputs:**
+
+| Name | Type | Meaning and limits |
+| --- | --- | --- |
+| `x` | cell or range of numbers | Positions in X units; at least two; finite; rising strictly. |
+
+- **Result:** One column: the weight of each sample, in X units.
+- **Errors:** `#NUM!` for a bad range, a wrong length, a value that is not finite, a position that does not rise, or a negative uncertainty. The message names the input. Fix the range and enter the formula again.
+- **Example:**
+
+```text
+=QUAD.WEIGHTS_TRAPEZOID_X({0;1;3}) => 0.500000000000; 1.50000000000; 1.00000000000
+=QUAD.WEIGHTS_TRAPEZOID_X({0;1;1}) => #NUM!: invalid input: coordinates must rise strictly
+```
+
+### `QUAD.CUMULATIVE_TRAPEZOID_X`
+
+- **In plain words:** Give the running trapezoid area at uneven positions.
+- **Call:** `=QUAD.CUMULATIVE_TRAPEZOID_X(x, y)`
+- **Inputs:**
+
+| Name | Type | Meaning and limits |
+| --- | --- | --- |
+| `x` | cell or range of numbers | Positions in X units; at least two; finite; rising strictly. |
+| `y` | cell or range of numbers | Sample values in Y units; finite; as many as x. |
+
+- **Result:** One column: the area from the first position to each position, in X times Y; the first cell is 0.
+- **Errors:** `#NUM!` for a bad range, a wrong length, a value that is not finite, a position that does not rise, or a negative uncertainty. The message names the input. Fix the range and enter the formula again.
+- **Example:**
+
+```text
+=QUAD.CUMULATIVE_TRAPEZOID_X({0;1;3},{1;2;4}) => 0.00000000000; 1.50000000000; 7.50000000000
+```
+
+### `QUAD.CUMULATIVE_TRAPEZOID`
+
+- **In plain words:** Give the running trapezoid area at equal spacing.
+- **Call:** `=QUAD.CUMULATIVE_TRAPEZOID(y, dx)`
+- **Inputs:**
+
+| Name | Type | Meaning and limits |
+| --- | --- | --- |
+| `y` | cell or range of numbers | Sample values in Y units; at least one; finite. |
+| `dx` | number | Spacing in X units; finite. |
+
+- **Result:** One column: the area so far at each sample, in X times Y; the first cell is 0.
+- **Errors:** `#NUM!` for a bad range, a wrong length, a value that is not finite, a position that does not rise, or a negative uncertainty. The message names the input. Fix the range and enter the formula again.
+- **Example:**
+
+```text
+=QUAD.CUMULATIVE_TRAPEZOID({1;2;4},1) => 0.00000000000; 1.50000000000; 4.50000000000
+```
+
+### `QUAD.WEIGHTS_SIMPSON_X`
+
+- **In plain words:** Give the weight of each sample in the Simpson area at uneven positions.
+- **Call:** `=QUAD.WEIGHTS_SIMPSON_X(x)`
+- **Inputs:**
+
+| Name | Type | Meaning and limits |
+| --- | --- | --- |
+| `x` | cell or range of numbers | Positions in X units; at least two; finite; rising strictly. |
+
+- **Result:** One column: the weight of each sample, in X units.
+- **Errors:** `#NUM!` for a bad range, a wrong length, a value that is not finite, a position that does not rise, or a negative uncertainty. The message names the input. Fix the range and enter the formula again.
+- **Example:**
+
+```text
+=QUAD.WEIGHTS_SIMPSON_X({0;1;3}) => 0.00000000000; 2.25000000000; 0.750000000000
+```
+
+### `QUAD.SIMPSON_X`
+
+- **In plain words:** Integrate samples at uneven positions with Simpson pairs.
+- **Call:** `=QUAD.SIMPSON_X(x, y)`
+- **Inputs:**
+
+| Name | Type | Meaning and limits |
+| --- | --- | --- |
+| `x` | cell or range of numbers | Positions in X units; at least two; finite; rising strictly. |
+| `y` | cell or range of numbers | Sample values in Y units; finite; as many as x. |
+
+- **Result:** The integral, in X times Y.
+- **Errors:** `#NUM!` for a bad range, a wrong length, a value that is not finite, a position that does not rise, or a negative uncertainty. The message names the input. Fix the range and enter the formula again.
+- **Example:**
+
+```text
+=QUAD.SIMPSON_X({0;1;3},{1;2;4}) => 7.50000000000
+```
+
+### `QUAD.CUMULATIVE_SIMPSON_X`
+
+- **In plain words:** Give the running Simpson-type area at uneven positions.
+- **Call:** `=QUAD.CUMULATIVE_SIMPSON_X(x, y)`
+- **Inputs:**
+
+| Name | Type | Meaning and limits |
+| --- | --- | --- |
+| `x` | cell or range of numbers | Positions in X units; at least two; finite; rising strictly. |
+| `y` | cell or range of numbers | Sample values in Y units; finite; as many as x. |
+
+- **Result:** One column: the area from the first position to each position, in X times Y; the first cell is 0.
+- **Errors:** `#NUM!` for a bad range, a wrong length, a value that is not finite, a position that does not rise, or a negative uncertainty. The message names the input. Fix the range and enter the formula again.
+- **Example:**
+
+```text
+=QUAD.CUMULATIVE_SIMPSON_X({0;1;3},{1;2;4}) => 0.00000000000; 1.50000000000; 7.50000000000
+```
+
+### `QUAD.WEIGHTS_BETWEEN`
+
+- **In plain words:** Give the trapezoid weights for the area between two limits.
+- **Call:** `=QUAD.WEIGHTS_BETWEEN(x, a, b)`
+- **Inputs:**
+
+| Name | Type | Meaning and limits |
+| --- | --- | --- |
+| `x` | cell or range of numbers | Positions in X units; at least two; finite; rising strictly. |
+| `a` | number | Lower limit in X units; not below the first position. |
+| `b` | number | Upper limit in X units; above a; not above the last position. |
+
+- **Result:** One column: the weight of each sample, in X units.
+- **Errors:** `#NUM!` for a bad range, a wrong length, a value that is not finite, a position that does not rise, or a negative uncertainty. The message names the input. Fix the range and enter the formula again.
+- **Example:**
+
+```text
+=QUAD.WEIGHTS_BETWEEN({0;1;3},0.5,2) => 0.125000000000; 1.12500000000; 0.250000000000
+```
+
+### `QUAD.TRAPEZOID_X_U`
+
+- **In plain words:** Integrate with the trapezoid rule and give the exact uncertainty.
+- **Call:** `=QUAD.TRAPEZOID_X_U(x, y, u_y)`
+- **Inputs:**
+
+| Name | Type | Meaning and limits |
+| --- | --- | --- |
+| `x` | cell or range of numbers | Positions in X units; at least two; finite; rising strictly. |
+| `y` | cell or range of numbers | Sample values in Y units; finite; as many as x. |
+| `u_y` | cell or range of numbers | Standard uncertainty of each value in Y units; finite; not negative; as many as x. |
+
+- **Result:** One row: the integral and its uncertainty, in X times Y.
+- **Errors:** `#NUM!` for a bad range, a wrong length, a value that is not finite, a position that does not rise, or a negative uncertainty. The message names the input. Fix the range and enter the formula again.
+- **Example:**
+
+```text
+=QUAD.TRAPEZOID_X_U({0;1;3},{1;2;4},{0.1;0.1;0.1}) => 7.50000000000 | 0.187082869339
+```
+
+### `QUAD.SIMPSON_X_U`
+
+- **In plain words:** Integrate with Simpson pairs and give the exact uncertainty.
+- **Call:** `=QUAD.SIMPSON_X_U(x, y, u_y)`
+- **Inputs:**
+
+| Name | Type | Meaning and limits |
+| --- | --- | --- |
+| `x` | cell or range of numbers | Positions in X units; at least two; finite; rising strictly. |
+| `y` | cell or range of numbers | Sample values in Y units; finite; as many as x. |
+| `u_y` | cell or range of numbers | Standard uncertainty of each value in Y units; finite; not negative; as many as x. |
+
+- **Result:** One row: the integral and its uncertainty, in X times Y.
+- **Errors:** `#NUM!` for a bad range, a wrong length, a value that is not finite, a position that does not rise, or a negative uncertainty. The message names the input. Fix the range and enter the formula again.
+- **Example:**
+
+```text
+=QUAD.SIMPSON_X_U({0;1;3},{1;2;4},{0.1;0.1;0.1}) => 7.50000000000 | 0.237170824513
+```
+
+### `QUAD.INTEGRAL_U_COV`
+
+- **In plain words:** Give the weighted sum and its uncertainty from a full covariance matrix.
+- **Call:** `=QUAD.INTEGRAL_U_COV(weights, y, cov)`
+- **Inputs:**
+
+| Name | Type | Meaning and limits |
+| --- | --- | --- |
+| `weights` | cell or range of numbers | Weight of each sample in X units; finite. |
+| `y` | cell or range of numbers | Sample values in Y units; finite; as many as weights. |
+| `cov` | cell or range of numbers | Covariance matrix of the values in Y squared; n by n; read row by row; not negative on the diagonal. |
+
+- **Result:** One row: the integral and its uncertainty, in X times Y.
+- **Errors:** `#NUM!` for a bad range, a wrong length, a value that is not finite, a position that does not rise, or a negative uncertainty. The message names the input. Fix the range and enter the formula again.
+- **Example:**
+
+```text
+=QUAD.INTEGRAL_U_COV({0.5;1.5;1},{1;2;4},{0.01,0,0;0,0.01,0;0,0,0.01}) => 7.50000000000 | 0.187082869339
+```
+
+### `QUAD.INTEGRAL_U_WITH_COMMON`
+
+- **In plain words:** Give the weighted sum and its uncertainty with one shared uncertainty.
+- **Call:** `=QUAD.INTEGRAL_U_WITH_COMMON(weights, y, u_y, u_common)`
+- **Inputs:**
+
+| Name | Type | Meaning and limits |
+| --- | --- | --- |
+| `weights` | cell or range of numbers | Weight of each sample in X units; finite. |
+| `y` | cell or range of numbers | Sample values in Y units; finite; as many as weights. |
+| `u_y` | cell or range of numbers | Independent standard uncertainty of each value in Y units; finite; not negative. |
+| `u_common` | number | Standard uncertainty shared by all values in Y units; finite; not negative. |
+
+- **Result:** One row: the integral and its uncertainty, in X times Y.
+- **Errors:** `#NUM!` for a bad range, a wrong length, a value that is not finite, a position that does not rise, or a negative uncertainty. The message names the input. Fix the range and enter the formula again.
+- **Example:**
+
+```text
+=QUAD.INTEGRAL_U_WITH_COMMON({0.5;1.5;1},{1;2;4},{0.1;0.1;0.1},0.05) => 7.50000000000 | 0.239791576166
+```
+
+### `QUAD.TRAPEZOID_XY_U`
+
+- **In plain words:** Integrate with the trapezoid rule when positions and values are uncertain.
+- **Call:** `=QUAD.TRAPEZOID_XY_U(x, u_x, y, u_y)`
+- **Inputs:**
+
+| Name | Type | Meaning and limits |
+| --- | --- | --- |
+| `x` | cell or range of numbers | Positions in X units; at least two; finite; rising strictly. |
+| `u_x` | cell or range of numbers | Standard uncertainty of each position in X units; finite; not negative; as many as x. |
+| `y` | cell or range of numbers | Sample values in Y units; finite; as many as x. |
+| `u_y` | cell or range of numbers | Standard uncertainty of each value in Y units; finite; not negative; as many as x. |
+
+- **Result:** One row: the integral and its uncertainty, in X times Y.
+- **Errors:** `#NUM!` for a bad range, a wrong length, a value that is not finite, a position that does not rise, or a negative uncertainty. The message names the input. Fix the range and enter the formula again.
+- **Example:**
+
+```text
+=QUAD.TRAPEZOID_XY_U({0;1;3},{0.01;0.01;0.01},{1;2;4},{0.1;0.1;0.1}) => 7.50000000000 | 0.190656759649
+```
+
+### `QUAD.PEAK_AREA_WITH_BASELINE`
+
+- **In plain words:** Give the area of a peak above a straight baseline, with its uncertainty.
+- **Call:** `=QUAD.PEAK_AREA_WITH_BASELINE(x, y, u_y, i_start, i_end, n_base)`
+- **Inputs:**
+
+| Name | Type | Meaning and limits |
+| --- | --- | --- |
+| `x` | cell or range of numbers | Positions in X units; at least two; finite; rising strictly. |
+| `y` | cell or range of numbers | Sample values in Y units; finite; as many as x. |
+| `u_y` | cell or range of numbers | Standard uncertainty of each value in Y units; finite; not negative; as many as x. |
+| `i_start` | number | First sample of the peak, counted from 0; below i_end. |
+| `i_end` | number | Last sample of the peak, counted from 0; below the sample count. |
+| `n_base` | number | Samples in each baseline group; at least 1; both groups must lie inside the data. |
+
+- **Result:** One row: the peak area and its uncertainty, in X times Y.
+- **Errors:** `#NUM!` for a bad range, a wrong length, a value that is not finite, a position that does not rise, or a negative uncertainty. The message names the input. Fix the range and enter the formula again.
+- **Example:**
+
+```text
+=QUAD.PEAK_AREA_WITH_BASELINE({0;1;2;3;4},{1;1;3;1;1},{0.1;0.1;0.1;0.1;0.1},1,3,1) => 2.00000000000 | 0.122474487139
+```
+
 ## Errors
 
 When a function fails, the cell shows an error. Hover over the cell to read the message.
@@ -194,6 +479,7 @@ The tests compare the result of each function in the add-in with the result of t
 
 Newest first. Only changes that an Excel user can see.
 
+- Next: 13 functions for sampled data with uncertainty, from `QUAD.WEIGHTS_TRAPEZOID_X` to `QUAD.PEAK_AREA_WITH_BASELINE`.
 - No release. The Excel add-in has no version number and no registry package. You build it from a checkout. The [full CHANGELOG](https://github.com/ricemath/ricemath-quad/blob/main/CHANGELOG.md) lists the releases of the other languages.
 
 ## Help
@@ -250,7 +536,26 @@ The page check compares this block with the file.
 import { readFile } from "node:fs/promises";
 import { load, QuadError } from "../../wasm/js/quad.js";
 import { call, setEngine } from "../src/engine.ts";
-import { defaults, epsilon_limit, simpson, trapezoid, trapezoid_x } from "../src/functions.ts";
+import {
+  defaults,
+  epsilon_limit,
+  simpson,
+  trapezoid,
+  trapezoid_x,
+  weights_trapezoid_x,
+  cumulative_trapezoid_x,
+  cumulative_trapezoid,
+  weights_simpson_x,
+  simpson_x,
+  cumulative_simpson_x,
+  weights_between,
+  trapezoid_x_u,
+  simpson_x_u,
+  integral_u_cov,
+  integral_u_with_common,
+  trapezoid_xy_u,
+  peak_area_with_baseline,
+} from "../src/functions.ts";
 
 const modulePath = process.argv[2];
 if (!modulePath) throw new Error("usage: node excel/examples/example.ts <wasm path>");
@@ -282,6 +587,57 @@ row("=QUAD.EPSILON_LIMIT({1;1.5;1.75;1.875;1.9375;1.96875})", (): number[][] =>
   epsilon_limit([[1], [1.5], [1.75], [1.875], [1.9375], [1.96875]]),
 );
 row("=QUAD.TRAPEZOID_X({0;1},{2})", (): number => trapezoid_x([[0], [1]], [[2]]));
+row("=QUAD.WEIGHTS_TRAPEZOID_X({0;1;3})", (): number[][] => weights_trapezoid_x([[0], [1], [3]]));
+row("=QUAD.CUMULATIVE_TRAPEZOID_X({0;1;3},{1;2;4})", (): number[][] =>
+  cumulative_trapezoid_x([[0], [1], [3]], [[1], [2], [4]]),
+);
+row("=QUAD.CUMULATIVE_TRAPEZOID({1;2;4},1)", (): number[][] =>
+  cumulative_trapezoid([[1], [2], [4]], 1),
+);
+row("=QUAD.WEIGHTS_SIMPSON_X({0;1;3})", (): number[][] => weights_simpson_x([[0], [1], [3]]));
+row("=QUAD.SIMPSON_X({0;1;3},{1;2;4})", (): number => simpson_x([[0], [1], [3]], [[1], [2], [4]]));
+row("=QUAD.CUMULATIVE_SIMPSON_X({0;1;3},{1;2;4})", (): number[][] =>
+  cumulative_simpson_x([[0], [1], [3]], [[1], [2], [4]]),
+);
+row("=QUAD.WEIGHTS_BETWEEN({0;1;3},0.5,2)", (): number[][] =>
+  weights_between([[0], [1], [3]], 0.5, 2),
+);
+row("=QUAD.TRAPEZOID_X_U({0;1;3},{1;2;4},{0.1;0.1;0.1})", (): number[][] =>
+  trapezoid_x_u([[0], [1], [3]], [[1], [2], [4]], [[0.1], [0.1], [0.1]]),
+);
+row("=QUAD.SIMPSON_X_U({0;1;3},{1;2;4},{0.1;0.1;0.1})", (): number[][] =>
+  simpson_x_u([[0], [1], [3]], [[1], [2], [4]], [[0.1], [0.1], [0.1]]),
+);
+row("=QUAD.INTEGRAL_U_COV({0.5;1.5;1},{1;2;4},{0.01,0,0;0,0.01,0;0,0,0.01})", (): number[][] =>
+  integral_u_cov(
+    [[0.5], [1.5], [1]],
+    [[1], [2], [4]],
+    [
+      [0.01, 0, 0],
+      [0, 0.01, 0],
+      [0, 0, 0.01],
+    ],
+  ),
+);
+row("=QUAD.INTEGRAL_U_WITH_COMMON({0.5;1.5;1},{1;2;4},{0.1;0.1;0.1},0.05)", (): number[][] =>
+  integral_u_with_common([[0.5], [1.5], [1]], [[1], [2], [4]], [[0.1], [0.1], [0.1]], 0.05),
+);
+row("=QUAD.TRAPEZOID_XY_U({0;1;3},{0.01;0.01;0.01},{1;2;4},{0.1;0.1;0.1})", (): number[][] =>
+  trapezoid_xy_u([[0], [1], [3]], [[0.01], [0.01], [0.01]], [[1], [2], [4]], [[0.1], [0.1], [0.1]]),
+);
+row(
+  "=QUAD.PEAK_AREA_WITH_BASELINE({0;1;2;3;4},{1;1;3;1;1},{0.1;0.1;0.1;0.1;0.1},1,3,1)",
+  (): number[][] =>
+    peak_area_with_baseline(
+      [[0], [1], [2], [3], [4]],
+      [[1], [1], [3], [1], [1]],
+      [[0.1], [0.1], [0.1], [0.1], [0.1]],
+      1,
+      3,
+      1,
+    ),
+);
+row("=QUAD.WEIGHTS_TRAPEZOID_X({0;1;1})", (): number[][] => weights_trapezoid_x([[0], [1], [1]]));
 // Inject an ABI failure to demonstrate the error mapping without a broken module.
 row("=QUAD.TRAPEZOID({0;1;4},1) [injected wrapper failure]", (): number =>
   call((): never => {

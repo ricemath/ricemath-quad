@@ -95,6 +95,365 @@
         "type": "number",
         "dimensionality": "matrix"
       }
+    },
+    {
+      "id": "WEIGHTS_TRAPEZOID_X",
+      "name": "WEIGHTS_TRAPEZOID_X",
+      "description": "Give the weight of each sample in the trapezoid area.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Positions in X units; at least two; finite; rising strictly.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CUMULATIVE_TRAPEZOID_X",
+      "name": "CUMULATIVE_TRAPEZOID_X",
+      "description": "Give the running trapezoid area at uneven positions.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Positions in X units; at least two; finite; rising strictly.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Sample values in Y units; finite; as many as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CUMULATIVE_TRAPEZOID",
+      "name": "CUMULATIVE_TRAPEZOID",
+      "description": "Give the running trapezoid area at equal spacing.",
+      "parameters": [
+        {
+          "name": "y",
+          "description": "Sample values in Y units; at least one; finite.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dx",
+          "description": "Spacing in X units; finite.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WEIGHTS_SIMPSON_X",
+      "name": "WEIGHTS_SIMPSON_X",
+      "description": "Give the weight of each sample in the Simpson area at uneven positions.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Positions in X units; at least two; finite; rising strictly.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SIMPSON_X",
+      "name": "SIMPSON_X",
+      "description": "Integrate samples at uneven positions with Simpson pairs.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Positions in X units; at least two; finite; rising strictly.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Sample values in Y units; finite; as many as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CUMULATIVE_SIMPSON_X",
+      "name": "CUMULATIVE_SIMPSON_X",
+      "description": "Give the running Simpson-type area at uneven positions.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Positions in X units; at least two; finite; rising strictly.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Sample values in Y units; finite; as many as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WEIGHTS_BETWEEN",
+      "name": "WEIGHTS_BETWEEN",
+      "description": "Give the trapezoid weights for the area between two limits.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Positions in X units; at least two; finite; rising strictly.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "a",
+          "description": "Lower limit in X units; not below the first position.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Upper limit in X units; above a; not above the last position.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "TRAPEZOID_X_U",
+      "name": "TRAPEZOID_X_U",
+      "description": "Integrate with the trapezoid rule and give the exact uncertainty.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Positions in X units; at least two; finite; rising strictly.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Sample values in Y units; finite; as many as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u_y",
+          "description": "Standard uncertainty of each value in Y units; finite; not negative; as many as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SIMPSON_X_U",
+      "name": "SIMPSON_X_U",
+      "description": "Integrate with Simpson pairs and give the exact uncertainty.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Positions in X units; at least two; finite; rising strictly.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Sample values in Y units; finite; as many as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u_y",
+          "description": "Standard uncertainty of each value in Y units; finite; not negative; as many as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INTEGRAL_U_COV",
+      "name": "INTEGRAL_U_COV",
+      "description": "Give the weighted sum and its uncertainty from a full covariance matrix.",
+      "parameters": [
+        {
+          "name": "weights",
+          "description": "Weight of each sample in X units; finite.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Sample values in Y units; finite; as many as weights.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "cov",
+          "description": "Covariance matrix of the values in Y squared; n by n; read row by row; not negative on the diagonal.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INTEGRAL_U_WITH_COMMON",
+      "name": "INTEGRAL_U_WITH_COMMON",
+      "description": "Give the weighted sum and its uncertainty with one shared uncertainty.",
+      "parameters": [
+        {
+          "name": "weights",
+          "description": "Weight of each sample in X units; finite.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Sample values in Y units; finite; as many as weights.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u_y",
+          "description": "Independent standard uncertainty of each value in Y units; finite; not negative.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u_common",
+          "description": "Standard uncertainty shared by all values in Y units; finite; not negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "TRAPEZOID_XY_U",
+      "name": "TRAPEZOID_XY_U",
+      "description": "Integrate with the trapezoid rule when positions and values are uncertain.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Positions in X units; at least two; finite; rising strictly.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u_x",
+          "description": "Standard uncertainty of each position in X units; finite; not negative; as many as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Sample values in Y units; finite; as many as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u_y",
+          "description": "Standard uncertainty of each value in Y units; finite; not negative; as many as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PEAK_AREA_WITH_BASELINE",
+      "name": "PEAK_AREA_WITH_BASELINE",
+      "description": "Give the area of a peak above a straight baseline, with its uncertainty.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Positions in X units; at least two; finite; rising strictly.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Sample values in Y units; finite; as many as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u_y",
+          "description": "Standard uncertainty of each value in Y units; finite; not negative; as many as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "i_start",
+          "description": "First sample of the peak, counted from 0; below i_end.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "i_end",
+          "description": "Last sample of the peak, counted from 0; below the sample count.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "n_base",
+          "description": "Samples in each baseline group; at least 1; both groups must lie inside the data.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }

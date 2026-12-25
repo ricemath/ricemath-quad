@@ -42,6 +42,8 @@ export interface RuleEstimate {
   resasc: number;
   evaluations: number;
 }
+/** A value and its standard uncertainty. */
+export interface Uncertain { value: number; uncertainty: number; }
 export interface Extrapolation { value: number; abserr: number; }
 export type Integrand = (x: number) => number;
 /** Point of a multidimensional integrand: one number per dimension. */
@@ -77,6 +79,32 @@ export interface Integrators {
   trapezoid(y: Samples, dx: number): number;
   trapezoidX(x: Samples, y: Samples): number;
   simpson(y: Samples, dx: number): number;
+  /** Weight of each sample in the trapezoid area. x rises strictly. Throws QuadError (invalid_input). */
+  weightsTrapezoidX(x: Samples): Float64Array | Float32Array;
+  /** Running trapezoid area at uneven positions; the first value is 0. */
+  cumulativeTrapezoidX(x: Samples, y: Samples): Float64Array | Float32Array;
+  /** Running trapezoid area at spacing dx; the first value is 0. */
+  cumulativeTrapezoid(y: Samples, dx: number): Float64Array | Float32Array;
+  /** Weight of each sample in the Simpson area at uneven positions. */
+  weightsSimpsonX(x: Samples): Float64Array | Float32Array;
+  /** Simpson area at uneven positions. */
+  simpsonX(x: Samples, y: Samples): number;
+  /** Running Simpson area at uneven positions. */
+  cumulativeSimpsonX(x: Samples, y: Samples): Float64Array | Float32Array;
+  /** Trapezoid weights for the limits a < b inside x. */
+  weightsBetween(x: Samples, a: number, b: number): Float64Array | Float32Array;
+  /** Trapezoid area and exact uncertainty from the value uncertainties uY. */
+  trapezoidXU(x: Samples, y: Samples, uY: Samples): Uncertain;
+  /** Simpson area and uncertainty. */
+  simpsonXU(x: Samples, y: Samples, uY: Samples): Uncertain;
+  /** Sum of weight times value with the n by n covariance cov (row by row). */
+  integralUCov(weights: Samples, y: Samples, cov: Samples): Uncertain;
+  /** As integralUCov with independent uY and one fully shared uCommon. */
+  integralUWithCommon(weights: Samples, y: Samples, uY: Samples, uCommon: number): Uncertain;
+  /** Trapezoid area with uncertain positions (uX) and values (uY). */
+  trapezoidXyU(x: Samples, uX: Samples, y: Samples, uY: Samples): Uncertain;
+  /** Peak area above a straight baseline; iStart, iEnd and nBase count from zero. */
+  peakAreaWithBaseline(x: Samples, y: Samples, uY: Samples, iStart: number, iEnd: number, nBase: number): Uncertain;
   epsilonLimit(terms: Samples): Extrapolation;
 }
 export interface Quad {

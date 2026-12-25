@@ -183,6 +183,46 @@ rm_quad_wasm_gauss_kronrod_f32, rm_quad_wasm_sampled_f32, rm_quad_wasm_epsilon_l
 rm_quad_qags_f32, rm_quad_qagi_f32, rm_quad_tanh_sinh_f32, rm_quad_exp_sinh_f32, rm_quad_sinh_sinh_f32, rm_quad_romberg_f32,
 rm_quad_adaptive_simpson_f32, rm_quad_gauss_legendre_f32, rm_quad_gauss_kronrod_f32, rm_quad_trapezoid_f32, rm_quad_trapezoid_x_f32,
 rm_quad_simpson_f32, rm_quad_epsilon_limit_f32 );
+#[rustfmt::skip]
+/// Runs sampled-data function `op` (0 to 12) of the `ricemath_quad::sampled` note, writing `scalar` (one value, or
+/// value and uncertainty) or the array `out` on success, and the error on every return.
+macro_rules! sampled_ext {
+    ($t:ty, $buffers:ident, $name:ident, $wt:ident, $cte:ident, $ct:ident, $ws:ident, $sx:ident, $cs:ident, $wb:ident,
+     $tu:ident, $su:ident, $cov:ident, $com:ident, $txy:ident, $peak:ident) => {
+        /// Runs op 0 `weights_trapezoid_x`, 1 `cumulative_trapezoid_x`, 2 `cumulative_trapezoid`, 3 `weights_simpson_x`,
+        /// 4 `simpson_x`, 5 `cumulative_simpson_x`, 6 `weights_between`, 7 `trapezoid_x_u`, 8 `simpson_x_u`,
+        /// 9 `integral_u_cov`, 10 `integral_u_with_common`, 11 `trapezoid_xy_u` or 12 `peak_area_with_baseline`.
+        /// Arrays a to d, `out` and the scalars s0, s1 and i0 to i2 are used as the function needs; `out` holds n values.
+        /// # Safety
+        /// Each array used holds n aligned readable values (cov holds n * n); `out` holds n writable values;
+        /// no array overlaps the result buffers or `out`. Null is accepted when n is zero.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name( op: u32, a: *const $t, b: *const $t, c: *const $t, d: *const $t, out: *mut $t, n: u32, s0: $t, s1: $t,
+            i0: u32, i1: u32, i2: u32, ) -> i32 {
+            let n = n as usize; let mut detail = detail(); let mut one = 0.0; let mut pair = capi::RmQuadUncertain { value: 0.0, uncertainty: 0.0 };
+            // SAFETY: caller supplies valid arrays; every C output other than `out` is local and disjoint.
+            let code = unsafe { match op { 0 => capi::$wt(a, n, out, &mut detail), 1 => capi::$cte(a, b, n, out, &mut detail),
+                2 => capi::$ct(a, n, s0, out, &mut detail), 3 => capi::$ws(a, n, out, &mut detail), 4 => capi::$sx(a, b, n, &mut one, &mut detail),
+                5 => capi::$cs(a, b, n, out, &mut detail), 6 => capi::$wb(a, n, s0, s1, out, &mut detail),
+                7 => capi::$tu(a, b, c, n, &mut pair, &mut detail), 8 => capi::$su(a, b, c, n, out, &mut pair, &mut detail),
+                9 => capi::$cov(a, b, c, n, &mut pair, &mut detail), 10 => capi::$com(a, b, c, n, s0, &mut pair, &mut detail),
+                11 => capi::$txy(a, b, c, d, n, &mut pair, &mut detail),
+                12 => capi::$peak(a, b, c, n, i0 as usize, i1 as usize, i2 as usize, &mut pair, &mut detail),
+                _ => RM_QUAD_WASM_UNKNOWN_ROUTINE, } };
+            let code = capi::rm_quad_error_kind(code);
+            // SAFETY: no reference into shared storage exists during the call.
+            unsafe { let p = $buffers().cast_mut(); (*p).error = module_error(code, &detail);
+                if code == 0 { (*p).scalar = if op == 4 { [one, 0.0] } else { [pair.value, pair.uncertainty] }; } }
+            code } }; }
+#[rustfmt::skip]
+sampled_ext!(f64, rm_quad_wasm_buffers, rm_quad_wasm_sampled_ext, rm_quad_weights_trapezoid_x, rm_quad_cumulative_trapezoid_x, rm_quad_cumulative_trapezoid,
+rm_quad_weights_simpson_x, rm_quad_simpson_x, rm_quad_cumulative_simpson_x, rm_quad_weights_between, rm_quad_trapezoid_x_u, rm_quad_simpson_x_u,
+rm_quad_integral_u_cov, rm_quad_integral_u_with_common, rm_quad_trapezoid_xy_u, rm_quad_peak_area_with_baseline);
+#[rustfmt::skip]
+sampled_ext!(f32, rm_quad_wasm_buffers_f32, rm_quad_wasm_sampled_ext_f32, rm_quad_weights_trapezoid_x_f32, rm_quad_cumulative_trapezoid_x_f32,
+rm_quad_cumulative_trapezoid_f32, rm_quad_weights_simpson_x_f32, rm_quad_simpson_x_f32, rm_quad_cumulative_simpson_x_f32, rm_quad_weights_between_f32,
+rm_quad_trapezoid_x_u_f32, rm_quad_simpson_x_u_f32, rm_quad_integral_u_cov_f32, rm_quad_integral_u_with_common_f32, rm_quad_trapezoid_xy_u_f32,
+rm_quad_peak_area_with_baseline_f32);
 macro_rules! cauchy {
     ($t:ty, $trampoline:ident, $buffers:ident, $cauchy:ident, $cpv:ident, $cpvi:ident) => {
         /// Runs routine 0 (`cauchy_pv`) or 1 (`cauchy_pv_infinite`; `a` and `b` are ignored).

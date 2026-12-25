@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Go, Ada, WebAssembly with JavaScript, and Excel: the 13 `sampled` functions for measured data with uncertainty (weights, running integrals, `simpson_x`, integrals with uncertainty, peak area). The Excel add-in has them as `QUAD.WEIGHTS_TRAPEZOID_X` to `QUAD.PEAK_AREA_WITH_BASELINE`.
 - C library, Java, C# and Python (ctypes and pyo3): the 13 `sampled` functions for measured data with uncertainty (weights, running integrals, `simpson_x`, integrals with uncertainty, peak area), each for `double` and `float`. Perl, MATLAB/Octave, R, Fortran, COBOL and the Excel XLL do not have them yet.
 - Go, Ada, WebAssembly and JavaScript: new functions `CauchyPV` and `CauchyPVInfinite` (Go), `Cauchy_Pv` and `Cauchy_Pv_Infinite` (Ada), `cauchyPv` and `cauchyPvInfinite` (JavaScript) for the Cauchy principal value. Excel cannot offer them (no callback).
 - Rust: new module `principal_value` with `cauchy_pv` and `cauchy_pv_infinite` (Cauchy principal value of an integral of f(x)/(x - c)). The C library, C#, Java, Python, Perl, MATLAB and Octave, R and Fortran have them too. COBOL and Excel cannot (they need a callback).

@@ -212,6 +212,56 @@ export async function load(source) {
       }
     }
     const scalar = () => floats(scalarOffset, 1)[0];
+    /** Calls the sampled-data export: up to four input arrays, an optional output array of `outLength` values.
+     * @template T
+     * @param {number} op @param {Samples[]} inputs @param {number} n @param {number} outLength
+     * @param {number[]} extra [s0, s1, i0, i1, i2] @param {(out: Float32Array | Float64Array) => T} read @returns {T} */
+    function sampledCall(op, inputs, n, outLength, extra, read) {
+      const copies = inputs.map(input => {
+        if (!Array.isArray(input) && (!ArrayBuffer.isView(input) || input instanceof DataView)) {
+          throw new TypeError('expected an array of numbers or a typed array');
+        }
+        const copy = Array.from(input);
+        if (copy.some(value => typeof value !== 'number')) throw new TypeError('expected numbers');
+        return copy;
+      });
+      const [s0 = 0, s1 = 0, i0 = 0, i1 = 0, i2 = 0] = extra;
+      uint(i0); uint(i1); uint(i2); uint(n);
+      /** @type {[number, number][]} */
+      const allocations = [];
+      /** @param {number} count */
+      const reserve = count => {
+        const bytes = uint(count * width);
+        if (!bytes) return 0;
+        const ptr = exports.rm_quad_wasm_alloc(bytes);
+        if (!ptr) throw new QuadError(CODE.NULL_POINTER, string(exports.rm_quad_wasm_code_name(CODE.NULL_POINTER)));
+        allocations.push([ptr, bytes]);
+        return ptr;
+      };
+      try {
+        const pointers = [0, 0, 0, 0];
+        copies.forEach((input, k) => {
+          pointers[k] = reserve(input.length);
+          if (pointers[k]) new Floats(exports.memory.buffer, pointers[k], input.length).set(input);
+        });
+        const out = reserve(outLength);
+        check(fn('sampled_ext')(op, pointers[0], pointers[1], pointers[2], pointers[3], out, n, s0, s1, i0, i1, i2));
+        return read(new Floats(exports.memory.buffer, out, out ? outLength : 0).slice());
+      } finally {
+        for (const [ptr, bytes] of allocations) exports.rm_quad_wasm_free(ptr, bytes);
+      }
+    }
+    /** @param {string} what @param {...number} lengths */
+    function same(what, ...lengths) {
+      if (lengths.some(length => length !== lengths[0])) throw invalid(what + ' must have equal lengths');
+    }
+    /** @param {Samples} v */
+    const len = v => /** @type {ArrayLike<number>} */ (v).length;
+    const pair = () => ({ value: scalar(), uncertainty: floats(scalarOffset + width, 1)[0] });
+    /** @param {number} op @param {Samples[]} inputs @param {number} outLength @param {number[]} [extra] */
+    const filled = (op, inputs, outLength, extra = []) => sampledCall(op, inputs, len(inputs[0]), outLength, extra, out => out);
+    /** @param {number} op @param {Samples[]} inputs @param {number[]} [extra] */
+    const uncertain = (op, inputs, extra = []) => sampledCall(op, inputs, len(inputs[0]), 0, extra, pair);
     return {
       defaults,
       qag: (f, a, b, options) => integrate(0, f, a, b, options),
@@ -257,6 +307,29 @@ export async function load(source) {
         return arrays([x, y], (px, py, n) => fn('sampled')(1, px, py, n, 0), scalar);
       },
       simpson: (y, dx) => arrays([y], (p, n) => fn('sampled')(2, 0, p, n, dx), scalar),
+      weightsTrapezoidX(x) { return filled(0, [x], len(x)); },
+      cumulativeTrapezoidX(x, y) { same('x and y', len(x), len(y)); return filled(1, [x, y], len(x)); },
+      cumulativeTrapezoid(y, dx) { return filled(2, [y], len(y), [dx]); },
+      weightsSimpsonX(x) { return filled(3, [x], len(x)); },
+      simpsonX(x, y) { same('x and y', len(x), len(y)); return sampledCall(4, [x, y], len(x), 0, [], scalar); },
+      cumulativeSimpsonX(x, y) { same('x and y', len(x), len(y)); return filled(5, [x, y], len(x)); },
+      weightsBetween(x, a, b) { return filled(6, [x], len(x), [a, b]); },
+      trapezoidXU(x, y, uY) { same('x, y and uY', len(x), len(y), len(uY)); return uncertain(7, [x, y, uY]); },
+      simpsonXU(x, y, uY) { same('x, y and uY', len(x), len(y), len(uY)); return sampledCall(8, [x, y, uY], len(x), len(x), [], pair); },
+      integralUCov(weights, y, cov) {
+        same('weights and y', len(weights), len(y));
+        if (len(cov) !== len(weights) * len(weights)) throw invalid('cov must hold n * n values');
+        return sampledCall(9, [weights, y, cov], len(weights), 0, [], pair);
+      },
+      integralUWithCommon(weights, y, uY, uCommon) {
+        same('weights, y and uY', len(weights), len(y), len(uY));
+        return uncertain(10, [weights, y, uY], [uCommon]);
+      },
+      trapezoidXyU(x, uX, y, uY) { same('x, uX, y and uY', len(x), len(uX), len(y), len(uY)); return uncertain(11, [x, uX, y, uY]); },
+      peakAreaWithBaseline(x, y, uY, iStart, iEnd, nBase) {
+        same('x, y and uY', len(x), len(y), len(uY));
+        return uncertain(12, [x, y, uY], [0, 0, iStart, iEnd, nBase]);
+      },
       epsilonLimit: terms => arrays([terms], (p, n) => fn('epsilon_limit')(p, n), () => {
         const [value, abserr] = floats(scalarOffset, 2);
         return { value, abserr };
