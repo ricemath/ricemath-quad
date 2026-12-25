@@ -35,7 +35,7 @@ my %exception = (
 );
 
 my %have;
-$have{$1} = 1 for slurp($source) =~ m{^\s+\[\s*'(\w+)',}gmsx;
+$have{$_} = 1 for slurp($source) =~ m{^\s+\[\s*'(\w+)',}gmsx;
 $have{ $_ . '_f32' } = 1 for keys %have;
 my @want = sort keys %{ { map { $_ => 1 } slurp($header) =~ m{\brm_quad_(\w+)\(}gmsx } };
 ok( scalar @want > 50, 'the header lists functions' );
