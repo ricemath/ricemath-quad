@@ -24,11 +24,10 @@ my $w = Math::RiceMath::Quad::weights_trapezoid_x( [ 0, 1, 3 ] );
 ok( near( $w->[1] + 3 * $w->[2], 4.5, 1e-13 ), 'weights_trapezoid_x of y = x' );
 my $ws = Math::RiceMath::Quad::weights_simpson_x( \@x );
 ok( near( $ws->[1] + 4 * $ws->[2], 8 / 3, 1e-13 ), 'weights_simpson_x of y = x*x' );
-my $wb = Math::RiceMath::Quad::weights_between( [ 0, 1, 2, 3 ], 0, 3 );
+my $wb   = Math::RiceMath::Quad::weights_between( [ 0, 1, 2, 3 ], 0, 3 );
 my $wsum = 0;
 $wsum += $_ for @{$wb};
-ok( near( $wsum, 3, 1e-13 ),
-    'weights_between over the full range' );
+ok( near( $wsum, 3, 1e-13 ), 'weights_between over the full range' );
 my $ct = Math::RiceMath::Quad::cumulative_trapezoid_x( [ 0, 1, 3 ], [ 0, 1, 3 ] );
 ok( near( $ct->[2], 4.5, 1e-13 ), 'cumulative_trapezoid_x of y = x' );
 my $cu = Math::RiceMath::Quad::cumulative_trapezoid( [ 0, 1, 2 ], 1 );

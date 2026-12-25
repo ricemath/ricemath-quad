@@ -247,6 +247,8 @@ sub callback_n {
 
 # Given a spec of "name:type" words in C argument order, call a function of the extended table.
 # The types: cb cbn real u32 size vec mat verts2 verts3 opt, and the derived n dim work.
+## no critic (Subroutines::ProhibitExcessComplexity) -- one table-driven dispatcher on the type word
+## no critic (ControlStructures::ProhibitCascadingIfElse) -- the type words are a flat closed set
 sub invoke_spec {
     my ( $cname, $spec, $kind, $small, @args ) = @_;
     my $lib   = library();
@@ -349,6 +351,7 @@ sub invoke_spec {
         :                            qw(value abserr evaluations steps status);
     return { map { $_ => $out->$_ } @fields };
 }
+## use critic
 1;
 __END__
 =head1 NAME
