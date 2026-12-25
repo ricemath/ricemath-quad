@@ -73,7 +73,7 @@ fn bad<T: Float>(reason: &'static str) -> Error<T> {
     Error::InvalidInput { reason }
 }
 fn same<T: Float>(lengths: &[usize]) -> Result<(), Error<T>> {
-    if lengths.iter().all(|&n| n == lengths[0]) {
+    if lengths.windows(2).all(|w| w.first() == w.get(1)) {
         Ok(())
     } else {
         Err(bad("arrays must have the lengths that the call requires"))
@@ -145,10 +145,35 @@ macro_rules! sampled_py {
             sm::peak_area_with_baseline);
     };
 }
-sampled_py!(f64, weights_trapezoid_x, cumulative_trapezoid_x, cumulative_trapezoid, weights_simpson_x,
-    cumulative_simpson_x, weights_between, simpson_x, trapezoid_x_u, simpson_x_u, integral_u_cov,
-    integral_u_with_common, trapezoid_xy_u, peak_area_with_baseline);
-sampled_py!(f32, weights_trapezoid_x_f32, cumulative_trapezoid_x_f32, cumulative_trapezoid_f32,
-    weights_simpson_x_f32, cumulative_simpson_x_f32, weights_between_f32, simpson_x_f32,
-    trapezoid_x_u_f32, simpson_x_u_f32, integral_u_cov_f32, integral_u_with_common_f32,
-    trapezoid_xy_u_f32, peak_area_with_baseline_f32);
+sampled_py!(
+    f64,
+    weights_trapezoid_x,
+    cumulative_trapezoid_x,
+    cumulative_trapezoid,
+    weights_simpson_x,
+    cumulative_simpson_x,
+    weights_between,
+    simpson_x,
+    trapezoid_x_u,
+    simpson_x_u,
+    integral_u_cov,
+    integral_u_with_common,
+    trapezoid_xy_u,
+    peak_area_with_baseline
+);
+sampled_py!(
+    f32,
+    weights_trapezoid_x_f32,
+    cumulative_trapezoid_x_f32,
+    cumulative_trapezoid_f32,
+    weights_simpson_x_f32,
+    cumulative_simpson_x_f32,
+    weights_between_f32,
+    simpson_x_f32,
+    trapezoid_x_u_f32,
+    simpson_x_u_f32,
+    integral_u_cov_f32,
+    integral_u_with_common_f32,
+    trapezoid_xy_u_f32,
+    peak_area_with_baseline_f32
+);
