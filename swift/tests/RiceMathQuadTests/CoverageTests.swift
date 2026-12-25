@@ -11,8 +11,8 @@ final class CoverageTests: XCTestCase {
     static let tetD: [Double] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]
 
     /// One Swift call for each base name of the C functions; the Bool selects the Float form.
-    static let calls: [String: (Bool) throws -> Double] = {
-        let x = xD, y = yD, u = uD, cov = covD, terms = termsD, tri = triD, tet = tetD
+    func makeCalls() -> [String: (Bool) throws -> Double] {
+        let x = Self.xD, y = Self.yD, u = Self.uD, cov = Self.covD, terms = Self.termsD, tri = Self.triD, tet = Self.tetD
         let xF = x.map(Float.init), yF = y.map(Float.init), uF = u.map(Float.init), covF = cov.map(Float.init)
         let termsF = terms.map(Float.init), triF = tri.map(Float.init), tetF = tet.map(Float.init)
         let sq: (Double) -> Double = { $0 * $0 }, sqF: (Float) -> Float = { $0 * $0 }
@@ -73,17 +73,18 @@ final class CoverageTests: XCTestCase {
             "status_name": { _ in Quad.statusName(0).isEmpty ? .nan : 1 },
             "version": { _ in Quad.version.isEmpty ? .nan : 1 },
         ]
-    }()
+    }
 
     func testEveryHeaderFunctionHasACallOrAReason() throws {
         let excused = try excusedFunctions()
+        let calls = makeCalls()
         let names = try headerFunctions()
         XCTAssertFalse(names.isEmpty)
         XCTAssertEqual(names.count, Set(names).count, "a function name is twice in the header")
         var called = 0
         for name in names {
             let (base, single) = splitName(name)
-            if let call = Self.calls[base] {
+            if let call = calls[base] {
                 let value = try call(single)
                 XCTAssertTrue(value.isFinite, "\(name): call gave \(value)")
                 called += 1
