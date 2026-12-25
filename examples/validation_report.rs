@@ -6,9 +6,6 @@ mod common;
 #[path = "../tests/qagp.rs"]
 mod qagp_validation;
 
-#[path = "../tests/common/oscillatory.rs"]
-mod oscillatory_rows;
-
 use std::io::{self, Write};
 
 use common::replay::{self, Report, RuleReport};
@@ -75,13 +72,7 @@ impl<W: Write> Json<W> {
             self.tally(name, &t)?;
         }
         for name in ["ooura_sin", "ooura_cos", "filon_sin", "filon_cos"] {
-            let cases = oscillatory_rows::cases(name);
-            let mut t = Tally::default();
-            for c in &cases {
-                assert!(c.converged, "{name} {}", c.label);
-                t.add(c.ratio(), 1.0);
-            }
-            self.tally(name, &t)?;
+            self.tally(name, &oscillating_tally(name))?;
         }
         let (finite, infinite) = pv_tallies();
         self.tally("cauchy_pv", &finite)?;
@@ -231,15 +222,28 @@ impl<W: Write> Json<W> {
     }
 }
 
+#[path = "../tests/common/oscillatory.rs"]
+#[expect(
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::unwrap_used,
+    reason = "the replay of the oscillating rows is shared with the tests, which may panic"
+)]
+mod oscillatory_rows;
+
 #[expect(
     clippy::indexing_slicing,
     clippy::expect_used,
-    clippy::unwrap_used,
     clippy::panic,
     reason = "reference rows of the fixtures are read like in the tests: a bad row must stop the run"
 )]
 mod reference {
-    use super::*;
+    use super::oscillatory_rows;
+    use super::{
+        CubBox, Error, Float, Options, Status, Workspace, cauchy_pv, cauchy_pv_infinite, cubature,
+        genz_malik_box, genz_malik_rule, nested2, nested3, tetrahedron_gauss, tetrahedron_sym2,
+        triangle_gauss, triangle_sym2,
+    };
 
     const CUBATURE_ROWS: &str = include_str!("../tests/fixtures/cubature.tsv");
     const PV_ROWS: &str = include_str!("../tests/fixtures/principal_value.tsv");
@@ -301,7 +305,16 @@ mod reference {
         cubature(f, &vec![0.0; n], &vec![1.0; n], &o, &mut boxes).expect("cubature fixture run")
     }
 
-    pub(crate) fn cubature_tallies() -> Vec<(&'static str, Tally)> {
+    pub(crate) fn oscillating_tally(name: &str) -> Tally {
+        let mut t = Tally::default();
+        for c in &oscillatory_rows::cases(name) {
+            assert!(c.converged, "{name} {}", c.label);
+            t.add(c.ratio(), 1.0);
+        }
+        t
+    }
+
+    fn rule_tallies() -> (Tally, Tally) {
         let mut rule = Tally::default();
         for n in 2..=8 {
             let r = genz_malik_rule::<f64>(n).expect("genz_malik_rule");
@@ -331,6 +344,10 @@ mod reference {
             gm_box.add((r.value - cub_row(&key, n)).abs(), 1e-14);
         }
 
+        (gm_box, rule)
+    }
+
+    fn adaptive_cubature_tally() -> Tally {
         // The tolerance of the test is the error estimate of the call itself.
         let mut cub = Tally::default();
         for n in [2, 3, 5] {
@@ -359,6 +376,10 @@ mod reference {
             cub.add((r.value - cub_row("corner", n)).abs(), r.abserr + 1e-12);
         }
 
+        cub
+    }
+
+    fn nested_tallies() -> (Tally, Tally) {
         let mut o = Options::<f64>::default();
         o.epsabs = 0.0;
         o.epsrel = 1e-10;
@@ -393,6 +414,13 @@ mod reference {
         .expect("nested3");
         n3.add((r.value - cub_row("nested3", 3)).abs(), 1e-9);
 
+        (n2, n3)
+    }
+
+    pub(crate) fn cubature_tallies() -> Vec<(&'static str, Tally)> {
+        let (gm_box, rule) = rule_tallies();
+        let cub = adaptive_cubature_tally();
+        let (n2, n3) = nested_tallies();
         let (tri_t, tet_t) = simplex_tallies();
         vec![
             ("cubature", cub),
@@ -508,7 +536,7 @@ mod reference {
         (finite, infinite)
     }
 }
-use reference::{Tally, cubature_tallies, pv_tallies};
+use reference::{Tally, cubature_tallies, oscillating_tally, pv_tallies};
 
 /// The sample spacing of a `trapezoid` or `simpson` row; those rows always carry `dx`.
 fn spacing<T: Float>(s: &replay::SampleCase<T>) -> T {
