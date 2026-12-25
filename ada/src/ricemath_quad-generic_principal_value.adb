@@ -45,21 +45,22 @@ is
       Calls : Natural := 0;
 
       function Quotient (X : Real) return Real;
-      function Quotient (X : Real) return Real is (F (X) / (X - C));
+      function Quotient (X : Real) return Real
+      is (F (X) / (X - C));
 
       function Difference_D (T : Real) return Real;
-      D     : Real;
+      D : Real;
       function Difference_D (T : Real) return Real is
       begin
          Calls := Calls + 2;
          return (F (C + T) - F (C - T)) / T;
       end Difference_D;
 
-      FC, FL, FR     : Real;
-      Scale, Level   : Real;
-      Sym, Rest      : Outcome;
-      Total          : Integral;
-      Lo, Hi         : Real;
+      FC, FL, FR   : Real;
+      Scale, Level : Real;
+      Sym, Rest    : Outcome;
+      Total        : Integral;
+      Lo, Hi       : Real;
 
       procedure Check
         (X, V : Real; Bad_Point : out Boolean; Out_1 : in out Outcome);
@@ -88,8 +89,7 @@ is
          return Fail (Bad_Pole'Access);
       elsif C < A or else C > B then
          return
-           Qags_Pkg.Qags
-             (Quotient'Unrestricted_Access, A, B, Opts, Capacity);
+           Qags_Pkg.Qags (Quotient'Unrestricted_Access, A, B, Opts, Capacity);
       end if;
       D := Floats.Fmin (C - A, B - C);
       FC := F (C);
@@ -112,18 +112,23 @@ is
       Calls := 3;
       Sym :=
         Qags_Pkg.Qags
-          (Difference_D'Unrestricted_Access, 0.0, D,
-           With_Floor (Opts, Level, 3, 2), Capacity);
+          (Difference_D'Unrestricted_Access,
+           0.0,
+           D,
+           With_Floor (Opts, Level, 3, 2),
+           Capacity);
       if not Sym.Ok then
          return Sym;
       end if;
       Total :=
         (Value         => Sym.Value.Value,
          Abserr        =>
-           Sym.Value.Abserr + Level
+           Sym.Value.Abserr
+           + Level
            + Floats.Epsilon
              * Floats.Fmax (Floats.Fmax (abs A, abs B), abs C)
-             * Scale / D,
+             * Scale
+             / D,
          Evaluations   => Calls,
          Steps         => Sym.Value.Steps,
          Result_Status => Sym.Value.Result_Status);
@@ -138,8 +143,11 @@ is
       end if;
       Rest :=
         Qags_Pkg.Qags
-          (Quotient'Unrestricted_Access, Lo, Hi,
-           With_Floor (Opts, 0.0, Total.Evaluations, 1), Capacity);
+          (Quotient'Unrestricted_Access,
+           Lo,
+           Hi,
+           With_Floor (Opts, 0.0, Total.Evaluations, 1),
+           Capacity);
       if not Rest.Ok then
          return Rest;
       end if;
@@ -181,8 +189,11 @@ is
       Level := Noise_Level (abs FC);
       R :=
         Qags_Pkg.Qagi
-          (Difference'Unrestricted_Access, 0.0, Inf,
-           With_Floor (Opts, Level, 1, 2), Capacity);
+          (Difference'Unrestricted_Access,
+           0.0,
+           Inf,
+           With_Floor (Opts, Level, 1, 2),
+           Capacity);
       if not R.Ok then
          return R;
       end if;
