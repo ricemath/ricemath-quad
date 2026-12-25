@@ -105,6 +105,10 @@ typedef struct rm_quad_extrapolation {
     double value;
     double abserr;
 } rm_quad_extrapolation;
+typedef struct rm_quad_uncertain {
+    double value;
+    double uncertainty;
+} rm_quad_uncertain;
 
 typedef struct rm_quad_options_f32 {
     float epsabs;
@@ -129,6 +133,10 @@ typedef struct rm_quad_extrapolation_f32 {
     float value;
     float abserr;
 } rm_quad_extrapolation_f32;
+typedef struct rm_quad_uncertain_f32 {
+    float value;
+    float uncertainty;
+} rm_quad_uncertain_f32;
 
 /* Default tolerances and budget. Returns 0, 5, 6 or 7. */
 int32_t rm_quad_options_default(rm_quad_options *out);
@@ -196,6 +204,46 @@ int32_t rm_quad_trapezoid_x(const double *x, const double *y, size_t n,
  * Returns 0, 3, 5, 6 or 7. */
 int32_t rm_quad_simpson(const double *y, size_t n, double dx,
     double *out, rm_quad_error_detail *detail);
+
+/* Trapezoid weights for coordinates x; buf holds n values. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_weights_trapezoid_x(const double *x, size_t n, double *buf, rm_quad_error_detail *detail);
+
+/* Running trapezoid integral; buf holds n values. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_cumulative_trapezoid_x(const double *x, const double *y, size_t n, double *buf, rm_quad_error_detail *detail);
+
+/* Running trapezoid integral, equal spacing dx; buf holds n values. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_cumulative_trapezoid(const double *y, size_t n, double dx, double *buf, rm_quad_error_detail *detail);
+
+/* Simpson weights for coordinates x; buf holds n values. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_weights_simpson_x(const double *x, size_t n, double *buf, rm_quad_error_detail *detail);
+
+/* Running Simpson integral; buf holds n values. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_cumulative_simpson_x(const double *x, const double *y, size_t n, double *buf, rm_quad_error_detail *detail);
+
+/* Weights for the area between limits a and b_; buf holds n values. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_weights_between(const double *x, size_t n, double a, double b_, double *buf, rm_quad_error_detail *detail);
+
+/* Simpson rule with supplied coordinates. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_simpson_x(const double *x, const double *y, size_t n,
+    double *out, rm_quad_error_detail *detail);
+
+/* Trapezoid integral and its uncertainty. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_trapezoid_x_u(const double *x, const double *y, const double *u_y, size_t n, rm_quad_uncertain *out, rm_quad_error_detail *detail);
+
+/* Simpson integral and its uncertainty; work holds n values. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_simpson_x_u(const double *x, const double *y, const double *u_y, size_t n, double *work, rm_quad_uncertain *out, rm_quad_error_detail *detail);
+
+/* Weighted integral; cov is n*n values, row by row. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_integral_u_cov(const double *weights, const double *y, const double *cov, size_t n, rm_quad_uncertain *out, rm_quad_error_detail *detail);
+
+/* Weighted integral with a common uncertainty. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_integral_u_with_common(const double *weights, const double *y, const double *u_y, size_t n, double u_common, rm_quad_uncertain *out, rm_quad_error_detail *detail);
+
+/* Trapezoid integral, uncertain x and y. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_trapezoid_xy_u(const double *x, const double *u_x, const double *y, const double *u_y, size_t n, rm_quad_uncertain *out, rm_quad_error_detail *detail);
+
+/* Peak area over a baseline. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_peak_area_with_baseline(const double *x, const double *y, const double *u_y, size_t n, size_t i_start, size_t i_end, size_t n_base, rm_quad_uncertain *out, rm_quad_error_detail *detail);
 
 /* Wynn epsilon extrapolation; QUADPACK dqelg. Returns 0, 3, 5, 6 or 7. */
 int32_t rm_quad_epsilon_limit(const double *terms, size_t n,
@@ -271,6 +319,46 @@ int32_t rm_quad_trapezoid_x_f32(const float *x, const float *y, size_t n,
  * Returns 0, 3, 5, 6 or 7. */
 int32_t rm_quad_simpson_f32(const float *y, size_t n, float dx,
     float *out, rm_quad_error_detail *detail);
+
+/* Float: Trapezoid weights for coordinates x; buf holds n values. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_weights_trapezoid_x_f32(const float *x, size_t n, float *buf, rm_quad_error_detail *detail);
+
+/* Float: Running trapezoid integral; buf holds n values. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_cumulative_trapezoid_x_f32(const float *x, const float *y, size_t n, float *buf, rm_quad_error_detail *detail);
+
+/* Float: Running trapezoid integral, equal spacing dx; buf holds n values. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_cumulative_trapezoid_f32(const float *y, size_t n, float dx, float *buf, rm_quad_error_detail *detail);
+
+/* Float: Simpson weights for coordinates x; buf holds n values. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_weights_simpson_x_f32(const float *x, size_t n, float *buf, rm_quad_error_detail *detail);
+
+/* Float: Running Simpson integral; buf holds n values. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_cumulative_simpson_x_f32(const float *x, const float *y, size_t n, float *buf, rm_quad_error_detail *detail);
+
+/* Float: Weights for the area between limits a and b_; buf holds n values. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_weights_between_f32(const float *x, size_t n, float a, float b_, float *buf, rm_quad_error_detail *detail);
+
+/* Float: Simpson rule with supplied coordinates. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_simpson_x_f32(const float *x, const float *y, size_t n,
+    float *out, rm_quad_error_detail *detail);
+
+/* Float: Trapezoid integral and its uncertainty. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_trapezoid_x_u_f32(const float *x, const float *y, const float *u_y, size_t n, rm_quad_uncertain_f32 *out, rm_quad_error_detail *detail);
+
+/* Float: Simpson integral and its uncertainty; work holds n values. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_simpson_x_u_f32(const float *x, const float *y, const float *u_y, size_t n, float *work, rm_quad_uncertain_f32 *out, rm_quad_error_detail *detail);
+
+/* Float: Weighted integral; cov is n*n values, row by row. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_integral_u_cov_f32(const float *weights, const float *y, const float *cov, size_t n, rm_quad_uncertain_f32 *out, rm_quad_error_detail *detail);
+
+/* Float: Weighted integral with a common uncertainty. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_integral_u_with_common_f32(const float *weights, const float *y, const float *u_y, size_t n, float u_common, rm_quad_uncertain_f32 *out, rm_quad_error_detail *detail);
+
+/* Float: Trapezoid integral, uncertain x and y. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_trapezoid_xy_u_f32(const float *x, const float *u_x, const float *y, const float *u_y, size_t n, rm_quad_uncertain_f32 *out, rm_quad_error_detail *detail);
+
+/* Float: Peak area over a baseline. Returns 0, 3, 5, 6 or 7. */
+int32_t rm_quad_peak_area_with_baseline_f32(const float *x, const float *y, const float *u_y, size_t n, size_t i_start, size_t i_end, size_t n_base, rm_quad_uncertain_f32 *out, rm_quad_error_detail *detail);
 
 /* Float Wynn epsilon extrapolation; QUADPACK dqelg. Returns 0, 3, 5, 6 or 7. */
 int32_t rm_quad_epsilon_limit_f32(const float *terms, size_t n,
