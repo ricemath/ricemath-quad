@@ -1,0 +1,27 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: trapezoid_xy_u
+module: sampled
+status: implemented
+row: QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS
+signature: "pub fn trapezoid_xy_u<T: Float>(x: &[T], u_x: &[T], y: &[T], u_y: &[T]) -> Result<(T, T), Error<T>>"
+summary: "Trapezoid integral and its uncertainty when both x and y have independent uncertainties."
+method: "u^2 = sum w_i^2 u_y_i^2 + sum (dI/dx_i)^2 u_x_i^2; dI/dx_0 = -(y_0+y_1)/2, dI/dx_i = (y_{i-1}-y_{i+1})/2, dI/dx_{n-1} = (y_{n-2}+y_{n-1})/2"
+quadpack: "none"
+fixture: samples/all
+citations:
+  - source: "task text of QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS (first-order propagation, derived for this task)"
+    locator: "missing"
+    read: via
+    via: "the task text; no source code of another library was read"
+validation:
+  - route: O
+    what: "exact fractions; the derivatives are the coefficients of x_i in the integral as a polynomial (tools/oracle/gen_sampled.py, tests/data/sampled_cases.tsv); the fixture key above names the nearest existing fixture file of the checker; |u - o| <= 1e-13 u"
+    test: tests/sampled_data.rs
+  - route: X
+    what: "doc example: x = (0, 1), u_x = 0.1, y = (1, 1), u_y = 0 gives u = 0.1 sqrt(2)"
+    test: tests/sampled_data.rs
+  - route: P
+    what: "a negative u_x or u_y, a wrong length or invalid x gives InvalidInput"
+    test: tests/sampled_data.rs
+evaluations: "none (sampled data)"
+types: [f32, f64]

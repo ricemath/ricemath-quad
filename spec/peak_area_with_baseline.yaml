@@ -1,0 +1,27 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: peak_area_with_baseline
+module: sampled
+status: implemented
+row: QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS
+signature: "pub fn peak_area_with_baseline<T: Float>(x: &[T], y: &[T], u_y: &[T], i_start: usize, i_end: usize, n_base: usize) -> Result<(T, T), Error<T>>"
+summary: "Area of a peak over a straight baseline, with the exact uncertainty."
+method: "baseline through (mean x, mean y) of the n_base samples ending at i_start and of those starting at i_end; area = trapezoid integral of y - baseline from x[i_start] to x[i_end]; u^2 = sum w_i^2 u_i^2"
+quadpack: "none"
+fixture: samples/all
+citations:
+  - source: "task text of QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS (baseline and weights, derived for this task)"
+    locator: "missing"
+    read: via
+    via: "the task text; no source code of another library was read"
+validation:
+  - route: O
+    what: "exact fractions; the weights are the area applied to unit vectors (tools/oracle/gen_sampled.py, tests/data/sampled_cases.tsv, 10 peaks); the fixture key above names the nearest existing fixture file of the checker; |a - o| <= 1e-13 scale"
+    test: tests/sampled_data.rs
+  - route: X
+    what: "doc example: y = (1, 1, 3, 1, 1) at x = 0..4, i_start = 1, i_end = 3, n_base = 1 gives area 2"
+    test: tests/sampled_data.rs
+  - route: P
+    what: "adding a + b x to y does not change the area; indices out of range, n_base = 0 or a window outside the data gives InvalidInput"
+    test: tests/sampled_data.rs
+evaluations: "none (sampled data)"
+types: [f32, f64]

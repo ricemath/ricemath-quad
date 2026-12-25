@@ -17,6 +17,7 @@ HEADER = (
     "# generator: tools/oracle/gen_fixtures.py ",
     "# generator: tools/oracle/gen_oscillatory.py ",
     "# generator: tools/oracle/gen_cubature.py ",
+    "# generator: tools/oracle/gen_principal_value.py ",
 )
 
 

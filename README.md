@@ -137,6 +137,8 @@ Signatures below are declarations. Each Example is a complete program.
 - [`ooura_cos`](#ooura_cos): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `omega` (rad/X); options. [Ooura Cos](https://github.com/ricemath/ricemath-quad/blob/main/spec/ooura_cos.yaml); Ooura double exponential rule; half-line, `omega` above 0.
 - [`filon_sin`](#filon_sin): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); `omega` (rad/X); options. [Filon Sin](https://github.com/ricemath/ricemath-quad/blob/main/spec/filon_sin.yaml); Adaptive Filon-type rule; finite range, any finite `omega`.
 - [`filon_cos`](#filon_cos): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); `omega` (rad/X); options. [Filon Cos](https://github.com/ricemath/ricemath-quad/blob/main/spec/filon_cos.yaml); Adaptive Filon-type rule; finite range, any finite `omega`.
+- [`cauchy_pv`](#cauchy_pv): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b`, `c` (X); options; workspace. [Cauchy Pv](https://github.com/ricemath/ricemath-quad/blob/main/spec/cauchy_pv.yaml); Principal value of f(x)/(x - c) on a finite range.
+- [`cauchy_pv_infinite`](#cauchy_pv_infinite): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `c` (X); options; workspace. [Cauchy Pv Infinite](https://github.com/ricemath/ricemath-quad/blob/main/spec/cauchy_pv_infinite.yaml); Principal value of f(x)/(x - c) on the whole line.
 - [`romberg`](#romberg): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); options. [Romberg](https://github.com/ricemath/ricemath-quad/blob/main/spec/romberg.yaml); trapezoid refinement and Richardson extrapolation.
 - [`adaptive_simpson`](#adaptive_simpson): returns `Result<Integral<T>, Error<T>>`: `value`, `abserr` (I); inputs `f`: X → Y; `a`, `b` (X); options. [Adaptive Simpson](https://github.com/ricemath/ricemath-quad/blob/main/spec/adaptive_simpson.yaml); finite range with error correction.
 - [`trapezoid`](#trapezoid): returns `Result<T, Error<T>>`: value (I); inputs `y` (Y); `dx` (X). [Composite trapezoid](https://github.com/ricemath/ricemath-quad/blob/main/spec/trapezoid.yaml); samples at equal spacing.
@@ -838,6 +840,107 @@ area = -0.005064
 
 **Method:** It replaces `f` on each piece by a degree 4 polynomial and integrates it times the wave exactly; a piece is split when the estimates differ.
 
+### cauchy_pv
+
+**In plain words:** Adds up the area under `f(x) / (x - c)` from `a` to `b` when the curve goes to infinity at `c` and the two sides cancel (the principal value). It is in the module `principal_value`.
+
+**Call:**
+
+```rust,ignore
+pub fn cauchy_pv<T: Float, F: FnMut(T) -> T, const N: usize>(
+    f: F,
+    a: T,
+    b: T,
+    c: T,
+    options: &Options<T>,
+    work: &mut Workspace<T, N>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Function without the factor `1 / (x - c)`. Return finite values at each point tried.
+- `a`, `b`: type `T`; unit X. Finite ends of the range, `a < b`.
+- `c`: type `T`; unit X. Finite pole; not equal to `a` or `b`. Outside the range it gives an ordinary integral.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget.
+- `work`: type `&mut Workspace<T, N>`; unit none. Memory for the pieces.
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput`: use finite `a`, `b` and `c` with `a < b` and `c` not at an end, and valid options. `NonFiniteValue`: make the closure finite at all tried points.
+
+**Example:**
+
+```rust
+use ricemath_quad::{
+    principal_value::cauchy_pv, Options, Workspace,
+};
+fn main() {
+    let options = Options::<f64>::default();
+    let mut work = Workspace::<f64, 50>::new();
+    let r = cauchy_pv(
+        |_| 1.0_f64, 0.0, 1.0, 0.25, &options, &mut work,
+    )
+    .unwrap();
+    println!("value = {:.6}", r.value);
+}
+```
+
+```text
+value = 1.098612
+```
+
+**Method:** It integrates `(f(c + t) - f(c - t)) / t` for `t` from 0 to the distance of the nearer end, and the rest as an ordinary integral, both with [qags](#qags).
+
+### cauchy_pv_infinite
+
+**In plain words:** Adds up the area under `f(x) / (x - c)` over the whole line as a principal value. It is in the module `principal_value`.
+
+**Call:**
+
+```rust,ignore
+pub fn cauchy_pv_infinite<T: Float, F: FnMut(T) -> T, const N: usize>(
+    f: F,
+    c: T,
+    options: &Options<T>,
+    work: &mut Workspace<T, N>,
+) -> Result<Integral<T>, Error<T>>;
+```
+
+**Inputs:**
+
+- `f`: type `F: FnMut(T) -> T`; unit X → Y. Function without the factor `1 / (x - c)`. Return finite values at each point tried.
+- `c`: type `T`; unit X. Finite pole.
+- `options`: type `&Options<T>`; unit mixed. Accuracy and call budget.
+- `work`: type `&mut Workspace<T, N>`; unit none. Memory for the pieces.
+
+**Result:** `Result<Integral<T>, Error<T>>`. On success, the fields are the same as in [qag](#qag). `value` and `abserr` use I; counts and status have no unit.
+
+**Errors:** `InvalidInput`: use a finite `c` and valid options. `NonFiniteValue`: make the closure finite at all tried points.
+
+**Example:**
+
+```rust
+use ricemath_quad::{
+    principal_value::cauchy_pv_infinite, Options, Workspace,
+};
+fn main() {
+    let options = Options::<f64>::default();
+    let mut work = Workspace::<f64, 50>::new();
+    let r = cauchy_pv_infinite(
+        |x: f64| 1.0 / (1.0 + x * x), 0.5, &options, &mut work,
+    )
+    .unwrap();
+    println!("value = {:.6}", r.value);
+}
+```
+
+```text
+value = -1.256637
+```
+
+**Method:** It integrates `(f(c + t) - f(c - t)) / t` for `t` from 0 to infinity with [qagi](#qagi).
+
 ### cubature
 
 **In plain words:** Adds up a function of 2 to 8 variables over a box, and splits the box where the estimate of the error is largest.
@@ -1495,6 +1598,502 @@ energy = 2.000000 J
 ```
 
 **Method:** It fits a parabola through each group of three values and adds the areas.
+
+### sampled::weights_trapezoid_x
+
+**In plain words:** Gives the weight of each measured value in the trapezoid area, so that the area is the sum of weight times value. Use it to reuse the weights for many value lists or for uncertainty.
+
+**Call:**
+
+```text
+pub fn weights_trapezoid_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error<T>>;
+```
+
+**Inputs:**
+
+- `x`: type `&[T]`; unit X. Positions. At least two; finite; strictly rising.
+- `out`: type `&mut [T]`; unit X. Output weights. Same length as `x`.
+
+**Result:** `Result<(), Error<T>>`: `out[i]` holds the weight of sample `i`. End samples get half a strip; inner samples get half the sum of the two strips next to them.
+
+**Errors:** `InvalidInput`: supply finite positions that rise strictly, and an output slice of the same length.
+
+**Example:**
+
+```rust
+use ricemath_quad::sampled::weights_trapezoid_x;
+fn main() {
+    let mut w = [0.0_f64; 3];
+    weights_trapezoid_x(&[0.0, 1.0, 3.0], &mut w).unwrap();
+    println!("{w:?}");
+}
+```
+
+```text
+[0.5, 1.5, 1.0]
+```
+
+**Method:** It adds half of each strip width to the two samples at the ends of the strip.
+
+### sampled::cumulative_trapezoid_x
+
+**In plain words:** Gives the running area under measured values at uneven positions. Use it to see how much has built up at each reading, such as energy so far.
+
+**Call:**
+
+```text
+pub fn cumulative_trapezoid_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Result<(), Error<T>>;
+```
+
+**Inputs:**
+
+- `x`: type `&[T]`; unit X. Positions. At least two; finite; strictly rising.
+- `y`: type `&[T]`; unit Y. Measured values. Same length as `x`; finite.
+- `out`: type `&mut [T]`; unit I (Y times X). Output. Same length as `x`.
+
+**Result:** `Result<(), Error<T>>`: `out[0]` is zero and `out[i]` is the trapezoid area from `x[0]` to `x[i]`.
+
+**Errors:** `InvalidInput`: supply equal-length slices, finite values and positions that rise strictly.
+
+**Example:**
+
+```rust
+use ricemath_quad::sampled::cumulative_trapezoid_x;
+fn main() {
+    let mut out = [0.0_f64; 3];
+    let x = [0.0, 1.0, 3.0];
+    cumulative_trapezoid_x(&x, &[1.0, 2.0, 4.0], &mut out).unwrap();
+    println!("{out:?}");
+}
+```
+
+```text
+[0.0, 1.5, 7.5]
+```
+
+**Method:** It adds one strip at a time: width times the mean of the two values.
+
+### sampled::cumulative_trapezoid
+
+**In plain words:** Gives the running area under measured values that are the same distance apart. Use it for readings taken every second, to see the total so far.
+
+**Call:**
+
+```text
+pub fn cumulative_trapezoid<T: Float>(y: &[T], dx: T, out: &mut [T]) -> Result<(), Error<T>>;
+```
+
+**Inputs:**
+
+- `y`: type `&[T]`; unit Y. Measured values. At least one; finite.
+- `dx`: type `T`; unit X. Space between samples. Finite; zero and negative values allowed.
+- `out`: type `&mut [T]`; unit I (Y times X). Output. Same length as `y`.
+
+**Result:** `Result<(), Error<T>>`: `out[0]` is zero and `out[i] = out[i-1] + dx (y[i-1] + y[i]) / 2`.
+
+**Errors:** `InvalidInput`: supply nonempty finite samples, a finite `dx` and an output slice of the same length.
+
+**Example:**
+
+```rust
+use ricemath_quad::sampled::cumulative_trapezoid;
+fn main() {
+    let mut out = [0.0_f64; 3];
+    cumulative_trapezoid(&[0.0, 1.0, 2.0], 1.0, &mut out).unwrap();
+    println!("{out:?}");
+}
+```
+
+```text
+[0.0, 0.5, 2.0]
+```
+
+**Method:** It adds one strip at a time: `dx` times the mean of the two values.
+
+### sampled::weights_simpson_x
+
+**In plain words:** Gives the weight of each measured value in Simpson's rule for uneven positions. Use it to reuse the weights or to find the uncertainty of the area.
+
+**Call:**
+
+```text
+pub fn weights_simpson_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error<T>>;
+```
+
+**Inputs:**
+
+- `x`: type `&[T]`; unit X. Positions. At least two; finite; strictly rising.
+- `out`: type `&mut [T]`; unit X. Output weights. Same length as `x`.
+
+**Result:** `Result<(), Error<T>>`: weights `w` so that the area is the sum of `w[i] y[i]`. Two points give the trapezoid weights.
+
+**Errors:** `InvalidInput`: supply finite positions that rise strictly, and an output slice of the same length.
+
+**Example:**
+
+```rust
+use ricemath_quad::sampled::weights_simpson_x;
+fn main() {
+    let mut w = [0.0_f64; 3];
+    weights_simpson_x(&[0.0, 1.0, 3.0], &mut w).unwrap();
+    println!("{w:?}");
+}
+```
+
+```text
+[0.0, 2.25, 0.75]
+```
+
+**Method:** It integrates the parabola through each group of three points over two strips. With an odd number of strips, the last strip alone uses the parabola through the last three points.
+
+### sampled::simpson_x
+
+**In plain words:** Adds up the area under measured values at uneven positions with a rule that follows curves. Use it when the data is smooth and the readings are not evenly spaced.
+
+**Call:**
+
+```text
+pub fn simpson_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>>;
+```
+
+**Inputs:**
+
+- `x`: type `&[T]`; unit X. Positions. At least two; finite; strictly rising.
+- `y`: type `&[T]`; unit Y. Measured values. Same length as `x`; finite.
+
+**Result:** `Result<T, Error<T>>`: the area in I (Y times X). It is exact for a parabola.
+
+**Errors:** `InvalidInput`: supply equal-length slices, finite values and positions that rise strictly.
+
+**Example:**
+
+```rust
+use ricemath_quad::sampled::simpson_x;
+fn main() {
+    let x = [0.0_f64, 1.0, 3.0];
+    let area = simpson_x(&x, &[0.0, 1.0, 9.0]).unwrap();
+    println!("{area}");
+}
+```
+
+```text
+9
+```
+
+**Method:** It sums the weights of `weights_simpson_x` times the values.
+
+### sampled::cumulative_simpson_x
+
+**In plain words:** Gives the running area under measured values at uneven positions with a rule that follows curves. Use it to see the total so far when the data is smooth.
+
+**Call:**
+
+```text
+pub fn cumulative_simpson_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Result<(), Error<T>>;
+```
+
+**Inputs:**
+
+- `x`: type `&[T]`; unit X. Positions. At least two; finite; strictly rising.
+- `y`: type `&[T]`; unit Y. Measured values. Same length as `x`; finite.
+- `out`: type `&mut [T]`; unit I (Y times X). Output. Same length as `x`.
+
+**Result:** `Result<(), Error<T>>`: `out[0]` is zero and `out[i]` is the area from `x[0]` to `x[i]`. It is exact for a parabola.
+
+**Errors:** `InvalidInput`: supply equal-length slices, finite values and positions that rise strictly.
+
+**Example:**
+
+```rust
+use ricemath_quad::sampled::cumulative_simpson_x;
+fn main() {
+    let mut out = [0.0_f64; 3];
+    let x = [0.0, 1.0, 3.0];
+    cumulative_simpson_x(&x, &[0.0, 1.0, 9.0], &mut out).unwrap();
+    println!("{:.6} {:.6}", out[1], out[2]);
+}
+```
+
+```text
+0.333333 9.000000
+```
+
+**Method:** Strip `i` (from `x[i]` to `x[i+1]`, `i >= 1`) uses the parabola through `x[i-1]`, `x[i]` and `x[i+1]`. The first strip uses the parabola through the first three points. Two points use the trapezoid rule.
+
+### sampled::weights_between
+
+**In plain words:** Gives the weights for the area between two positions that need not be measured positions. Use it to integrate over a part of the data, such as a time window.
+
+**Call:**
+
+```text
+pub fn weights_between<T: Float>(x: &[T], a: T, b: T, out: &mut [T]) -> Result<(), Error<T>>;
+```
+
+**Inputs:**
+
+- `x`: type `&[T]`; unit X. Positions. At least two; finite; strictly rising.
+- `a`: type `T`; unit X. Lower limit. Not below `x[0]`; below `b`.
+- `b`: type `T`; unit X. Upper limit. Not above the last position.
+- `out`: type `&mut [T]`; unit X. Output weights. Same length as `x`.
+
+**Result:** `Result<(), Error<T>>`: weights for the area of the straight-line interpolation from `a` to `b`. A cut point shares its weight between its two neighbours.
+
+**Errors:** `InvalidInput`: supply limits with `x[0] <= a < b <= x[n-1]` and the checks of `weights_trapezoid_x`.
+
+**Example:**
+
+```rust
+use ricemath_quad::sampled::weights_between;
+fn main() {
+    let mut w = [0.0_f64; 3];
+    weights_between(&[0.0, 1.0, 3.0], 0.5, 2.0, &mut w).unwrap();
+    println!("{w:?}");
+}
+```
+
+```text
+[0.125, 1.125, 0.25]
+```
+
+**Method:** For each strip it integrates the straight line between the two values over the part of the strip inside `a` to `b`.
+
+### sampled::trapezoid_x_u
+
+**In plain words:** Gives the trapezoid area and its uncertainty when each measured value has an independent uncertainty. Use it to report a result with its error.
+
+**Call:**
+
+```text
+pub fn trapezoid_x_u<T: Float>(x: &[T], y: &[T], u_y: &[T]) -> Result<(T, T), Error<T>>;
+```
+
+**Inputs:**
+
+- `x`: type `&[T]`; unit X. Positions. At least two; finite; strictly rising.
+- `y`: type `&[T]`; unit Y. Measured values. Same length as `x`; finite.
+- `u_y`: type `&[T]`; unit Y. Standard uncertainty of each value. Same length; finite; not negative.
+
+**Result:** `Result<(T, T), Error<T>>`: the area and its standard uncertainty, `sqrt(sum w_i^2 u_i^2)`.
+
+**Errors:** `InvalidInput`: supply equal-length slices, finite values, non-negative uncertainties and positions that rise strictly.
+
+**Example:**
+
+```rust
+use ricemath_quad::sampled::trapezoid_x_u;
+fn main() {
+    let x = [0.0_f64, 1.0, 3.0];
+    let y = [1.0, 2.0, 4.0];
+    let (i, u) = trapezoid_x_u(&x, &y, &[0.1; 3]).unwrap();
+    println!("{i} {u:.6}");
+}
+```
+
+```text
+7.5 0.187083
+```
+
+**Method:** The area is a weighted sum of the values, so the uncertainty follows exactly from the weights.
+
+### sampled::simpson_x_u
+
+**In plain words:** Gives the Simpson area at uneven positions and its uncertainty for independent value uncertainties. Use it for smooth data when you must report the error.
+
+**Call:**
+
+```text
+pub fn simpson_x_u<T: Float>(x: &[T], y: &[T], u_y: &[T], work: &mut [T]) -> Result<(T, T), Error<T>>;
+```
+
+**Inputs:**
+
+- `x`: type `&[T]`; unit X. Positions. At least two; finite; strictly rising.
+- `y`: type `&[T]`; unit Y. Measured values. Same length as `x`; finite.
+- `u_y`: type `&[T]`; unit Y. Standard uncertainty of each value. Same length; finite; not negative.
+- `work`: type `&mut [T]`; unit X. Memory for the weights. Same length as `x`.
+
+**Result:** `Result<(T, T), Error<T>>`: the area and its standard uncertainty.
+
+**Errors:** `InvalidInput`: the checks of `simpson_x` and `trapezoid_x_u`, and a `work` slice of the wrong length.
+
+**Example:**
+
+```rust
+use ricemath_quad::sampled::simpson_x_u;
+fn main() {
+    let mut work = [0.0_f64; 3];
+    let x = [0.0, 1.0, 3.0];
+    let y = [0.0, 1.0, 9.0];
+    let (i, u) = simpson_x_u(&x, &y, &[0.1; 3], &mut work).unwrap();
+    println!("{i} {u:.6}");
+}
+```
+
+```text
+9 0.237171
+```
+
+**Method:** It computes the weights of `weights_simpson_x` in `work`, then the weighted sums.
+
+### sampled::integral_u_cov
+
+**In plain words:** Gives an area and its uncertainty when the errors of the measured values are linked. Use it when you know the covariance matrix of the values.
+
+**Call:**
+
+```text
+pub fn integral_u_cov<T: Float>(weights: &[T], y: &[T], cov: &[T]) -> Result<(T, T), Error<T>>;
+```
+
+**Inputs:**
+
+- `weights`: type `&[T]`; unit X. Weights of the rule. Finite.
+- `y`: type `&[T]`; unit Y. Measured values. Same length as `weights`; finite.
+- `cov`: type `&[T]`; unit Y squared. Covariance matrix, row by row, `n * n` values. Symmetric, positive semidefinite.
+
+**Result:** `Result<(T, T), Error<T>>`: the area `sum w y` and its uncertainty `sqrt(w' V w)`.
+
+**Errors:** `InvalidInput`: supply matching lengths, finite values, a non-negative diagonal and a matrix that is not clearly indefinite.
+
+**Example:**
+
+```rust
+use ricemath_quad::sampled::integral_u_cov;
+fn main() {
+    let cov = [1.0_f64; 4];
+    let w = [0.5, 0.5];
+    let (i, u) = integral_u_cov(&w, &[1.0, 3.0], &cov).unwrap();
+    println!("{i} {u}");
+}
+```
+
+```text
+2 1
+```
+
+**Method:** It evaluates the quadratic form of the weights and the covariance matrix.
+
+### sampled::integral_u_with_common
+
+**In plain words:** Gives an area and its uncertainty when each value has its own error and all values share one more error. Use it for a common calibration error.
+
+**Call:**
+
+```text
+pub fn integral_u_with_common<T: Float>(weights: &[T], y: &[T], u_y: &[T], u_common: T) -> Result<(T, T), Error<T>>;
+```
+
+**Inputs:**
+
+- `weights`: type `&[T]`; unit X. Weights of the rule. Finite.
+- `y`: type `&[T]`; unit Y. Measured values. Same length as `weights`; finite.
+- `u_y`: type `&[T]`; unit Y. Independent uncertainty of each value. Same length; finite; not negative.
+- `u_common`: type `T`; unit Y. Shared uncertainty of all values. Finite; not negative.
+
+**Result:** `Result<(T, T), Error<T>>`: the area and `sqrt(sum w_i^2 u_i^2 + (u_common sum w_i)^2)`.
+
+**Errors:** `InvalidInput`: supply matching lengths, finite values and non-negative uncertainties.
+
+**Example:**
+
+```rust
+use ricemath_quad::sampled::integral_u_with_common;
+fn main() {
+    let w = [0.5_f64, 0.5];
+    let y = [1.0, 3.0];
+    let uy = [0.0; 2];
+    let (i, u) = integral_u_with_common(&w, &y, &uy, 0.1).unwrap();
+    println!("{i} {u:.3}");
+}
+```
+
+```text
+2 0.100
+```
+
+**Method:** The shared error moves all values together, so it adds the square of `u_common` times the sum of the weights.
+
+### sampled::trapezoid_xy_u
+
+**In plain words:** Gives the trapezoid area and its uncertainty when both the positions and the values are uncertain. Use it when the clock or the scale also has an error.
+
+**Call:**
+
+```text
+pub fn trapezoid_xy_u<T: Float>(x: &[T], u_x: &[T], y: &[T], u_y: &[T]) -> Result<(T, T), Error<T>>;
+```
+
+**Inputs:**
+
+- `x`: type `&[T]`; unit X. Positions. At least two; finite; strictly rising.
+- `u_x`: type `&[T]`; unit X. Standard uncertainty of each position. Same length; finite; not negative.
+- `y`: type `&[T]`; unit Y. Measured values. Same length as `x`; finite.
+- `u_y`: type `&[T]`; unit Y. Standard uncertainty of each value. Same length; finite; not negative.
+
+**Result:** `Result<(T, T), Error<T>>`: the area and its uncertainty. All errors are independent.
+
+**Errors:** `InvalidInput`: supply equal-length slices, finite values, non-negative uncertainties and positions that rise strictly.
+
+**Example:**
+
+```rust
+use ricemath_quad::sampled::trapezoid_xy_u;
+fn main() {
+    let (x, u_x) = ([0.0_f64, 1.0], [0.1, 0.1]);
+    let y = [1.0, 1.0];
+    let (i, u) = trapezoid_xy_u(&x, &u_x, &y, &[0.0; 2]).unwrap();
+    println!("{i} {u:.6}");
+}
+```
+
+```text
+1 0.141421
+```
+
+**Method:** The slope of the area with respect to each position is `-(y0+y1)/2` at the first position, `(y[i-1]-y[i+1])/2` inside and `(y[n-2]+y[n-1])/2` at the last position.
+
+### sampled::peak_area_with_baseline
+
+**In plain words:** Gives the area of a peak above a straight baseline, with its uncertainty. Use it for a peak in a chromatogram or a spectrum.
+
+**Call:**
+
+```text
+pub fn peak_area_with_baseline<T: Float>(x: &[T], y: &[T], u_y: &[T], i_start: usize, i_end: usize, n_base: usize) -> Result<(T, T), Error<T>>;
+```
+
+**Inputs:**
+
+- `x`: type `&[T]`; unit X. Positions. At least two; finite; strictly rising.
+- `y`: type `&[T]`; unit Y. Measured values. Same length as `x`; finite.
+- `u_y`: type `&[T]`; unit Y. Standard uncertainty of each value. Same length; finite; not negative.
+- `i_start`: type `usize`; unit index. First sample of the peak. Below `i_end`.
+- `i_end`: type `usize`; unit index. Last sample of the peak. Below `x.len()`.
+- `n_base`: type `usize`; unit count. Samples in each baseline group. At least one; both groups must lie inside the data.
+
+**Result:** `Result<(T, T), Error<T>>`: the trapezoid area of `y` minus the baseline from `x[i_start]` to `x[i_end]`, and its exact uncertainty.
+
+**Errors:** `InvalidInput`: supply indices in range, `n_base >= 1`, a baseline window inside the data and the checks of `trapezoid_x_u`.
+
+**Example:**
+
+```rust
+use ricemath_quad::sampled::peak_area_with_baseline;
+fn main() {
+    let x = [0.0_f64, 1.0, 2.0, 3.0, 4.0];
+    let y = [1.0, 1.0, 3.0, 1.0, 1.0];
+    let uy = [0.1; 5];
+    let (a, u) = peak_area_with_baseline(&x, &y, &uy, 1, 3, 1).unwrap();
+    println!("{a} {u:.6}");
+}
+```
+
+```text
+2 0.122474
+```
+
+**Method:** The baseline is the line through the mean position and mean value of the `n_base` samples that end at `i_start` and of the `n_base` samples that start at `i_end`. The area is a weighted sum of the values, so the uncertainty is exact.
 
 ### EpsilonTable::push
 

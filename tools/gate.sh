@@ -371,6 +371,10 @@ step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-quad-capi
 mkdir -p target/capi
 
+step "C library: header equals exports"
+python3 -I tools/test_check_c_exports.py
+python3 -I tools/check_c_exports.py target/release/libricemath_quad_capi.a capi/include/ricemath_quad.h
+
 step "C library: header is valid C99 and C++11, and each declared function links"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/link.c target/release/libricemath_quad_capi.a -ldl -lpthread -lm -o target/capi/link
 target/capi/link
