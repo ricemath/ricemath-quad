@@ -12,7 +12,7 @@ citations:
   - source: "the text that asked for this function (piecewise-parabolic integration, derived here; the first-strip rule is the mirror of the last-interval formula)"
     locator: "missing"
     read: via
-    via: "the task text; no source code of another library was read"
+    via: "the text that asked for this function; the source was not read"
 validation:
   - route: O
     what: "exact fractions: Lagrange basis integrals per strip (tools/oracle/gen_sampled.py, tests/data/sampled_cases.tsv); the fixture key above names the nearest existing fixture file of the checker; |y - o| <= 1e-13 scale"
