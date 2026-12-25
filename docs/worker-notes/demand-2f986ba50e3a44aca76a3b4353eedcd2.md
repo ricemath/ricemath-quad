@@ -1,3 +1,4 @@
 - Plan: gate tests needing python3/bash/cc/etc behind tool_present helper (tests/tool_present/mod.rs); cfg(unix) for shell/compiler tests; keep RICEMATH_REPO_TESTS=1 in tools/gate.sh; prove with stripped PATH.
 - Scope: tests/, tools/gate.sh, CHANGELOG.md only. Run only focused tests, not whole gate.
 - Edited: tool_present helper, gated python3/bash/cc/rustc tests, moved RICEMATH_REPO_TESTS export above cargo test. Next: focused test run with stripped PATH.
+- Focused run with stripped PATH: python_version_gate 2 ok, generated_table_formatting 3 ok, php_gate_step 2 ok, doc_examples 83 ok. Whole workspace not run (time). Next: commit, finish.
