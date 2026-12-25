@@ -62,7 +62,7 @@ public static class Program
         {
             string[] p = line.Split('\t');
             int n = int.Parse(p[2], ci);
-            double[] v = p.Skip(3).Take(5).Select(t => double.Parse(t, ci)).ToArray();
+            double[] v = p.Skip(3).Take(5).Select(t => t == "nan" ? double.NaN : t == "inf" ? double.PositiveInfinity : double.Parse(t, ci)).ToArray();
             Integrand f = p[1] switch { "const" => x => 1.0, "pow" => x => Math.Pow(x, n), "exp" => Math.Exp, _ => x => 1.0 / (1.0 + x * x) };
             var o = new Options(v[4], double.Parse(p[8], ci), 200000);
             Func<Integral> run = p[0] == "cpv" ? () => Quad.CauchyPv(f, v[0], v[1], v[2], 200, o) : () => Quad.CauchyPvInfinite(f, v[2], 200, o);
@@ -80,6 +80,7 @@ public static class Program
             valid++;
         }
         Check(valid >= 30 && invalid == 5, $"rows {valid} {invalid}");
+        Near(Quad.CauchyPv(x => 1.0, 0.0, 1.0, 0.25, 200, Quad.OptionsDefault()).Value, 1.0986122886681098, 1e-9, "pv example");
         Near(Quad.CauchyPv(x => 1.0f, 0.0f, 1.0f, 0.25f, 200, Quad.OptionsDefaultF32()).Value, Math.Log(3.0), 1e-4, "pv f32");
         Near(Quad.CauchyPvInfinite(x => 1.0f / (1.0f + x * x), 0.0f, 200, Quad.OptionsDefaultF32()).Value, 0.0, 1e-4, "pv infinite f32");
         // Given a callback that throws, then the exception comes back and does not cross the C call.
