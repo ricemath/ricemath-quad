@@ -1,10 +1,7 @@
 # Copyright (c) 2026 Kevin J. Rice
-# ruff: noqa: ANN401
-# Reason: values cross the C boundary as ctypes objects of many types.
 """Integrals of sampled data: weights, running integrals and uncertainty (ctypes layer)."""
 
 import ctypes as ct
-import inspect
 from collections.abc import Sequence
 from typing import Any
 
@@ -67,7 +64,7 @@ def _make(name: str, suffix: str) -> Any:
         argtypes.append(pointer)
     argtypes.append(pointer if kind in ("fill", "one") else ct.POINTER(pair))
     argtypes.append(ct.POINTER(native.rm_quad_error_detail))
-    function.argtypes, function.restype = argtypes, ct.c_int32
+    function.argtypes = argtypes
     sample_arrays = [a for a in arrays if a != "cov"]
 
     def call(*args: Any) -> Any:
@@ -100,13 +97,7 @@ def _make(name: str, suffix: str) -> Any:
             return np.array(result) if np is not None and _is_numpy(args) else list(result)
         return result.value if kind == "one" else (result.value, result.uncertainty)
 
-    names = [*arrays, *scalars]
-    call.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
-        [inspect.Parameter(a, inspect.Parameter.POSITIONAL_OR_KEYWORD) for a in names]
-    )
     call.__name__ = name + suffix
-    call.__qualname__ = name + suffix
-    call.__doc__ = f"Call rm_quad_{name}{suffix}; see the Python page for inputs and result."
     return call
 
 
