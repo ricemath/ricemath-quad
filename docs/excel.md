@@ -65,7 +65,7 @@ The namespace is `QUAD`. All calculations use double precision. Let X be the uni
 
 A range is read row by row. Use one row or one column when the order matters. Excel ranges hold data, not functions. So the functions that need a function to call are not in Excel. For those, use the [WebAssembly wrapper](https://github.com/ricemath/ricemath-quad/blob/main/docs/wasm.md).
 
-Not in this language: adaptive_simpson exp_sinh gauss_kronrod gauss_legendre qag qagi qags romberg sinh_sinh tanh_sinh
+Not in this language: adaptive_simpson cauchy_pv cauchy_pv_infinite exp_sinh gauss_kronrod gauss_legendre qag qagi qags romberg sinh_sinh tanh_sinh
 
 ### `QUAD.TRAPEZOID`
 
