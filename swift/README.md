@@ -16,7 +16,7 @@ cargo build --release -p ricemath-quad-capi
 
 In the `Package.swift` of your project:
 
-```swift
+```text
 dependencies: [.package(path: "path/to/ricemath-quad/swift")],
 targets: [.executableTarget(name: "App", dependencies: [.product(name: "RiceMathQuad", package: "swift")])]
 ```
