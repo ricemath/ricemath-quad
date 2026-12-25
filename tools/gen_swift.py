@@ -93,110 +93,124 @@ def header_names() -> set[str]:
     return {re.sub(r"_f32$", "", n) for n in names}
 
 
+def _array_check(name: str, kind: str, first: str) -> str:
+    """The length guard for an array argument that follows the first array."""
+    msg = {
+        "A": (f"{name}.count == {first}.count", f"length differs from {first}"),
+        "A2": (f"{name}.count == {first}.count * {first}.count", "length is not n * n"),
+        "A6": (f"{name}.count == 6", "length is not 6"),
+        "A12": (f"{name}.count == 12", "length is not 12"),
+    }.get(kind)
+    if msg is None:
+        return ""
+    return f'guard {msg[0]} else {{ throw QuadError.invalid("{name}", "{msg[1]}") }}'
+
+
+def _scalar(name: str, kind: str, default: str, t: str, p: str) -> tuple[str, str, str]:
+    """Declaration, C argument and extra line for a non-array token."""
+    if kind == "F":
+        return f"_ {name}: ({t}) throws -> {t}", f"callback{p}, ctx", ""
+    if kind == "FN":
+        return f"_ {name}: ([{t}]) throws -> {t}", f"callbackN{p}, ctx", ""
+    if kind == "R":
+        return f"{'' if name in LABELLED else '_ '}{name}: {t}", name, ""
+    if kind in ("U", "I"):
+        ty = "UInt32" if kind == "U" else "Int"
+        label = "" if default or name in LABELLED else "_ "
+        return f"{label}{name}: {ty}{default}", name, ""
+    return f"options: Options<{t}>? = nil", "&opt", "var opt = cOptions(options)"
+
+
+def _output(out: str, t: str, sfx: str, first: str) -> tuple[str, str, str]:
+    """Extra line, return type and result expression for the output kind."""
+    if out == "buf":
+        return f"var buf = [{t}](repeating: 0, count: {first}.count)", f"[{t}]", "buf"
+    if out == "T":
+        return f"var out: {t} = 0", t, "out"
+    names = {
+        "Rule": "rule",
+        "Integral": "integral",
+        "Uncertain": "uncertain",
+        "Extrapolation": "extrapolation",
+    }
+    return f"var out = rm_quad_{names[out]}{sfx}()", f"{out}<{t}>", f"{out}<{t}>(out)"
+
+
+def _wrap(call: str, result: str, body: list[str], ret: str, box: str | None, t: str) -> list[str]:
+    """The statements of the function body, with or without a callback box."""
+    if box is None:
+        pre, ind = [], "        "
+    else:
+        pre = [
+            f"        return try withoutActuallyEscaping(f) {{ (fe) throws -> {ret} in",
+            f"            let box = {box}<{t}>(fe)",
+            "            let ctx = Unmanaged.passUnretained(box).toOpaque()",
+        ]
+        ind = "            "
+    arg = "nil" if box is None else "box"
+    lines = pre + [ind + b for b in body]
+    lines.extend(
+        (
+            f"{ind}let code = {call}",
+            f"{ind}try finish(code, detail, {arg})",
+            f"{ind}return {result}",
+        )
+    )
+    if box is not None:
+        lines.append("        }")
+    return lines
+
+
+def _tokens(toks: list[str], t: str, p: str) -> tuple[list[str], list[str], list[str], list[str], str]:
+    """Walk the parameter tokens: declarations, C arguments, checks, extras, first array."""
+    decl, cargs, checks, extra = [], [], [], []
+    first = ""
+    for tok in toks:
+        if tok == "N":
+            cargs.append(f"{first}.count")
+        elif tok == "D":
+            cargs.append("UInt32(truncatingIfNeeded: lower.count)")
+        elif tok == "W":
+            extra.append(f"var work = [{t}](repeating: 0, count: {first}.count)")
+            cargs.append("&work")
+        else:
+            name, _, kind = tok.partition(":")
+            kind, _, default = kind.partition("=")
+            if kind in ("F", "FN", "R", "U", "I", "O"):
+                d, c, e = _scalar(name, kind, f" = {default}" if default else "", t, p)
+                decl.append(d)
+                cargs.append(c)
+                extra += [e] if e else []
+                continue
+            decl.append(f"_ {name}: [{t}]")
+            cargs.append(name)
+            if not first:
+                first = name
+            else:
+                checks += [c for c in (_array_check(name, kind, first),) if c]
+    return decl, cargs, checks, extra, first
+
+
 def emit(base: str, params: str, out: str, single: bool) -> str:
     """One Swift function for one precision."""
     t = "Float" if single else "Double"
     sfx = "_f32" if single else ""
-    p = "F" if single else "D"
     toks = params.split()
-    decl, cargs, checks, extra = [], [], [], []
-    first_array = None
-    for tok in toks:
-        if tok == "N":
-            cargs.append(f"{first_array}.count")
-            continue
-        if tok == "D":
-            cargs.append("UInt32(truncatingIfNeeded: lower.count)")
-            continue
-        if tok == "W":
-            extra.append(f"var work = [{t}](repeating: 0, count: {first_array}.count)")
-            cargs.append("&work")
-            continue
-        name, _, kind = tok.partition(":")
-        default = ""
-        if "=" in kind:
-            kind, default = kind.split("=")
-            default = f" = {default}"
-        if kind == "F":
-            decl.append(f"_ {name}: ({t}) throws -> {t}")
-            cargs.append(f"callback{p}, ctx")
-        elif kind == "FN":
-            decl.append(f"_ {name}: ([{t}]) throws -> {t}")
-            cargs.append(f"callbackN{p}, ctx")
-        elif kind == "R":
-            decl.append(f"{'' if name in LABELLED else '_ '}{name}: {t}")
-            cargs.append(name)
-        elif kind in ("U", "I"):
-            ty = "UInt32" if kind == "U" else "Int"
-            label = "" if default or name in LABELLED else "_ "
-            decl.append(f"{label}{name}: {ty}{default}")
-            cargs.append(name)
-        elif kind == "O":
-            decl.append(f"options: Options<{t}>? = nil")
-            extra.append("var opt = cOptions(options)")
-            cargs.append("&opt")
-        else:
-            decl.append(f"_ {name}: [{t}]")
-            cargs.append(name)
-            if first_array is None:
-                first_array = name
-            elif kind == "A":
-                checks.append(
-                    f'guard {name}.count == {first_array}.count else {{ throw QuadError.invalid("{name}", "length differs from {first_array}") }}'
-                )
-            elif kind == "A2":
-                checks.append(
-                    f'guard {name}.count == {first_array}.count * {first_array}.count else {{ throw QuadError.invalid("{name}", "length is not n * n") }}'
-                )
-            elif kind in ("A6", "A12"):
-                checks.append(
-                    f'guard {name}.count == {kind[1:]} else {{ throw QuadError.invalid("{name}", "length is not {kind[1:]}") }}'
-                )
+    decl, cargs, checks, extra, first = _tokens(toks, t, "F" if single else "D")
     if base == "cubature":
         checks.append(
             'guard upper.count == lower.count else { throw QuadError.invalid("upper", "length differs from lower") }'
         )
-    callback = any(k.endswith((":F", ":FN")) for k in toks)
-    tail = []
-    if out == "buf":
-        extra.append(f"var buf = [{t}](repeating: 0, count: {first_array}.count)")
-        tail.append("&buf")
-        ret = f"[{t}]"
-        result = "buf"
-    elif out == "T":
-        extra.append(f"var out: {t} = 0")
-        tail.append("&out")
-        ret, result = t, "out"
-    else:
-        ctype = f"rm_quad_{ {'Rule': 'rule', 'Integral': 'integral', 'Uncertain': 'uncertain', 'Extrapolation': 'extrapolation'}[out] }{sfx}"
-        extra.append(f"var out = {ctype}()")
-        tail.append("&out")
-        ret, result = f"{out}<{t}>", f"{out}<{t}>(out)"
-    call = f"rm_quad_{base}{sfx}({', '.join(cargs + tail + ['&detail'])})"
-    lines = [
-        f"    public static func {camel(base)}({', '.join(decl)}) throws -> {ret} {{"
-    ]
-    lines += [f"        {c}" for c in checks]
+    oextra, ret, result = _output(out, t, sfx, first)
+    extra.append(oextra)
+    call = f"rm_quad_{base}{sfx}({', '.join(cargs + ['&out' if out != 'buf' else '&buf', '&detail'])})"
     body = ["var detail = rm_quad_error_detail()"] + extra
-    if callback:
-        kind = "BoxN" if ":FN" in params else "Box"
-        lines.append(
-            f"        return try withoutActuallyEscaping(f) {{ (fe) throws -> {ret} in"
-        )
-        lines.append(f"            let box = {kind}<{t}>(fe)")
-        lines.append("            let ctx = Unmanaged.passUnretained(box).toOpaque()")
-        for b in body:
-            lines.append(f"            {b}")
-        lines.append(f"            let code = {call}")
-        lines.append("            try finish(code, detail, box)")
-        lines.append(f"            return {result}")
-        lines.append("        }")
-    else:
-        for b in body:
-            lines.append(f"        {b}")
-        lines.append(f"        let code = {call}")
-        lines.append("        try finish(code, detail, nil)")
-        lines.append(f"        return {result}")
+    box = None
+    if any(k.endswith((":F", ":FN")) for k in toks):
+        box = "BoxN" if ":FN" in params else "Box"
+    lines = [f"    public static func {camel(base)}({', '.join(decl)}) throws -> {ret} {{"]
+    lines += [f"        {c}" for c in checks]
+    lines += _wrap(call, result, body, ret, box, t)
     lines.append("    }")
     return "\n".join(lines)
 
@@ -210,8 +224,7 @@ def generate() -> str:
     parts = [BANNER, "import CRiceMathQuad\n", "extension Quad {"]
     for base, params, out in SPECS:
         for single in (False, True):
-            parts.append(emit(base, params, out, single))
-            parts.append("")
+            parts.extend((emit(base, params, out, single), ""))
     parts.append("}\n")
     return "\n".join(parts)
 
