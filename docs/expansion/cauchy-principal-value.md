@@ -49,4 +49,16 @@ not below the true error in any row (`tests/principal_value.rs`).
 - `_f32` functions: the functions are generic, `T = f32` works (one test).
 - Singular `f` at `c` or an algebraic end singularity: use `qagp` or `tanh_sinh` for such an
   outer part; not covered here.
-- C library, Python and other languages: later tasks.
+- C library, Python and other languages: see the next section.
+
+## Languages that have the functions now
+
+- C library (`rm_quad_cauchy_pv`, `rm_quad_cauchy_pv_infinite`, each also `_f32`), C#, Java, Python
+  (ctypes and pyo3), MATLAB and Octave: both functions, double and single precision.
+- Perl: both functions, double and `_f32`.
+- R: both functions, double only (R has no single precision number).
+- Fortran: both functions in module `ricemath_quad`, double only; the `_f32` C names are declared in
+  `ricemath_quad_c`.
+- COBOL and Excel: not offered. Both need a callback, which these languages cannot give (see the
+  pages of the languages).
+

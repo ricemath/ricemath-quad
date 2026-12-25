@@ -3,3 +3,4 @@ Perl table+POD done; writing perl/t/03-principal-value.t; building capi lib for 
 Perl done (tests skip: no FFI::Platypus here). Next R.
 R done and tested (121 pass). Next Fortran.
 Fortran done+tested. Next COBOL, XLL, then docs pages, changelog, gate.
+Docs c-api/perl/expansion done. Next functions.md note, CHANGELOG, gate.

@@ -316,7 +316,7 @@ Functions for a curve multiplied by a sine or cosine wave, for example `sin(x) /
 
 ## Integrals with a pole on the path (principal value)
 
-Functions for an integral of `f(x) / (x - c)` where the pole `c` lies inside the range. The integral is taken as the Cauchy principal value. They live in the module `principal_value`. You give `f` without the factor `1 / (x - c)`. They have no `_u` variant: a first-order rule needs the derivative of `f`.
+Functions for an integral of `f(x) / (x - c)` where the pole `c` lies inside the range. The integral is taken as the Cauchy principal value. They live in the module `principal_value`. You give `f` without the factor `1 / (x - c)`. They have no `_u` variant: a first-order rule needs the derivative of `f`. Languages: Rust, the C library, C#, Java, Python, Perl, MATLAB and Octave, R and Fortran have them. R and Fortran have the `double` form only. COBOL and Excel do not, because they cannot give a callback.
 
 ### cauchy_pv
 **In plain words:** Adds up the area under `f(x) / (x - c)` from `a` to `b` when the curve goes to infinity at `c` and the two sides cancel (the principal value). It is in the module `principal_value`.  

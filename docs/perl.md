@@ -303,7 +303,7 @@ my $r = cauchy_pv_infinite( sub { my ($x) = @_; return 1 / ( 1 + $x * $x ); }, 0
 printf "cauchy_pv_infinite: %.12g\n", $r->{value};
 ```
 
-Output: `cauchy_pv_infinite: -0.5026548246`
+Output: `cauchy_pv_infinite: -1.25663706144`
 
 ### `tanh_sinh`
 
