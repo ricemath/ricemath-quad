@@ -55,8 +55,15 @@ def double(text: str) -> Mpf:
     return Mpf(float(Mpf(text)))
 
 
-def check_split(kind: str, n: int, a: Mpf, b: Mpf, c: Mpf, o: Mpf) -> None:
+def lorentz_pv(c: Mpf) -> Mpf:
+    """Return mpmath.quad of the whole-line difference quotient of 1/(1+x^2)."""
+    pts = [0, 1, abs(c) + 1, 3 * abs(c) + 3, mp.inf]
+    return mp.quad(lambda t: (1 / (1 + (c + t) ** 2) - 1 / (1 + (c - t) ** 2)) / t, pts)
+
+
+def check_split(case: tuple[str, int, Mpf, Mpf, Mpf], o: Mpf) -> None:
     """Assert that the symmetric part plus the outer part equal the closed form."""
+    kind, n, a, b, c = case
     f = integrand(kind, n)
     d = min(c - a, b - c)
     sym = mp.quad(lambda t: (f(c + t) - f(c - t)) / t, [0, d])
@@ -75,10 +82,15 @@ def row(*fields: object) -> str:
 def generate(date: str) -> str:
     """Return the text of the fixture file."""
     lines = [
-        f"# generator: tools/oracle/gen_principal_value.py 1.0; python {platform.python_version()};"
-        f" mpmath {mp.__version__}; date {date}; 60 digits",
-        "# o: closed form (log, polynomial division, Ei), checked against mpmath.quad of the"
-        " symmetric difference quotient plus the outer part",
+        (
+            "# generator: tools/oracle/gen_principal_value.py 1.0;"
+            f" python {platform.python_version()}; mpmath {mp.__version__};"
+            f" date {date}; 60 digits"
+        ),
+        (
+            "# o: closed form (log, polynomial division, Ei), checked against mpmath.quad of the"
+            " symmetric difference quotient plus the outer part"
+        ),
         "# whole line: PV of 1/(1+x^2) is -pi c/(1+c^2), checked by mpmath.quad",
         row("routine", "kind", "n", "a", "b", "c", "o", "epsabs", "epsrel", "expect"),
     ]
@@ -86,14 +98,12 @@ def generate(date: str) -> str:
         a_, b_, c_ = double(a), double(b), double(c)
         o = exact(kind, n, a_, b_, c_)
         if a_ < c_ < b_:
-            check_split(kind, n, a_, b_, c_, o)
+            check_split((kind, n, a_, b_, c_), o)
         lines.append(row("cpv", kind, n, a, b, c, mp.nstr(o, 20), EA, ER, "converged"))
     for c in ("0", "0.5", "-2", "3.25", "10"):
         c_ = double(c)
         o = -mp.pi * c_ / (1 + c_**2)
-        pts = [0, 1, abs(c_) + 1, 3 * abs(c_) + 3, mp.inf]
-        t = mp.quad(lambda t: (1 / (1 + (c_ + t) ** 2) - 1 / (1 + (c_ - t) ** 2)) / t, pts)
-        assert abs(t - o) < Mpf("1e-25"), c
+        assert abs(lorentz_pv(c_) - o) < Mpf("1e-25"), c
         lines.append(row("cpv_inf", "lorentz", 0, "0", "0", c, mp.nstr(o, 20), EA, ER, "converged"))
     lines += [
         row("cpv", "const", 0, a, b, c, 0, EA, ER, "invalid")
