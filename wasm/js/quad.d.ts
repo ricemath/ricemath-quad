@@ -66,6 +66,10 @@ export interface Integrators {
   filonSin(f: Integrand, a: number, b: number, omega: number, options?: Options): Integral;
   /** Integral of f(x) cos(omega x) from a to b. */
   filonCos(f: Integrand, a: number, b: number, omega: number, options?: Options): Integral;
+  /** Principal value of the integral of f(x) / (x - c) from a to b; a < b, and c is inside (a, b) for a true principal value. */
+  cauchyPv(f: Integrand, a: number, b: number, c: number, options?: Options): Integral;
+  /** Principal value of the integral of f(x) / (x - c) over the whole line. */
+  cauchyPvInfinite(f: Integrand, c: number, options?: Options): Integral;
   /** Integral over the box lower..upper of 2 to 8 dimensions; options.limit is 25, 50 (default) or 100 boxes. */
   cubature(f: (x: Point) => number, lower: Samples, upper: Samples, options?: Options): Integral;
   gaussLegendre(f: Integrand, a: number, b: number, n: number): number;
