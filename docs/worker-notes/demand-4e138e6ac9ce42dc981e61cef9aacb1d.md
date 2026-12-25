@@ -3,3 +3,4 @@
 - Then add tools/check_user_text.py with self-test and a gate.sh step.
 - Run only the focused checks (not whole gate).
 - 18 citation/comment lines edited (perl). next: check_user_text.py + gate step
+- added gate step + check_user_text.py (clean). next: check_specs.py + focused tests
