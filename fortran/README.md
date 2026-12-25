@@ -270,6 +270,30 @@ The `_f32` C functions `rm_quad_cauchy_pv_f32` and `rm_quad_cauchy_pv_infinite_f
 
 **Fortran:** `call quad_simpson(y, dx, area, stat [, detail])`. For single precision use `quad_simpson_f32`.
 
+### Functions added later
+
+Each call has the form `call quad_<name>(..., result, stat [, detail])`. `stat` is 0 or the C return code. A bad input never stops the program. A list of the wrong length gives `RM_QUAD_INVALID_INPUT`.
+
+| Call | Arguments before `result` |
+|---|---|
+| `quad_ooura_sin`, `quad_ooura_cos` | `f, omega, options` (integral from 0 to infinity; `result` is `rm_quad_integral`) |
+| `quad_filon_sin`, `quad_filon_cos` | `f, a, b, omega, options` |
+| `quad_cubature` | `f, lower, upper, limit, options`. `f` takes a vector `x(:)`. The dimension is `size(lower)`. |
+| `quad_triangle_sym2`, `quad_triangle_gauss` | `f, vertices(2, 3)` and, for the Gauss rule, `order`. `result` is a number. |
+| `quad_tetrahedron_sym2`, `quad_tetrahedron_gauss` | `f, vertices(3, 4)` and, for the Gauss rule, `order`. |
+| `quad_simpson_x` | `x, y` (also `_f32`) |
+| `quad_weights_trapezoid_x`, `quad_weights_simpson_x` | `x`; `result` is an array of `size(x)` weights (also `_f32`) |
+| `quad_weights_between` | `x, a, b` (also `_f32`) |
+| `quad_cumulative_trapezoid_x`, `quad_cumulative_simpson_x` | `x, y`; `result` is an array (also `_f32`) |
+| `quad_cumulative_trapezoid` | `y, dx` (also `_f32`) |
+| `quad_trapezoid_x_u`, `quad_simpson_x_u` | `x, y, u_y`; `result` is `rm_quad_uncertain` (also `_f32`, with `rm_quad_uncertain_f32`) |
+| `quad_trapezoid_xy_u` | `x, u_x, y, u_y` (also `_f32`) |
+| `quad_integral_u_cov` | `weights, y, cov(n, n)`, where `cov(i, j)` is row i and column j (also `_f32`) |
+| `quad_integral_u_with_common` | `weights, y, u_y, u_common` (also `_f32`) |
+| `quad_peak_area_with_baseline` | `x, y, u_y, i_start, i_end, n_base`. Indexes start at 0 (also `_f32`). |
+
+The single precision (`_f32`) twins of the functions that take a callback are not offered in Fortran: the callback interface uses `c_double` only. This is the same for `quad_qag` and the other callback functions. The script `fortran/check_coverage.sh` reads the C header and fails when a function is not in the Fortran source, except these twins. `fortran/run_tests.sh` runs it.
+
 ## Release notes
 
 - 0.1.1: the Fortran binding. A module `ricemath_quad` over the C library, an example, and tests that compare the results with the reference cases of the library.

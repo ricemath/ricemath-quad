@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Perl and Fortran: 21 functions that were missing are added (`cubature`, `ooura_sin`, `ooura_cos`, `filon_sin`, `filon_cos`, the four triangle and tetrahedron rules, and the sampled weights, running integrals and forms with an uncertainty), with a coverage test that reads the C header. `simpson_x` is added to Perl and Fortran. `epsilon_limit` is added to Perl.
 - Gate: when the Ada gnatcheck step fails, the gate prints each finding (file, line, column and rule text) from `gnatcheck.out`, and it deletes an old `gnatcheck.out` before the run.
 - Ada: new package `Generic_Cubature` with `Cubature` (adaptive integral over a box of 2 to 8 dimensions). The Ada coverage test has no exception for it now.
 - Ada: new package `Generic_Simplex` with `Triangle_Sym2`, `Tetrahedron_Sym2`, `Triangle_Gauss` and `Tetrahedron_Gauss`. Ada: new function `Qagp` (integral with known rough points).
