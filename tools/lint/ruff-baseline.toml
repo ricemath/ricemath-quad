@@ -1,5 +1,6 @@
 extend = "ruff.toml"
 
 [lint.extend-per-file-ignores]
+"tools/oracle/gen_sampled.py" = ["S311"]
 "tools/check_c_exports.py" = ["S603"]
 "tools/test_check_c_exports.py" = ["S603"]

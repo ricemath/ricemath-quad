@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rust: new functions in `sampled` for measured data: `weights_trapezoid_x`, `cumulative_trapezoid`, `cumulative_trapezoid_x`, `weights_simpson_x`, `simpson_x`, `cumulative_simpson_x`, `weights_between`, `trapezoid_x_u`, `simpson_x_u`, `trapezoid_xy_u`, `integral_u_cov`, `integral_u_with_common` and `peak_area_with_baseline` (weights, running integrals, Simpson for uneven spacing, exact uncertainty of the area). No other language has them yet.
 - Rust: new module `principal_value` with `cauchy_pv` and `cauchy_pv_infinite` (Cauchy principal value of an integral of f(x)/(x - c)). No other language has them yet.
 - Go: new function `QAGP` (integral with known rough points). Ada: new functions `Qags` and `Qagi` in `Ricemath_Quad.Generic_Qags` (adaptive integrals with extrapolation, finite and infinite ranges).
 - Fortran: a user page `fortran/README.md` with an example, the error codes and each function. The gate now builds and runs all tests of `fortran/` and the example, and fails when `gfortran` or `fpm` is missing. Six wrong expectations of `fortran/test/test_calls.f90` are corrected (one sample gives area 0). COBOL has no new function: `qagp` needs a callback, which COBOL cannot pass.
