@@ -229,8 +229,9 @@ import sys
 import tarfile
 import tempfile
 
-# Paths outside the fixed set that a test of the crate reads; empty: the package needs none.
-EXTRA = ()
+# Paths outside the fixed set that Cargo.toml names as a bench or test target; a missing target path
+# makes the manifest invalid, in the package and in the source package of the Python module.
+EXTRA = ("benches/batch.rs", "tools/lint/test_properties.rs", "tools/lint/test_edge_inputs.rs")
 FIXED = (
     "Cargo.toml",
     "Cargo.toml.orig",
