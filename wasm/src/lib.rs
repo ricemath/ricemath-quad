@@ -467,6 +467,80 @@ oscillating!(
     rm_quad_filon_cos_f32,
     rm_quad_cubature_f32
 );
+macro_rules! simplex {
+    ($t:ty, $trampoline_n:ident, $buffers:ident, $export:ident, $tri_sym2:ident, $tet_sym2:ident, $tri_gauss:ident, $tet_gauss:ident) => {
+        /// Runs routine 0 (`triangle_sym2`), 1 (`tetrahedron_sym2`), 2 (`triangle_gauss`) or 3 (`tetrahedron_gauss`)
+        /// on the corners at `vertices` (3 corners of 2 values or 4 corners of 3 values); `order` is used by 2 and 3.
+        /// Writes `scalar[0]` on success.
+        /// # Safety
+        /// `vertices` must be readable for the corner values of the routine and disjoint from result buffers.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $export(
+            routine: u32,
+            handle: u32,
+            vertices: *const $t,
+            order: u32,
+        ) -> i32 {
+            let ctx = core::ptr::without_provenance_mut::<c_void>(handle as usize);
+            let mut out: $t = 0.0;
+            let mut detail = detail();
+            // SAFETY: the caller supplies valid corners; outputs are local and the trampoline does not unwind.
+            let code = unsafe {
+                match routine {
+                    0 => capi::$tri_sym2(Some($trampoline_n), ctx, vertices, &mut out, &mut detail),
+                    1 => capi::$tet_sym2(Some($trampoline_n), ctx, vertices, &mut out, &mut detail),
+                    2 => capi::$tri_gauss(
+                        Some($trampoline_n),
+                        ctx,
+                        vertices,
+                        order,
+                        &mut out,
+                        &mut detail,
+                    ),
+                    3 => capi::$tet_gauss(
+                        Some($trampoline_n),
+                        ctx,
+                        vertices,
+                        order,
+                        &mut out,
+                        &mut detail,
+                    ),
+                    _ => RM_QUAD_WASM_UNKNOWN_ROUTINE,
+                }
+            };
+            let code = capi::rm_quad_error_kind(code);
+            // SAFETY: no reference into shared storage exists during callbacks.
+            unsafe {
+                let p = $buffers().cast_mut();
+                (*p).error = module_error(code, &detail);
+                if code == 0 {
+                    (*p).scalar[0] = out;
+                }
+            }
+            code
+        }
+    };
+}
+simplex!(
+    f64,
+    osc_trampoline_n,
+    rm_quad_wasm_buffers,
+    rm_quad_wasm_simplex,
+    rm_quad_triangle_sym2,
+    rm_quad_tetrahedron_sym2,
+    rm_quad_triangle_gauss,
+    rm_quad_tetrahedron_gauss
+);
+simplex!(
+    f32,
+    osc_trampoline_n_f32,
+    rm_quad_wasm_buffers_f32,
+    rm_quad_wasm_simplex_f32,
+    rm_quad_triangle_sym2_f32,
+    rm_quad_tetrahedron_sym2_f32,
+    rm_quad_triangle_gauss_f32,
+    rm_quad_tetrahedron_gauss_f32
+);
 /// Allocates bytes with alignment 8; zero or invalid size returns null.
 /// # Safety
 /// The returned allocation must be freed exactly once with the same byte count.

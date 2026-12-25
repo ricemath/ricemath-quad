@@ -52,6 +52,41 @@ for (const [key, n, o] of await rows('cubature.tsv')) {
   }
 }
 assert.ok(cubatureRows >= 8, `${cubatureRows} cubature rows`);
+// Triangle and tetrahedron rules against the monomial and exponential rows (tolerance of the Rust test).
+const unitTri = [0, 0, 1, 0, 0, 1], tri = [0, 0, 2, 0, 1, 3];
+const unitTet = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1];
+let simplexRows = 0;
+for (const [key, n, o] of await rows('cubature.tsv')) {
+  const want = num(o);
+  if (key.startsWith('trimono_')) {
+    const e = key.slice(8).split('_').map(Number);
+    const f = x => x[0] ** e[0] * x[1] ** e[1];
+    assert.ok(Math.abs(q.triangleGauss(f, unitTri, 4) - want) < 1e-15, `${key} gauss`);
+    if (e[0] + e[1] <= 2) assert.ok(Math.abs(q.triangleSym2(f, unitTri) - want) < 1e-15, `${key} sym2`);
+    simplexRows++;
+  } else if (key.startsWith('tetmono_')) {
+    const e = key.slice(8).split('_').map(Number);
+    const f = x => x[0] ** e[0] * x[1] ** e[1] * x[2] ** e[2];
+    assert.ok(Math.abs(q.tetrahedronGauss(f, unitTet, 4) - want) < 1e-15, `${key} gauss`);
+    if (e[0] + e[1] + e[2] <= 2) assert.ok(Math.abs(q.tetrahedronSym2(f, unitTet) - want) < 1e-15, `${key} sym2`);
+    simplexRows++;
+  } else if (key === 'tri_exp') {
+    assert.ok(Math.abs(q.triangleGauss(x => Math.exp(0.3 * x[0] - 0.2 * x[1]), tri, 12) - want) < 1e-13);
+    simplexRows++;
+  } else if (key === 'tet_exp') {
+    assert.ok(Math.abs(q.tetrahedronGauss(x => Math.exp(x[0] + x[1] + x[2]), unitTet, 12) - want) < 1e-13);
+    simplexRows++;
+  }
+}
+assert.ok(simplexRows >= 8, `${simplexRows} simplex rows`);
+assert.ok(Math.abs(quad.f32.triangleSym2(x => x[0] + x[1], unitTri) - 1 / 3) < 1e-6);
+const simplexNever = () => { throw new Error('integrand called'); };
+for (const call of [() => q.triangleSym2(simplexNever, [0, 0, 1, 0, NaN, 1]),
+  () => q.triangleGauss(simplexNever, unitTri, 21), () => q.tetrahedronGauss(simplexNever, unitTet, 0),
+  () => q.tetrahedronSym2(simplexNever, [0, 0, 0, 1, 0, 0, 0, Infinity, 0, 0, 0, 1])]) {
+  assert.throws(call, error => error instanceof QuadError && error.code === CODE.INVALID_INPUT);
+}
+assert.throws(() => q.triangleSym2(simplexNever, [0, 0, 1]), error => error instanceof QuadError);
 // Both precisions agree with the exact value of a smooth product.
 const r32 = quad.f32.cubature(x => x[0] * x[1], [0, 0], [1, 2]);
 assert.ok(Math.abs(r32.value - 1) < 1e-5);

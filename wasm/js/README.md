@@ -93,6 +93,10 @@ Both `quad.f64` (double precision) and `quad.f32` (single precision) have every 
 | [`cauchyPv`](#cauchypv) | Adds up the area under a curve divided by (x - c) between two points, when the curve goes to infinity at c and the two sides cancel. |
 | [`cauchyPvInfinite`](#cauchypvinfinite) | Adds up the area under a curve divided by (x - c) over the whole line, when the two sides of c cancel. |
 | [`cubature`](#cubature) | Adds up the volume under a function of 2 to 8 numbers over a box. |
+| [`triangleSym2`](#trianglesym2) | Adds up a function over a triangle with a symmetric rule of degree 2. |
+| [`tetrahedronSym2`](#tetrahedronsym2) | Adds up a function over a tetrahedron with a symmetric rule of degree 2. |
+| [`triangleGauss`](#trianglegauss) | Adds up a function over a triangle by mapping a square or cube onto it and using the Gauss-Legendre rule. |
+| [`tetrahedronGauss`](#tetrahedrongauss) | Adds up a function over a tetrahedron by mapping a square or cube onto it and using the Gauss-Legendre rule. |
 | [`defaults`](#defaults) | Gives the default accuracy settings. |
 
 Not in this language: qagp
@@ -826,6 +830,124 @@ console.log(quad.f32.cubature(f, [0, 0], [1, 2]).value.toPrecision(5));
 ```
 
 - **Method:** It splits the box where the error is largest and applies a Genz-Malik rule to each part.
+
+### `triangleSym2`
+
+- **In plain words:** Adds up a function over a triangle with a symmetric rule of degree 2.
+
+- **Call:** `quad.f64.triangleSym2(f, vertices): number`; single precision: `quad.f32.triangleSym2(f, vertices)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `(x: number[]) => number` | in X, out Y | The function. It gets one array with the coordinates of a point. | Must return a finite number |
+| vertices | `number[]` or a typed array | X | The 3 corners of 2 numbers each, one corner after the other (6 numbers). | Exactly that many finite numbers |
+
+- **Result:** `number`: the integral, in the units of `f` times area or volume.
+- **Errors:** `QuadError` code 3 `INVALID_INPUT` for a corner that is not finite. Code 2 `NON_FINITE_VALUE` when `f` returns NaN or infinity. An error that `f` throws reaches you unchanged. A wrong count of vertex numbers also throws `QuadError` code 3.
+- **Example:**
+
+```js
+import { load } from '@ricemath/quad';
+const quad = await load();
+const r = quad.f64.triangleSym2(x => x[0] * x[1], [0, 0, 1, 0, 0, 1]);
+console.log(r.toPrecision(12));
+```
+
+```text
+0.0416666666667
+```
+
+- **Method:** It uses the middle of each edge with equal weights.
+
+### `tetrahedronSym2`
+
+- **In plain words:** Adds up a function over a tetrahedron with a symmetric rule of degree 2.
+
+- **Call:** `quad.f64.tetrahedronSym2(f, vertices): number`; single precision: `quad.f32.tetrahedronSym2(f, vertices)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `(x: number[]) => number` | in X, out Y | The function. It gets one array with the coordinates of a point. | Must return a finite number |
+| vertices | `number[]` or a typed array | X | The 4 corners of 3 numbers each, one corner after the other (12 numbers). | Exactly that many finite numbers |
+
+- **Result:** `number`: the integral, in the units of `f` times area or volume.
+- **Errors:** `QuadError` code 3 `INVALID_INPUT` for a corner that is not finite. Code 2 `NON_FINITE_VALUE` when `f` returns NaN or infinity. An error that `f` throws reaches you unchanged. A wrong count of vertex numbers also throws `QuadError` code 3.
+- **Example:**
+
+```js
+import { load } from '@ricemath/quad';
+const quad = await load();
+const r = quad.f64.tetrahedronSym2(x => x[0] + x[1] + x[2], [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]);
+console.log(r.toPrecision(12));
+```
+
+```text
+0.125000000000
+```
+
+- **Method:** It uses four points with equal weights.
+
+### `triangleGauss`
+
+- **In plain words:** Adds up a function over a triangle by mapping a square or cube onto it and using the Gauss-Legendre rule.
+
+- **Call:** `quad.f64.triangleGauss(f, vertices, order): number`; single precision: `quad.f32.triangleGauss(f, vertices, order)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `(x: number[]) => number` | in X, out Y | The function. It gets one array with the coordinates of a point. | Must return a finite number |
+| vertices | `number[]` or a typed array | X | The 3 corners of 2 numbers each, one corner after the other (6 numbers). | Exactly that many finite numbers |
+| order | `number` | count | The number of points in each direction. | An order that `gaussLegendre` has |
+
+- **Result:** `number`: the integral, in the units of `f` times area or volume.
+- **Errors:** `QuadError` code 3 `INVALID_INPUT` for a corner that is not finite, or an `order` with no table. Code 2 `NON_FINITE_VALUE` when `f` returns NaN or infinity. An error that `f` throws reaches you unchanged. A wrong count of vertex numbers also throws `QuadError` code 3.
+- **Example:**
+
+```js
+import { load } from '@ricemath/quad';
+const quad = await load();
+const r = quad.f64.triangleGauss(x => x[0] * x[0] * x[1], [0, 0, 1, 0, 0, 1], 3);
+console.log(r.toPrecision(12));
+```
+
+```text
+0.0166666666667
+```
+
+- **Method:** It collapses one side of the unit square or cube to a point and multiplies by the factor of the map.
+
+### `tetrahedronGauss`
+
+- **In plain words:** Adds up a function over a tetrahedron by mapping a square or cube onto it and using the Gauss-Legendre rule.
+
+- **Call:** `quad.f64.tetrahedronGauss(f, vertices, order): number`; single precision: `quad.f32.tetrahedronGauss(f, vertices, order)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `(x: number[]) => number` | in X, out Y | The function. It gets one array with the coordinates of a point. | Must return a finite number |
+| vertices | `number[]` or a typed array | X | The 4 corners of 3 numbers each, one corner after the other (12 numbers). | Exactly that many finite numbers |
+| order | `number` | count | The number of points in each direction. | An order that `gaussLegendre` has |
+
+- **Result:** `number`: the integral, in the units of `f` times area or volume.
+- **Errors:** `QuadError` code 3 `INVALID_INPUT` for a corner that is not finite, or an `order` with no table. Code 2 `NON_FINITE_VALUE` when `f` returns NaN or infinity. An error that `f` throws reaches you unchanged. A wrong count of vertex numbers also throws `QuadError` code 3.
+- **Example:**
+
+```js
+import { load } from '@ricemath/quad';
+const quad = await load();
+const r = quad.f64.tetrahedronGauss(x => x[0] * x[1] * x[2], [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], 3);
+console.log(r.toPrecision(12));
+```
+
+```text
+0.00138888888889
+```
+
+- **Method:** It collapses one side of the unit square or cube to a point and multiplies by the factor of the map.
 
 ### `defaults`
 
