@@ -25,7 +25,8 @@ LANGUAGES = "**Languages:** " + " | ".join(
      _lang("Ada", "docs/ada.md"), _lang("Kotlin", "kotlin/README.md"),
      _lang("Fortran", "fortran/README.md"),
      _lang("MATLAB and Octave", "docs/matlab.md"),
-     _lang("C# and .NET", "csharp/README.md"), _lang("Excel", "docs/excel.md"), _wait("PHP", "php"),
+     _lang("C# and .NET", "csharp/README.md"), _lang("Excel", "docs/excel.md"),
+     _lang("PHP", "php/README.md"),
      _wait("Swift", "swift"), _wait("Visual Basic", "vb")]
 )  # fmt: skip
 FOOTER = (
@@ -39,7 +40,7 @@ FOOTER = (
 )
 BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture",
           "route O", "route X", "not yet published", "names no overlap"]  # fmt: skip
-PAGES = ["java/README.md", "kotlin/README.md", "csharp/README.md",
+PAGES = ["java/README.md", "kotlin/README.md", "php/README.md", "csharp/README.md",
          "README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
          "cobol/README.md", "fortran/README.md", "docs/*.md", "docs/pages/*.md"]  # fmt: skip
 NO_NOTES = ("functions.md", "under-construction.md")
