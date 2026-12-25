@@ -284,6 +284,12 @@ public final class Quad {
             if (failure != null) throw new AssertionError(failure);
             if (code != 0) throw new QuadException(code, detail);
         }
+        void runTo(String name, MemorySegment buf, Object... args) {
+            List<Object> all = new ArrayList<>(Arrays.asList(args));
+            all.add(buf); all.add(detail);
+            int code = (int) invoke(name + (single ? "_f32" : ""), JAVA_INT, all.toArray());
+            if (code != 0) throw new QuadException(code, detail);
+        }
         long unsigned(long offset) { return Integer.toUnsignedLong(out.get(JAVA_INT, offset)); }
         @Override public void close() { arena.close(); }
     }
@@ -961,6 +967,365 @@ public final class Quad {
         try (Call c = new Call(true, f)) {
             c.run("tetrahedron_gauss", c.callbackN(), MemorySegment.NULL, c.array(vertices), order);
             return c.out.get(JAVA_FLOAT, 0);
+        }
+    }
+    /** A value and its standard uncertainty.
+     * @param value the value
+     * @param uncertainty the standard uncertainty
+     */
+    public record Uncertain(double value, double uncertainty) {}
+    /** A float value and its standard uncertainty.
+     * @param value the value
+     * @param uncertainty the standard uncertainty
+     */
+    public record UncertainF32(float value, float uncertainty) {}
+    private static void same(int... lengths) {
+        for (int n : lengths) if (n != lengths[0]) throw new IllegalArgumentException("arrays must have equal lengths");
+    }
+    /** Returns the trapezoid weights for the coordinates x.
+     * @param x samples
+     * @return the result
+     */
+    public static double[] weightsTrapezoidX(double[] x) {
+        same(x.length);
+        try (Call c = new Call(false, null)) {
+            MemorySegment buf = c.arena.allocate(8L * x.length, 8);
+            c.runTo("weights_trapezoid_x", buf, c.array(x), size(x.length));
+            return buf.toArray(JAVA_DOUBLE);
+        }
+    }
+    /** Returns the running trapezoid integral at each coordinate.
+     * @param x samples
+     * @param y samples
+     * @return the result
+     */
+    public static double[] cumulativeTrapezoidX(double[] x, double[] y) {
+        same(x.length, y.length);
+        try (Call c = new Call(false, null)) {
+            MemorySegment buf = c.arena.allocate(8L * x.length, 8);
+            c.runTo("cumulative_trapezoid_x", buf, c.array(x), c.array(y), size(x.length));
+            return buf.toArray(JAVA_DOUBLE);
+        }
+    }
+    /** Returns the running trapezoid integral for equal spacing dx.
+     * @param y samples
+     * @param dx scalar input
+     * @return the result
+     */
+    public static double[] cumulativeTrapezoid(double[] y, double dx) {
+        same(y.length);
+        try (Call c = new Call(false, null)) {
+            MemorySegment buf = c.arena.allocate(8L * y.length, 8);
+            c.runTo("cumulative_trapezoid", buf, c.array(y), size(y.length), dx);
+            return buf.toArray(JAVA_DOUBLE);
+        }
+    }
+    /** Returns the Simpson weights for the coordinates x.
+     * @param x samples
+     * @return the result
+     */
+    public static double[] weightsSimpsonX(double[] x) {
+        same(x.length);
+        try (Call c = new Call(false, null)) {
+            MemorySegment buf = c.arena.allocate(8L * x.length, 8);
+            c.runTo("weights_simpson_x", buf, c.array(x), size(x.length));
+            return buf.toArray(JAVA_DOUBLE);
+        }
+    }
+    /** Returns the running Simpson integral at each coordinate.
+     * @param x samples
+     * @param y samples
+     * @return the result
+     */
+    public static double[] cumulativeSimpsonX(double[] x, double[] y) {
+        same(x.length, y.length);
+        try (Call c = new Call(false, null)) {
+            MemorySegment buf = c.arena.allocate(8L * x.length, 8);
+            c.runTo("cumulative_simpson_x", buf, c.array(x), c.array(y), size(x.length));
+            return buf.toArray(JAVA_DOUBLE);
+        }
+    }
+    /** Returns the weights for the area between the limits a and b.
+     * @param x samples
+     * @param a scalar input
+     * @param b scalar input
+     * @return the result
+     */
+    public static double[] weightsBetween(double[] x, double a, double b) {
+        same(x.length);
+        try (Call c = new Call(false, null)) {
+            MemorySegment buf = c.arena.allocate(8L * x.length, 8);
+            c.runTo("weights_between", buf, c.array(x), size(x.length), a, b);
+            return buf.toArray(JAVA_DOUBLE);
+        }
+    }
+    /** Calls the Simpson rule with supplied coordinates.
+     * @param x samples
+     * @param y samples
+     * @return the result
+     */
+    public static double simpsonX(double[] x, double[] y) {
+        same(x.length, y.length);
+        try (Call c = new Call(false, null)) {
+            c.run("simpson_x", c.array(x), c.array(y), size(x.length));
+            return c.out.get(JAVA_DOUBLE, 0);
+        }
+    }
+    /** Returns the trapezoid integral and its standard uncertainty.
+     * @param x samples
+     * @param y samples
+     * @param uY samples
+     * @return the result
+     */
+    public static Uncertain trapezoidXU(double[] x, double[] y, double[] uY) {
+        same(x.length, y.length, uY.length);
+        try (Call c = new Call(false, null)) {
+            c.run("trapezoid_x_u", c.array(x), c.array(y), c.array(uY), size(x.length));
+            return new Uncertain(c.out.get(JAVA_DOUBLE, 0), c.out.get(JAVA_DOUBLE, 8));
+        }
+    }
+    /** Returns the Simpson integral and its standard uncertainty.
+     * @param x samples
+     * @param y samples
+     * @param uY samples
+     * @return the result
+     */
+    public static Uncertain simpsonXU(double[] x, double[] y, double[] uY) {
+        same(x.length, y.length, uY.length);
+        try (Call c = new Call(false, null)) {
+            c.run("simpson_x_u", c.array(x), c.array(y), c.array(uY), size(x.length), c.arena.allocate(8L * x.length, 8));
+            return new Uncertain(c.out.get(JAVA_DOUBLE, 0), c.out.get(JAVA_DOUBLE, 8));
+        }
+    }
+    /** Returns the weighted integral and its uncertainty for a covariance matrix (n * n values, row by row).
+     * @param weights samples
+     * @param y samples
+     * @param cov covariance matrix, row by row
+     * @return the result
+     */
+    public static Uncertain integralUCov(double[] weights, double[] y, double[] cov) {
+        same(weights.length, y.length);
+        if ((long) weights.length * weights.length != cov.length) throw new IllegalArgumentException("cov must hold n * n values");
+        try (Call c = new Call(false, null)) {
+            c.run("integral_u_cov", c.array(weights), c.array(y), c.array(cov), size(weights.length));
+            return new Uncertain(c.out.get(JAVA_DOUBLE, 0), c.out.get(JAVA_DOUBLE, 8));
+        }
+    }
+    /** Returns the weighted integral and its uncertainty with a common uncertainty.
+     * @param weights samples
+     * @param y samples
+     * @param uY samples
+     * @param uCommon scalar input
+     * @return the result
+     */
+    public static Uncertain integralUWithCommon(double[] weights, double[] y, double[] uY, double uCommon) {
+        same(weights.length, y.length, uY.length);
+        try (Call c = new Call(false, null)) {
+            c.run("integral_u_with_common", c.array(weights), c.array(y), c.array(uY), size(weights.length), uCommon);
+            return new Uncertain(c.out.get(JAVA_DOUBLE, 0), c.out.get(JAVA_DOUBLE, 8));
+        }
+    }
+    /** Returns the trapezoid integral and its uncertainty when x and y are uncertain.
+     * @param x samples
+     * @param uX samples
+     * @param y samples
+     * @param uY samples
+     * @return the result
+     */
+    public static Uncertain trapezoidXyU(double[] x, double[] uX, double[] y, double[] uY) {
+        same(x.length, uX.length, y.length, uY.length);
+        try (Call c = new Call(false, null)) {
+            c.run("trapezoid_xy_u", c.array(x), c.array(uX), c.array(y), c.array(uY), size(x.length));
+            return new Uncertain(c.out.get(JAVA_DOUBLE, 0), c.out.get(JAVA_DOUBLE, 8));
+        }
+    }
+    /** Returns the peak area over a straight baseline and its uncertainty.
+     * @param x samples
+     * @param y samples
+     * @param uY samples
+     * @param iStart first peak index
+     * @param iEnd last peak index
+     * @param nBase samples in each baseline window
+     * @return the result
+     */
+    public static Uncertain peakAreaWithBaseline(double[] x, double[] y, double[] uY, int iStart, int iEnd, int nBase) {
+        same(x.length, y.length, uY.length);
+        try (Call c = new Call(false, null)) {
+            c.run("peak_area_with_baseline", c.array(x), c.array(y), c.array(uY), size(x.length), size(iStart), size(iEnd), size(nBase));
+            return new Uncertain(c.out.get(JAVA_DOUBLE, 0), c.out.get(JAVA_DOUBLE, 8));
+        }
+    }
+    /** Returns the trapezoid weights for the coordinates x.
+     * @param x samples
+     * @return the result
+     */
+    public static float[] weightsTrapezoidX(float[] x) {
+        same(x.length);
+        try (Call c = new Call(true, null)) {
+            MemorySegment buf = c.arena.allocate(4L * x.length, 8);
+            c.runTo("weights_trapezoid_x", buf, c.array(x), size(x.length));
+            return buf.toArray(JAVA_FLOAT);
+        }
+    }
+    /** Returns the running trapezoid integral at each coordinate.
+     * @param x samples
+     * @param y samples
+     * @return the result
+     */
+    public static float[] cumulativeTrapezoidX(float[] x, float[] y) {
+        same(x.length, y.length);
+        try (Call c = new Call(true, null)) {
+            MemorySegment buf = c.arena.allocate(4L * x.length, 8);
+            c.runTo("cumulative_trapezoid_x", buf, c.array(x), c.array(y), size(x.length));
+            return buf.toArray(JAVA_FLOAT);
+        }
+    }
+    /** Returns the running trapezoid integral for equal spacing dx.
+     * @param y samples
+     * @param dx scalar input
+     * @return the result
+     */
+    public static float[] cumulativeTrapezoid(float[] y, float dx) {
+        same(y.length);
+        try (Call c = new Call(true, null)) {
+            MemorySegment buf = c.arena.allocate(4L * y.length, 8);
+            c.runTo("cumulative_trapezoid", buf, c.array(y), size(y.length), dx);
+            return buf.toArray(JAVA_FLOAT);
+        }
+    }
+    /** Returns the Simpson weights for the coordinates x.
+     * @param x samples
+     * @return the result
+     */
+    public static float[] weightsSimpsonX(float[] x) {
+        same(x.length);
+        try (Call c = new Call(true, null)) {
+            MemorySegment buf = c.arena.allocate(4L * x.length, 8);
+            c.runTo("weights_simpson_x", buf, c.array(x), size(x.length));
+            return buf.toArray(JAVA_FLOAT);
+        }
+    }
+    /** Returns the running Simpson integral at each coordinate.
+     * @param x samples
+     * @param y samples
+     * @return the result
+     */
+    public static float[] cumulativeSimpsonX(float[] x, float[] y) {
+        same(x.length, y.length);
+        try (Call c = new Call(true, null)) {
+            MemorySegment buf = c.arena.allocate(4L * x.length, 8);
+            c.runTo("cumulative_simpson_x", buf, c.array(x), c.array(y), size(x.length));
+            return buf.toArray(JAVA_FLOAT);
+        }
+    }
+    /** Returns the weights for the area between the limits a and b.
+     * @param x samples
+     * @param a scalar input
+     * @param b scalar input
+     * @return the result
+     */
+    public static float[] weightsBetween(float[] x, float a, float b) {
+        same(x.length);
+        try (Call c = new Call(true, null)) {
+            MemorySegment buf = c.arena.allocate(4L * x.length, 8);
+            c.runTo("weights_between", buf, c.array(x), size(x.length), a, b);
+            return buf.toArray(JAVA_FLOAT);
+        }
+    }
+    /** Calls the Simpson rule with supplied coordinates.
+     * @param x samples
+     * @param y samples
+     * @return the result
+     */
+    public static float simpsonX(float[] x, float[] y) {
+        same(x.length, y.length);
+        try (Call c = new Call(true, null)) {
+            c.run("simpson_x", c.array(x), c.array(y), size(x.length));
+            return c.out.get(JAVA_FLOAT, 0);
+        }
+    }
+    /** Returns the trapezoid integral and its standard uncertainty.
+     * @param x samples
+     * @param y samples
+     * @param uY samples
+     * @return the result
+     */
+    public static UncertainF32 trapezoidXU(float[] x, float[] y, float[] uY) {
+        same(x.length, y.length, uY.length);
+        try (Call c = new Call(true, null)) {
+            c.run("trapezoid_x_u", c.array(x), c.array(y), c.array(uY), size(x.length));
+            return new UncertainF32(c.out.get(JAVA_FLOAT, 0), c.out.get(JAVA_FLOAT, 4));
+        }
+    }
+    /** Returns the Simpson integral and its standard uncertainty.
+     * @param x samples
+     * @param y samples
+     * @param uY samples
+     * @return the result
+     */
+    public static UncertainF32 simpsonXU(float[] x, float[] y, float[] uY) {
+        same(x.length, y.length, uY.length);
+        try (Call c = new Call(true, null)) {
+            c.run("simpson_x_u", c.array(x), c.array(y), c.array(uY), size(x.length), c.arena.allocate(4L * x.length, 8));
+            return new UncertainF32(c.out.get(JAVA_FLOAT, 0), c.out.get(JAVA_FLOAT, 4));
+        }
+    }
+    /** Returns the weighted integral and its uncertainty for a covariance matrix (n * n values, row by row).
+     * @param weights samples
+     * @param y samples
+     * @param cov covariance matrix, row by row
+     * @return the result
+     */
+    public static UncertainF32 integralUCov(float[] weights, float[] y, float[] cov) {
+        same(weights.length, y.length);
+        if ((long) weights.length * weights.length != cov.length) throw new IllegalArgumentException("cov must hold n * n values");
+        try (Call c = new Call(true, null)) {
+            c.run("integral_u_cov", c.array(weights), c.array(y), c.array(cov), size(weights.length));
+            return new UncertainF32(c.out.get(JAVA_FLOAT, 0), c.out.get(JAVA_FLOAT, 4));
+        }
+    }
+    /** Returns the weighted integral and its uncertainty with a common uncertainty.
+     * @param weights samples
+     * @param y samples
+     * @param uY samples
+     * @param uCommon scalar input
+     * @return the result
+     */
+    public static UncertainF32 integralUWithCommon(float[] weights, float[] y, float[] uY, float uCommon) {
+        same(weights.length, y.length, uY.length);
+        try (Call c = new Call(true, null)) {
+            c.run("integral_u_with_common", c.array(weights), c.array(y), c.array(uY), size(weights.length), uCommon);
+            return new UncertainF32(c.out.get(JAVA_FLOAT, 0), c.out.get(JAVA_FLOAT, 4));
+        }
+    }
+    /** Returns the trapezoid integral and its uncertainty when x and y are uncertain.
+     * @param x samples
+     * @param uX samples
+     * @param y samples
+     * @param uY samples
+     * @return the result
+     */
+    public static UncertainF32 trapezoidXyU(float[] x, float[] uX, float[] y, float[] uY) {
+        same(x.length, uX.length, y.length, uY.length);
+        try (Call c = new Call(true, null)) {
+            c.run("trapezoid_xy_u", c.array(x), c.array(uX), c.array(y), c.array(uY), size(x.length));
+            return new UncertainF32(c.out.get(JAVA_FLOAT, 0), c.out.get(JAVA_FLOAT, 4));
+        }
+    }
+    /** Returns the peak area over a straight baseline and its uncertainty.
+     * @param x samples
+     * @param y samples
+     * @param uY samples
+     * @param iStart first peak index
+     * @param iEnd last peak index
+     * @param nBase samples in each baseline window
+     * @return the result
+     */
+    public static UncertainF32 peakAreaWithBaseline(float[] x, float[] y, float[] uY, int iStart, int iEnd, int nBase) {
+        same(x.length, y.length, uY.length);
+        try (Call c = new Call(true, null)) {
+            c.run("peak_area_with_baseline", c.array(x), c.array(y), c.array(uY), size(x.length), size(iStart), size(iEnd), size(nBase));
+            return new UncertainF32(c.out.get(JAVA_FLOAT, 0), c.out.get(JAVA_FLOAT, 4));
         }
     }
 }
