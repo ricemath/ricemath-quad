@@ -361,7 +361,7 @@ Functions for an integral of `f(x) / (x - c)` where the pole `c` lies inside the
 
 ## Integrals in 2 or more dimensions
 
-Functions for an integral over a box, over a region whose limits depend on the outer variables, or over a triangle or a tetrahedron. They live in the module `cubature`. A box of 2 to 8 dimensions is the job of [cubature](#cubature). Above 6 dimensions, or for a rough function, a quasi-Monte Carlo library (`qmc`) is the better choice. The functions with no `_u` variant have no first-order rule that is useful here, because the closures give values only. `cubature` is in Rust, Go, Ada (`Generic_Cubature`), R and JavaScript (WebAssembly, `quad.f64.cubature`). The four triangle and tetrahedron functions are in Rust, Ada (`Generic_Simplex`), R and JavaScript. The other functions of this section are not available in WebAssembly yet, and the Excel add-in cannot offer it, because a cell range holds no function.
+Functions for an integral over a box, over a region whose limits depend on the outer variables, or over a triangle or a tetrahedron. They live in the module `cubature`. A box of 2 to 8 dimensions is the job of [cubature](#cubature). Above 6 dimensions, or for a rough function, a quasi-Monte Carlo library (`qmc`) is the better choice. The functions with no `_u` variant have no first-order rule that is useful here, because the closures give values only. `cubature` is in Rust, Go, Ada (`Generic_Cubature`), R and JavaScript (WebAssembly, `quad.f64.cubature`). The four triangle and tetrahedron functions are in Rust, Ada (`Generic_Simplex`), R and JavaScript. Perl and Fortran have `cubature` and the four triangle and tetrahedron functions too (Fortran: `quad_cubature` and so on, with the `double` form only). The other functions of this section are not available in WebAssembly yet, and the Excel add-in cannot offer it, because a cell range holds no function.
 
 ### cubature
 **In plain words:** Adds up a function of 2 to 8 variables over a box, and splits the box where the estimate of the error is largest.  
@@ -607,6 +607,8 @@ These functions are in the module `ricemath_quad::sampled`. The caller gives eve
 **Example:** with `y = [1, 1, 3, 1, 1]` at `x = 0..4`, `peak_area_with_baseline(&x, &y, &[0.1; 5], 1, 3, 1)` gives `(2.0, 0.122474)`.
 
 ## Sampled data in the other languages
+
+Perl and Fortran have all 13 functions above too, each with a single precision twin (`_f32`). Their names are the Rust names (Perl) and the Rust names with the prefix `quad_` (Fortran), for example `cumulative_simpson_x` and `quad_cumulative_simpson_x`. Fortran gives a result list or a record `rm_quad_uncertain`; Perl gives an array reference or a hash reference.
 
 Go, Ada, WebAssembly with JavaScript, and the Excel add-in have all 13 functions above now. Each has the plain call first: give the lists, get the result. A result with a value and an uncertainty is a struct in Go (`Uncertain`), a record in Ada (`Uncertain_Result`), an object `{ value, uncertainty }` in JavaScript, and one row of two cells in Excel. The Excel functions that give a list return one column of cells. Go, Ada and Excel offer every function; no function is left out. The language pages have the inputs, units, errors and a checked example: [Go](../go.md#sampled-data-with-uncertainty), [Ada](../ada.md#sampled-data-with-uncertainty), [WebAssembly and JavaScript](../wasm.md#sampled-data-with-uncertainty), [Excel](../excel.md#functions).
 

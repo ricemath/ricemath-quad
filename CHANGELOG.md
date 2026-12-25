@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Docs: a register of sources and methods (`docs/bibliography/`, `docs/methods/`, `tools/bibliography.py`, part 1 of 2): 38 of 68 public functions are complete, the others are in `docs/missing-citations.txt`. Doc comments gain a `# References` part; no result changes.
-
+- Perl and Fortran: 21 functions that were missing are added (`cubature`, `ooura_sin`, `ooura_cos`, `filon_sin`, `filon_cos`, the four triangle and tetrahedron rules, and the sampled weights, running integrals and forms with an uncertainty), with a coverage test that reads the C header. `simpson_x` is added to Perl and Fortran. `epsilon_limit` is added to Perl.
+- Gate: when the Ada gnatcheck step fails, the gate prints each finding (file, line, column and rule text) from `gnatcheck.out`, and it deletes an old `gnatcheck.out` before the run.
 - Ada: new package `Generic_Cubature` with `Cubature` (adaptive integral over a box of 2 to 8 dimensions). The Ada coverage test has no exception for it now.
 - Ada: new package `Generic_Simplex` with `Triangle_Sym2`, `Tetrahedron_Sym2`, `Triangle_Gauss` and `Tetrahedron_Gauss`. Ada: new function `Qagp` (integral with known rough points).
 - R: 21 new functions: `ooura_sin`, `ooura_cos`, `filon_sin`, `filon_cos`, `cubature`, the four triangle and tetrahedron rules, and the 13 functions for measured data with uncertainty (including `simpson_x`, `trapezoid_x_u`, `simpson_x_u` and `trapezoid_xy_u`); a test reads the C header.

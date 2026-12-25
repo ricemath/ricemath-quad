@@ -653,8 +653,16 @@ python3 -I tools/check_ada_coverage.py
 step "Ada: gnatformat --check"
 (cd ada && gnatformat --check -P ricemath_quad.gpr && gnatformat --check -P tests.gpr)
 step "Ada: gnatcheck"
-if ! (cd ada && gnatcheck -q -P ricemath_quad.gpr -rules -from=gnatcheck.rules >/dev/null); then
-  grep -E '[^ ]+\.ad[bs]:[0-9]+' "$ada_obj/lib/gnatcheck.out" || true
+gnatcheck_report="$ada_obj/lib/gnatcheck.out"
+rm -f "$gnatcheck_report"
+if ! gnatcheck_run=$(cd ada && gnatcheck -q -P ricemath_quad.gpr -rules -from=gnatcheck.rules 2>&1); then
+  gnatcheck_findings=$(grep -E '[^ ]+\.ad[bs]:[0-9]+:[0-9]+' "$gnatcheck_report" 2>/dev/null || true)
+  if [ -n "$gnatcheck_findings" ]; then
+    printf '%s\n' "$gnatcheck_findings"
+  else
+    printf 'gnatcheck output:\n%s\n' "$gnatcheck_run"
+    printf 'no finding with file, line and column in: %s\n' "$gnatcheck_report"
+  fi
   fail "gnatcheck reports findings"
 fi
 step "Ada: gnatprove level 2, silver, SPARK units"

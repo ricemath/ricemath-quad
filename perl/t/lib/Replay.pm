@@ -26,6 +26,15 @@ my %arguments = (
 my %skip = map { $_ => 1 }
     qw(epsilon_limit epsilon_limit_f32 cauchy_pv cauchy_pv_f32 cauchy_pv_infinite cauchy_pv_infinite_f32);
 
+# The functions below have no row in the catalog replay file. Each has its own closed-form test
+# in perl/t/04-more-functions.t, and a callback, matrix or buffer cannot be replayed from a row.
+$skip{$_} = 1 for map { ( $_, $_ . '_f32' ) } qw(
+    simpson_x trapezoid_x_u simpson_x_u trapezoid_xy_u integral_u_cov integral_u_with_common
+    peak_area_with_baseline weights_trapezoid_x weights_simpson_x weights_between
+    cumulative_trapezoid_x cumulative_simpson_x cumulative_trapezoid ooura_sin ooura_cos
+    filon_sin filon_cos cubature triangle_sym2 tetrahedron_sym2 triangle_gauss tetrahedron_gauss
+);
+
 sub number {
     my ( $text, $small ) = @_;
     return unpack $small ? 'f<' : 'd<', pack $small ? 'L<' : 'Q<', unpack $small ? 'L>' : 'Q>',

@@ -7,7 +7,7 @@ module ricemath_quad_c
 
   public :: rm_quad_error_detail, rm_quad_options, rm_quad_integral, rm_quad_rule
   public :: rm_quad_extrapolation, rm_quad_options_f32, rm_quad_integral_f32
-  public :: rm_quad_rule_f32, rm_quad_extrapolation_f32
+  public :: rm_quad_rule_f32, rm_quad_extrapolation_f32, rm_quad_uncertain, rm_quad_uncertain_f32
 
   integer(c_int32_t), parameter, public :: RM_QUAD_OK = 0
   integer(c_int32_t), parameter, public :: RM_QUAD_NON_FINITE_VALUE = 2
@@ -81,6 +81,14 @@ module ricemath_quad_c
     real(c_float) :: abserr = 0
   end type
 
+  type, bind(c) :: rm_quad_uncertain
+    real(c_double) :: value = 0
+    real(c_double) :: uncertainty = 0
+  end type
+  type, bind(c) :: rm_quad_uncertain_f32
+    real(c_float) :: value = 0
+    real(c_float) :: uncertainty = 0
+  end type
   public :: rm_quad_options_default, rm_quad_gauss_legendre, rm_quad_gauss_kronrod
   public :: rm_quad_cauchy_pv, rm_quad_cauchy_pv_infinite, rm_quad_cauchy_pv_f32
   public :: rm_quad_cauchy_pv_infinite_f32
@@ -96,6 +104,18 @@ module ricemath_quad_c
   public :: rm_quad_gauss_legendre_order, rm_quad_pair_points, rm_quad_code_name
   public :: rm_quad_error_kind, rm_quad_error_kind_name, rm_quad_status_name, rm_quad_version
 
+  public :: rm_quad_weights_trapezoid_x, rm_quad_weights_trapezoid_x_f32, rm_quad_weights_simpson_x
+  public :: rm_quad_weights_simpson_x_f32, rm_quad_cumulative_trapezoid_x, rm_quad_cumulative_trapezoid_x_f32
+  public :: rm_quad_cumulative_simpson_x, rm_quad_cumulative_simpson_x_f32, rm_quad_cumulative_trapezoid
+  public :: rm_quad_cumulative_trapezoid_f32, rm_quad_weights_between, rm_quad_weights_between_f32
+  public :: rm_quad_simpson_x, rm_quad_simpson_x_f32, rm_quad_trapezoid_x_u
+  public :: rm_quad_trapezoid_x_u_f32, rm_quad_simpson_x_u, rm_quad_simpson_x_u_f32
+  public :: rm_quad_integral_u_cov, rm_quad_integral_u_cov_f32, rm_quad_integral_u_with_common
+  public :: rm_quad_integral_u_with_common_f32, rm_quad_trapezoid_xy_u, rm_quad_trapezoid_xy_u_f32
+  public :: rm_quad_peak_area_with_baseline, rm_quad_peak_area_with_baseline_f32, rm_quad_ooura_sin
+  public :: rm_quad_ooura_cos, rm_quad_filon_sin, rm_quad_filon_cos
+  public :: rm_quad_cubature, rm_quad_triangle_sym2, rm_quad_tetrahedron_sym2
+  public :: rm_quad_triangle_gauss, rm_quad_tetrahedron_gauss
   interface
     function rm_quad_options_default(out) bind(c, name="rm_quad_options_default")
       import
@@ -645,5 +665,496 @@ module ricemath_quad_c
       type(c_ptr), value :: out
       type(c_ptr), value :: detail
     end function rm_quad_cauchy_pv_infinite_f32
+  end interface
+  interface
+    function rm_quad_weights_trapezoid_x(x, n, buf, detail) &
+         bind(c, name="rm_quad_weights_trapezoid_x")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_weights_trapezoid_x
+      type(c_ptr), value :: x
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: buf
+      type(c_ptr), value :: detail
+    end function rm_quad_weights_trapezoid_x
+  end interface
+  interface
+    function rm_quad_weights_trapezoid_x_f32(x, n, buf, detail) &
+         bind(c, name="rm_quad_weights_trapezoid_x_f32")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_weights_trapezoid_x_f32
+      type(c_ptr), value :: x
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: buf
+      type(c_ptr), value :: detail
+    end function rm_quad_weights_trapezoid_x_f32
+  end interface
+  interface
+    function rm_quad_weights_simpson_x(x, n, buf, detail) &
+         bind(c, name="rm_quad_weights_simpson_x")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_weights_simpson_x
+      type(c_ptr), value :: x
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: buf
+      type(c_ptr), value :: detail
+    end function rm_quad_weights_simpson_x
+  end interface
+  interface
+    function rm_quad_weights_simpson_x_f32(x, n, buf, detail) &
+         bind(c, name="rm_quad_weights_simpson_x_f32")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_weights_simpson_x_f32
+      type(c_ptr), value :: x
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: buf
+      type(c_ptr), value :: detail
+    end function rm_quad_weights_simpson_x_f32
+  end interface
+  interface
+    function rm_quad_cumulative_trapezoid_x(x, y, n, buf, detail) &
+         bind(c, name="rm_quad_cumulative_trapezoid_x")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_cumulative_trapezoid_x
+      type(c_ptr), value :: x
+      type(c_ptr), value :: y
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: buf
+      type(c_ptr), value :: detail
+    end function rm_quad_cumulative_trapezoid_x
+  end interface
+  interface
+    function rm_quad_cumulative_trapezoid_x_f32(x, y, n, buf, detail) &
+         bind(c, name="rm_quad_cumulative_trapezoid_x_f32")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_cumulative_trapezoid_x_f32
+      type(c_ptr), value :: x
+      type(c_ptr), value :: y
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: buf
+      type(c_ptr), value :: detail
+    end function rm_quad_cumulative_trapezoid_x_f32
+  end interface
+  interface
+    function rm_quad_cumulative_simpson_x(x, y, n, buf, detail) &
+         bind(c, name="rm_quad_cumulative_simpson_x")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_cumulative_simpson_x
+      type(c_ptr), value :: x
+      type(c_ptr), value :: y
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: buf
+      type(c_ptr), value :: detail
+    end function rm_quad_cumulative_simpson_x
+  end interface
+  interface
+    function rm_quad_cumulative_simpson_x_f32(x, y, n, buf, detail) &
+         bind(c, name="rm_quad_cumulative_simpson_x_f32")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_cumulative_simpson_x_f32
+      type(c_ptr), value :: x
+      type(c_ptr), value :: y
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: buf
+      type(c_ptr), value :: detail
+    end function rm_quad_cumulative_simpson_x_f32
+  end interface
+  interface
+    function rm_quad_cumulative_trapezoid(y, n, dx, buf, detail) &
+         bind(c, name="rm_quad_cumulative_trapezoid")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_cumulative_trapezoid
+      type(c_ptr), value :: y
+      integer(c_size_t), value :: n
+      real(c_double), value :: dx
+      type(c_ptr), value :: buf
+      type(c_ptr), value :: detail
+    end function rm_quad_cumulative_trapezoid
+  end interface
+  interface
+    function rm_quad_cumulative_trapezoid_f32(y, n, dx, buf, detail) &
+         bind(c, name="rm_quad_cumulative_trapezoid_f32")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_cumulative_trapezoid_f32
+      type(c_ptr), value :: y
+      integer(c_size_t), value :: n
+      real(c_float), value :: dx
+      type(c_ptr), value :: buf
+      type(c_ptr), value :: detail
+    end function rm_quad_cumulative_trapezoid_f32
+  end interface
+  interface
+    function rm_quad_weights_between(x, n, a, b, buf, detail) &
+         bind(c, name="rm_quad_weights_between")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_weights_between
+      type(c_ptr), value :: x
+      integer(c_size_t), value :: n
+      real(c_double), value :: a
+      real(c_double), value :: b
+      type(c_ptr), value :: buf
+      type(c_ptr), value :: detail
+    end function rm_quad_weights_between
+  end interface
+  interface
+    function rm_quad_weights_between_f32(x, n, a, b, buf, detail) &
+         bind(c, name="rm_quad_weights_between_f32")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_weights_between_f32
+      type(c_ptr), value :: x
+      integer(c_size_t), value :: n
+      real(c_float), value :: a
+      real(c_float), value :: b
+      type(c_ptr), value :: buf
+      type(c_ptr), value :: detail
+    end function rm_quad_weights_between_f32
+  end interface
+  interface
+    function rm_quad_simpson_x(x, y, n, result, detail) &
+         bind(c, name="rm_quad_simpson_x")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_simpson_x
+      type(c_ptr), value :: x
+      type(c_ptr), value :: y
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: result
+      type(c_ptr), value :: detail
+    end function rm_quad_simpson_x
+  end interface
+  interface
+    function rm_quad_simpson_x_f32(x, y, n, result, detail) &
+         bind(c, name="rm_quad_simpson_x_f32")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_simpson_x_f32
+      type(c_ptr), value :: x
+      type(c_ptr), value :: y
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: result
+      type(c_ptr), value :: detail
+    end function rm_quad_simpson_x_f32
+  end interface
+  interface
+    function rm_quad_trapezoid_x_u(x, y, u_y, n, result, detail) &
+         bind(c, name="rm_quad_trapezoid_x_u")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_trapezoid_x_u
+      type(c_ptr), value :: x
+      type(c_ptr), value :: y
+      type(c_ptr), value :: u_y
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: result
+      type(c_ptr), value :: detail
+    end function rm_quad_trapezoid_x_u
+  end interface
+  interface
+    function rm_quad_trapezoid_x_u_f32(x, y, u_y, n, result, detail) &
+         bind(c, name="rm_quad_trapezoid_x_u_f32")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_trapezoid_x_u_f32
+      type(c_ptr), value :: x
+      type(c_ptr), value :: y
+      type(c_ptr), value :: u_y
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: result
+      type(c_ptr), value :: detail
+    end function rm_quad_trapezoid_x_u_f32
+  end interface
+  interface
+    function rm_quad_simpson_x_u(x, y, u_y, n, work, result, detail) &
+         bind(c, name="rm_quad_simpson_x_u")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_simpson_x_u
+      type(c_ptr), value :: x
+      type(c_ptr), value :: y
+      type(c_ptr), value :: u_y
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: work
+      type(c_ptr), value :: result
+      type(c_ptr), value :: detail
+    end function rm_quad_simpson_x_u
+  end interface
+  interface
+    function rm_quad_simpson_x_u_f32(x, y, u_y, n, work, result, detail) &
+         bind(c, name="rm_quad_simpson_x_u_f32")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_simpson_x_u_f32
+      type(c_ptr), value :: x
+      type(c_ptr), value :: y
+      type(c_ptr), value :: u_y
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: work
+      type(c_ptr), value :: result
+      type(c_ptr), value :: detail
+    end function rm_quad_simpson_x_u_f32
+  end interface
+  interface
+    function rm_quad_integral_u_cov(weights, y, cov, n, result, detail) &
+         bind(c, name="rm_quad_integral_u_cov")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_integral_u_cov
+      type(c_ptr), value :: weights
+      type(c_ptr), value :: y
+      type(c_ptr), value :: cov
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: result
+      type(c_ptr), value :: detail
+    end function rm_quad_integral_u_cov
+  end interface
+  interface
+    function rm_quad_integral_u_cov_f32(weights, y, cov, n, result, detail) &
+         bind(c, name="rm_quad_integral_u_cov_f32")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_integral_u_cov_f32
+      type(c_ptr), value :: weights
+      type(c_ptr), value :: y
+      type(c_ptr), value :: cov
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: result
+      type(c_ptr), value :: detail
+    end function rm_quad_integral_u_cov_f32
+  end interface
+  interface
+    function rm_quad_integral_u_with_common(weights, y, u_y, n, u_common, result, detail) &
+         bind(c, name="rm_quad_integral_u_with_common")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_integral_u_with_common
+      type(c_ptr), value :: weights
+      type(c_ptr), value :: y
+      type(c_ptr), value :: u_y
+      integer(c_size_t), value :: n
+      real(c_double), value :: u_common
+      type(c_ptr), value :: result
+      type(c_ptr), value :: detail
+    end function rm_quad_integral_u_with_common
+  end interface
+  interface
+    function rm_quad_integral_u_with_common_f32(weights, y, u_y, n, u_common, result, detail) &
+         bind(c, name="rm_quad_integral_u_with_common_f32")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_integral_u_with_common_f32
+      type(c_ptr), value :: weights
+      type(c_ptr), value :: y
+      type(c_ptr), value :: u_y
+      integer(c_size_t), value :: n
+      real(c_float), value :: u_common
+      type(c_ptr), value :: result
+      type(c_ptr), value :: detail
+    end function rm_quad_integral_u_with_common_f32
+  end interface
+  interface
+    function rm_quad_trapezoid_xy_u(x, u_x, y, u_y, n, result, detail) &
+         bind(c, name="rm_quad_trapezoid_xy_u")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_trapezoid_xy_u
+      type(c_ptr), value :: x
+      type(c_ptr), value :: u_x
+      type(c_ptr), value :: y
+      type(c_ptr), value :: u_y
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: result
+      type(c_ptr), value :: detail
+    end function rm_quad_trapezoid_xy_u
+  end interface
+  interface
+    function rm_quad_trapezoid_xy_u_f32(x, u_x, y, u_y, n, result, detail) &
+         bind(c, name="rm_quad_trapezoid_xy_u_f32")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_trapezoid_xy_u_f32
+      type(c_ptr), value :: x
+      type(c_ptr), value :: u_x
+      type(c_ptr), value :: y
+      type(c_ptr), value :: u_y
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: result
+      type(c_ptr), value :: detail
+    end function rm_quad_trapezoid_xy_u_f32
+  end interface
+  interface
+    function rm_quad_peak_area_with_baseline(x, y, u_y, n, i_start, i_end, n_base, result, detail) &
+         bind(c, name="rm_quad_peak_area_with_baseline")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_peak_area_with_baseline
+      type(c_ptr), value :: x
+      type(c_ptr), value :: y
+      type(c_ptr), value :: u_y
+      integer(c_size_t), value :: n
+      integer(c_size_t), value :: i_start
+      integer(c_size_t), value :: i_end
+      integer(c_size_t), value :: n_base
+      type(c_ptr), value :: result
+      type(c_ptr), value :: detail
+    end function rm_quad_peak_area_with_baseline
+  end interface
+  interface
+    function rm_quad_peak_area_with_baseline_f32(x, y, u_y, n, i_start, i_end, n_base, result, detail) &
+         bind(c, name="rm_quad_peak_area_with_baseline_f32")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_peak_area_with_baseline_f32
+      type(c_ptr), value :: x
+      type(c_ptr), value :: y
+      type(c_ptr), value :: u_y
+      integer(c_size_t), value :: n
+      integer(c_size_t), value :: i_start
+      integer(c_size_t), value :: i_end
+      integer(c_size_t), value :: n_base
+      type(c_ptr), value :: result
+      type(c_ptr), value :: detail
+    end function rm_quad_peak_area_with_baseline_f32
+  end interface
+  interface
+    function rm_quad_ooura_sin(f, ctx, omega, options, out, detail) &
+         bind(c, name="rm_quad_ooura_sin")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_ooura_sin
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: omega
+      type(c_ptr), value :: options
+      type(c_ptr), value :: out
+      type(c_ptr), value :: detail
+    end function rm_quad_ooura_sin
+  end interface
+  interface
+    function rm_quad_ooura_cos(f, ctx, omega, options, out, detail) &
+         bind(c, name="rm_quad_ooura_cos")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_ooura_cos
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: omega
+      type(c_ptr), value :: options
+      type(c_ptr), value :: out
+      type(c_ptr), value :: detail
+    end function rm_quad_ooura_cos
+  end interface
+  interface
+    function rm_quad_filon_sin(f, ctx, a, b, omega, options, out, detail) &
+         bind(c, name="rm_quad_filon_sin")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_filon_sin
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: a
+      real(c_double), value :: b
+      real(c_double), value :: omega
+      type(c_ptr), value :: options
+      type(c_ptr), value :: out
+      type(c_ptr), value :: detail
+    end function rm_quad_filon_sin
+  end interface
+  interface
+    function rm_quad_filon_cos(f, ctx, a, b, omega, options, out, detail) &
+         bind(c, name="rm_quad_filon_cos")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_filon_cos
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: a
+      real(c_double), value :: b
+      real(c_double), value :: omega
+      type(c_ptr), value :: options
+      type(c_ptr), value :: out
+      type(c_ptr), value :: detail
+    end function rm_quad_filon_cos
+  end interface
+  interface
+    function rm_quad_cubature(f, ctx, dimension, lower, upper, limit, options, out, detail) &
+         bind(c, name="rm_quad_cubature")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_cubature
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      integer(c_int32_t), value :: dimension
+      type(c_ptr), value :: lower
+      type(c_ptr), value :: upper
+      integer(c_int32_t), value :: limit
+      type(c_ptr), value :: options
+      type(c_ptr), value :: out
+      type(c_ptr), value :: detail
+    end function rm_quad_cubature
+  end interface
+  interface
+    function rm_quad_triangle_sym2(f, ctx, vertices, out, detail) &
+         bind(c, name="rm_quad_triangle_sym2")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_triangle_sym2
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      type(c_ptr), value :: vertices
+      type(c_ptr), value :: out
+      type(c_ptr), value :: detail
+    end function rm_quad_triangle_sym2
+  end interface
+  interface
+    function rm_quad_tetrahedron_sym2(f, ctx, vertices, out, detail) &
+         bind(c, name="rm_quad_tetrahedron_sym2")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_tetrahedron_sym2
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      type(c_ptr), value :: vertices
+      type(c_ptr), value :: out
+      type(c_ptr), value :: detail
+    end function rm_quad_tetrahedron_sym2
+  end interface
+  interface
+    function rm_quad_triangle_gauss(f, ctx, vertices, order, out, detail) &
+         bind(c, name="rm_quad_triangle_gauss")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_triangle_gauss
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      type(c_ptr), value :: vertices
+      integer(c_int32_t), value :: order
+      type(c_ptr), value :: out
+      type(c_ptr), value :: detail
+    end function rm_quad_triangle_gauss
+  end interface
+  interface
+    function rm_quad_tetrahedron_gauss(f, ctx, vertices, order, out, detail) &
+         bind(c, name="rm_quad_tetrahedron_gauss")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_tetrahedron_gauss
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      type(c_ptr), value :: vertices
+      integer(c_int32_t), value :: order
+      type(c_ptr), value :: out
+      type(c_ptr), value :: detail
+    end function rm_quad_tetrahedron_gauss
   end interface
 end module ricemath_quad_c
