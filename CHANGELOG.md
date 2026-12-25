@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Rust: new module `principal_value` with `cauchy_pv` and `cauchy_pv_infinite` (Cauchy principal value of an integral of f(x)/(x - c)). No other language has them yet.
-
+- Fortran: a user page `fortran/README.md` with an example, the error codes and each function. The gate now builds and runs all tests of `fortran/` and the example, and fails when `gfortran` or `fpm` is missing. Six wrong expectations of `fortran/test/test_calls.f90` are corrected (one sample gives area 0). COBOL has no new function: `qagp` needs a callback, which COBOL cannot pass.
 - C library: the release has archives for Windows on ARM64 and for x86-64-v3 and x86-64-v4 (Linux and Windows). The normal archives stay baseline.
 - C library: new exports `rm_quad_ooura_sin`, `rm_quad_ooura_cos`, `rm_quad_filon_sin`, `rm_quad_filon_cos`, `rm_quad_cubature`, `rm_quad_triangle_sym2`, `rm_quad_tetrahedron_sym2`, `rm_quad_triangle_gauss` and `rm_quad_tetrahedron_gauss`, each for `double` and `float`. The other languages do not have them yet.
 - Rust: new module `cubature` with `cubature` (adaptive integral over a box of 2 to 8 dimensions), `nested2`, `nested3`, `triangle_sym2`, `tetrahedron_sym2`, `triangle_gauss`, `tetrahedron_gauss`, `genz_malik_rule` and `genz_malik_box`. No other language has them yet.

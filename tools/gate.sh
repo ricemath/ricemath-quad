@@ -35,6 +35,8 @@ done
 for target in aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown; do
   require_target "$target"
 done
+require_tool gfortran
+PATH="$HOME/.local/rlang/bin:$PATH" require_tool fpm
 cobc_major=$(cobc --version | sed -n '1s/.* \([0-9][0-9]*\)\.[0-9].*/\1/p')
 [ "${cobc_major:-0}" -ge 3 ] || fail "required tool cobc must be GnuCOBOL 3 or later"
 Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is missing"
@@ -735,6 +737,26 @@ awk '
 ' cobol/README.md > target/cobol/example.expected
 test -s target/cobol/example.expected
 diff -u target/cobol/example.expected target/cobol/example.actual
+
+step "Fortran: build and run all tests of fortran/ over the shared C library"
+cargo build --offline --locked $J --release -p ricemath-quad-capi --features catalog
+mkdir -p target/fortran
+cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results -- --perl-replay > target/fortran/fixture_results.tsv
+test -s target/fortran/fixture_results.tsv || fail "Fortran: the fixture results file is empty"
+bash fortran/run_tests.sh target/release target/fortran/fixture_results.tsv > target/fortran/tests.out 2>&1 || { cat target/fortran/tests.out; fail "Fortran tests failed"; }
+cat target/fortran/tests.out
+if grep -q 'SKIP' target/fortran/tests.out; then fail "Fortran tests skipped in the gate: the results file must be present"; fi
+step "Fortran: example of fortran/README.md, output as in the page"
+(cd fortran && PATH="$HOME/.local/rlang/bin:$PATH" LD_LIBRARY_PATH="$PWD/../target/release" fpm run --example example --link-flag "-L$PWD/../target/release -Wl,-rpath,$PWD/../target/release") > target/fortran/example.out 2>&1 || { cat target/fortran/example.out; fail "Fortran example failed"; }
+grep -E '^(qags|trapezoid|empty list|reason):' target/fortran/example.out > target/fortran/example.actual
+awk '
+  $0 == "<!-- expected output of fortran/examples/example.f90 -->" { marker = 1; next }
+  marker && $0 == "```text" { block = 1; next }
+  block && $0 == "```" { exit }
+  block { print }
+' fortran/README.md > target/fortran/example.expected
+test -s target/fortran/example.expected
+diff -u target/fortran/example.expected target/fortran/example.actual
 
 step "R:install the package from a copy and run testthat (r/)"
 R_SRC_TMP=$(mktemp -d)
