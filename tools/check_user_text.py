@@ -26,6 +26,7 @@ TASK_NAME = re.compile(r"QUAD(?:-[A-Z0-9]+){3,}")
 ROW_OR_TASK = re.compile(r"\b(?:Row|task) QUAD-[A-Z0-9]+(?:-[A-Z0-9]+)*")
 
 CITATION_KEYS = ("source:", "via:", "read:", "locator:", "note:")
+DOC_PREFIXES = ("//!", "///")
 
 # Work notes in docs/ that no page links to. Each entry: path relative to ROOT -> reason.
 WORK_NOTES = {
@@ -105,14 +106,20 @@ def text_files():
             yield path
 
 
-def problems():
-    found = []
+def _report(found, rel, number, reason, line):
+    found.append(f"{rel}:{number}: {reason}: {line.strip()}")
+
+
+def _text_problems(found):
     for path in text_files():
         rel = path.relative_to(ROOT).as_posix()
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
         for number, text in in_code_block_lines(lines):
             for reason in check_text(text):
-                found.append(f"{rel}:{number}: {reason}: {text.strip()}")
+                _report(found, rel, number, reason, text)
+
+
+def _spec_problems(found):
     for path in sorted((ROOT / "spec").glob("*.yaml")):
         rel = path.relative_to(ROOT).as_posix()
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
@@ -120,15 +127,24 @@ def problems():
             if not stripped.startswith(CITATION_KEYS):
                 continue
             for reason in check_text(line):
-                found.append(f"{rel}:{number}: {reason}: {line.strip()}")
+                _report(found, rel, number, reason, line)
+
+
+def _src_doc_problems(found):
     for path in sorted((ROOT / "src").rglob("*.rs")):
         rel = path.relative_to(ROOT).as_posix()
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-            stripped = line.lstrip()
-            if not (stripped.startswith("//!") or stripped.startswith("///")):
+            if not line.lstrip().startswith(DOC_PREFIXES):
                 continue
             for reason in check_text(line):
-                found.append(f"{rel}:{number}: {reason}: {line.strip()}")
+                _report(found, rel, number, reason, line)
+
+
+def problems():
+    found = []
+    _text_problems(found)
+    _spec_problems(found)
+    _src_doc_problems(found)
     return found
 
 
