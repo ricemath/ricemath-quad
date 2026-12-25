@@ -12,3 +12,4 @@ Removed noqa in _uncertain.py, regen keep.rs (no change); gate run pending.
 Typed helpers as type/object, reverted stray reformatting vs base; ruff gate config clean; done.
 - 2026-12-25T09:32:07Z launcher: no commit for 61 s; 728 s elapsed. Files changed so far: docs/worker-notes/demand-5d39ab1212eb4f8dbcc2a837b3fad7e6.md, go/qagp_test.go, python/pyrmathquad/_uncertain.py.
 - 2026-12-25T09:33:16Z launcher: no commit for 67 s; 797 s elapsed. Files changed so far: docs/worker-notes/demand-5d39ab1212eb4f8dbcc2a837b3fad7e6.md, go/qagp_test.go, python/pyrmathquad/_uncertain.py.
+- 2026-12-25T09:34:16Z launcher: no commit for 60 s; 858 s elapsed. Files changed so far: docs/worker-notes/demand-5d39ab1212eb4f8dbcc2a837b3fad7e6.md, go/qagp_test.go, python/pyrmathquad/_uncertain.py.
