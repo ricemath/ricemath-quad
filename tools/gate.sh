@@ -683,6 +683,35 @@ step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
   PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_QUAD_LIB="$PWD/target/python/release/libricemath_quad_capi.so" RICEMATH_QUAD_CATALOG="$PWD/target/python/catalog_results.tsv" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
 )
 
+step "Python: source package (sdist) holds the Rust sources and no built library; install with no C library"
+python3 -I tools/gen_keep.py --check
+python3 -c 'import shutil; shutil.rmtree("target/sdist", ignore_errors=True)'
+(cd python && CARGO_TARGET_DIR="$PWD/../target/sdist-build" maturin sdist --out ../target/sdist)
+python3 -I - <<'PYTHON'
+import glob
+import sys
+import tarfile
+
+archives = glob.glob("target/sdist/*.tar.gz")
+if len(archives) != 1:
+    sys.exit(f"sdist: expected exactly one source package, found {archives}")
+with tarfile.open(archives[0]) as archive:
+    names = [name.split("/", 1)[1] for name in archive.getnames() if "/" in name]
+for needed in ("src/lib.rs", "capi/src/lib.rs", "capi/Cargo.toml", "python/pyo3/src/lib.rs", "python/pyo3/src/keep.rs",
+               "python/pyo3/Cargo.toml", "python/pyo3/Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE"):
+    if needed not in names:
+        sys.exit(f"sdist: {needed} is missing")
+banned = (".so", ".dylib", ".dll", ".a", ".lib", ".pyd")
+bad = [name for name in names if name.endswith(banned) or ".so." in name]
+if bad:
+    sys.exit(f"sdist: built library files in the source package: {bad}")
+if any("/_lib/" in "/" + name for name in names):
+    sys.exit("sdist: a _lib/ folder is in the source package")
+print(f"sdist: {archives[0]} holds {len(names)} files, no built library")
+PYTHON
+bash tools/python/sdist_install_check.sh target/sdist target/python/catalog_results.tsv
+CARGO_TARGET_DIR="$PWD/target/pyo3" cargo check --offline --locked --manifest-path python/pyo3/Cargo.toml --no-default-features --features free-threaded
+
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
 
 step "Perl: perl -c and podchecker (perl/)"
