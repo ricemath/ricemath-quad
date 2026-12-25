@@ -302,6 +302,12 @@ Single precision: see L</cauchy_pv> for inputs, limits, return type and errors. 
 
 Call form: C<cauchy_pv_f32($f, $a, $b, $c, $options, $work)>.
 
+Example:
+
+    use Math::RiceMath::Quad qw(cauchy_pv_f32);
+    my $r = cauchy_pv_f32( sub { 1 }, 0, 1, 0.25, undef, 50 );
+    printf "cauchy_pv_f32: %.4g\n", $r->{value};
+
 =head2 cauchy_pv_infinite
 
 Finds the Cauchy principal value of the integral of C<f(x) / (x - c)> on the whole line.
@@ -324,6 +330,12 @@ Example:
 =head2 cauchy_pv_infinite_f32
 
 Single precision: see L</cauchy_pv_infinite>. Call form: C<cauchy_pv_infinite_f32($f, $c, $options, $work)>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(cauchy_pv_infinite_f32);
+    my $r = cauchy_pv_infinite_f32( sub { my ($x) = @_; return 1 / ( 1 + $x * $x ); }, 0, undef, 50 );
+    printf "cauchy_pv_infinite_f32: %.4g\n", abs $r->{value};
 
 =head2 tanh_sinh
 
