@@ -1,5 +1,5 @@
 //! Pointers to every exported C function, so the linker keeps them in the module file.
-//! Made by tools/gen_keep.py from capi/include/ricemath_quad.h. Do not edit by hand.
+//! Made by `tools/gen_keep.py` from `capi/include/ricemath_quad.h`. Do not edit by hand.
 use core::sync::atomic::AtomicPtr;
 
 /// One pointer for each exported C function.

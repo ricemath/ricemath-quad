@@ -33,7 +33,7 @@ def render(functions: list[str]) -> str:
     items = "\n".join(f"    AtomicPtr::new(ricemath_quad_capi::{n} as *mut ())," for n in functions)
     return (
         "//! Pointers to every exported C function, so the linker keeps them in the module file.\n"
-        "//! Made by tools/gen_keep.py from capi/include/ricemath_quad.h. Do not edit by hand.\n"
+        "//! Made by `tools/gen_keep.py` from `capi/include/ricemath_quad.h`. Do not edit by hand.\n"
         "use core::sync::atomic::AtomicPtr;\n\n"
         "/// One pointer for each exported C function.\n"
         "#[used]\n"
