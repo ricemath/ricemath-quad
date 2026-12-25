@@ -15,5 +15,10 @@ link = ["ricemath_quad_capi"]
 [library]
 source-dir = "src"
 
+[[example]]
+name = "example"
+source-dir = "examples"
+main = "example.f90"
+
 [install]
 library = true

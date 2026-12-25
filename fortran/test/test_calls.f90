@@ -14,7 +14,7 @@ program test_calls
   type(rm_quad_rule) :: rule
   type(rm_quad_extrapolation) :: res_eps
   type(rm_quad_error_detail) :: detail
-  real(c_double) :: v, inf, nan
+  real(c_double) :: v, inf, nan, empty(0)
   integer :: stat, i
 
   inf = ieee_value(1.0_c_double, ieee_positive_inf)
@@ -53,7 +53,7 @@ program test_calls
   call quad_trapezoid([(real(i, c_double), i=0, 4)], 1.0_c_double, v, stat)
   call check(stat == 0 .and. near(v, 8.0_c_double, 1e-14_c_double), 'trapezoid of y = x')
   call quad_trapezoid_x([0.0_c_double, 1.0_c_double, 3.0_c_double], [0.0_c_double, 1.0_c_double, 3.0_c_double], v, stat)
-  call check(stat == 0 .and. near(v, 5.0_c_double, 1e-14_c_double), 'trapezoid_x of y = x')
+  call check(stat == 0 .and. near(v, 4.5_c_double, 1e-14_c_double), 'trapezoid_x of y = x')
   call quad_simpson([(real(i * i, c_double), i=0, 4)], 1.0_c_double, v, stat)
   call check(stat == 0 .and. near(v, 64.0_c_double / 3.0_c_double, 1e-12_c_double), 'simpson of y = x*x')
   call epsilon_case()
@@ -81,8 +81,11 @@ program test_calls
   call check(quad_error_kind(stat) == RM_QUAD_INVALID_INPUT, 'bad workspace limit gives kind 3')
   call quad_qags(fnan, 0.0_c_double, 1.0_c_double, 50, opt, res, stat, detail)
   call check(quad_error_kind(stat) == RM_QUAD_NON_FINITE_VALUE, 'a NaN from the integrand gives kind 2')
+  call quad_trapezoid(empty, 1.0_c_double, v, stat)
+  call check(quad_error_kind(stat) == RM_QUAD_INVALID_INPUT, 'an empty list gives kind 3')
+  v = 7.0_c_double
   call quad_trapezoid([1.0_c_double], 1.0_c_double, v, stat)
-  call check(quad_error_kind(stat) == RM_QUAD_INVALID_INPUT, 'one sample gives kind 3')
+  call check(stat == 0 .and. v == 0.0_c_double, 'one sample gives area 0')
   call quad_trapezoid_x([0.0_c_double, 1.0_c_double], [0.0_c_double, 1.0_c_double, 2.0_c_double], v, stat)
   call check(stat /= 0, 'x and y of different length give an error')
   call quad_simpson([nan, 1.0_c_double, 2.0_c_double], 1.0_c_double, v, stat)
@@ -92,10 +95,10 @@ program test_calls
   print '(a,i0,a,g0)', 'note: simpson with infinite dx returns ', stat, ' result ', v
   call quad_epsilon_limit([1.0_c_double], res_eps, stat)
   print '(a,i0)', 'note: epsilon_limit of one term returns ', stat
-  call quad_simpson([1.0_c_double], 1.0_c_double, v, stat)
-  call check(stat /= 0, 'simpson of one sample is rejected')
+  call quad_simpson(empty, 1.0_c_double, v, stat)
+  call check(stat /= 0, 'simpson of an empty list is rejected')
   v = 7.0_c_double
-  call quad_trapezoid([1.0_c_double], 1.0_c_double, v, stat)
+  call quad_trapezoid(empty, 1.0_c_double, v, stat)
   call check(stat /= 0 .and. v == 7.0_c_double, 'a failed call leaves the result unchanged')
   call quad_epsilon_limit(real([0.0], c_double), res_eps, stat)
   print '(a,i0)', 'note: epsilon_limit of one zero term returns ', stat
@@ -124,14 +127,14 @@ contains
   subroutine float_case()
     type(rm_quad_options_f32) :: o
     type(rm_quad_extrapolation_f32) :: e
-    real(c_float) :: r, terms(6), s
+    real(c_float) :: r, terms(6), s, empty32(0)
     integer :: k
     call quad_options_default_f32(o, stat)
     call check(stat == 0 .and. o%max_evaluations > 0, 'options_default_f32 fills the options')
     call quad_trapezoid_f32([0.0, 1.0, 2.0, 3.0, 4.0], 1.0, r, stat)
     call check(stat == 0 .and. abs(r - 8.0) < 1e-5, 'trapezoid_f32 of y = x')
     call quad_trapezoid_x_f32([0.0, 1.0, 3.0], [0.0, 1.0, 3.0], r, stat)
-    call check(stat == 0 .and. abs(r - 5.0) < 1e-5, 'trapezoid_x_f32 of y = x')
+    call check(stat == 0 .and. abs(r - 4.5) < 1e-5, 'trapezoid_x_f32 of y = x')
     call quad_simpson_f32([0.0, 1.0, 4.0, 9.0, 16.0], 1.0, r, stat)
     call check(stat == 0 .and. abs(r - 64.0 / 3.0) < 1e-4, 'simpson_f32 of y = x*x')
     s = 0
@@ -141,8 +144,8 @@ contains
     end do
     call quad_epsilon_limit_f32(terms, e, stat)
     call check(stat == 0 .and. abs(e%value - 1.0) < 1e-3, 'epsilon_limit_f32 of a geometric sum')
-    call quad_trapezoid_f32([1.0], 1.0, r, stat)
-    call check(quad_error_kind(stat) == RM_QUAD_INVALID_INPUT, 'trapezoid_f32 with one sample gives kind 3')
+    call quad_trapezoid_f32(empty32, 1.0, r, stat)
+    call check(quad_error_kind(stat) == RM_QUAD_INVALID_INPUT, 'trapezoid_f32 with an empty list gives kind 3')
   end subroutine float_case
 
   subroutine check(ok, name)
