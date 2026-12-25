@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check that user-facing text has no words from the work on the library.
 
 The site copies the citations of spec/ and the doc comments of src/ to public pages.
