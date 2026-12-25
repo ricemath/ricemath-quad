@@ -107,7 +107,7 @@ pub fn batch_kernel() -> &'static str {
 ///
 /// # References
 ///
-/// - Same method as [`gauss_legendre`].
+/// - Same method as `gauss_legendre`.
 #[rustfmt::skip]
 pub fn gauss_legendre_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     mut f: F,
@@ -218,7 +218,7 @@ fn evaluate<T: Float, F: FnMut(usize, &[T], &mut [T])>(
 ///
 /// # References
 ///
-/// - Same method as [`trapezoid`].
+/// - Same method as `trapezoid`.
 #[rustfmt::skip]
 pub fn trapezoid_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>])
     -> Result<(), BatchError> { sampled(y, series, dx, out, false) }
@@ -254,7 +254,7 @@ pub fn trapezoid_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Re
 ///
 /// # References
 ///
-/// - Same method as [`simpson`].
+/// - Same method as `simpson`.
 #[rustfmt::skip]
 pub fn simpson_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>])
     -> Result<(), BatchError> { sampled(y, series, dx, out, true) }
