@@ -4,3 +4,4 @@
 - Run only the focused checks (not whole gate).
 - 18 citation/comment lines edited (perl). next: check_user_text.py + gate step
 - added gate step + check_user_text.py (clean). next: check_specs.py + focused tests
+- focused checks passed: check_user_text self-test+run, check_specs.py, cargo test validation_pages (26 ok). committing.
