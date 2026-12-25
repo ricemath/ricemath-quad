@@ -30,7 +30,7 @@ function exampleBlocks() {
 
 try {
   const blocks = exampleBlocks();
-  assert.ok(blocks.length >= 17, `only ${blocks.length} example blocks`);
+  assert.ok(blocks.length >= 19, `only ${blocks.length} example blocks`);
   for (const { code, shown, line } of blocks) {
     const src = join(tmp, 'prog.c');
     const exe = join(tmp, 'prog');
@@ -43,7 +43,8 @@ try {
   }
   const names = ['qag', 'qags', 'qagp', 'qagi', 'tanh_sinh', 'exp_sinh', 'sinh_sinh', 'romberg',
     'adaptive_simpson', 'gauss_legendre', 'gauss_kronrod', 'trapezoid', 'trapezoid_x', 'simpson',
-    'epsilon_limit', 'options_default'];
+    'epsilon_limit', 'options_default', 'ooura_sin', 'ooura_cos', 'filon_sin', 'filon_cos', 'cubature',
+    'triangle_sym2', 'tetrahedron_sym2', 'triangle_gauss', 'tetrahedron_gauss'];
   for (const name of names) {
     const at = lines.indexOf(`### \`${name}\``);
     assert.ok(at >= 0, `section ${name} missing`);
