@@ -1,7 +1,8 @@
 """Coverage test of the Ada port (standard library, under 1 second).
 
-Reads capi/include/ricemath_quad.h and fails when a C function (without the prefix rm_quad_)
-has no function or procedure of the same name in ada/src/*.ads and is not in EXCEPTIONS.
+Reads capi/include/ricemath_quad.h and fails when a C function (without the
+prefix rm_quad_) has no function or procedure of the same name in ada/src/*.ads
+and is not in EXCEPTIONS.
 """
 
 import pathlib
@@ -28,12 +29,13 @@ EXCEPTIONS = {
 def main() -> int:
     """Fail when a C function has no Ada function and no listed reason."""
     header = (ROOT / "capi/include/ricemath_quad.h").read_text()
-    names = sorted({m for m in re.findall(r"\brm_quad_(\w+?)\(", header) if not m.endswith("_f32")})
+    found = re.findall(r"\brm_quad_(\w+?)\(", header)
+    names = sorted({m for m in found if not m.endswith("_f32")})
     specs = "\n".join(p.read_text().lower() for p in (ROOT / "ada/src").glob("*.ads"))
     have = set(re.findall(r"\b(?:function|procedure)\s+(\w+)", specs))
     missing = [n for n in names if n not in EXCEPTIONS and n not in have]
     if missing:
-        print("check_ada_coverage: C functions with no Ada function: " + ", ".join(missing))
+        print("check_ada_coverage: no Ada function for: " + ", ".join(missing))
         return 1
     print(f"check_ada_coverage: ok ({len(names)} C functions checked)")
     return 0
