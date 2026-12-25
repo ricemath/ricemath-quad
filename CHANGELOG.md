@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- R: 21 new functions: `ooura_sin`, `ooura_cos`, `filon_sin`, `filon_cos`, `cubature`, the four triangle and tetrahedron rules, and the 13 functions for measured data with uncertainty (including `simpson_x`, `trapezoid_x_u`, `simpson_x_u` and `trapezoid_xy_u`); a test reads the C header.
 - WebAssembly and JavaScript: new functions `triangleSym2`, `tetrahedronSym2`, `triangleGauss` and `tetrahedronGauss` in `quad.f64` and `quad.f32`; a coverage test reads the C header.
 - Go, Ada, WebAssembly with JavaScript, and Excel: the 13 `sampled` functions for measured data with uncertainty (weights, running integrals, `simpson_x`, integrals with uncertainty, peak area). The Excel add-in has them as `QUAD.WEIGHTS_TRAPEZOID_X` to `QUAD.PEAK_AREA_WITH_BASELINE`.
 - C library, Java, C# and Python (ctypes and pyo3): the 13 `sampled` functions for measured data with uncertainty (weights, running integrals, `simpson_x`, integrals with uncertainty, peak area), each for `double` and `float`. Perl, MATLAB/Octave, R, Fortran, COBOL and the Excel XLL do not have them yet.

@@ -259,3 +259,26 @@ test_that("Given samples with an uncertainty, when the uncertain forms run, then
   expect_error(weights_trapezoid_x(c(0, 0)), class = "ricemath_quad_error")
   expect_error(simpson_x(1:3, 1:4), "same length", class = "ricemath_quad_error")
 })
+
+test_that("Given the C header, when the exports of the package are compared, then each C function is in R or in the list of exceptions", {
+  path <- file.path("..", "..", "..", "capi", "include", "ricemath_quad.h")
+  skip_if_not(file.exists(path))
+  header <- paste(readLines(path), collapse = "\n")
+  found <- regmatches(header, gregexpr("rm_quad_[a-z0-9_]+\\(", header))[[1L]]
+  names <- unique(sub("\\($", "", sub("^rm_quad_", "", found)))
+  names <- names[!grepl("_f32$", names)]
+  # Each name that R does not export has a reason.
+  exceptions <- c(
+    code_name = "R builds its error text from the C code itself",
+    error_kind = "the error value holds the kind",
+    error_kind_name = "the error value holds the kind",
+    status_name = "the result list holds the status as a string",
+    options_default = "default_options() calls it",
+    version = "library_version() calls it",
+    gauss_legendre_order = "gauss_legendre_orders() calls it",
+    gauss_legendre_order_count = "gauss_legendre_orders() calls it",
+    pair_points = "the pair argument takes the number of points itself"
+  )
+  missing <- names[!(names %in% getNamespaceExports("ricemathquad")) & !(names %in% names(exceptions))]
+  expect_identical(missing, character(0), info = paste("not in R:", paste(missing, collapse = ", ")))
+})
