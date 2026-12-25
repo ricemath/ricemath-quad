@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 HEADER = Path("capi/include/ricemath_quad.h")
+CATALOG = Path("capi/src/catalog.rs")
 TARGET = Path("python/pyo3/src/keep.rs")
 
 
@@ -28,22 +29,34 @@ def names(text: str) -> list[str]:
     return sorted(found - typedefs)
 
 
-def render(functions: list[str]) -> str:
+def catalog_names(text: str) -> list[str]:
+    """Return the sorted names of the exported functions of the catalog module (test feature)."""
+    return sorted(set(re.findall(r'pub (?:unsafe )?extern "C" fn (rm_[a-z0-9_]+)', text)))
+
+
+def render(functions: list[str], catalog: list[str]) -> str:
     """Return the text of keep.rs for the given function names."""
     items = "\n".join(f"    AtomicPtr::new(ricemath_quad_capi::{n} as *mut ())," for n in functions)
+    extra = "\n".join(
+        f"    AtomicPtr::new(ricemath_quad_capi::catalog::{n} as *mut ())," for n in catalog
+    )
     return (
         "//! Pointers to every exported C function, so the linker keeps them in the module file.\n"
         "//! Made by `tools/gen_keep.py` from `capi/include/ricemath_quad.h`. Do not edit by hand.\n"
         "use core::sync::atomic::AtomicPtr;\n\n"
         "/// One pointer for each exported C function.\n"
         "#[used]\n"
-        f"pub(crate) static KEEP: [AtomicPtr<()>; {len(functions)}] = [\n{items}\n];\n"
+        f"pub(crate) static KEEP: [AtomicPtr<()>; {len(functions)}] = [\n{items}\n];\n\n"
+        "/// The test callbacks of the catalog feature (the replay test calls them through ctypes).\n"
+        '#[cfg(feature = "catalog")]\n'
+        "#[used]\n"
+        f"pub(crate) static KEEP_CATALOG: [AtomicPtr<()>; {len(catalog)}] = [\n{extra}\n];\n"
     )
 
 
 def main() -> int:
     """Write the file, or with --check compare it."""
-    text = render(names(HEADER.read_text()))
+    text = render(names(HEADER.read_text()), catalog_names(CATALOG.read_text()))
     if "--check" in sys.argv[1:]:
         if not TARGET.is_file() or TARGET.read_text() != text:
             print(f"{TARGET} is not current: run python3 -I tools/gen_keep.py", file=sys.stderr)

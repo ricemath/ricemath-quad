@@ -13,6 +13,8 @@ archives=("$dist"/*.tar.gz)
 work=$(mktemp -d)
 trap 'python3 -I -c "import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)" "$work"' EXIT
 unset RICEMATH_QUAD_LIB PYTHONPATH
+# The replay test needs the catalog callbacks: build the module with the catalog feature.
+export MATURIN_PEP517_ARGS="--features catalog"
 python3 -m venv --system-site-packages "$work/venv"
 py="$work/venv/bin/python"
 [ -x "$py" ] || py="$work/venv/Scripts/python.exe"
@@ -22,7 +24,7 @@ else
   # maturin is only a program here: build the wheel from the unpacked archive.
   mkdir "$work/src"
   python3 -I -c "import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter='data')" "${archives[0]}" "$work/src"
-  (cd "$work/src"/* && CARGO_TARGET_DIR="$work/target" maturin build --release --offline -i python3 --out "$work/wheels")
+  (cd "$work/src"/* && CARGO_TARGET_DIR="$work/target" maturin build --release --offline --features catalog -i python3 --out "$work/wheels")
   "$py" -m pip install -q --no-deps --no-index "$work"/wheels/*.whl
 fi
 mkdir "$work/run"

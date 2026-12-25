@@ -16,6 +16,7 @@ ricemath-quad-capi = { path = "../../capi" }
 default = ["abi3"]
 abi3 = ["pyo3/abi3-py311"]
 free-threaded = []
+catalog = ["ricemath-quad-capi/catalog"]
 [lints.rust]
 unsafe_code = "forbid"
 rust_2018_idioms = { level = "deny", priority = -1 }

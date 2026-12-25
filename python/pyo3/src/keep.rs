@@ -64,3 +64,12 @@ pub(crate) static KEEP: [AtomicPtr<()>; 58] = [
     AtomicPtr::new(ricemath_quad_capi::rm_quad_triangle_sym2_f32 as *mut ()),
     AtomicPtr::new(ricemath_quad_capi::rm_quad_version as *mut ()),
 ];
+
+/// The test callbacks of the catalog feature (the replay test calls them through ctypes).
+#[cfg(feature = "catalog")]
+#[used]
+pub(crate) static KEEP_CATALOG: [AtomicPtr<()>; 3] = [
+    AtomicPtr::new(ricemath_quad_capi::catalog::rm_quad_catalog_f as *mut ()),
+    AtomicPtr::new(ricemath_quad_capi::catalog::rm_quad_catalog_f_f32 as *mut ()),
+    AtomicPtr::new(ricemath_quad_capi::catalog::rm_quad_catalog_len as *mut ()),
+];
