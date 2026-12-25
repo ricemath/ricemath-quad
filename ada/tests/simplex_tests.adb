@@ -30,7 +30,7 @@ package body Simplex_Tests is
       R : Long_Float := 1.0;
    begin
       for K in P'Range loop
-         R := R * P (K) ** Power (K);
+         R := R * P (K)**Power (K);
       end loop;
       return R;
    end Mono;

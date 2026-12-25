@@ -40,10 +40,8 @@ is
       Value  : Real := 0.0;
    end record;
 
-   procedure Call
-     (F : Integrand; P : Point; G : in out Guard; V : out Real);
-   procedure Call
-     (F : Integrand; P : Point; G : in out Guard; V : out Real) is
+   procedure Call (F : Integrand; P : Point; G : in out Guard; V : out Real);
+   procedure Call (F : Integrand; P : Point; G : in out Guard; V : out Real) is
    begin
       V := 0.0;
       if not G.Failed then
@@ -63,9 +61,9 @@ is
        else (Ok => True, Value => Value));
 
    function Triangle_Det (V : Corners) return Real
-   is (abs
-         ((V (2, 1) - V (1, 1)) * (V (3, 2) - V (1, 2))
-          - (V (3, 1) - V (1, 1)) * (V (2, 2) - V (1, 2))));
+   is (abs ((V (2, 1) - V (1, 1))
+            * (V (3, 2) - V (1, 2))
+            - (V (3, 1) - V (1, 1)) * (V (2, 2) - V (1, 2))));
 
    function Tetra_Det (V : Corners) return Real;
    function Tetra_Det (V : Corners) return Real is
@@ -77,16 +75,19 @@ is
         [V (4, 1) - V (1, 1), V (4, 2) - V (1, 2), V (4, 3) - V (1, 3)];
    begin
       return
-        abs
-          (A (1) * (B (2) * C (3) - B (3) * C (2))
-           - A (2) * (B (1) * C (3) - B (3) * C (1))
-           + A (3) * (B (1) * C (2) - B (2) * C (1)));
+        abs (A (1)
+             * (B (2) * C (3) - B (3) * C (2))
+             - A (2) * (B (1) * C (3) - B (3) * C (1))
+             + A (3) * (B (1) * C (2) - B (2) * C (1)));
    end Tetra_Det;
 
    --  The point with barycentric weights W (1 .. 4) on a tetrahedron.
    function Lin3 (V : Corners; W : Point) return Point
    is [for K in 1 .. 3 =>
-         W (1) * V (1, K) + W (2) * V (2, K) + W (3) * V (3, K)
+         W (1)
+         * V (1, K)
+         + W (2) * V (2, K)
+         + W (3) * V (3, K)
          + W (4) * V (4, K)];
 
    --  The full rule on [0, 1]: nodes T and weights Wt.
@@ -209,8 +210,8 @@ is
       end if;
       for I in 1 .. Count loop
          declare
-            U  : constant Real := T (I);
-            Wd : constant Real := 1.0 - U;
+            U     : constant Real := T (I);
+            Wd    : constant Real := 1.0 - U;
             Inner : Real := 0.0;
          begin
             for J in 1 .. Count loop
@@ -252,8 +253,8 @@ is
       end if;
       for I in 1 .. Count loop
          declare
-            U  : constant Real := T (I);
-            Wu : constant Real := 1.0 - U;
+            U   : constant Real := T (I);
+            Wu  : constant Real := 1.0 - U;
             Mid : Real := 0.0;
          begin
             for J in 1 .. Count loop
