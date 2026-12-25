@@ -12,7 +12,7 @@ citations:
   - source: "the text that asked for this function (piecewise-linear integration, derived here)"
     locator: "missing"
     read: via
-    via: "the task text; no source code of another library was read"
+    via: "the text that asked for this function; the source was not read"
 validation:
   - route: O
     what: "exact fractions (tools/oracle/gen_sampled.py, tests/data/sampled_cases.tsv); the fixture key above names the nearest existing fixture file of the checker; |w - o| <= 1e-13 max|w|"
