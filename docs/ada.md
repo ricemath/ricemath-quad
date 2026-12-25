@@ -276,6 +276,80 @@ function Cauchy_Pv_Infinite
 
 **It fails when:** `Invalid_Input` for bad options or a `C` that is not finite; `Non_Finite_Value` when `F` returns NaN or infinity.
 
+## Triangle and tetrahedron
+
+The four functions live in `Ricemath_Quad.Generic_Simplex`. Instantiate it with `Real`, the `Types` and `Floats` packages and the `Gauss` package of `Gauss_Legendre`. `F` gets a `Point` with 2 values (triangle) or 3 values (tetrahedron). `V` is an array `Corners` with one corner per row: 3 by 2 or 4 by 3 values.
+
+### Triangle_Sym2
+**In plain words:** Adds up a function over a triangle with a symmetric rule of degree 2. It is a native Ada port of `triangle_sym2`.
+
+**Ada call:**
+
+```ada
+function Triangle_Sym2 (F : Integrand; V : Corners) return Gauss.Value_Result;
+```
+
+**Inputs:** `F`: the function of the coordinates. `V`: the 3 corners.
+
+**Units:** `V` is in units of x. The value has the units of `F` times area or volume.
+
+**Result:** A `Gauss.Value_Result`. `Value` is the integral.
+
+**It fails when:** `Invalid_Input` when `V` has the wrong shape or a corner is not finite; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+### Tetrahedron_Sym2
+**In plain words:** Adds up a function over a tetrahedron with a symmetric rule of degree 2. It is a native Ada port of `tetrahedron_sym2`.
+
+**Ada call:**
+
+```ada
+function Tetrahedron_Sym2 (F : Integrand; V : Corners) return Gauss.Value_Result;
+```
+
+**Inputs:** `F`: the function of the coordinates. `V`: the 4 corners.
+
+**Units:** `V` is in units of x. The value has the units of `F` times area or volume.
+
+**Result:** A `Gauss.Value_Result`. `Value` is the integral.
+
+**It fails when:** `Invalid_Input` when `V` has the wrong shape or a corner is not finite; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+### Triangle_Gauss
+**In plain words:** Adds up a function over a triangle by mapping a square onto it and using the Gauss-Legendre rule. It is a native Ada port of `triangle_gauss`.
+
+**Ada call:**
+
+```ada
+function Triangle_Gauss (F : Integrand; V : Corners; Order : Natural) return Gauss.Value_Result;
+```
+
+**Inputs:** `F` and `V` as for `Triangle_Sym2`. `Order`: the number of points in each direction; it is one of `Gauss_Legendre_Orders`.
+
+**Units:** `V` is in units of x. The value has the units of `F` times area or volume.
+
+**Result:** A `Gauss.Value_Result`. `Value` is the integral.
+
+**It fails when:** `Invalid_Input` when `V` has the wrong shape or a corner is not finite, or when `Order` has no table; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+### Tetrahedron_Gauss
+**In plain words:** Adds up a function over a tetrahedron by mapping a cube onto it and using the Gauss-Legendre rule. It is a native Ada port of `tetrahedron_gauss`.
+
+**Ada call:**
+
+```ada
+function Tetrahedron_Gauss (F : Integrand; V : Corners; Order : Natural) return Gauss.Value_Result;
+```
+
+**Inputs:** `F` and `V` as for `Tetrahedron_Sym2`. `Order`: as for `Triangle_Gauss`.
+
+**Units:** `V` is in units of x. The value has the units of `F` times area or volume.
+
+**Result:** A `Gauss.Value_Result`. `Value` is the integral.
+
+**It fails when:** `Invalid_Input` when `V` has the wrong shape or a corner is not finite, or when `Order` has no table; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+The test `ada/tests/simplex_tests.adb` replays the rows of `tests/fixtures/cubature.tsv` and calls each function with invalid input.
+
 ## Measured data
 
 ### Trapezoid
@@ -639,6 +713,7 @@ error: invalid input: coordinates must rise strictly
 
 ## Release notes
 
+- Next: `Triangle_Sym2`, `Tetrahedron_Sym2`, `Triangle_Gauss` and `Tetrahedron_Gauss`. `Cubature` and `Qagp` are still open in the Ada port.
 - Next: the 13 sampled-data functions with uncertainty (`Weights_Trapezoid_X` to `Peak_Area_With_Baseline`).
 - 0.1.1: the first Ada release. It has `Qag`, `Romberg`, `Tanh_Sinh`, `Adaptive_Simpson`, `Gauss_Legendre`, `Gauss_Kronrod`, `Exp_Sinh`, `Sinh_Sinh`, `Trapezoid`, `Trapezoid_X` and `Simpson`. `Qags`, `Qagi` and `Qagp` are not in the Ada port yet.
 
