@@ -84,10 +84,12 @@ func qagpRow[T Float](t *testing.T, line string) bool {
 	}
 	points := make([]T, 0, 8)
 	for _, s := range strings.Split(col[4], ",") {
-		v, _ := strconv.ParseFloat(s, 64)
+		v, e := strconv.ParseFloat(s, 64)
+		ruleCheck(t, e == nil, "point %q", s)
 		points = append(points, T(v))
 	}
-	budget, _ := strconv.ParseUint(col[10], 10, 32)
+	budget, be := strconv.ParseUint(col[10], 10, 32)
+	ruleCheck(t, be == nil, "budget %q", col[10])
 	o := Options[T]{T(num(8)), T(num(9)), uint32(budget)}
 	calls := uint32(0)
 	g := qagpIntegrand[T](col[1], num(2), num(3))
