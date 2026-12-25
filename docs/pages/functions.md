@@ -481,6 +481,75 @@ The trapezoid rule adds up strips like these.
 **How it fits:** Use [trapezoid](#trapezoid) for the simpler rule on equal spacing, or [trapezoid_x](#trapezoid_x) when the distances differ.
 
 
+## Sampled data: weights, running integrals and uncertainty
+
+These functions are in the module `ricemath_quad::sampled`. The caller gives every output slice. Positions `x` must be finite and rise strictly; every function fails with `InvalidInput` for a bad list, a wrong length or a negative uncertainty. The units are in the README.
+
+### sampled::weights_trapezoid_x
+**In plain words:** Gives the weight of each measured value in the trapezoid area, so that the area is the sum of weight times value. Use it to reuse the weights for many value lists or for uncertainty.  
+**Result:** The weights in `out`, the same length as `x`.  
+**Example:** `weights_trapezoid_x(&[0.0, 1.0, 3.0], &mut w)` gives `[0.5, 1.5, 1.0]`.
+
+### sampled::cumulative_trapezoid_x
+**In plain words:** Gives the running area under measured values at uneven positions. Use it to see how much has built up at each reading, such as energy so far.  
+**Result:** `out[0]` is zero; `out[i]` is the area from `x[0]` to `x[i]`.  
+**Example:** `cumulative_trapezoid_x(&[0.0, 1.0, 3.0], &[1.0, 2.0, 4.0], &mut out)` gives `[0.0, 1.5, 7.5]`.
+
+### sampled::cumulative_trapezoid
+**In plain words:** Gives the running area under measured values that are the same distance apart. Use it for readings taken every second, to see the total so far.  
+**Result:** `out[0]` is zero; `out[i] = out[i-1] + dx (y[i-1] + y[i]) / 2`.  
+**Example:** `cumulative_trapezoid(&[0.0, 1.0, 2.0], 1.0, &mut out)` gives `[0.0, 0.5, 2.0]`.
+
+### sampled::weights_simpson_x
+**In plain words:** Gives the weight of each measured value in Simpson's rule for uneven positions. Use it to reuse the weights or to find the uncertainty of the area.  
+**Result:** The weights in `out`. Pairs of strips use a parabola; an odd last strip uses the parabola through the last three points.  
+**Example:** `weights_simpson_x(&[0.0, 1.0, 3.0], &mut w)` gives `[0.0, 2.25, 0.75]`.
+
+### sampled::simpson_x
+**In plain words:** Adds up the area under measured values at uneven positions with a rule that follows curves. Use it when the data is smooth and the readings are not evenly spaced.  
+**Result:** The area. It is exact for a parabola.  
+**Example:** `simpson_x(&[0.0, 1.0, 3.0], &[0.0, 1.0, 9.0])` gives `9.0`; the trapezoid rule gives `10.5`.
+
+### sampled::cumulative_simpson_x
+**In plain words:** Gives the running area under measured values at uneven positions with a rule that follows curves. Use it to see the total so far when the data is smooth.  
+**Result:** `out[0]` is zero. Strip `i >= 1` uses the parabola through points `i-1`, `i` and `i+1`; the first strip uses the first three points.  
+**Example:** `cumulative_simpson_x(&[0.0, 1.0, 3.0], &[0.0, 1.0, 9.0], &mut out)` gives about `[0.0, 0.3333, 9.0]`.
+
+### sampled::weights_between
+**In plain words:** Gives the weights for the area between two positions that need not be measured positions. Use it to integrate over a part of the data, such as a time window.  
+**Result:** The weights in `out`; a cut point shares its weight between its two neighbours. It needs `x[0] <= a < b <= x[n-1]`.  
+**Example:** `weights_between(&[0.0, 1.0, 3.0], 0.5, 2.0, &mut w)` gives `[0.125, 1.125, 0.25]`.
+
+### sampled::trapezoid_x_u
+**In plain words:** Gives the trapezoid area and its uncertainty when each measured value has an independent uncertainty. Use it to report a result with its error.  
+**Result:** `(area, u)` with `u = sqrt(sum w_i^2 u_i^2)`.  
+**Example:** `trapezoid_x_u(&[0.0, 1.0, 3.0], &[1.0, 2.0, 4.0], &[0.1; 3])` gives `(7.5, 0.187083)`.
+
+### sampled::simpson_x_u
+**In plain words:** Gives the Simpson area at uneven positions and its uncertainty for independent value uncertainties. Use it for smooth data when you must report the error.  
+**Result:** `(area, u)`. The caller gives `work`, a slice as long as `x`, for the weights.  
+**Example:** `simpson_x_u(&[0.0, 1.0, 3.0], &[0.0, 1.0, 9.0], &[0.1; 3], &mut work)` gives `(9.0, 0.237171)`.
+
+### sampled::integral_u_cov
+**In plain words:** Gives an area and its uncertainty when the errors of the measured values are linked. Use it when you know the covariance matrix of the values.  
+**Result:** `(sum w y, sqrt(w' V w))`; the matrix has `n * n` values, row by row.  
+**Example:** `integral_u_cov(&[0.5, 0.5], &[1.0, 3.0], &[1.0; 4])` gives `(2.0, 1.0)`.
+
+### sampled::integral_u_with_common
+**In plain words:** Gives an area and its uncertainty when each value has its own error and all values share one more error. Use it for a common calibration error.  
+**Result:** `(sum w y, sqrt(sum w_i^2 u_i^2 + (u_common sum w_i)^2))`.  
+**Example:** `integral_u_with_common(&[0.5, 0.5], &[1.0, 3.0], &[0.0; 2], 0.1)` gives `(2.0, 0.1)`.
+
+### sampled::trapezoid_xy_u
+**In plain words:** Gives the trapezoid area and its uncertainty when both the positions and the values are uncertain. Use it when the clock or the scale also has an error.  
+**Result:** `(area, u)` with independent errors in `x` and `y`.  
+**Example:** `trapezoid_xy_u(&[0.0, 1.0], &[0.1, 0.1], &[1.0, 1.0], &[0.0; 2])` gives `(1.0, 0.141421)`.
+
+### sampled::peak_area_with_baseline
+**In plain words:** Gives the area of a peak above a straight baseline, with its uncertainty. Use it for a peak in a chromatogram or a spectrum.  
+**Result:** `(area, u)`. The baseline joins the mean point of `n_base` samples that end at `i_start` and the mean point of `n_base` samples that start at `i_end`.  
+**Example:** with `y = [1, 1, 3, 1, 1]` at `x = 0..4`, `peak_area_with_baseline(&x, &y, &[0.1; 5], 1, 3, 1)` gives `(2.0, 0.122474)`.
+
 ## Sequences and settings
 
 Helpers for series of numbers and for the accuracy settings.
