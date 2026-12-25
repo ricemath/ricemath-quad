@@ -647,6 +647,8 @@ These functions are in the module too. Each has a single precision twin with the
 | `peak_area_with_baseline` | `peak_area_with_baseline(\@x, \@y, \@u_y, $i_start, $i_end, $n_base)` | Hash reference with `value` and `uncertainty`. Indexes start at 0. |
 | `epsilon_limit` | `epsilon_limit(\@terms)` | Hash reference with `value` and `abserr`. |
 
+The names of the single precision twins are `ooura_sin_f32`, `ooura_cos_f32`, `filon_sin_f32`, `filon_cos_f32`, `cubature_f32`, `triangle_sym2_f32`, `tetrahedron_sym2_f32`, `triangle_gauss_f32`, `tetrahedron_gauss_f32`, `simpson_x_f32`, `weights_trapezoid_x_f32`, `weights_simpson_x_f32`, `weights_between_f32`, `cumulative_trapezoid_x_f32`, `cumulative_simpson_x_f32`, `cumulative_trapezoid_f32`, `trapezoid_x_u_f32`, `simpson_x_u_f32`, `trapezoid_xy_u_f32`, `integral_u_cov_f32`, `integral_u_with_common_f32`, `peak_area_with_baseline_f32`, `epsilon_limit_f32`.
+
 The C helpers for names, versions and table sizes (`code_name`, `error_kind`, `error_kind_name`, `status_name`, `version`, `gauss_legendre_order`, `gauss_legendre_order_count`, `pair_points`, `options_default`) are not functions of the module. Perl throws error classes, and it fills the default options when `options` is `undef`. The test `perl/t/05-coverage.t` reads the C header and fails when a function is not in Perl.
 
 ## Errors

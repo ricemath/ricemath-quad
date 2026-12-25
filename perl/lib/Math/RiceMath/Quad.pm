@@ -727,6 +727,696 @@ Example:
     use Math::RiceMath::Quad qw(simpson_f32);
     printf "simpson_f32: %.12g\n", simpson_f32( [ 0, 1, 4, 9, 16 ], 1 );
 
+=head2 ooura_sin
+
+Adds up the area under f(x) sin(omega x) from 0 to infinity. Use it for a fast wave that fades.
+
+Call form: C<ooura_sin($f, $omega, $options)>. The single precision twin is C<ooura_sin_f32>. The arguments are the same.
+
+Returns: An Integral hash reference. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(ooura_sin);
+    my $r = ooura_sin( sub { exp( -$_[0] ) }, 1, undef );
+
+=head2 ooura_sin_f32
+
+Adds up the area under f(x) sin(omega x) from 0 to infinity. Use it for a fast wave that fades. This is the single precision twin of C<ooura_sin>. It rounds real inputs to C<f32>.
+
+Call form: C<ooura_sin_f32($f, $omega, $options)>. The double precision form is C<ooura_sin>. The arguments are the same.
+
+Returns: An Integral hash reference. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(ooura_sin_f32);
+    my $r = ooura_sin_f32( sub { exp( -$_[0] ) }, 1, undef );
+
+=head2 ooura_cos
+
+Adds up the area under f(x) cos(omega x) from 0 to infinity. Use it for a fast wave that fades.
+
+Call form: C<ooura_cos($f, $omega, $options)>. The single precision twin is C<ooura_cos_f32>. The arguments are the same.
+
+Returns: An Integral hash reference. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(ooura_cos);
+    my $r = ooura_cos( sub { exp( -$_[0] ) }, 1, undef );
+
+=head2 ooura_cos_f32
+
+Adds up the area under f(x) cos(omega x) from 0 to infinity. Use it for a fast wave that fades. This is the single precision twin of C<ooura_cos>. It rounds real inputs to C<f32>.
+
+Call form: C<ooura_cos_f32($f, $omega, $options)>. The double precision form is C<ooura_cos>. The arguments are the same.
+
+Returns: An Integral hash reference. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(ooura_cos_f32);
+    my $r = ooura_cos_f32( sub { exp( -$_[0] ) }, 1, undef );
+
+=head2 filon_sin
+
+Adds up the area under f(x) sin(omega x) between two points. Use it for a fast wave on a finite interval.
+
+Call form: C<filon_sin($f, $a, $b, $omega, $options)>. The single precision twin is C<filon_sin_f32>. The arguments are the same.
+
+Returns: An Integral hash reference. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(filon_sin);
+    my $r = filon_sin( sub { 1 }, 0, 3.14159265358979, 1, undef );
+
+=head2 filon_sin_f32
+
+Adds up the area under f(x) sin(omega x) between two points. Use it for a fast wave on a finite interval. This is the single precision twin of C<filon_sin>. It rounds real inputs to C<f32>.
+
+Call form: C<filon_sin_f32($f, $a, $b, $omega, $options)>. The double precision form is C<filon_sin>. The arguments are the same.
+
+Returns: An Integral hash reference. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(filon_sin_f32);
+    my $r = filon_sin_f32( sub { 1 }, 0, 3.14159265358979, 1, undef );
+
+=head2 filon_cos
+
+Adds up the area under f(x) cos(omega x) between two points. Use it for a fast wave on a finite interval.
+
+Call form: C<filon_cos($f, $a, $b, $omega, $options)>. The single precision twin is C<filon_cos_f32>. The arguments are the same.
+
+Returns: An Integral hash reference. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(filon_cos);
+    my $r = filon_cos( sub { 1 }, 0, 1.5707963267949, 1, undef );
+
+=head2 filon_cos_f32
+
+Adds up the area under f(x) cos(omega x) between two points. Use it for a fast wave on a finite interval. This is the single precision twin of C<filon_cos>. It rounds real inputs to C<f32>.
+
+Call form: C<filon_cos_f32($f, $a, $b, $omega, $options)>. The double precision form is C<filon_cos>. The arguments are the same.
+
+Returns: An Integral hash reference. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(filon_cos_f32);
+    my $r = filon_cos_f32( sub { 1 }, 0, 1.5707963267949, 1, undef );
+
+=head2 cubature
+
+Adds up the volume under a function over a box of 2 to 8 dimensions. C<f> gets one array reference with the point. C<lower> and C<upper> are array references of the same length. C<limit> is 25, 50 or 100.
+
+Call form: C<cubature($f, $lower, $upper, $limit, $options)>. The single precision twin is C<cubature_f32>. The arguments are the same.
+
+Returns: An Integral hash reference. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(cubature);
+    my $r = cubature( sub { $_[0][0] * $_[0][1] }, [ 0, 0 ], [ 1, 1 ], 25, undef );
+
+=head2 cubature_f32
+
+Adds up the volume under a function over a box of 2 to 8 dimensions. C<f> gets one array reference with the point. C<lower> and C<upper> are array references of the same length. C<limit> is 25, 50 or 100. This is the single precision twin of C<cubature>. It rounds real inputs to C<f32>.
+
+Call form: C<cubature_f32($f, $lower, $upper, $limit, $options)>. The double precision form is C<cubature>. The arguments are the same.
+
+Returns: An Integral hash reference. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(cubature_f32);
+    my $r = cubature_f32( sub { $_[0][0] * $_[0][1] }, [ 0, 0 ], [ 1, 1 ], 25, undef );
+
+=head2 triangle_sym2
+
+Adds up a function over a triangle with a rule of degree 2. C<corners> is 3 array references of 2 numbers. C<f> gets one array reference with the point.
+
+Call form: C<triangle_sym2($f, $corners)>. The single precision twin is C<triangle_sym2_f32>. The arguments are the same.
+
+Returns: A number. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(triangle_sym2);
+    my $r = triangle_sym2( sub { 1 }, [ [ 0, 0 ], [ 1, 0 ], [ 0, 1 ] ] );
+
+=head2 triangle_sym2_f32
+
+Adds up a function over a triangle with a rule of degree 2. C<corners> is 3 array references of 2 numbers. C<f> gets one array reference with the point. This is the single precision twin of C<triangle_sym2>. It rounds real inputs to C<f32>.
+
+Call form: C<triangle_sym2_f32($f, $corners)>. The double precision form is C<triangle_sym2>. The arguments are the same.
+
+Returns: A number. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(triangle_sym2_f32);
+    my $r = triangle_sym2_f32( sub { 1 }, [ [ 0, 0 ], [ 1, 0 ], [ 0, 1 ] ] );
+
+=head2 tetrahedron_sym2
+
+Adds up a function over a tetrahedron with a rule of degree 2. C<corners> is 4 array references of 3 numbers.
+
+Call form: C<tetrahedron_sym2($f, $corners)>. The single precision twin is C<tetrahedron_sym2_f32>. The arguments are the same.
+
+Returns: A number. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(tetrahedron_sym2);
+    my $r = tetrahedron_sym2( sub { 1 }, [ [ 0, 0, 0 ], [ 1, 0, 0 ], [ 0, 1, 0 ], [ 0, 0, 1 ] ] );
+
+=head2 tetrahedron_sym2_f32
+
+Adds up a function over a tetrahedron with a rule of degree 2. C<corners> is 4 array references of 3 numbers. This is the single precision twin of C<tetrahedron_sym2>. It rounds real inputs to C<f32>.
+
+Call form: C<tetrahedron_sym2_f32($f, $corners)>. The double precision form is C<tetrahedron_sym2>. The arguments are the same.
+
+Returns: A number. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(tetrahedron_sym2_f32);
+    my $r = tetrahedron_sym2_f32( sub { 1 }, [ [ 0, 0, 0 ], [ 1, 0, 0 ], [ 0, 1, 0 ], [ 0, 0, 1 ] ] );
+
+=head2 triangle_gauss
+
+Adds up a function over a triangle with a Gauss rule of the order C<order>.
+
+Call form: C<triangle_gauss($f, $corners, $order)>. The single precision twin is C<triangle_gauss_f32>. The arguments are the same.
+
+Returns: A number. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(triangle_gauss);
+    my $r = triangle_gauss( sub { 1 }, [ [ 0, 0 ], [ 1, 0 ], [ 0, 1 ] ], 2 );
+
+=head2 triangle_gauss_f32
+
+Adds up a function over a triangle with a Gauss rule of the order C<order>. This is the single precision twin of C<triangle_gauss>. It rounds real inputs to C<f32>.
+
+Call form: C<triangle_gauss_f32($f, $corners, $order)>. The double precision form is C<triangle_gauss>. The arguments are the same.
+
+Returns: A number. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(triangle_gauss_f32);
+    my $r = triangle_gauss_f32( sub { 1 }, [ [ 0, 0 ], [ 1, 0 ], [ 0, 1 ] ], 2 );
+
+=head2 tetrahedron_gauss
+
+Adds up a function over a tetrahedron with a Gauss rule of the order C<order>.
+
+Call form: C<tetrahedron_gauss($f, $corners, $order)>. The single precision twin is C<tetrahedron_gauss_f32>. The arguments are the same.
+
+Returns: A number. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(tetrahedron_gauss);
+    my $r = tetrahedron_gauss( sub { 1 }, [ [ 0, 0, 0 ], [ 1, 0, 0 ], [ 0, 1, 0 ], [ 0, 0, 1 ] ], 2 );
+
+=head2 tetrahedron_gauss_f32
+
+Adds up a function over a tetrahedron with a Gauss rule of the order C<order>. This is the single precision twin of C<tetrahedron_gauss>. It rounds real inputs to C<f32>.
+
+Call form: C<tetrahedron_gauss_f32($f, $corners, $order)>. The double precision form is C<tetrahedron_gauss>. The arguments are the same.
+
+Returns: A number. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(tetrahedron_gauss_f32);
+    my $r = tetrahedron_gauss_f32( sub { 1 }, [ [ 0, 0, 0 ], [ 1, 0, 0 ], [ 0, 1, 0 ], [ 0, 0, 1 ] ], 2 );
+
+=head2 simpson_x
+
+Adds up the area under measured values with the Simpson rule when the distance between values changes.
+
+Call form: C<simpson_x($x, $y)>. The single precision twin is C<simpson_x_f32>. The arguments are the same.
+
+Returns: A number (X × Y). An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(simpson_x);
+    my $r = simpson_x( [ 0, 1, 2 ], [ 0, 1, 4 ] );
+
+=head2 simpson_x_f32
+
+Adds up the area under measured values with the Simpson rule when the distance between values changes. This is the single precision twin of C<simpson_x>. It rounds real inputs to C<f32>.
+
+Call form: C<simpson_x_f32($x, $y)>. The double precision form is C<simpson_x>. The arguments are the same.
+
+Returns: A number (X × Y). An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(simpson_x_f32);
+    my $r = simpson_x_f32( [ 0, 1, 2 ], [ 0, 1, 4 ] );
+
+=head2 weights_trapezoid_x
+
+Gives the trapezoid weight of each position. The sum of weight times value is the integral.
+
+Call form: C<weights_trapezoid_x($x)>. The single precision twin is C<weights_trapezoid_x_f32>. The arguments are the same.
+
+Returns: An array reference of n weights. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(weights_trapezoid_x);
+    my $r = weights_trapezoid_x( [ 0, 1, 3 ] );
+
+=head2 weights_trapezoid_x_f32
+
+Gives the trapezoid weight of each position. The sum of weight times value is the integral. This is the single precision twin of C<weights_trapezoid_x>. It rounds real inputs to C<f32>.
+
+Call form: C<weights_trapezoid_x_f32($x)>. The double precision form is C<weights_trapezoid_x>. The arguments are the same.
+
+Returns: An array reference of n weights. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(weights_trapezoid_x_f32);
+    my $r = weights_trapezoid_x_f32( [ 0, 1, 3 ] );
+
+=head2 weights_simpson_x
+
+Gives the Simpson weight of each position. The sum of weight times value is the integral.
+
+Call form: C<weights_simpson_x($x)>. The single precision twin is C<weights_simpson_x_f32>. The arguments are the same.
+
+Returns: An array reference of n weights. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(weights_simpson_x);
+    my $r = weights_simpson_x( [ 0, 1, 2 ] );
+
+=head2 weights_simpson_x_f32
+
+Gives the Simpson weight of each position. The sum of weight times value is the integral. This is the single precision twin of C<weights_simpson_x>. It rounds real inputs to C<f32>.
+
+Call form: C<weights_simpson_x_f32($x)>. The double precision form is C<weights_simpson_x>. The arguments are the same.
+
+Returns: An array reference of n weights. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(weights_simpson_x_f32);
+    my $r = weights_simpson_x_f32( [ 0, 1, 2 ] );
+
+=head2 weights_between
+
+Gives the weight of each position for the area between the limits C<a> and C<b>.
+
+Call form: C<weights_between($x, $a, $b)>. The single precision twin is C<weights_between_f32>. The arguments are the same.
+
+Returns: An array reference of n weights. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(weights_between);
+    my $r = weights_between( [ 0, 1, 2, 3 ], 0, 3 );
+
+=head2 weights_between_f32
+
+Gives the weight of each position for the area between the limits C<a> and C<b>. This is the single precision twin of C<weights_between>. It rounds real inputs to C<f32>.
+
+Call form: C<weights_between_f32($x, $a, $b)>. The double precision form is C<weights_between>. The arguments are the same.
+
+Returns: An array reference of n weights. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(weights_between_f32);
+    my $r = weights_between_f32( [ 0, 1, 2, 3 ], 0, 3 );
+
+=head2 cumulative_trapezoid_x
+
+Gives the running trapezoid integral at each position.
+
+Call form: C<cumulative_trapezoid_x($x, $y)>. The single precision twin is C<cumulative_trapezoid_x_f32>. The arguments are the same.
+
+Returns: An array reference of n values. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(cumulative_trapezoid_x);
+    my $r = cumulative_trapezoid_x( [ 0, 1, 3 ], [ 0, 1, 3 ] );
+
+=head2 cumulative_trapezoid_x_f32
+
+Gives the running trapezoid integral at each position. This is the single precision twin of C<cumulative_trapezoid_x>. It rounds real inputs to C<f32>.
+
+Call form: C<cumulative_trapezoid_x_f32($x, $y)>. The double precision form is C<cumulative_trapezoid_x>. The arguments are the same.
+
+Returns: An array reference of n values. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(cumulative_trapezoid_x_f32);
+    my $r = cumulative_trapezoid_x_f32( [ 0, 1, 3 ], [ 0, 1, 3 ] );
+
+=head2 cumulative_simpson_x
+
+Gives the running Simpson integral at each position.
+
+Call form: C<cumulative_simpson_x($x, $y)>. The single precision twin is C<cumulative_simpson_x_f32>. The arguments are the same.
+
+Returns: An array reference of n values. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(cumulative_simpson_x);
+    my $r = cumulative_simpson_x( [ 0, 1, 2 ], [ 0, 1, 4 ] );
+
+=head2 cumulative_simpson_x_f32
+
+Gives the running Simpson integral at each position. This is the single precision twin of C<cumulative_simpson_x>. It rounds real inputs to C<f32>.
+
+Call form: C<cumulative_simpson_x_f32($x, $y)>. The double precision form is C<cumulative_simpson_x>. The arguments are the same.
+
+Returns: An array reference of n values. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(cumulative_simpson_x_f32);
+    my $r = cumulative_simpson_x_f32( [ 0, 1, 2 ], [ 0, 1, 4 ] );
+
+=head2 cumulative_trapezoid
+
+Gives the running trapezoid integral when the distance C<dx> between values is equal.
+
+Call form: C<cumulative_trapezoid($y, $dx)>. The single precision twin is C<cumulative_trapezoid_f32>. The arguments are the same.
+
+Returns: An array reference of n values. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(cumulative_trapezoid);
+    my $r = cumulative_trapezoid( [ 0, 1, 2 ], 1 );
+
+=head2 cumulative_trapezoid_f32
+
+Gives the running trapezoid integral when the distance C<dx> between values is equal. This is the single precision twin of C<cumulative_trapezoid>. It rounds real inputs to C<f32>.
+
+Call form: C<cumulative_trapezoid_f32($y, $dx)>. The double precision form is C<cumulative_trapezoid>. The arguments are the same.
+
+Returns: An array reference of n values. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(cumulative_trapezoid_f32);
+    my $r = cumulative_trapezoid_f32( [ 0, 1, 2 ], 1 );
+
+=head2 trapezoid_x_u
+
+Adds up measured values with the trapezoid rule and gives the uncertainty of the result. C<u_y> holds the uncertainty of each value.
+
+Call form: C<trapezoid_x_u($x, $y, $u_y)>. The single precision twin is C<trapezoid_x_u_f32>. The arguments are the same.
+
+Returns: A hash reference with C<value> and C<uncertainty>. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(trapezoid_x_u);
+    my $r = trapezoid_x_u( [ 0, 1, 3 ], [ 0, 1, 3 ], [ 0.1, 0.1, 0.1 ] );
+
+=head2 trapezoid_x_u_f32
+
+Adds up measured values with the trapezoid rule and gives the uncertainty of the result. C<u_y> holds the uncertainty of each value. This is the single precision twin of C<trapezoid_x_u>. It rounds real inputs to C<f32>.
+
+Call form: C<trapezoid_x_u_f32($x, $y, $u_y)>. The double precision form is C<trapezoid_x_u>. The arguments are the same.
+
+Returns: A hash reference with C<value> and C<uncertainty>. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(trapezoid_x_u_f32);
+    my $r = trapezoid_x_u_f32( [ 0, 1, 3 ], [ 0, 1, 3 ], [ 0.1, 0.1, 0.1 ] );
+
+=head2 simpson_x_u
+
+Adds up measured values with the Simpson rule and gives the uncertainty of the result.
+
+Call form: C<simpson_x_u($x, $y, $u_y)>. The single precision twin is C<simpson_x_u_f32>. The arguments are the same.
+
+Returns: A hash reference with C<value> and C<uncertainty>. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(simpson_x_u);
+    my $r = simpson_x_u( [ 0, 1, 2 ], [ 0, 1, 4 ], [ 0.1, 0.1, 0.1 ] );
+
+=head2 simpson_x_u_f32
+
+Adds up measured values with the Simpson rule and gives the uncertainty of the result. This is the single precision twin of C<simpson_x_u>. It rounds real inputs to C<f32>.
+
+Call form: C<simpson_x_u_f32($x, $y, $u_y)>. The double precision form is C<simpson_x_u>. The arguments are the same.
+
+Returns: A hash reference with C<value> and C<uncertainty>. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(simpson_x_u_f32);
+    my $r = simpson_x_u_f32( [ 0, 1, 2 ], [ 0, 1, 4 ], [ 0.1, 0.1, 0.1 ] );
+
+=head2 trapezoid_xy_u
+
+Adds up measured values with the trapezoid rule when the positions and the values both have an uncertainty.
+
+Call form: C<trapezoid_xy_u($x, $u_x, $y, $u_y)>. The single precision twin is C<trapezoid_xy_u_f32>. The arguments are the same.
+
+Returns: A hash reference with C<value> and C<uncertainty>. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(trapezoid_xy_u);
+    my $r = trapezoid_xy_u( [ 0, 1, 3 ], [ 0.01, 0.01, 0.01 ], [ 0, 1, 3 ], [ 0.1, 0.1, 0.1 ] );
+
+=head2 trapezoid_xy_u_f32
+
+Adds up measured values with the trapezoid rule when the positions and the values both have an uncertainty. This is the single precision twin of C<trapezoid_xy_u>. It rounds real inputs to C<f32>.
+
+Call form: C<trapezoid_xy_u_f32($x, $u_x, $y, $u_y)>. The double precision form is C<trapezoid_xy_u>. The arguments are the same.
+
+Returns: A hash reference with C<value> and C<uncertainty>. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(trapezoid_xy_u_f32);
+    my $r = trapezoid_xy_u_f32( [ 0, 1, 3 ], [ 0.01, 0.01, 0.01 ], [ 0, 1, 3 ], [ 0.1, 0.1, 0.1 ] );
+
+=head2 integral_u_cov
+
+Adds up weight times value, with the covariance matrix C<cov> (n by n, an array of array references) of the values.
+
+Call form: C<integral_u_cov($weights, $y, $cov)>. The single precision twin is C<integral_u_cov_f32>. The arguments are the same.
+
+Returns: A hash reference with C<value> and C<uncertainty>. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(integral_u_cov);
+    my $r = integral_u_cov( [ 1, 1 ], [ 1, 2 ], [ [ 1, 0 ], [ 0, 1 ] ] );
+
+=head2 integral_u_cov_f32
+
+Adds up weight times value, with the covariance matrix C<cov> (n by n, an array of array references) of the values. This is the single precision twin of C<integral_u_cov>. It rounds real inputs to C<f32>.
+
+Call form: C<integral_u_cov_f32($weights, $y, $cov)>. The double precision form is C<integral_u_cov>. The arguments are the same.
+
+Returns: A hash reference with C<value> and C<uncertainty>. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(integral_u_cov_f32);
+    my $r = integral_u_cov_f32( [ 1, 1 ], [ 1, 2 ], [ [ 1, 0 ], [ 0, 1 ] ] );
+
+=head2 integral_u_with_common
+
+Adds up weight times value, with an uncertainty for each value and one common uncertainty C<u_common>.
+
+Call form: C<integral_u_with_common($weights, $y, $u_y, $u_common)>. The single precision twin is C<integral_u_with_common_f32>. The arguments are the same.
+
+Returns: A hash reference with C<value> and C<uncertainty>. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(integral_u_with_common);
+    my $r = integral_u_with_common( [ 1, 1 ], [ 1, 2 ], [ 0, 0 ], 0.5 );
+
+=head2 integral_u_with_common_f32
+
+Adds up weight times value, with an uncertainty for each value and one common uncertainty C<u_common>. This is the single precision twin of C<integral_u_with_common>. It rounds real inputs to C<f32>.
+
+Call form: C<integral_u_with_common_f32($weights, $y, $u_y, $u_common)>. The double precision form is C<integral_u_with_common>. The arguments are the same.
+
+Returns: A hash reference with C<value> and C<uncertainty>. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(integral_u_with_common_f32);
+    my $r = integral_u_with_common_f32( [ 1, 1 ], [ 1, 2 ], [ 0, 0 ], 0.5 );
+
+=head2 peak_area_with_baseline
+
+Gives the area of a peak above a baseline, with its uncertainty. The peak is from index C<i_start> to C<i_end>. The baseline uses C<n_base> values at each side. Indexes start at 0.
+
+Call form: C<peak_area_with_baseline($x, $y, $u_y, $i_start, $i_end, $n_base)>. The single precision twin is C<peak_area_with_baseline_f32>. The arguments are the same.
+
+Returns: A hash reference with C<value> and C<uncertainty>. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(peak_area_with_baseline);
+    my $r = peak_area_with_baseline( [ 0 .. 4 ], [ 1, 1, 5, 1, 1 ], [ (0.1) x 5 ], 1, 3, 1 );
+
+=head2 peak_area_with_baseline_f32
+
+Gives the area of a peak above a baseline, with its uncertainty. The peak is from index C<i_start> to C<i_end>. The baseline uses C<n_base> values at each side. Indexes start at 0. This is the single precision twin of C<peak_area_with_baseline>. It rounds real inputs to C<f32>.
+
+Call form: C<peak_area_with_baseline_f32($x, $y, $u_y, $i_start, $i_end, $n_base)>. The double precision form is C<peak_area_with_baseline>. The arguments are the same.
+
+Returns: A hash reference with C<value> and C<uncertainty>. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(peak_area_with_baseline_f32);
+    my $r = peak_area_with_baseline_f32( [ 0 .. 4 ], [ 1, 1, 5, 1, 1 ], [ (0.1) x 5 ], 1, 3, 1 );
+
+=head2 epsilon_limit
+
+Finds the limit of a sequence of partial sums with the Wynn epsilon method.
+
+Call form: C<epsilon_limit($terms)>. The single precision twin is C<epsilon_limit_f32>. The arguments are the same.
+
+Returns: A hash reference with C<value> and C<abserr>. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(epsilon_limit);
+    my $r = epsilon_limit( [ 1, 1.5, 1.75, 1.875, 1.9375 ] );
+
+=head2 epsilon_limit_f32
+
+Finds the limit of a sequence of partial sums with the Wynn epsilon method. This is the single precision twin of C<epsilon_limit>. It rounds real inputs to C<f32>.
+
+Call form: C<epsilon_limit_f32($terms)>. The double precision form is C<epsilon_limit>. The arguments are the same.
+
+Returns: A hash reference with C<value> and C<abserr>. An invalid input (for example arrays of different length) throws C<Math::RiceMath::Quad::Error::InvalidInput>.
+
+Errors: C<Math::RiceMath::Quad::Error::InvalidInput> for an invalid input. Callback functions rethrow an exception of C<f>.
+
+Example:
+
+    use Math::RiceMath::Quad qw(epsilon_limit_f32);
+    my $r = epsilon_limit_f32( [ 1, 1.5, 1.75, 1.875, 1.9375 ] );
+
 =head1 ERRORS
 
 A bad argument throws an object. Its class is under C<Math::RiceMath::Quad::Error>. Catch it with
