@@ -1,0 +1,323 @@
+# One table per public function. See docs/bibliography/README.md.
+
+["adaptive_simpson"]
+kind = "algorithm"
+method = "docs/methods/adaptive_simpson.md#adaptive_simpson"
+refs = []
+
+["batch_kernel"]
+kind = "definition"
+method = "docs/methods/batch.md#batch_kernel"
+refs = []
+
+["gauss_legendre_batch"]
+kind = "same-as"
+of = "gauss_legendre"
+
+["trapezoid_batch"]
+kind = "same-as"
+of = "trapezoid"
+
+["simpson_batch"]
+kind = "same-as"
+of = "simpson"
+
+["genz_malik_rule"]
+kind = "derived"
+method = "docs/methods/cubature.md#genz_malik_rule"
+refs = [
+  { work = "genzmalik", locator = "missing", read = "none", role = "algorithm" },
+]
+
+["genz_malik_box"]
+kind = "algorithm"
+method = "docs/methods/cubature.md#genz_malik_box"
+refs = [
+  { work = "genzmalik", locator = "missing", read = "none", role = "algorithm" },
+]
+
+["cubature"]
+kind = "algorithm"
+method = "docs/methods/cubature.md#cubature"
+refs = [
+  { work = "genzmalik", locator = "missing", read = "none", role = "algorithm" },
+]
+
+["nested2"]
+kind = "algorithm"
+method = "docs/methods/cubature.md#nested2"
+refs = []
+
+["nested3"]
+kind = "algorithm"
+method = "docs/methods/cubature.md#nested3"
+refs = []
+
+["triangle_sym2"]
+kind = "derived"
+method = "docs/methods/cubature.md#triangle_sym2"
+refs = []
+
+["tetrahedron_sym2"]
+kind = "derived"
+method = "docs/methods/cubature.md#tetrahedron_sym2"
+refs = []
+
+["triangle_gauss"]
+kind = "derived"
+method = "docs/methods/cubature.md#triangle_gauss"
+refs = []
+
+["tetrahedron_gauss"]
+kind = "derived"
+method = "docs/methods/cubature.md#tetrahedron_gauss"
+refs = []
+
+["exp_sinh"]
+kind = "algorithm"
+method = "docs/methods/exp_sinh.md#exp_sinh"
+refs = [
+  { work = "takahasi1974", locator = "missing", read = "none", role = "algorithm" },
+  { work = "scipy-1-16-3", locator = "missing", read = "none", role = "see-also" },
+]
+
+["EpsilonTable::append"]
+kind = "algorithm"
+method = "docs/methods/extrapolation.md#epsilontableappend"
+refs = [
+  { work = "quadpack-netlib", locator = "subroutine dqelg (prologue and code)", read = "direct", role = "algorithm" },
+]
+
+["EpsilonTable::push"]
+kind = "algorithm"
+method = "docs/methods/extrapolation.md#epsilontablepush"
+refs = [
+  { work = "quadpack-netlib", locator = "subroutine dqelg (prologue and code)", read = "direct", role = "algorithm" },
+  { work = "wynn1956", locator = "missing", read = "none", role = "see-also" },
+]
+
+["filon_sin"]
+kind = "derived"
+method = "docs/methods/filon.md#filon_sin"
+refs = []
+
+["filon_cos"]
+kind = "derived"
+method = "docs/methods/filon.md#filon_cos"
+refs = []
+
+["gauss_legendre"]
+kind = "constants"
+method = "docs/methods/gauss.md#gauss_legendre"
+refs = [
+  { work = "ricemath-oracle", locator = "functions gauss_legendre, check_degree", read = "direct", role = "constants" },
+]
+
+["gauss_kronrod"]
+kind = "constants"
+method = "docs/methods/kronrod.md#gauss_kronrod"
+refs = [
+  { work = "quadpack-netlib", locator = "subroutines dqk15 to dqk61 (prologue, data statements and code)", read = "direct", role = "constants" },
+  { work = "quadpack1983", locator = "missing", read = "none", role = "see-also" },
+]
+
+["ooura_sin"]
+kind = "published"
+method = "docs/methods/ooura.md#ooura_sin"
+refs = [
+  { work = "ooura2005", locator = "equations 2.2 and 2.5", read = "direct", role = "formula" },
+]
+
+["ooura_cos"]
+kind = "published"
+method = "docs/methods/ooura.md#ooura_cos"
+refs = [
+  { work = "ooura2005", locator = "equations 2.2 and 2.5", read = "direct", role = "formula" },
+]
+
+["Options::tolerance"]
+kind = "definition"
+method = "docs/methods/options.md#optionstolerance"
+refs = []
+
+["Options::validate"]
+kind = "definition"
+method = "docs/methods/options.md#optionsvalidate"
+refs = []
+
+["cauchy_pv"]
+kind = "derived"
+method = "docs/methods/principal_value.md#cauchy_pv"
+refs = [
+  { work = "quadpack1983", locator = "missing", read = "none", role = "see-also" },
+]
+
+["cauchy_pv_infinite"]
+kind = "derived"
+method = "docs/methods/principal_value.md#cauchy_pv_infinite"
+refs = []
+
+["qag"]
+kind = "algorithm"
+method = "docs/methods/qag.md#qag"
+refs = [
+  { work = "quadpack-netlib", locator = "subroutines dqag, dqage, dqpsrt (prologue and code)", read = "direct", role = "algorithm" },
+  { work = "quadpack1983", locator = "missing", read = "none", role = "see-also" },
+]
+
+["qagi"]
+kind = "algorithm"
+method = "docs/methods/qagi.md#qagi"
+refs = [
+  { work = "quadpack-netlib", locator = "subroutines dqagi, dqagie, dqk15i (prologue and code)", read = "direct", role = "algorithm" },
+  { work = "quadpack1983", locator = "missing", read = "none", role = "see-also" },
+]
+
+["qags"]
+kind = "algorithm"
+method = "docs/methods/qags.md#qags"
+refs = [
+  { work = "quadpack-netlib", locator = "subroutines dqags, dqagse, dqpsrt (prologue and code)", read = "direct", role = "algorithm" },
+  { work = "quadpack1983", locator = "missing", read = "none", role = "see-also" },
+  { work = "scipy-1-16-3", locator = "missing", read = "none", role = "see-also" },
+]
+
+["qagp"]
+kind = "algorithm"
+method = "docs/methods/qags.md#qagp"
+refs = [
+  { work = "quadpack-netlib", locator = "missing", read = "none", role = "algorithm" },
+]
+
+["romberg"]
+kind = "algorithm"
+method = "docs/methods/romberg.md#romberg"
+refs = []
+
+["trapezoid"]
+kind = "derived"
+method = "docs/methods/sampled.md#trapezoid"
+refs = [
+  { work = "scipy-1-16-3", locator = "function trapezoid (numpy)", read = "none", role = "see-also" },
+]
+
+["trapezoid_x"]
+kind = "derived"
+method = "docs/methods/sampled.md#trapezoid_x"
+refs = [
+  { work = "scipy-1-16-3", locator = "function trapezoid (numpy)", read = "none", role = "see-also" },
+]
+
+["simpson"]
+kind = "algorithm"
+method = "docs/methods/sampled.md#simpson"
+refs = [
+  { work = "scipy-1-16-3", locator = "function simpson and _basic_simpson", read = "direct", role = "algorithm" },
+  { work = "cartwright2017", locator = "cited in the References of scipy.integrate.simpson (scipy 1.16.3); the paper was not read", read = "via", via = "scipy-1-16-3", role = "see-also" },
+]
+
+["weights_trapezoid_x"]
+kind = "derived"
+method = "docs/methods/sampled.md#weights_trapezoid_x"
+refs = []
+
+["cumulative_trapezoid_x"]
+kind = "derived"
+method = "docs/methods/sampled.md#cumulative_trapezoid_x"
+refs = []
+
+["cumulative_trapezoid"]
+kind = "derived"
+method = "docs/methods/sampled.md#cumulative_trapezoid"
+refs = []
+
+["weights_simpson_x"]
+kind = "derived"
+method = "docs/methods/sampled.md#weights_simpson_x"
+refs = []
+
+["simpson_x"]
+kind = "derived"
+method = "docs/methods/sampled.md#simpson_x"
+refs = []
+
+["cumulative_simpson_x"]
+kind = "derived"
+method = "docs/methods/sampled.md#cumulative_simpson_x"
+refs = []
+
+["weights_between"]
+kind = "derived"
+method = "docs/methods/sampled.md#weights_between"
+refs = []
+
+["trapezoid_x_u"]
+kind = "derived"
+method = "docs/methods/sampled.md#trapezoid_x_u"
+refs = []
+
+["simpson_x_u"]
+kind = "derived"
+method = "docs/methods/sampled.md#simpson_x_u"
+refs = []
+
+["integral_u_cov"]
+kind = "derived"
+method = "docs/methods/sampled.md#integral_u_cov"
+refs = []
+
+["integral_u_with_common"]
+kind = "derived"
+method = "docs/methods/sampled.md#integral_u_with_common"
+refs = []
+
+["trapezoid_xy_u"]
+kind = "derived"
+method = "docs/methods/sampled.md#trapezoid_xy_u"
+refs = []
+
+["peak_area_with_baseline"]
+kind = "derived"
+method = "docs/methods/sampled.md#peak_area_with_baseline"
+refs = []
+
+["sinh_sinh"]
+kind = "algorithm"
+method = "docs/methods/sinh_sinh.md#sinh_sinh"
+refs = [
+  { work = "takahasi1974", locator = "missing", read = "none", role = "algorithm" },
+  { work = "scipy-1-16-3", locator = "missing", read = "none", role = "see-also" },
+]
+
+["tanh_sinh"]
+kind = "algorithm"
+method = "docs/methods/tanh_sinh.md#tanh_sinh"
+refs = [
+  { work = "takahasi1974", locator = "missing", read = "none", role = "algorithm" },
+  { work = "scipy-1-16-3", locator = "missing", read = "none", role = "see-also" },
+]
+
+["EpsilonTable::*"]
+kind = "definition"
+method = "docs/methods/extrapolation.md#epsilontable"
+refs = []
+
+["Status::*"]
+kind = "definition"
+method = "docs/methods/outcome.md#status"
+refs = []
+
+["Integral::*"]
+kind = "definition"
+method = "docs/methods/outcome.md#integral"
+refs = []
+
+["Pair::*"]
+kind = "definition"
+method = "docs/methods/kronrod.md#pair"
+refs = []
+
+["CubBox::*"]
+kind = "definition"
+method = "docs/methods/cubature.md#cubbox"
+refs = []

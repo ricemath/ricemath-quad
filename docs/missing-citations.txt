@@ -1,0 +1,30 @@
+adaptive_simpson	the spec names only the classical adaptive Simpson method; no source was read
+genz_malik_rule	the spec names Genz and Malik by name only; nothing was read; the moment equations are not derived in full here
+genz_malik_box	the spec names Genz and Malik by name only; nothing was read; derivation not written
+cubature	the spec names Genz and Malik by name only; nothing was read; derivation not written
+nested2	built from qag; the nesting is not derived in full
+nested3	built from qag; the nesting is not derived in full
+triangle_sym2	derivation of the rule is not written in full
+tetrahedron_sym2	derivation of the rule is not written in full
+triangle_gauss	derivation of the map is not written in full
+tetrahedron_gauss	derivation of the map is not written in full
+exp_sinh	only a paper that nobody read; derivation is not written
+filon_sin	derivation of the panel rule and of the moments is not written in full
+filon_cos	derivation of the panel rule and of the moments is not written in full
+qagp	only the QUADPACK routine dqagpe is named and it was not read; derivation not written
+romberg	the spec names only the classical Romberg method; no source was read
+weights_simpson_x	derivation of the weights is not written in full
+simpson_x	derivation of the weights is not written in full; see weights_simpson_x
+cumulative_simpson_x	derivation of the strip formulas is not written in full
+weights_between	derivation of the cut-strip weights is not written in full
+peak_area_with_baseline	derivation of the baseline and its uncertainty is not written in full
+sinh_sinh	only a paper that nobody read; derivation is not written
+tanh_sinh	only a paper that nobody read; derivation of the level rule is not written
+Workspace::new	next part
+Workspace::capacity	next part
+Workspace::len	next part
+Workspace::is_empty	next part
+Workspace::clear	next part
+Workspace::segments	next part
+Workspace::largest_error	next part
+Workspace::sums	next part
