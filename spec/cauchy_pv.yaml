@@ -9,10 +9,10 @@ method: "d = min(c - a, b - c); the symmetric part is the integral from 0 to d o
 quadpack: "dqags.f (through qags)"
 fixture: principal_value/cpv
 citations:
-  - source: "The equations of the task QUAD-CAUCHY-PRINCIPAL-VALUE-RS (symmetric difference quotient and outer part)"
+  - source: "The equations (symmetric difference quotient and outer part)"
     locator: "task text, item 1 Work"
     read: via
-    via: "task QUAD-CAUCHY-PRINCIPAL-VALUE-RS"
+    via: "the text that asked for this function; the source was not read"
   - source: "Piessens, R., de Doncker-Kapenga, E., Ueberhuber, C. W., Kahaner, D. K. (1983), QUADPACK: A Subroutine Package for Automatic Integration, Springer"
     locator: "missing"
     read: none
