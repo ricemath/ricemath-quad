@@ -233,6 +233,118 @@ The R package has the `double` functions only. It has no `_f32` twins, because R
 
 **It fails when:** the input is not valid, a limit is NaN, or `f` returns NaN, infinity or something that is not one number. The function then stops with an error of class `ricemath_quad_error`.
 
+### Oscillating integrals
+
+#### ooura_sin
+
+**In plain words:** Adds up `f(x)` times `sin(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / x`.
+
+**Call:** `ooura_sin(f, omega, options = default_options())`
+
+**Inputs:** `f`: the function; `omega`: the frequency, finite and above 0; `options`: the accuracy list from `default_options()`.
+
+**Result:** A list with `value`, `abserr`, `evaluations`, `steps` and `status`.
+
+**It fails when:** the input is not valid, a value is NaN or infinite, or `f` returns NaN, infinity or something that is not one number. The function then stops with an error of class `ricemath_quad_error`.
+
+#### ooura_cos
+
+**In plain words:** Adds up `f(x)` times `cos(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / (1 + x * x)`.
+
+**Call:** `ooura_cos(f, omega, options = default_options())`
+
+**Inputs:** `f`: the function; `omega`: the frequency, finite and above 0; `options`: the accuracy list from `default_options()`.
+
+**Result:** A list with `value`, `abserr`, `evaluations`, `steps` and `status`.
+
+**It fails when:** the input is not valid, a value is NaN or infinite, or `f` returns NaN, infinity or something that is not one number. The function then stops with an error of class `ricemath_quad_error`.
+
+#### filon_sin
+
+**In plain words:** Adds up `f(x)` times `sin(omega * x)` over a finite range. Use it for a fast wave where a plain rule would need very many points.
+
+**Call:** `filon_sin(f, a, b, omega, options = default_options())`
+
+**Inputs:** `f`: the function; `a` and `b`: the limits; `omega`: the frequency; `options`: the accuracy list from `default_options()`.
+
+**Result:** A list with `value`, `abserr`, `evaluations`, `steps` and `status`.
+
+**It fails when:** the input is not valid, a value is NaN or infinite, or `f` returns NaN, infinity or something that is not one number. The function then stops with an error of class `ricemath_quad_error`.
+
+#### filon_cos
+
+**In plain words:** Adds up `f(x)` times `cos(omega * x)` over a finite range. With `omega = 0` it is the plain integral of `f`.
+
+**Call:** `filon_cos(f, a, b, omega, options = default_options())`
+
+**Inputs:** `f`: the function; `a` and `b`: the limits; `omega`: the frequency; `options`: the accuracy list from `default_options()`.
+
+**Result:** A list with `value`, `abserr`, `evaluations`, `steps` and `status`.
+
+**It fails when:** the input is not valid, a value is NaN or infinite, or `f` returns NaN, infinity or something that is not one number. The function then stops with an error of class `ricemath_quad_error`.
+
+### Several variables
+
+#### cubature
+
+**In plain words:** Adds up a function of 2 to 8 variables over a box, and splits the box where the estimate of the error is largest.
+
+**Call:** `cubature(f, lower, upper, limit = 50L, options = default_options())`
+
+**Inputs:** `f`: a function that gets one numeric vector with one number per variable; `lower` and `upper`: the corners of the box, 2 to 8 numbers each and the same length; `limit`: 25, 50 or 100 boxes; `options`: the accuracy list from `default_options()`.
+
+**Result:** A list with `value`, `abserr`, `evaluations`, `steps` and `status`.
+
+**It fails when:** the input is not valid, a value is NaN or infinite, or `f` returns NaN, infinity or something that is not one number. The function then stops with an error of class `ricemath_quad_error`.
+
+#### triangle_sym2
+
+**In plain words:** Adds up a function over a triangle with a symmetric rule of degree 2.
+
+**Call:** `triangle_sym2(f, v)`
+
+**Inputs:** `f`: the function of the coordinates (it gets one vector); `v`: the 3 corners, as 6 numbers one corner after the other, or a matrix with one corner per row.
+
+**Result:** One number: the value of the integral, in the units of `f` times area or volume.
+
+**It fails when:** a corner is not finite, the number of corners is wrong, `order` has no table, or `f` returns NaN, infinity or something that is not one number. The function then stops with an error of class `ricemath_quad_error`.
+
+#### tetrahedron_sym2
+
+**In plain words:** Adds up a function over a tetrahedron with a symmetric rule of degree 2.
+
+**Call:** `tetrahedron_sym2(f, v)`
+
+**Inputs:** `f`: the function of the coordinates; `v`: the 4 corners, as 12 numbers one corner after the other, or a matrix with one corner per row.
+
+**Result:** One number: the value of the integral, in the units of `f` times area or volume.
+
+**It fails when:** a corner is not finite, the number of corners is wrong, `order` has no table, or `f` returns NaN, infinity or something that is not one number. The function then stops with an error of class `ricemath_quad_error`.
+
+#### triangle_gauss
+
+**In plain words:** Adds up a function over a triangle by mapping a square or cube onto it and using the Gauss-Legendre rule.
+
+**Call:** `triangle_gauss(f, v, order)`
+
+**Inputs:** `f` and `v` as in `triangle_sym2`; `order`: the number of points in each direction. It must be one of `gauss_legendre_orders()`.
+
+**Result:** One number: the value of the integral, in the units of `f` times area or volume.
+
+**It fails when:** a corner is not finite, the number of corners is wrong, `order` has no table, or `f` returns NaN, infinity or something that is not one number. The function then stops with an error of class `ricemath_quad_error`.
+
+#### tetrahedron_gauss
+
+**In plain words:** Adds up a function over a tetrahedron by mapping a square or cube onto it and using the Gauss-Legendre rule.
+
+**Call:** `tetrahedron_gauss(f, v, order)`
+
+**Inputs:** `f` and `v` as in `tetrahedron_sym2`; `order`: the number of points in each direction. It must be one of `gauss_legendre_orders()`.
+
+**Result:** One number: the value of the integral, in the units of `f` times area or volume.
+
+**It fails when:** a corner is not finite, the number of corners is wrong, `order` has no table, or `f` returns NaN, infinity or something that is not one number. The function then stops with an error of class `ricemath_quad_error`.
+
 ### Measured data
 
 #### trapezoid
@@ -271,6 +383,162 @@ The R package has the `double` functions only. It has no `_f32` twins, because R
 
 **It fails when:** the input is not valid, a limit is NaN, or `f` returns NaN, infinity or something that is not one number. The function then stops with an error of class `ricemath_quad_error`.
 
+#### simpson_x
+
+**In plain words:** Adds up the area under a line of measured values with a Simpson rule when the distance between values changes.
+
+**Call:** `simpson_x(x, y)`
+
+**Inputs:** `x`: the positions; `y`: the values; the same length.
+
+**Result:** One number: the area.
+
+**It fails when:** the input is not valid, the lengths differ, or a value is NaN or infinite. The function then stops with an error of class `ricemath_quad_error`.
+
+#### trapezoid_x_u
+
+**In plain words:** Adds up the area under measured values with the trapezoid rule and gives the uncertainty of the area.
+
+**Call:** `trapezoid_x_u(x, y, u_y)`
+
+**Inputs:** `x`, `y` and `u_y` (the uncertainty of each value); the same length.
+
+**Result:** A list with `value` and `uncertainty`.
+
+**It fails when:** the input is not valid, the lengths differ, or a value is NaN or infinite. The function then stops with an error of class `ricemath_quad_error`.
+
+#### simpson_x_u
+
+**In plain words:** Adds up the area under measured values with the Simpson rule and gives the uncertainty of the area.
+
+**Call:** `simpson_x_u(x, y, u_y)`
+
+**Inputs:** `x`, `y` and `u_y`; the same length.
+
+**Result:** A list with `value` and `uncertainty`.
+
+**It fails when:** the input is not valid, the lengths differ, or a value is NaN or infinite. The function then stops with an error of class `ricemath_quad_error`.
+
+#### trapezoid_xy_u
+
+**In plain words:** Adds up the area under measured values with the trapezoid rule when the positions also have an uncertainty.
+
+**Call:** `trapezoid_xy_u(x, u_x, y, u_y)`
+
+**Inputs:** `x`, `u_x`, `y` and `u_y`; the same length.
+
+**Result:** A list with `value` and `uncertainty`.
+
+**It fails when:** the input is not valid, the lengths differ, or a value is NaN or infinite. The function then stops with an error of class `ricemath_quad_error`.
+
+#### weights_trapezoid_x
+
+**In plain words:** Gives the weight of each measured value in the trapezoid rule.
+
+**Call:** `weights_trapezoid_x(x)`
+
+**Inputs:** `x`: the positions.
+
+**Result:** A numeric vector with one value per input position.
+
+**It fails when:** the input is not valid, the lengths differ, or a value is NaN or infinite. The function then stops with an error of class `ricemath_quad_error`.
+
+#### weights_simpson_x
+
+**In plain words:** Gives the weight of each measured value in the Simpson rule.
+
+**Call:** `weights_simpson_x(x)`
+
+**Inputs:** `x`: the positions.
+
+**Result:** A numeric vector with one value per input position.
+
+**It fails when:** the input is not valid, the lengths differ, or a value is NaN or infinite. The function then stops with an error of class `ricemath_quad_error`.
+
+#### weights_between
+
+**In plain words:** Gives the weight of each measured value for the area between two limits `a` and `b`.
+
+**Call:** `weights_between(x, a, b)`
+
+**Inputs:** `x`: the positions; `a` and `b`: the limits.
+
+**Result:** A numeric vector with one value per input position.
+
+**It fails when:** the input is not valid, the lengths differ, or a value is NaN or infinite. The function then stops with an error of class `ricemath_quad_error`.
+
+#### cumulative_trapezoid
+
+**In plain words:** Gives the running trapezoid area of equally spaced values.
+
+**Call:** `cumulative_trapezoid(y, dx)`
+
+**Inputs:** `y`: the values; `dx`: the distance between values.
+
+**Result:** A numeric vector of the same length as `y`; the first number is 0.
+
+**It fails when:** the input is not valid, the lengths differ, or a value is NaN or infinite. The function then stops with an error of class `ricemath_quad_error`.
+
+#### cumulative_trapezoid_x
+
+**In plain words:** Gives the running trapezoid area of values at given positions.
+
+**Call:** `cumulative_trapezoid_x(x, y)`
+
+**Inputs:** `x`: the positions; `y`: the values; the same length.
+
+**Result:** A numeric vector of the same length as `y`; the first number is 0.
+
+**It fails when:** the input is not valid, the lengths differ, or a value is NaN or infinite. The function then stops with an error of class `ricemath_quad_error`.
+
+#### cumulative_simpson_x
+
+**In plain words:** Gives the running Simpson area of values at given positions.
+
+**Call:** `cumulative_simpson_x(x, y)`
+
+**Inputs:** `x`: the positions; `y`: the values; the same length.
+
+**Result:** A numeric vector of the same length as `y`; the first number is 0.
+
+**It fails when:** the input is not valid, the lengths differ, or a value is NaN or infinite. The function then stops with an error of class `ricemath_quad_error`.
+
+#### integral_u_with_common
+
+**In plain words:** Adds up weighted values and gives the uncertainty when each value has its own uncertainty and all share one common uncertainty.
+
+**Call:** `integral_u_with_common(weights, y, u_y, u_common)`
+
+**Inputs:** `weights`, `y` and `u_y`: the same length; `u_common`: the common uncertainty.
+
+**Result:** A list with `value` and `uncertainty`.
+
+**It fails when:** the input is not valid, the lengths differ, or a value is NaN or infinite. The function then stops with an error of class `ricemath_quad_error`.
+
+#### integral_u_cov
+
+**In plain words:** Adds up weighted values and gives the uncertainty from a full covariance matrix.
+
+**Call:** `integral_u_cov(weights, y, cov)`
+
+**Inputs:** `weights` and `y`: the same length n; `cov`: an n by n matrix.
+
+**Result:** A list with `value` and `uncertainty`.
+
+**It fails when:** the input is not valid, the lengths differ, or a value is NaN or infinite. The function then stops with an error of class `ricemath_quad_error`.
+
+#### peak_area_with_baseline
+
+**In plain words:** Gives the area of a peak above a straight baseline and its uncertainty.
+
+**Call:** `peak_area_with_baseline(x, y, u_y, i_start, i_end, n_base)`
+
+**Inputs:** `x`, `y` and `u_y`: the same length; `i_start` and `i_end`: the first and last index of the peak, counted from 0; `n_base`: the number of values at each end that give the baseline.
+
+**Result:** A list with `value` and `uncertainty`.
+
+**It fails when:** the input is not valid, the lengths differ, or a value is NaN or infinite. The function then stops with an error of class `ricemath_quad_error`.
+
 ### Sequences and settings
 
 #### epsilon_limit
@@ -290,6 +558,10 @@ The R package has the `double` functions only. It has no `_f32` twins, because R
 **0.1.1**
 
 - First version of the R package. It has the functions `qag`, `qags`, `qagi`, `qagp`, `tanh_sinh`, `exp_sinh`, `sinh_sinh`, `romberg`, `adaptive_simpson`, `gauss_legendre`, `gauss_kronrod`, `trapezoid`, `trapezoid_x`, `simpson` and `epsilon_limit`.
+
+**0.1.2**
+
+- New functions: `ooura_sin`, `ooura_cos`, `filon_sin`, `filon_cos`, `cubature`, `triangle_sym2`, `tetrahedron_sym2`, `triangle_gauss`, `tetrahedron_gauss`, and the functions for measured data with uncertainty (`simpson_x`, `trapezoid_x_u`, `simpson_x_u`, `trapezoid_xy_u`, `weights_trapezoid_x`, `weights_simpson_x`, `weights_between`, `cumulative_trapezoid`, `cumulative_trapezoid_x`, `cumulative_simpson_x`, `integral_u_with_common`, `integral_u_cov`, `peak_area_with_baseline`). The test reads the C header and names each function that R lacks.
 
 ## Source
 

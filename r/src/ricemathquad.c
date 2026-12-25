@@ -51,6 +51,30 @@ static double call_r(double x, void *ctx)
     return out;
 }
 
+/* Same as call_r for a point of n values: the R function gets one numeric vector. */
+static double call_r_n(const double *x, size_t n, void *ctx)
+{
+    callback_ctx *c = (callback_ctx *)ctx;
+    if (c->failed) {
+        return NAN;
+    }
+    SEXP arg = PROTECT(Rf_allocVector(REALSXP, (R_xlen_t)n));
+    memcpy(REAL(arg), x, n * sizeof(double));
+    eval_job job;
+    job.call = PROTECT(Rf_lang2(c->fn, arg));
+    job.value = R_NilValue;
+    Rboolean ok = R_ToplevelExec(eval_body, &job);
+    double out = NAN;
+    if (ok && (TYPEOF(job.value) == REALSXP || TYPEOF(job.value) == INTSXP) &&
+        XLENGTH(job.value) == 1) {
+        out = Rf_asReal(job.value);
+    } else {
+        c->failed = 1;
+    }
+    UNPROTECT(2);
+    return out;
+}
+
 static SEXP named_list(const char **names, SEXP *values, int n)
 {
     SEXP list = PROTECT(Rf_allocVector(VECSXP, n));
@@ -276,6 +300,148 @@ SEXP C_epsilon_limit(SEXP terms)
     return res;
 }
 
+/* routine: 0 ooura_sin, 1 ooura_cos (a and b unused), 2 filon_sin, 3 filon_cos. */
+SEXP C_oscillating(SEXP routine, SEXP f, SEXP a, SEXP b, SEXP omega, SEXP options)
+{
+    callback_ctx ctx;
+    ctx.fn = f;
+    ctx.failed = 0;
+    rm_quad_error_detail detail;
+    rm_quad_integral out;
+    memset(&detail, 0, sizeof detail);
+    memset(&out, 0, sizeof out);
+    rm_quad_options opt = get_options(options);
+    double lo = Rf_asReal(a), hi = Rf_asReal(b), w = Rf_asReal(omega);
+    int32_t code;
+    switch (Rf_asInteger(routine)) {
+    case 0:
+        code = rm_quad_ooura_sin(call_r, &ctx, w, &opt, &out, &detail);
+        break;
+    case 1:
+        code = rm_quad_ooura_cos(call_r, &ctx, w, &opt, &out, &detail);
+        break;
+    case 2:
+        code = rm_quad_filon_sin(call_r, &ctx, lo, hi, w, &opt, &out, &detail);
+        break;
+    default:
+        code = rm_quad_filon_cos(call_r, &ctx, lo, hi, w, &opt, &out, &detail);
+        break;
+    }
+    return code != 0 ? error_value(code, &detail, ctx.failed) : integral_value(&out);
+}
+
+SEXP C_cubature(SEXP f, SEXP lower, SEXP upper, SEXP limit, SEXP options)
+{
+    callback_ctx ctx;
+    ctx.fn = f;
+    ctx.failed = 0;
+    rm_quad_error_detail detail;
+    rm_quad_integral out;
+    memset(&detail, 0, sizeof detail);
+    memset(&out, 0, sizeof out);
+    rm_quad_options opt = get_options(options);
+    int32_t code = rm_quad_cubature(call_r_n, &ctx, (uint32_t)XLENGTH(lower), REAL(lower),
+                                    REAL(upper), (uint32_t)Rf_asInteger(limit), &opt, &out,
+                                    &detail);
+    return code != 0 ? error_value(code, &detail, ctx.failed) : integral_value(&out);
+}
+
+/* routine: 0 triangle_sym2, 1 tetrahedron_sym2, 2 triangle_gauss, 3 tetrahedron_gauss.
+ * vertices holds the corners one after the other (R has checked the length). */
+SEXP C_simplex(SEXP routine, SEXP f, SEXP vertices, SEXP order)
+{
+    callback_ctx ctx;
+    ctx.fn = f;
+    ctx.failed = 0;
+    rm_quad_error_detail detail;
+    double out = 0.0;
+    memset(&detail, 0, sizeof detail);
+    const double *v = REAL(vertices);
+    uint32_t ord = (uint32_t)Rf_asInteger(order);
+    int32_t code;
+    switch (Rf_asInteger(routine)) {
+    case 0:
+        code = rm_quad_triangle_sym2(call_r_n, &ctx, v, &out, &detail);
+        break;
+    case 1:
+        code = rm_quad_tetrahedron_sym2(call_r_n, &ctx, v, &out, &detail);
+        break;
+    case 2:
+        code = rm_quad_triangle_gauss(call_r_n, &ctx, v, ord, &out, &detail);
+        break;
+    default:
+        code = rm_quad_tetrahedron_gauss(call_r_n, &ctx, v, ord, &out, &detail);
+        break;
+    }
+    return code != 0 ? error_value(code, &detail, ctx.failed) : Rf_ScalarReal(out);
+}
+
+static SEXP uncertain_value(const rm_quad_uncertain *u)
+{
+    const char *names[] = {"value", "uncertainty"};
+    SEXP v[2];
+    v[0] = PROTECT(Rf_ScalarReal(u->value));
+    v[1] = PROTECT(Rf_ScalarReal(u->uncertainty));
+    SEXP res = named_list(names, v, 2);
+    UNPROTECT(2);
+    return res;
+}
+
+/* Functions of measured data. op: 0 weights_trapezoid_x, 1 cumulative_trapezoid_x,
+ * 2 cumulative_trapezoid, 3 weights_simpson_x, 4 cumulative_simpson_x, 5 weights_between,
+ * 6 simpson_x, 7 trapezoid_x_u, 8 simpson_x_u, 9 integral_u_cov, 10 integral_u_with_common,
+ * 11 trapezoid_xy_u, 12 peak_area_with_baseline. a to d are the arrays, n the length,
+ * s the numbers (s0, s1) and i the counts (i0, i1, i2). R has checked the lengths. */
+SEXP C_sampled_ext(SEXP op, SEXP a, SEXP b, SEXP c, SEXP d, SEXP s, SEXP i)
+{
+    rm_quad_error_detail detail;
+    memset(&detail, 0, sizeof detail);
+    const double *pa = REAL(a), *pb = REAL(b), *pc = REAL(c), *pd = REAL(d);
+    const double *sv = REAL(s);
+    const int *iv = INTEGER(i);
+    int o = Rf_asInteger(op);
+    size_t n = (size_t)XLENGTH(a); /* the first array sets the length */
+    int32_t code = 0;
+    if (o <= 5) {
+        SEXP out = PROTECT(Rf_allocVector(REALSXP, (R_xlen_t)n));
+        double *buf = REAL(out);
+        switch (o) {
+        case 0: code = rm_quad_weights_trapezoid_x(pa, n, buf, &detail); break;
+        case 1: code = rm_quad_cumulative_trapezoid_x(pa, pb, n, buf, &detail); break;
+        case 2: code = rm_quad_cumulative_trapezoid(pa, n, sv[0], buf, &detail); break;
+        case 3: code = rm_quad_weights_simpson_x(pa, n, buf, &detail); break;
+        case 4: code = rm_quad_cumulative_simpson_x(pa, pb, n, buf, &detail); break;
+        default: code = rm_quad_weights_between(pa, n, sv[0], sv[1], buf, &detail); break;
+        }
+        SEXP res = code != 0 ? error_value(code, &detail, 0) : out;
+        UNPROTECT(1);
+        return res;
+    }
+    if (o == 6) {
+        double out = 0.0;
+        code = rm_quad_simpson_x(pa, pb, n, &out, &detail);
+        return code != 0 ? error_value(code, &detail, 0) : Rf_ScalarReal(out);
+    }
+    rm_quad_uncertain u;
+    memset(&u, 0, sizeof u);
+    switch (o) {
+    case 7: code = rm_quad_trapezoid_x_u(pa, pb, pc, n, &u, &detail); break;
+    case 8: {
+        double *work = (double *)R_alloc(n ? n : 1, sizeof(double));
+        code = rm_quad_simpson_x_u(pa, pb, pc, n, work, &u, &detail);
+        break;
+    }
+    case 9: code = rm_quad_integral_u_cov(pa, pb, pc, n, &u, &detail); break;
+    case 10: code = rm_quad_integral_u_with_common(pa, pb, pc, n, sv[0], &u, &detail); break;
+    case 11: code = rm_quad_trapezoid_xy_u(pa, pb, pc, pd, n, &u, &detail); break;
+    default:
+        code = rm_quad_peak_area_with_baseline(pa, pb, pc, n, (size_t)iv[0], (size_t)iv[1],
+                                               (size_t)iv[2], &u, &detail);
+        break;
+    }
+    return code != 0 ? error_value(code, &detail, 0) : uncertain_value(&u);
+}
+
 /* The R names get the prefix C_ from useDynLib(.fixes = "C_"). */
 static const R_CallMethodDef call_methods[] = {
     {"options_default", (DL_FUNC)&C_options_default, 0},
@@ -286,6 +452,10 @@ static const R_CallMethodDef call_methods[] = {
     {"gauss_kronrod", (DL_FUNC)&C_gauss_kronrod, 4},
     {"sampled", (DL_FUNC)&C_sampled, 4},
     {"epsilon_limit", (DL_FUNC)&C_epsilon_limit, 1},
+    {"oscillating", (DL_FUNC)&C_oscillating, 6},
+    {"cubature", (DL_FUNC)&C_cubature, 5},
+    {"simplex", (DL_FUNC)&C_simplex, 4},
+    {"sampled_ext", (DL_FUNC)&C_sampled_ext, 7},
     {NULL, NULL, 0}};
 
 void R_init_ricemathquad(DllInfo *dll)

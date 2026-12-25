@@ -180,6 +180,16 @@ export async function load(source) {
         options.epsrel === undefined ? fallback.epsrel : options.epsrel,
         options.maxEvaluations === undefined ? fallback.maxEvaluations : options.maxEvaluations), integral);
     }
+    /** Corners are a flat array of `corners * dimension` numbers, one corner after the other.
+     * @param {number} routine @param {(x: Point) => number} f @param {Samples} vertices
+     * @param {number} corners @param {number} dimension @param {number} order */
+    function simplex(routine, f, vertices, corners, dimension, order) {
+      uint(order);
+      if (len(vertices) !== corners * dimension) throw invalid('expected ' + corners * dimension + ' vertex values');
+      return arrays([vertices], pv => callback(
+        /** @type {Integrand} */ (at => f(Array.from(new Floats(exports.memory.buffer, at, dimension)))),
+        handle => fn('simplex')(routine, handle, pv, order), () => 0), scalar);
+    }
     /** @template T
      * @param {Samples[]} inputs @param {(...pointersAndLength: number[]) => number} call
      * @param {() => T} read @returns {T} */
@@ -290,6 +300,10 @@ export async function load(source) {
             options.epsrel === undefined ? fallback.epsrel : options.epsrel,
             options.maxEvaluations === undefined ? fallback.maxEvaluations : options.maxEvaluations), () => 0), integral);
       },
+      triangleSym2: (f, vertices) => simplex(0, f, vertices, 3, 2, 0),
+      tetrahedronSym2: (f, vertices) => simplex(1, f, vertices, 4, 3, 0),
+      triangleGauss: (f, vertices, order) => simplex(2, f, vertices, 3, 2, order),
+      tetrahedronGauss: (f, vertices, order) => simplex(3, f, vertices, 4, 3, order),
       gaussLegendre(f, a, b, n) {
         uint(n);
         return callback(f, h => fn('gauss_legendre')(h, a, b, n), scalar);

@@ -137,6 +137,28 @@ function Adaptive_Simpson
 
 **Example:** instantiate `Ricemath_Quad.Generic_Adaptive_Simpson` as shown above, then call `Adaptive_Simpson` in the same way as in the Example section.
 
+### Qagp
+**In plain words:** Adds up the area under a curve when you know the places where the curve is rough, for example a jump or a corner. Give these places as break points.
+
+**Ada call** (in `Ricemath_Quad.Generic_Qags`):
+
+```ada
+function Qagp
+  (F : Gauss.Integrand; A, B : Real; Points : Real_Vector;
+   Opts : Types.Options; Capacity : Natural := Default_Capacity)
+   return Types.Outcome;
+```
+
+**Inputs:** `F`, `A`, `B`, `Opts` and `Capacity` as for `Qag`. `Points`: the break points, strictly inside the interval, in the order from `A` toward `B`. There must be fewer points than `Capacity`. An empty list calls `Qags`.
+
+**Units:** Integrand units times x units. The points are in units of x.
+
+**Result:** A `Types.Outcome`.
+
+**It fails when:** `Invalid_Input` for bad options, a limit that is not finite, or bad points (reason `points`); `Non_Finite_Value` when `F` returns NaN or infinity.
+
+The test `ada/tests/qagp_tests.adb` replays the reference rows of `qagp.tsv` and calls `Qagp` with invalid input.
+
 ## Fixed rules
 
 ### Gauss_Legendre
@@ -423,6 +445,88 @@ function Cauchy_Pv_Infinite
 **Result:** A `Types.Outcome`, as for `Cauchy_Pv`.
 
 **It fails when:** `Invalid_Input` for bad options or a `C` that is not finite; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+## Triangle and tetrahedron
+
+The four functions live in `Ricemath_Quad.Generic_Simplex`. Instantiate it with `Real`, the `Types` and `Floats` packages and the `Gauss` package of `Gauss_Legendre`. `F` gets a `Point` with 2 values (triangle) or 3 values (tetrahedron). `V` is an array `Corners` with one corner per row: 3 by 2 or 4 by 3 values.
+
+### Triangle_Sym2
+**In plain words:** Adds up a function over a triangle with a symmetric rule of degree 2.
+
+It is a native Ada port of `triangle_sym2`.
+
+**Ada call:**
+
+```ada
+function Triangle_Sym2 (F : Integrand; V : Corners) return Gauss.Value_Result;
+```
+
+**Inputs:** `F`: the function of the coordinates. `V`: the 3 corners.
+
+**Units:** `V` is in units of x. The value has the units of `F` times area or volume.
+
+**Result:** A `Gauss.Value_Result`. `Value` is the integral.
+
+**It fails when:** `Invalid_Input` when `V` has the wrong shape or a corner is not finite; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+### Tetrahedron_Sym2
+**In plain words:** Adds up a function over a tetrahedron with a symmetric rule of degree 2.
+
+It is a native Ada port of `tetrahedron_sym2`.
+
+**Ada call:**
+
+```ada
+function Tetrahedron_Sym2 (F : Integrand; V : Corners) return Gauss.Value_Result;
+```
+
+**Inputs:** `F`: the function of the coordinates. `V`: the 4 corners.
+
+**Units:** `V` is in units of x. The value has the units of `F` times area or volume.
+
+**Result:** A `Gauss.Value_Result`. `Value` is the integral.
+
+**It fails when:** `Invalid_Input` when `V` has the wrong shape or a corner is not finite; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+### Triangle_Gauss
+**In plain words:** Adds up a function over a triangle by mapping a square or cube onto it and using the Gauss-Legendre rule.
+
+It is a native Ada port of `triangle_gauss`.
+
+**Ada call:**
+
+```ada
+function Triangle_Gauss (F : Integrand; V : Corners; Order : Natural) return Gauss.Value_Result;
+```
+
+**Inputs:** `F` and `V` as for `Triangle_Sym2`. `Order`: the number of points in each direction; it is one of `Gauss_Legendre_Orders`.
+
+**Units:** `V` is in units of x. The value has the units of `F` times area or volume.
+
+**Result:** A `Gauss.Value_Result`. `Value` is the integral.
+
+**It fails when:** `Invalid_Input` when `V` has the wrong shape or a corner is not finite, or when `Order` has no table; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+### Tetrahedron_Gauss
+**In plain words:** Adds up a function over a tetrahedron by mapping a square or cube onto it and using the Gauss-Legendre rule.
+
+It is a native Ada port of `tetrahedron_gauss`.
+
+**Ada call:**
+
+```ada
+function Tetrahedron_Gauss (F : Integrand; V : Corners; Order : Natural) return Gauss.Value_Result;
+```
+
+**Inputs:** `F` and `V` as for `Tetrahedron_Sym2`. `Order`: as for `Triangle_Gauss`.
+
+**Units:** `V` is in units of x. The value has the units of `F` times area or volume.
+
+**Result:** A `Gauss.Value_Result`. `Value` is the integral.
+
+**It fails when:** `Invalid_Input` when `V` has the wrong shape or a corner is not finite, or when `Order` has no table; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+The test `ada/tests/simplex_tests.adb` replays the reference rows of `cubature.tsv` and calls each function with invalid input.
 
 ## Measured data
 
@@ -785,10 +889,42 @@ trapezoid_x_u: 7.5 0.18708286933869708
 error: invalid input: coordinates must rise strictly
 ```
 
+## Cubature in Ada
+
+The function lives in `Ricemath_Quad.Generic_Cubature`. Instantiate it with `Real`, the `Types` package and the `Floats` package. `F` gets a `Point` with one value for each dimension.
+
+### Cubature
+**In plain words:** Adds up a function of 2 to 8 variables over a box, and splits the box where the estimate of the error is largest.
+
+It is a native Ada port of `cubature`.
+
+**Ada call:**
+
+```ada
+function Cubature
+  (F : Integrand; Lower : Point; Upper : Point; Opts : Types.Options;
+   Capacity : Natural := 200) return Types.Outcome;
+```
+
+**Inputs:** `F`: the function of the coordinates. `Lower` and `Upper`: the corners of the box, 2 to 8 values each. A limit can be infinite. `Opts`: the options. `Capacity`: the largest number of boxes.
+
+**Units:** The limits are in units of x. The value has the units of `F` times the volume of the box.
+
+**Result:** A `Types.Outcome`. `Value.Value` is the integral and `Value.Abserr` is the error estimate. The status is `Converged`, `Subdivision_Limit` (the list of boxes is full) or `Evaluation_Limit`. Reversed limits give the negative value.
+
+**It fails when:** `Invalid_Input` for bad options, limits of different length or not 2 to 8, a NaN limit, `Capacity` of 0, or `Max_Evaluations` below one rule application; `Non_Finite_Value` when `F` returns NaN or infinity.
+
+The test `ada/tests/cubature_tests.adb` replays the reference rows `exp_sum` and `peak` of `cubature.tsv` and calls `Cubature` with invalid input.
+
+## Functions that are not in the Ada port
+
+All functions of the C header have an Ada function, except the ones that Ada gives in another way: the error names, the options, the order tables and the version. The script `tools/check_ada_coverage.py` reads the C header and fails when a function is missing from `ada/src` and not in its list of exceptions.
+
 ## Release notes
 
+- New: `Triangle_Sym2`, `Tetrahedron_Sym2`, `Triangle_Gauss`, `Tetrahedron_Gauss` and `Qagp`. `Cubature` is new in `Generic_Cubature`.
 - Next: the 13 sampled-data functions with uncertainty (`Weights_Trapezoid_X` to `Peak_Area_With_Baseline`).
-- 0.1.1: the first Ada release. It has `Qag`, `Romberg`, `Tanh_Sinh`, `Adaptive_Simpson`, `Gauss_Legendre`, `Gauss_Kronrod`, `Exp_Sinh`, `Sinh_Sinh`, `Trapezoid`, `Trapezoid_X` and `Simpson`. `Qags`, `Qagi` and `Qagp` are not in the Ada port yet.
+- 0.1.1: the first Ada release. It has `Qag`, `Romberg`, `Tanh_Sinh`, `Adaptive_Simpson`, `Gauss_Legendre`, `Gauss_Kronrod`, `Exp_Sinh`, `Sinh_Sinh`, `Trapezoid`, `Trapezoid_X` and `Simpson`. `Qags`, `Qagi` and `Qagp` came later.
 - Added: `Ooura_Sin`, `Ooura_Cos`, `Filon_Sin` and `Filon_Cos`.
 
 ## Tests

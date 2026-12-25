@@ -162,3 +162,118 @@ epsilon_limit <- function(terms) {
   res <- .Call(C_epsilon_limit, check_vec(terms, "terms"))
   check_failure(res, sys.call())
 }
+
+# Oscillating integrals. routine: 0 ooura_sin, 1 ooura_cos, 2 filon_sin, 3 filon_cos.
+oscillating <- function(routine, f, a, b, omega, options) {
+  res <- .Call(C_oscillating, routine, check_fn(f), check_num(a, "a"), check_num(b, "b"),
+               check_num(omega, "omega"), options_vec(options))
+  check_failure(res, sys.call(-1L))
+}
+
+ooura_sin <- function(f, omega, options = default_options()) oscillating(0L, f, 0, 0, omega, options)
+
+ooura_cos <- function(f, omega, options = default_options()) oscillating(1L, f, 0, 0, omega, options)
+
+filon_sin <- function(f, a, b, omega, options = default_options()) {
+  oscillating(2L, f, a, b, omega, options)
+}
+
+filon_cos <- function(f, a, b, omega, options = default_options()) {
+  oscillating(3L, f, a, b, omega, options)
+}
+
+# Integral over a box of 2 to 8 dimensions; f gets one numeric vector.
+cubature <- function(f, lower, upper, limit = 50L, options = default_options()) {
+  lower <- check_vec(lower, "lower")
+  upper <- check_vec(upper, "upper")
+  if (length(lower) != length(upper)) fail("lower and upper must have the same length", sys.call())
+  res <- .Call(C_cubature, check_fn(f), lower, upper, check_int(limit, "limit"),
+               options_vec(options))
+  check_failure(res, sys.call())
+}
+
+# Rules on a triangle (3 corners of 2 values) or tetrahedron (4 corners of 3 values).
+# v is a numeric vector of the corners one after the other, or a matrix with one corner per row.
+simplex <- function(routine, f, v, corners, dim, order) {
+  v <- check_vec(if (is.matrix(v)) t(v) else v, "v")
+  if (length(v) != corners * dim) {
+    fail(paste0("v must hold ", corners, " corners of ", dim, " numbers"), sys.call(-1L))
+  }
+  res <- .Call(C_simplex, routine, check_fn(f), v, order)
+  check_failure(res, sys.call(-1L))
+}
+
+triangle_sym2 <- function(f, v) simplex(0L, f, v, 3L, 2L, 0L)
+
+tetrahedron_sym2 <- function(f, v) simplex(1L, f, v, 4L, 3L, 0L)
+
+triangle_gauss <- function(f, v, order) simplex(2L, f, v, 3L, 2L, check_int(order, "order"))
+
+tetrahedron_gauss <- function(f, v, order) simplex(3L, f, v, 4L, 3L, check_int(order, "order"))
+
+# Functions of measured data: one call of the C wrapper. a to d are the arrays, s two numbers,
+# i three counts. Every array that is used must have the length of the first one.
+sampled_ext <- function(op, a, b = numeric(0), c = numeric(0), d = numeric(0), s = c(0, 0),
+                        i = c(0L, 0L, 0L), call = sys.call(-1L)) {
+  arrays <- if (op == 9L) list(b) else list(b, c, d)
+  for (arr in arrays) {
+    if (length(arr) != 0L && length(arr) != length(a)) fail("the arrays must have the same length", call)
+  }
+  res <- .Call(C_sampled_ext, op, a, b, c, d, as.double(s), as.integer(i))
+  check_failure(res, call)
+}
+
+weights_trapezoid_x <- function(x) sampled_ext(0L, check_vec(x, "x"))
+
+cumulative_trapezoid_x <- function(x, y) {
+  sampled_ext(1L, check_vec(x, "x"), check_vec(y, "y"))
+}
+
+cumulative_trapezoid <- function(y, dx) sampled_ext(2L, check_vec(y, "y"), s = c(check_num(dx, "dx"), 0))
+
+weights_simpson_x <- function(x) sampled_ext(3L, check_vec(x, "x"))
+
+cumulative_simpson_x <- function(x, y) sampled_ext(4L, check_vec(x, "x"), check_vec(y, "y"))
+
+weights_between <- function(x, a, b) {
+  sampled_ext(5L, check_vec(x, "x"), s = c(check_num(a, "a"), check_num(b, "b")))
+}
+
+simpson_x <- function(x, y) {
+  x <- check_vec(x, "x")
+  y <- check_vec(y, "y")
+  if (length(x) != length(y)) fail("x and y must have the same length", sys.call())
+  sampled_ext(6L, x, y)
+}
+
+# The forms with an uncertainty give list(value, uncertainty).
+trapezoid_x_u <- function(x, y, u_y) {
+  sampled_ext(7L, check_vec(x, "x"), check_vec(y, "y"), check_vec(u_y, "u_y"))
+}
+
+simpson_x_u <- function(x, y, u_y) {
+  sampled_ext(8L, check_vec(x, "x"), check_vec(y, "y"), check_vec(u_y, "u_y"))
+}
+
+trapezoid_xy_u <- function(x, u_x, y, u_y) {
+  sampled_ext(11L, check_vec(x, "x"), check_vec(u_x, "u_x"), check_vec(y, "y"), check_vec(u_y, "u_y"))
+}
+
+integral_u_with_common <- function(weights, y, u_y, u_common) {
+  sampled_ext(10L, check_vec(weights, "weights"), check_vec(y, "y"), check_vec(u_y, "u_y"),
+              s = c(check_num(u_common, "u_common"), 0))
+}
+
+# cov is an n by n matrix.
+integral_u_cov <- function(weights, y, cov) {
+  weights <- check_vec(weights, "weights")
+  if (!is.matrix(cov) || nrow(cov) != length(weights) || ncol(cov) != length(weights)) {
+    fail("cov must be a square matrix with one row per weight", sys.call())
+  }
+  sampled_ext(9L, weights, check_vec(y, "y"), as.double(t(cov)), call = sys.call())
+}
+
+peak_area_with_baseline <- function(x, y, u_y, i_start, i_end, n_base) {
+  sampled_ext(12L, check_vec(x, "x"), check_vec(y, "y"), check_vec(u_y, "u_y"),
+              i = c(check_int(i_start, "i_start"), check_int(i_end, "i_end"), check_int(n_base, "n_base")))
+}

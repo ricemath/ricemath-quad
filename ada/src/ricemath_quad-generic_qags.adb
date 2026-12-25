@@ -778,6 +778,196 @@ is
       return Adaptive ((F, True, 0.0, 0), A, B, 21, Opts, Capacity);
    end Qags;
 
+   Qagp_Points : aliased constant String := "points";
+
+   function Qagp
+     (F        : Gauss.Integrand;
+      A, B     : Real;
+      Points   : Real_Vector;
+      Opts     : Types.Options;
+      Capacity : Natural := Default_Capacity) return Types.Outcome
+   is
+      Bad     : constant String_Access := Invalid_Options (Opts);
+      Ordered : Boolean;
+      K       : constant Rule_Kind := (F, True, 0.0, 0);
+      Count   : Natural;
+      S       : State (Capacity);
+      First   : Rule_Estimate :=
+        (Result      => 0.0,
+         Abserr      => 0.0,
+         Resabs      => 0.0,
+         Resasc      => 0.0,
+         Evaluations => 0);
+      Lo      : Real;
+      Hi      : Real;
+      Result  : constant Integral := Initial_Value (Evaluation_Limit);
+      Ok      : Boolean;
+      Fail    : Types.Error;
+      Old     : Segment;
+      Mid     : Real;
+      Erro12  : Real;
+      Done    : Boolean := False;
+      Bound   : Real;
+      Err_Sum : Real;
+      Res_Sum : Real;
+
+      function Final return Types.Outcome;
+      function Final return Types.Outcome is
+      begin
+         Finish (S, First);
+         return
+           (Ok    => True,
+            Value =>
+              (Value         => S.Out_Value,
+               Abserr        => S.Out_Abserr,
+               Evaluations   => S.Evaluations,
+               Steps         => S.Steps,
+               Result_Status => S.Stat));
+      end Final;
+      function Points_Ordered return Boolean;
+      function Points_Ordered return Boolean is
+         Good : Boolean := True;
+         Last : Real := A;
+      begin
+         for P of Points loop
+            if not ((A < B and then Last < P and then P < B)
+                    or else (A > B and then Last > P and then P > B))
+            then
+               Good := False;
+            end if;
+            Last := P;
+         end loop;
+         return Good;
+      end Points_Ordered;
+
+      function Seed return Boolean;
+      function Seed return Boolean is
+      begin
+         Lo := A;
+         for I in 1 .. Count loop
+            Hi := (if I = Count then B else Points (Points'First + I - 1));
+            declare
+               R : constant Estimate_Result := Apply (K, Lo, Hi);
+            begin
+               if not R.Ok then
+                  Fail := R.Failure;
+                  return False;
+               end if;
+               First.Result := First.Result + R.Value.Result;
+               First.Abserr := First.Abserr + R.Value.Abserr;
+               First.Resabs := First.Resabs + R.Value.Resabs;
+               S.Segs (S.Len) :=
+                 (Lo,
+                  Hi,
+                  R.Value.Result,
+                  R.Value.Abserr,
+                  (if R.Value.Abserr /= 0.0
+                     and then R.Value.Abserr = R.Value.Resasc
+                   then 1
+                   else 0));
+               S.Len := S.Len + 1;
+            end;
+            Lo := Hi;
+         end loop;
+         return True;
+      end Seed;
+
+      function Refine return Boolean;
+      function Refine return Boolean is
+      begin
+         while S.Len < S.N loop
+            if 2 * 21 > Opts.Max_Evaluations - S.Evaluations then
+               S.Stat := Evaluation_Limit;
+               exit;
+            end if;
+            Bisect (K, 21, Opts, S, Old, Mid, Erro12, Ok, Fail);
+            if not Ok then
+               return False;
+            end if;
+            case Prepare (S, Old, Mid, Erro12) is
+               when Stop           =>
+                  exit;
+
+               when Go_On          =>
+                  null;
+
+               when Do_Extrapolate =>
+                  Extrapolate (S, Opts, Done);
+                  exit when Done;
+            end case;
+         end loop;
+         return True;
+      end Refine;
+   begin
+      if Bad /= null then
+         return (Ok => False, Failure => (Invalid_Input, Bad));
+      elsif not Floats.Is_Finite (A) or else not Floats.Is_Finite (B) then
+         return (Ok => False, Failure => Gauss.Limits_Error);
+      end if;
+      Ordered := Points_Ordered;
+      if Points'Length >= Capacity or else not Ordered then
+         return
+           (Ok      => False,
+            Failure => (Invalid_Input, Qagp_Points'Unchecked_Access));
+      elsif Points'Length = 0 then
+         return Qags (F, A, B, Opts, Capacity);
+      end if;
+      Count := Points'Length + 1;
+      if Count > Opts.Max_Evaluations / 21 then
+         return (Ok => True, Value => Result);
+      end if;
+      if not Seed then
+         return (Ok => False, Failure => Fail);
+      end if;
+      S.Evaluations := 21 * Count;
+      S.Errbnd := Tolerance (Opts, First.Result);
+      Bound := S.Errbnd;
+      if First.Abserr <= 100.0 * Floats.Epsilon * First.Resabs
+        and then First.Abserr > Bound
+      then
+         S.Stat := Roundoff;
+      end if;
+      if First.Abserr <= Bound or else S.Stat /= Converged then
+         return
+           (Ok    => True,
+            Value =>
+              (Value         => First.Result,
+               Abserr        => First.Abserr,
+               Evaluations   => 21 * Count,
+               Steps         => Count,
+               Result_Status => S.Stat));
+      end if;
+      for I in 0 .. S.Len - 1 loop
+         if S.Segs (I).Level /= 0 then
+            S.Segs (I).Abserr := First.Abserr;
+         end if;
+         S.Segs (I).Level := 0;
+      end loop;
+      Sums (S, Res_Sum, Err_Sum);
+      First.Abserr := Err_Sum;
+      if S.Len = Capacity then
+         return
+           (Ok    => True,
+            Value =>
+              (Value         => First.Result,
+               Abserr        => First.Abserr,
+               Evaluations   => 21 * Count,
+               Steps         => Count,
+               Result_Status => Subdivision_Limit));
+      end if;
+      Start (S, First, A, B);
+      S.Has_Level := True;
+      S.Level_Max := 1;
+      for I in 0 .. S.Len - 1 loop
+         S.Order (I) := I;
+      end loop;
+      Sort (S);
+      if not Refine then
+         return (Ok => False, Failure => Fail);
+      end if;
+      return Final;
+   end Qagp;
+
    Qagi_Limits : aliased constant String :=
      "qagi requires distinct limits with at least one infinite limit";
 

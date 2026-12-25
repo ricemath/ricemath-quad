@@ -74,6 +74,14 @@ export interface Integrators {
   cauchyPvInfinite(f: Integrand, c: number, options?: Options): Integral;
   /** Integral over the box lower..upper of 2 to 8 dimensions; options.limit is 25, 50 (default) or 100 boxes. */
   cubature(f: (x: Point) => number, lower: Samples, upper: Samples, options?: Options): Integral;
+  /** Degree 2 rule on a triangle; `vertices` holds 3 corners of 2 numbers, one after the other. */
+  triangleSym2(f: (x: Point) => number, vertices: Samples): number;
+  /** Degree 2 rule on a tetrahedron; `vertices` holds 4 corners of 3 numbers. */
+  tetrahedronSym2(f: (x: Point) => number, vertices: Samples): number;
+  /** Gauss rule of the given order on a triangle (corner layout as triangleSym2). */
+  triangleGauss(f: (x: Point) => number, vertices: Samples, order: number): number;
+  /** Gauss rule of the given order on a tetrahedron (corner layout as tetrahedronSym2). */
+  tetrahedronGauss(f: (x: Point) => number, vertices: Samples, order: number): number;
   gaussLegendre(f: Integrand, a: number, b: number, n: number): number;
   gaussKronrod(f: Integrand, a: number, b: number, pair: number): RuleEstimate;
   trapezoid(y: Samples, dx: number): number;

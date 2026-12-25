@@ -84,7 +84,7 @@ def camel(name: str) -> str:
 
 
 def header_names() -> set[str]:
-    """Base names of the functions in the header (without the rm_quad_ prefix and _f32)."""
+    """Return the base names of the functions in the header (no rm_quad_ prefix, no _f32)."""
     text = re.sub(r"/\*.*?\*/", "", HEADER.read_text(), flags=re.DOTALL)
     names = re.findall(r"\brm_quad_(\w+)\(", text)
     names = [n for n in names if not n.startswith("fn")]
@@ -94,7 +94,7 @@ def header_names() -> set[str]:
 
 
 def _array_check(name: str, kind: str, first: str) -> str:
-    """The length guard for an array argument that follows the first array."""
+    """Return the length guard for an array argument that follows the first array."""
     msg = {
         "A": (f"{name}.count == {first}.count", f"length differs from {first}"),
         "A2": (f"{name}.count == {first}.count * {first}.count", "length is not n * n"),
@@ -107,7 +107,7 @@ def _array_check(name: str, kind: str, first: str) -> str:
 
 
 def _scalar(name: str, kind: str, default: str, t: str, p: str) -> tuple[str, str, str]:
-    """Declaration, C argument and extra line for a non-array token."""
+    """Return the declaration, C argument and extra line for a non-array token."""
     if kind == "F":
         return f"_ {name}: ({t}) throws -> {t}", f"callback{p}, ctx", ""
     if kind == "FN":
@@ -136,14 +136,14 @@ def _output(out: str, t: str, sfx: str, first: str) -> tuple[str, str, str]:
     return f"var out = rm_quad_{names[out]}{sfx}()", f"{out}<{t}>", f"{out}<{t}>(out)"
 
 
-def _wrap(call: str, result: str, body: list[str], ret: str, box: str | None, t: str) -> list[str]:
-    """The statements of the function body, with or without a callback box."""
+def _wrap(call: str, result: str, body: list[str], ret: str, box: str | None) -> list[str]:
+    """Return the statements of the function body, with or without a callback box."""
     if box is None:
         pre, ind = [], "        "
     else:
         pre = [
             f"        return try withoutActuallyEscaping(f) {{ (fe) throws -> {ret} in",
-            f"            let box = {box}<{t}>(fe)",
+            f"            let box = {box}(fe)",
             "            let ctx = Unmanaged.passUnretained(box).toOpaque()",
         ]
         ind = "            "
@@ -161,7 +161,9 @@ def _wrap(call: str, result: str, body: list[str], ret: str, box: str | None, t:
     return lines
 
 
-def _tokens(toks: list[str], t: str, p: str) -> tuple[list[str], list[str], list[str], list[str], str]:
+def _tokens(
+    toks: list[str], t: str, p: str
+) -> tuple[list[str], list[str], list[str], list[str], str]:
     """Walk the parameter tokens: declarations, C arguments, checks, extras, first array."""
     decl, cargs, checks, extra = [], [], [], []
     first = ""
@@ -191,32 +193,34 @@ def _tokens(toks: list[str], t: str, p: str) -> tuple[list[str], list[str], list
     return decl, cargs, checks, extra, first
 
 
-def emit(base: str, params: str, out: str, single: bool) -> str:
-    """One Swift function for one precision."""
+def emit(base: str, params: str, out: str, *, single: bool) -> str:
+    """Return one Swift function for one precision."""
     t = "Float" if single else "Double"
     sfx = "_f32" if single else ""
     toks = params.split()
     decl, cargs, checks, extra, first = _tokens(toks, t, "F" if single else "D")
     if base == "cubature":
         checks.append(
-            'guard upper.count == lower.count else { throw QuadError.invalid("upper", "length differs from lower") }'
+            "guard upper.count == lower.count else "
+            '{ throw QuadError.invalid("upper", "length differs from lower") }'
         )
     oextra, ret, result = _output(out, t, sfx, first)
     extra.append(oextra)
-    call = f"rm_quad_{base}{sfx}({', '.join(cargs + ['&out' if out != 'buf' else '&buf', '&detail'])})"
-    body = ["var detail = rm_quad_error_detail()"] + extra
+    outarg = "&out" if out != "buf" else "&buf"
+    call = f"rm_quad_{base}{sfx}({', '.join([*cargs, outarg, '&detail'])})"
+    body = ["var detail = rm_quad_error_detail()", *extra]
     box = None
     if any(k.endswith((":F", ":FN")) for k in toks):
-        box = "BoxN" if ":FN" in params else "Box"
+        box = ("BoxN" if ":FN" in params else "Box") + f"<{t}>"
     lines = [f"    public static func {camel(base)}({', '.join(decl)}) throws -> {ret} {{"]
     lines += [f"        {c}" for c in checks]
-    lines += _wrap(call, result, body, ret, box, t)
+    lines += _wrap(call, result, body, ret, box)
     lines.append("    }")
     return "\n".join(lines)
 
 
 def generate() -> str:
-    """The text of Quad.swift."""
+    """Return the text of Quad.swift."""
     listed = {s[0] for s in SPECS} | set(HAND)
     names = header_names()
     if names != listed:
@@ -224,7 +228,7 @@ def generate() -> str:
     parts = [BANNER, "import CRiceMathQuad\n", "extension Quad {"]
     for base, params, out in SPECS:
         for single in (False, True):
-            parts.extend((emit(base, params, out, single), ""))
+            parts.extend((emit(base, params, out, single=single), ""))
     parts.append("}\n")
     return "\n".join(parts)
 
