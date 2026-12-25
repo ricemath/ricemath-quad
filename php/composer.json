@@ -1,0 +1,16 @@
+{
+    "name": "ricemath/quad",
+    "description": "Numerical integration (quadrature) for PHP over the ricemath-quad C library",
+    "type": "library",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://ricemath.com",
+    "require": {
+        "php": ">=8.2",
+        "ext-ffi": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "RiceMath\\Quad\\": "src/"
+        }
+    }
+}
