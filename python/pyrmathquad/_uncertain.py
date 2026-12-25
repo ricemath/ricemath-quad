@@ -104,9 +104,7 @@ def _make(name: str, suffix: str) -> object:
             call_args.append(ct.byref(result))
         check(function(*call_args, ct.byref(detail)), detail)
         if kind == "fill":
-            return (
-                np.array(result) if np is not None and _is_numpy(args) else list(result)
-            )
+            return np.array(result) if np is not None and _is_numpy(args) else list(result)
         return result.value if kind == "one" else (result.value, result.uncertainty)
 
     call.__name__ = name + suffix
