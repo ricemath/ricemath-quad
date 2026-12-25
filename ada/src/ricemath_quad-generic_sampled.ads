@@ -73,9 +73,7 @@ is
 
    --  Running trapezoid area; Running (first) is 0.
    procedure Cumulative_Trapezoid_X
-     (X, Y    : Real_Array;
-      Running : out Real_Array;
-      Status  : out Status_Result);
+     (X, Y : Real_Array; Running : out Real_Array; Status : out Status_Result);
 
    --  Running trapezoid area at the spacing Dx.
    procedure Cumulative_Trapezoid
@@ -93,9 +91,7 @@ is
 
    --  Running Simpson area at uneven positions.
    procedure Cumulative_Simpson_X
-     (X, Y    : Real_Array;
-      Running : out Real_Array;
-      Status  : out Status_Result);
+     (X, Y : Real_Array; Running : out Real_Array; Status : out Status_Result);
 
    --  Trapezoid weights for the limits A < B inside the positions.
    procedure Weights_Between
@@ -121,7 +117,8 @@ is
      (Weights, Y, U_Y : Real_Array; U_Common : Real) return Uncertain_Result;
 
    --  Trapezoid area with uncertain positions (U_X) and values (U_Y).
-   function Trapezoid_XY_U (X, U_X, Y, U_Y : Real_Array) return Uncertain_Result;
+   function Trapezoid_XY_U
+     (X, U_X, Y, U_Y : Real_Array) return Uncertain_Result;
 
    --  Peak area above a straight baseline. I_Start, I_End and N_Base count
    --  from zero as in the Rust code: sample 0 is X (X'First).

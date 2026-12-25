@@ -118,8 +118,7 @@ is
    Few_Reason    : aliased constant String :=
      "at least two coordinates are required";
    X_Fin_Reason  : aliased constant String := "coordinates must be finite";
-   Rise_Reason   : aliased constant String :=
-     "coordinates must rise strictly";
+   Rise_Reason   : aliased constant String := "coordinates must rise strictly";
    Size_Reason   : aliased constant String :=
      "slices must have the lengths that the call requires";
    Samp_Reason   : aliased constant String := "samples must be finite";
@@ -239,9 +238,7 @@ is
       K : constant Real := S / 6.0;
    begin
       return
-        [K * (2.0 - H1 / H0),
-         K * (S * S / (H0 * H1)),
-         K * (2.0 - H0 / H1)];
+        [K * (2.0 - H1 / H0), K * (S * S / (H0 * H1)), K * (2.0 - H0 / H1)];
    end Pair_Weights;
 
    --  Weights times Y (First .. First + 2).
@@ -281,9 +278,7 @@ is
    end Weights_Trapezoid_X;
 
    procedure Cumulative_Trapezoid_X
-     (X, Y    : Real_Array;
-      Running : out Real_Array;
-      Status  : out Status_Result)
+     (X, Y : Real_Array; Running : out Real_Array; Status : out Status_Result)
    is
       XX  : constant Real_Array (1 .. X'Length) := X;
       Bad : constant String_Access :=
@@ -389,7 +384,8 @@ is
       XX  : constant Real_Array (1 .. X'Length) := X;
       Bad : constant String_Access :=
         First
-          (Check_X (XX), First (Check_Len (X'Length, Y'Length), Check_Samples (Y)));
+          (Check_X (XX),
+           First (Check_Len (X'Length, Y'Length), Check_Samples (Y)));
    begin
       if Bad /= null then
          return Fail_V (Bad);
@@ -412,7 +408,8 @@ is
                Sum :=
                  Sum
                  + Dot3
-                     (Pair_Weights (XX (I + 1) - XX (I), XX (I + 2) - XX (I + 1)),
+                     (Pair_Weights
+                        (XX (I + 1) - XX (I), XX (I + 2) - XX (I + 1)),
                       YY,
                       I);
             end;
@@ -430,9 +427,7 @@ is
    end Simpson_X;
 
    procedure Cumulative_Simpson_X
-     (X, Y    : Real_Array;
-      Running : out Real_Array;
-      Status  : out Status_Result)
+     (X, Y : Real_Array; Running : out Real_Array; Status : out Status_Result)
    is
       XX  : constant Real_Array (1 .. X'Length) := X;
       Bad : constant String_Access :=
@@ -565,12 +560,13 @@ is
    end Trapezoid_X_U;
 
    function Simpson_X_U
-     (X, Y, U_Y : Real_Array; Work : in out Real_Array)
-      return Uncertain_Result
+     (X, Y, U_Y : Real_Array; Work : in out Real_Array) return Uncertain_Result
    is
       Bad : constant String_Access :=
         First
-          (First (Check_Len (X'Length, Y'Length), Check_Len (X'Length, U_Y'Length)),
+          (First
+             (Check_Len (X'Length, Y'Length),
+              Check_Len (X'Length, U_Y'Length)),
            First (Check_Samples (Y), Check_Unc (U_Y)));
       St  : Status_Result;
    begin
@@ -627,8 +623,7 @@ is
             end if;
             Var := 0.0;
          end if;
-         return
-           (Ok => True, Value => Value, Uncertainty => Floats.Sqrt (Var));
+         return (Ok => True, Value => Value, Uncertainty => Floats.Sqrt (Var));
       end;
    end Integral_U_Cov;
 
@@ -642,7 +637,8 @@ is
               Check_Len (Weights'Length, U_Y'Length)),
            First
              (First (Check_Samples (Weights), Check_Samples (Y)),
-              First (Check_Unc (U_Y), Check_Unc (Real_Array'(1 => U_Common)))));
+              First
+                (Check_Unc (U_Y), Check_Unc (Real_Array'(1 => U_Common)))));
    begin
       if Bad /= null then
          return Fail_U (Bad);
@@ -666,15 +662,20 @@ is
       end;
    end Integral_U_With_Common;
 
-   function Trapezoid_XY_U (X, U_X, Y, U_Y : Real_Array) return Uncertain_Result
+   function Trapezoid_XY_U
+     (X, U_X, Y, U_Y : Real_Array) return Uncertain_Result
    is
       XX  : constant Real_Array (1 .. X'Length) := X;
       Bad : constant String_Access :=
         First
           (First (Check_X (XX), Check_Len (X'Length, U_X'Length)),
            First
-             (First (Check_Len (X'Length, Y'Length), Check_Len (X'Length, U_Y'Length)),
-              First (Check_Samples (Y), First (Check_Unc (U_X), Check_Unc (U_Y)))));
+             (First
+                (Check_Len (X'Length, Y'Length),
+                 Check_Len (X'Length, U_Y'Length)),
+              First
+                (Check_Samples (Y),
+                 First (Check_Unc (U_X), Check_Unc (U_Y)))));
    begin
       if Bad /= null then
          return Fail_U (Bad);
@@ -703,8 +704,7 @@ is
                Var := Var + (P * P + Q * Q);
             end;
          end loop;
-         return
-           (Ok => True, Value => Value, Uncertainty => Floats.Sqrt (Var));
+         return (Ok => True, Value => Value, Uncertainty => Floats.Sqrt (Var));
       end;
    end Trapezoid_XY_U;
 
@@ -782,8 +782,7 @@ is
                end;
             end loop;
          end;
-         return
-           (Ok => True, Value => Value, Uncertainty => Floats.Sqrt (Var));
+         return (Ok => True, Value => Value, Uncertainty => Floats.Sqrt (Var));
       end;
    end Peak_Area_With_Baseline;
 end Ricemath_Quad.Generic_Sampled;
