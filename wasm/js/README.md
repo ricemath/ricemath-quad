@@ -90,6 +90,8 @@ Both `quad.f64` (double precision) and `quad.f32` (single precision) have every 
 | [`oouraCos`](#oouracos) | Adds up the area under a curve times a cosine, from 0 to for ever. |
 | [`filonSin`](#filonsin) | Adds up the area under a curve times a sine between two points. |
 | [`filonCos`](#filoncos) | Adds up the area under a curve times a cosine between two points. |
+| [`cauchyPv`](#cauchypv) | Adds up the area under a curve divided by (x - c) between two points, when the curve goes to infinity at c and the two sides cancel. |
+| [`cauchyPvInfinite`](#cauchypvinfinite) | Adds up the area under a curve divided by (x - c) over the whole line, when the two sides of c cancel. |
 | [`cubature`](#cubature) | Adds up the volume under a function of 2 to 8 numbers over a box. |
 | [`defaults`](#defaults) | Gives the default accuracy settings. |
 
@@ -719,6 +721,75 @@ console.log(quad.f32.filonCos(f, 0, 3, 0).value.toPrecision(5));
 ```
 
 - **Method:** It uses the same rule as `filonSin`, with the cosine.
+
+### `cauchyPv`
+
+- **In plain words:** Adds up the area under f(x) / (x - c) between a and b when the curve goes to infinity at c and the two sides cancel (the principal value). Give f without the factor 1 / (x - c).
+
+- **Call:** `quad.f64.cauchyPv(f, a, b, c, options?): Integral`; single precision: `quad.f32.cauchyPv(f, a, b, c, options?)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `(x: number) => number` | in X, out Y | The function without the factor 1 / (x - c). | Must return a finite number near c |
+| a | `number` | X | Lower end. | Finite; below b |
+| b | `number` | X | Upper end. | Finite |
+| c | `number` | X | The pole. | Finite; not equal to a or b; outside the range the integral is an ordinary one |
+| options | `Options`, optional | `epsabs` X·Y; `epsrel` none; `maxEvaluations` count; `limit` boxes | Accuracy goals and the call budget. Omitted fields use `defaults()`. `limit` is the number of pieces (default 50). | `epsabs`, `epsrel` finite and at least 0; `maxEvaluations` integer from 1; `limit` unsigned integer |
+
+- **Result:** `Integral`: `value` (X·Y, the principal value), `abserr` (X·Y, the error estimate, with the rounding-noise level near `c`), `evaluations` (count of calls of `f`; a difference quotient counts two), `steps` (count) and `status` (string, `converged` when the goal is met). A status other than `converged` is a result, not an exception.
+- **Errors:** `QuadError` code 3 `INVALID_INPUT` for a bad argument; correct the argument that `reason` names. Code 2 `NON_FINITE_VALUE` when `f` returns NaN or infinity. An error that `f` throws reaches you unchanged; it never crosses the module call.
+- **Single precision:** `quad.f32.cauchyPv` rounds to 32 bits. The last line of the example shows it.
+- **Example:**
+
+```js
+import { load } from '@ricemath/quad';
+const quad = await load();
+const r = quad.f64.cauchyPv(() => 1, 0, 1, 0.25);
+console.log(r.value.toPrecision(12), r.status);
+console.log(quad.f32.cauchyPv(() => 1, 0, 1, 0.25).value.toPrecision(5));
+```
+
+```text
+1.09861228867 converged
+1.0986
+```
+
+- **Method:** The part within the distance d of c (d is the nearer end) is the integral from 0 to d of (f(c + t) - f(c - t)) / t. The rest is an ordinary integral. Both use `qags`.
+
+### `cauchyPvInfinite`
+
+- **In plain words:** Adds up the area under f(x) / (x - c) over the whole line as a principal value. Give f without the factor 1 / (x - c).
+
+- **Call:** `quad.f64.cauchyPvInfinite(f, c, options?): Integral`; single precision: `quad.f32.cauchyPvInfinite(f, c, options?)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | `(x: number) => number` | in X, out Y | The function without the factor 1 / (x - c). | Must return a finite number; f(x) / x must fall fast enough |
+| c | `number` | X | The pole. | Finite |
+| options | `Options`, optional | `epsabs` X·Y; `epsrel` none; `maxEvaluations` count; `limit` boxes | Accuracy goals and the call budget. Omitted fields use `defaults()`. `limit` is the number of pieces (default 50). | `epsabs`, `epsrel` finite and at least 0; `maxEvaluations` integer from 1; `limit` unsigned integer |
+
+- **Result:** `Integral`: `value` (X·Y, the principal value), `abserr` (X·Y, the error estimate, with the rounding-noise level near `c`), `evaluations` (count of calls of `f`; a difference quotient counts two), `steps` (count) and `status` (string, `converged` when the goal is met). A status other than `converged` is a result, not an exception.
+- **Errors:** `QuadError` code 3 `INVALID_INPUT` for a bad argument; correct the argument that `reason` names. Code 2 `NON_FINITE_VALUE` when `f` returns NaN or infinity. An error that `f` throws reaches you unchanged; it never crosses the module call.
+- **Single precision:** `quad.f32.cauchyPvInfinite` rounds to 32 bits. The last line of the example shows it.
+- **Example:**
+
+```js
+import { load } from '@ricemath/quad';
+const quad = await load();
+const f = x => 1 / (1 + x * x);
+const r = quad.f64.cauchyPvInfinite(f, 0.5);
+console.log(r.value.toPrecision(12), r.status);
+console.log(quad.f32.cauchyPvInfinite(f, 0.5).value.toPrecision(5));
+```
+
+```text
+-1.25663706144 converged
+-1.2566
+```
+
+- **Method:** It integrates (f(c + t) - f(c - t)) / t from 0 to infinity with `qagi`. For this f the value is -pi c / (1 + c^2).
 
 ### `cubature`
 
