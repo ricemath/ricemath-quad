@@ -12,10 +12,6 @@ def _lang(name: str, url: str) -> str:
     return f"[{name}]({B}{url})"
 
 
-def _wait(name: str, key: str) -> str:
-    return f"[{name} (under construction)]({B}docs/pages/under-construction.md#{key})"
-
-
 LANGUAGES = "**Languages:** " + " | ".join(
     [_lang("Rust", "README.md"), _lang("Go", "go/README.md"), _lang("Python", "python/README.md"),
      _lang("JavaScript and TypeScript", "wasm/js/README.md"), _lang("C", "docs/c-api.md"),
