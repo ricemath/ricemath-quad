@@ -18,7 +18,7 @@ const gate = readFileSync(
   "utf8",
 );
 const tools =
-  "aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cobc cppcheck g++ gcc gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild maturin node perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc eslint prettier".split(
+  "aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cobc cppcheck fpm g++ gcc gfortran gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild maturin node perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc eslint prettier".split(
     " ",
   );
 const targets = [
@@ -474,6 +474,8 @@ const providers = {
   "clang-tidy": /clang-tidy/,
   cobc: /gnucobol3/,
   cppcheck: /cppcheck/,
+  fpm: /\bfpm\b/,
+  gfortran: /gfortran/,
   gofumpt: /mvdan\.cc\/gofumpt@v\d/,
   goimports: /x\/tools\/cmd\/goimports@v\d/,
   "golangci-lint": /golangci-lint\/v2\/cmd\/golangci-lint@v\d/,
@@ -566,6 +568,14 @@ test("Given all workflows, when checked, then each owns its jobs and uses portab
   }
 });
 
+// Maven and NuGet ship the baseline archives of the older targets: no level builds, no Windows on ARM64 yet.
+function shippedMatrix(text) {
+  return text
+    .split("- target: ")
+    .slice(1)
+    .filter((block) => /level: baseline\n/.test(block) && !block.startsWith("aarch64-pc-windows"))
+    .map((block) => [block.split("\n")[0], /os: (\S+)/.exec(block)[1]]);
+}
 test("Given the Maven workflow, when started manually, then publishing is disabled even for a tag", () => {
   const workflow = workflowText("maven.yml");
   const publish = workflow.slice(workflow.indexOf("\n  publish:"));
@@ -576,7 +586,7 @@ test("Given the Maven workflow, when started manually, then publishing is disabl
     assert.doesNotMatch(line, /\/\.github\/workflows\//);
   }
   const matrix = (text) => [...text.matchAll(/- target: (\S+)\n\s+os: (\S+)/g)].map((match) => match.slice(1));
-  assert.deepEqual(matrix(workflow), matrix(workflowText("c-release.yml")));
+  assert.deepEqual(matrix(workflow), shippedMatrix(workflowText("c-release.yml")));
   assert.doesNotMatch(workflow, /java\/stage\//);
   assert.match(workflow, /path: java\/target\/stage\/native/);
 });
@@ -596,5 +606,5 @@ test("Given the NuGet workflow, when read, then only a v tag publishes and every
   }
   const matrix = (text) => [...text.matchAll(/- target: (\S+)\n\s+os: (\S+)/g)].map((match) => match[2]);
   const nuget = [...workflow.matchAll(/- rid: (\S+)\n\s+os: (\S+)/g)].map((match) => match[2]);
-  assert.deepEqual(nuget, matrix(workflowText("c-release.yml")));
+  assert.deepEqual(nuget, shippedMatrix(workflowText("c-release.yml")).map((entry) => entry[1]));
 });
