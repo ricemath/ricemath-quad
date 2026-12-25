@@ -112,6 +112,6 @@ fn evaluation_budget_is_respected() {
         &mut w,
     )
     .unwrap();
-    assert!(calls <= 40 + 21, "{calls}");
-    assert_eq!(r.evaluations, calls - 0);
+    assert!(calls <= 40, "{calls}");
+    assert_eq!(r.evaluations, calls);
 }

@@ -40,10 +40,15 @@ fn noise_level<T: Float>(scale: T) -> T {
     T::from_f64(NOISE_FACTOR) * T::EPSILON * scale
 }
 
-fn options_with_floor<T: Float>(options: &Options<T>, level: T, used: u32) -> Options<T> {
+fn options_with_floor<T: Float>(
+    options: &Options<T>,
+    level: T,
+    used: u32,
+    per_call: u32,
+) -> Options<T> {
     let mut o = *options;
     o.epsabs = options.epsabs.max(level);
-    o.max_evaluations = options.max_evaluations.saturating_sub(used).max(1);
+    o.max_evaluations = (options.max_evaluations.saturating_sub(used) / per_call).max(1);
     o
 }
 
@@ -61,8 +66,8 @@ fn first_bad(a: Status, b: Status) -> Status {
 /// finite and have the argument units of `f`. The value and `abserr` have units of `f(x)`.
 /// `epsrel` is unitless. If `c` is outside `[a, b]` the integral is an ordinary one. The
 /// value does not exist for `c = a` or `c = b`; that is an error. The result holds the value, the sum of the error
-/// estimates (with the rounding-noise level of the module doc), the number of calls of `f` (the
-/// two evaluations of each difference count as two) and the status of the first part that did not converge.
+/// estimates (with the rounding-noise level of the module doc), the number of calls of `f` (each difference
+/// quotient counts as two) and the status of the first part that did not converge.
 /// The work memory is used twice, one part after the other.
 ///
 /// # Errors
@@ -113,18 +118,27 @@ pub fn cauchy_pv<T: Float, F: FnMut(T) -> T, const N: usize>(
             return Err(Error::NonFiniteValue { x, value: v });
         }
     }
-    let level = noise_level(fc.abs().max(fl.abs()).max(fr.abs()));
+    let scale = fc.abs().max(fl.abs()).max(fr.abs());
+    let level = noise_level(scale);
+    let mut calls = 3_u32;
     let sym = qags(
-        |t| (f(c + t) - f(c - t)) / t,
+        |t| {
+            calls += 2;
+            (f(c + t) - f(c - t)) / t
+        },
         T::ZERO,
         d,
-        &options_with_floor(options, level, 3),
+        &options_with_floor(options, level, 3, 2),
         work,
     )?;
     let mut total = Integral {
         value: sym.value,
-        abserr: sym.abserr + level,
-        evaluations: sym.evaluations + 3,
+        // The end c + d (or c - d) is rounded: its error of EPSILON * max(|a|, |b|, |c|) moves
+        // the symmetric interval, and the integrand there is about F / d.
+        abserr: sym.abserr
+            + level
+            + T::EPSILON * a.abs().max(b.abs()).max(c.abs()) * scale / d,
+        evaluations: calls,
         steps: sym.steps,
         status: sym.status,
     };
@@ -140,7 +154,7 @@ pub fn cauchy_pv<T: Float, F: FnMut(T) -> T, const N: usize>(
         |x| f(x) / (x - c),
         lo,
         hi,
-        &options_with_floor(options, T::ZERO, total.evaluations),
+        &options_with_floor(options, T::ZERO, total.evaluations, 1),
         work,
     )?;
     total.value += rest.value;
@@ -197,10 +211,10 @@ pub fn cauchy_pv_infinite<T: Float, F: FnMut(T) -> T, const N: usize>(
         |t| (f(c + t) - f(c - t)) / t,
         T::ZERO,
         T::INFINITY,
-        &options_with_floor(options, level, 1),
+        &options_with_floor(options, level, 1, 2),
         work,
     )?;
     r.abserr += level;
-    r.evaluations += 1;
+    r.evaluations = 2 * r.evaluations + 1;
     Ok(r)
 }
