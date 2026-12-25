@@ -1,1 +1,2 @@
 Start: C, C#, Java, Python, MATLAB done by earlier run. Now Perl, R, Fortran, COBOL, XLL (if folders exist), then gate.
+Perl table+POD done; writing perl/t/03-principal-value.t; building capi lib for tests.
