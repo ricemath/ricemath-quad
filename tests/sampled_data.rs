@@ -48,8 +48,8 @@ fn max_abs(v: &[f64]) -> f64 {
     v.iter().fold(0.0_f64, |m, a| m.max(a.abs()))
 }
 
-fn is_invalid<T: core::fmt::Debug>(r: Result<T, Error<f64>>) -> bool {
-    matches!(r, Err(Error::InvalidInput { .. }))
+fn is_invalid<T>(r: Result<T, Error<f64>>) -> bool {
+    r.is_err_and(|e| matches!(e, Error::InvalidInput { .. }))
 }
 
 #[test]
