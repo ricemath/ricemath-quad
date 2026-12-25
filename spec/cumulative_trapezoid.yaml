@@ -1,0 +1,28 @@
+# Spec of one public item; checked by tools/check_specs.py.
+# Moved from the draft docs/sverif/proposed/cumulative_trapezoid.yaml (same name and arguments).
+name: cumulative_trapezoid
+module: sampled
+status: implemented
+row: QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS
+signature: "pub fn cumulative_trapezoid<T: Float>(y: &[T], dx: T, out: &mut [T]) -> Result<(), Error<T>>"
+summary: "Running trapezoid integral of equally spaced samples."
+method: "out[0] = 0, out[i] = out[i-1] + dx (y[i-1] + y[i]) / 2"
+quadpack: "none"
+fixture: samples/all
+citations:
+  - source: "task text of QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS (piecewise-linear integration, derived for this task)"
+    locator: "missing"
+    read: via
+    via: "the task text; no source code of another library was read"
+validation:
+  - route: O
+    what: "exact fractions (tools/oracle/gen_sampled.py, tests/data/sampled_cases.tsv); the fixture key above names the nearest existing fixture file of the checker; |y - o| <= 1e-13 scale"
+    test: tests/sampled_data.rs
+  - route: X
+    what: "hand cases of the task text in exact dyadic arithmetic (out = [0, 0.25, 1, 2.25] for dx = 0.5)"
+    test: tests/sampled_data.rs
+  - route: P
+    what: "out[0] = 0; one sample gives [0]; a wrong output length or a non-finite dx gives InvalidInput"
+    test: tests/sampled_data.rs
+evaluations: "none (sampled data)"
+types: [f32, f64]
