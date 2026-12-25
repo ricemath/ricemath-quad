@@ -6,13 +6,21 @@ mod common;
 #[path = "../tests/qagp.rs"]
 mod qagp_validation;
 
+#[path = "../tests/common/oscillatory.rs"]
+mod oscillatory_rows;
+
 use std::io::{self, Write};
 
 use common::replay::{self, Report, RuleReport};
+use ricemath_quad::cubature::{
+    CubBox, cubature, genz_malik_box, genz_malik_rule, nested2, nested3, tetrahedron_gauss,
+    tetrahedron_sym2, triangle_gauss, triangle_sym2,
+};
+use ricemath_quad::principal_value::{cauchy_pv, cauchy_pv_infinite};
 use ricemath_quad::{
-    EpsilonTable, Float, GAUSS_LEGENDRE_ORDERS, Pair, Workspace, adaptive_simpson, exp_sinh,
-    gauss_kronrod, gauss_legendre, qag, qagi, qags, romberg, simpson, sinh_sinh, tanh_sinh,
-    trapezoid, trapezoid_x,
+    EpsilonTable, Error, Float, GAUSS_LEGENDRE_ORDERS, Options, Pair, Status, Workspace,
+    adaptive_simpson, exp_sinh, gauss_kronrod, gauss_legendre, qag, qagi, qags, romberg, simpson,
+    sinh_sinh, tanh_sinh, trapezoid, trapezoid_x,
 };
 
 struct Json<W> {
@@ -59,6 +67,41 @@ impl<W: Write> Json<W> {
         self.other_routines::<T>(kind)?;
         self.rules::<T>(kind)?;
         self.samples::<T>(kind)
+    }
+
+    /// The functions that have reference rows for `f64` only (the fixtures hold no `f32` rows).
+    fn reference_rows(&mut self) -> io::Result<()> {
+        for (name, t) in cubature_tallies() {
+            self.tally(name, &t)?;
+        }
+        for name in ["ooura_sin", "ooura_cos", "filon_sin", "filon_cos"] {
+            let cases = oscillatory_rows::cases(name);
+            let mut t = Tally::default();
+            for c in &cases {
+                assert!(c.converged, "{name} {}", c.label);
+                t.add(c.ratio(), 1.0);
+            }
+            self.tally(name, &t)?;
+        }
+        let (finite, infinite) = pv_tallies();
+        self.tally("cauchy_pv", &finite)?;
+        self.tally("cauchy_pv_infinite", &infinite)
+    }
+
+    fn tally(&mut self, name: &str, t: &Tally) -> io::Result<()> {
+        let errors = if t.error_rows > 0 {
+            format!("\"error_rows\":{},", t.error_rows)
+        } else {
+            String::new()
+        };
+        self.entry(
+            name,
+            "f64",
+            &format!(
+                "\"rows\":{},{errors}\"max_o_ratio\":{:.3e}",
+                t.rows, t.max_ratio
+            ),
+        )
     }
 
     fn adaptive_routines<T: Float>(&mut self, kind: &str) -> io::Result<()> {
@@ -188,6 +231,273 @@ impl<W: Write> Json<W> {
     }
 }
 
+const CUBATURE_ROWS: &str = include_str!("../tests/fixtures/cubature.tsv");
+const PV_ROWS: &str = include_str!("../tests/fixtures/principal_value.tsv");
+
+/// The rows counted and the largest error in units of the tolerance of the test of the function.
+#[derive(Default)]
+struct Tally {
+    rows: usize,
+    error_rows: usize,
+    max_ratio: f64,
+}
+
+impl Tally {
+    /// Count one value row: `err` is the absolute error and `tol` the tolerance of the test.
+    fn add(&mut self, err: f64, tol: f64) {
+        self.rows += 1;
+        self.max_ratio = self.max_ratio.max(err / tol);
+    }
+}
+
+fn cub_row(key: &str, n: usize) -> f64 {
+    for line in CUBATURE_ROWS.lines().filter(|l| !l.starts_with('#')) {
+        let c: Vec<&str> = line.split('\t').collect();
+        if c[0] == key && c[1] == n.to_string() {
+            return c[2].parse().unwrap_or(f64::NAN);
+        }
+    }
+    panic!("no cubature row {key} {n}");
+}
+
+fn cub_keys(prefix: &str) -> Vec<(String, usize)> {
+    CUBATURE_ROWS
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .map(|l| l.split('\t').collect::<Vec<_>>())
+        .filter(|c| c[0].starts_with(prefix))
+        .map(|c| (c[0].to_owned(), c[1].parse().unwrap_or(0)))
+        .collect()
+}
+
+fn cub_exps(key: &str, prefix: &str) -> Vec<i32> {
+    key[prefix.len()..]
+        .split('_')
+        .map(|s| s.parse().unwrap_or(0))
+        .collect()
+}
+
+fn cub_run(
+    f: impl FnMut(&[f64]) -> f64,
+    n: usize,
+    rel: f64,
+    cap: usize,
+) -> ricemath_quad::Integral<f64> {
+    let mut o = Options::<f64>::default();
+    o.epsabs = 0.0;
+    o.epsrel = rel;
+    o.max_evaluations = 4_000_000;
+    let mut boxes = vec![CubBox::<f64>::new(); cap];
+    cubature(f, &vec![0.0; n], &vec![1.0; n], &o, &mut boxes).expect("cubature fixture run")
+}
+
+fn cubature_tallies() -> Vec<(&'static str, Tally)> {
+    let mut rule = Tally::default();
+    for n in 2..=8 {
+        let r = genz_malik_rule::<f64>(n).expect("genz_malik_rule");
+        for (i, got) in r.w7.iter().enumerate() {
+            let want = cub_row(&format!("w7_{}", i + 1), n);
+            rule.add((got - want).abs(), 1e-14 * want.abs().max(1.0));
+        }
+        for (i, got) in r.w5.iter().enumerate() {
+            let want = cub_row(&format!("w5_{}", i + 1), n);
+            rule.add((got - want).abs(), 1e-14 * want.abs().max(1.0));
+        }
+    }
+    rule.add(
+        (genz_malik_rule::<f64>(3).expect("rule").c - cub_row("radius_c", 0)).abs(),
+        1e-15,
+    );
+
+    let mut gm_box = Tally::default();
+    for (key, n) in cub_keys("mono_") {
+        let e = cub_exps(&key, "mono_");
+        let r = genz_malik_box(
+            |x: &[f64]| x.iter().zip(&e).map(|(v, p)| v.powi(*p)).product(),
+            &vec![0.0; n],
+            &vec![1.0; n],
+        )
+        .expect("genz_malik_box");
+        gm_box.add((r.value - cub_row(&key, n)).abs(), 1e-14);
+    }
+
+    // The tolerance of the test is the error estimate of the call itself.
+    let mut cub = Tally::default();
+    for n in [2, 3, 5] {
+        let r = cub_run(|x| x.iter().sum::<f64>().exp(), n, 1e-8, 20_000);
+        assert_eq!(r.status, Status::Converged, "exp_sum n={n}");
+        cub.add((r.value - cub_row("exp_sum", n)).abs(), r.abserr);
+        let rel = if n == 5 { 1e-2 } else { 1e-6 };
+        let r = cub_run(
+            |x| {
+                x.iter()
+                    .map(|v| (-25.0 * (v - 0.5) * (v - 0.5)).exp())
+                    .product()
+            },
+            n,
+            rel,
+            60_000,
+        );
+        assert_eq!(r.status, Status::Converged, "peak n={n}");
+        cub.add((r.value - cub_row("peak", n)).abs(), r.abserr);
+        let r = cub_run(
+            |x| x.iter().map(|v| 1.0 / v.sqrt()).product(),
+            n,
+            1e-3,
+            60_000,
+        );
+        cub.add((r.value - cub_row("corner", n)).abs(), r.abserr + 1e-12);
+    }
+
+    let mut o = Options::<f64>::default();
+    o.epsabs = 0.0;
+    o.epsrel = 1e-10;
+    o.max_evaluations = 4_000_000;
+    let mut n2 = Tally::default();
+    let r = nested2(
+        |x: f64, y: f64| (-x * y).exp(),
+        0.0,
+        1.0,
+        |x| x * x,
+        |x| x,
+        &o,
+        &mut Workspace::<f64, 50>::new(),
+        &mut Workspace::<f64, 50>::new(),
+    )
+    .expect("nested2");
+    n2.add((r.value - cub_row("nested2", 2)).abs(), 1e-9);
+    let mut n3 = Tally::default();
+    let r = nested3(
+        |x: f64, y: f64, z: f64| x + y * z,
+        0.0,
+        1.0,
+        |_| 0.0,
+        |x| x,
+        |_, _| 0.0,
+        |_, y| y,
+        &o,
+        &mut Workspace::<f64, 50>::new(),
+        &mut Workspace::<f64, 50>::new(),
+        &mut Workspace::<f64, 50>::new(),
+    )
+    .expect("nested3");
+    n3.add((r.value - cub_row("nested3", 3)).abs(), 1e-9);
+
+    let (tri_t, tet_t) = simplex_tallies();
+    vec![
+        ("cubature", cub),
+        ("genz_malik_box", gm_box),
+        ("genz_malik_rule", rule),
+        ("nested2", n2),
+        ("nested3", n3),
+        ("tetrahedron_gauss", tet_t.0),
+        ("tetrahedron_sym2", tet_t.1),
+        ("triangle_gauss", tri_t.0),
+        ("triangle_sym2", tri_t.1),
+    ]
+}
+
+type Pair2 = (Tally, Tally);
+
+fn simplex_tallies() -> (Pair2, Pair2) {
+    let tri = [[0.0, 0.0], [2.0, 0.0], [1.0, 3.0]];
+    let unit_tri = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]];
+    let tet = [
+        [0.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0],
+    ];
+    let (mut tg, mut ts, mut hg, mut hs) = (
+        Tally::default(),
+        Tally::default(),
+        Tally::default(),
+        Tally::default(),
+    );
+    for (key, _) in cub_keys("trimono_") {
+        let e = cub_exps(&key, "trimono_");
+        let want = cub_row(&key, 2);
+        let g = triangle_gauss(|x: f64, y: f64| x.powi(e[0]) * y.powi(e[1]), unit_tri, 4)
+            .expect("triangle_gauss");
+        tg.add((g - want).abs(), 1e-15);
+        if e[0] + e[1] <= 2 {
+            let s = triangle_sym2(|x: f64, y: f64| x.powi(e[0]) * y.powi(e[1]), unit_tri)
+                .expect("triangle_sym2");
+            ts.add((s - want).abs(), 1e-15);
+        }
+    }
+    for (key, _) in cub_keys("tetmono_") {
+        let e = cub_exps(&key, "tetmono_");
+        let want = cub_row(&key, 3);
+        let f = |x: f64, y: f64, z: f64| x.powi(e[0]) * y.powi(e[1]) * z.powi(e[2]);
+        hg.add(
+            (tetrahedron_gauss(f, tet, 4).expect("tetrahedron_gauss") - want).abs(),
+            1e-15,
+        );
+        if e.iter().sum::<i32>() <= 2 {
+            hs.add(
+                (tetrahedron_sym2(f, tet).expect("tetrahedron_sym2") - want).abs(),
+                1e-15,
+            );
+        }
+    }
+    let g = triangle_gauss(|x: f64, y: f64| (0.3 * x - 0.2 * y).exp(), tri, 12)
+        .expect("triangle_gauss");
+    tg.add((g - cub_row("tri_exp", 2)).abs(), 1e-13);
+    let g = tetrahedron_gauss(|x: f64, y: f64, z: f64| (x + y + z).exp(), tet, 12)
+        .expect("tetrahedron_gauss");
+    hg.add((g - cub_row("tet_exp", 3)).abs(), 1e-13);
+    ((tg, ts), (hg, hs))
+}
+
+fn pv_integrand(kind: &str, n: i32, x: f64) -> f64 {
+    match kind {
+        "const" => 1.0,
+        "pow" => x.powi(n),
+        "exp" => x.exp(),
+        _ => 1.0 / (1.0 + x * x),
+    }
+}
+
+/// The rows of `tests/fixtures/principal_value.tsv`: (`cauchy_pv`, `cauchy_pv_infinite`).
+fn pv_tallies() -> (Tally, Tally) {
+    let (mut finite, mut infinite) = (Tally::default(), Tally::default());
+    for line in PV_ROWS.lines().filter(|s| !s.starts_with('#')).skip(1) {
+        let p: Vec<&str> = line.split('\t').collect();
+        let n: i32 = p[2].parse().unwrap_or(0);
+        let num = |i: usize| p[i].parse::<f64>().unwrap_or(f64::NAN);
+        let (a, b, c, o) = (num(3), num(4), num(5), num(6));
+        let mut opt = Options::<f64>::default();
+        opt.epsabs = num(7);
+        opt.epsrel = num(8);
+        let mut work = Workspace::<f64, 200>::new();
+        let f = |x: f64| pv_integrand(p[1], n, x);
+        let is_finite = p[0] == "cpv";
+        let r = if is_finite {
+            cauchy_pv(f, a, b, c, &opt, &mut work)
+        } else {
+            cauchy_pv_infinite(f, c, &opt, &mut work)
+        };
+        let t = if is_finite {
+            &mut finite
+        } else {
+            &mut infinite
+        };
+        if p[9] == "invalid" {
+            assert!(matches!(r, Err(Error::InvalidInput { .. })), "{line}");
+            t.error_rows += 1;
+            continue;
+        }
+        let r = r.expect("principal value row");
+        assert_eq!(r.status, Status::Converged, "{line}");
+        t.add(
+            (r.value - o).abs(),
+            4.0 * opt.tolerance(o) + 1e-12 * o.abs().max(1.0),
+        );
+    }
+    (finite, infinite)
+}
+
 /// The sample spacing of a `trapezoid` or `simpson` row; those rows always carry `dx`.
 fn spacing<T: Float>(s: &replay::SampleCase<T>) -> T {
     assert!(s.dx.is_some(), "sample row without dx");
@@ -206,6 +516,7 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
     writeln!(json.out, "[")?;
     json.replay::<f64>("f64")?;
     json.replay::<f32>("f32")?;
+    json.reference_rows()?;
     writeln!(json.out, "\n]")?;
     std::fs::write(path, json.out)?;
     Ok(())
