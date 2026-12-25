@@ -4663,3 +4663,56 @@ ok  	ricemath.com/quad	2.459s
 ok  	ricemath.com/quad/internal/generated	0.004s
 
 == Ada: build with warnings as errors (ada/)
+
+== Ada: gnatformat --check
+
+== Ada: gnatcheck
+
+== Ada: gnatprove level 2, silver, SPARK units
+
+== Ada: AUnit tests for Float and Long_Float
+
+OK Ricemath_Quad : Fixture and float support
+OK Ricemath_Quad : Version equals Cargo.toml
+OK Ricemath_Quad : Error texts
+OK Ricemath_Quad : Constants
+OK Generated tables : Tables replay source
+OK Generated tables : Table shapes
+OK Generated tables : Weight sums
+OK Generated tables : f32 bound
+OK Ada page : Example equals the page
+OK Ada page : Page names each function
+OK Adaptive Simpson and exp-sinh : Replay and tests, Long_Float
+OK Adaptive Simpson and exp-sinh : Replay and tests, Float
+OK Sampled data : Replay and tests, Long_Float
+OK Sampled data : Replay and tests, Float
+
+Total Tests Run:   14
+Successful Tests:  14
+Failed Assertions: 0
+Unexpected Errors: 0
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+30 files already formatted
+
+== Python: package tests under pytest (ctypes over the C library)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.10s
+    Finished `release` profile [optimized] target(s) in 0.03s
+...............................................ssss.s................... [ 72%]
+............................                                             [100%]
+95 passed, 5 skipped in 1.84s
+
+== Python: wheel build, install and replay
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/local/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options bindings from pyproject.toml
+    Finished `release` profile [optimized] target(s) in 0.08s
+📦 Including files matching "pyrmathquad/py.typed"
+📦 Including files matching "pyrmathquad/*.pyi"
+📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathquad-0.1.2-cp311-abi3-manylinux_2_34_x86_64.whl
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/target/wheel-run/../wheel-venv
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/target/wheel-run/../wheel-venv
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/target/wheel-run/../wheel-venv
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-162711-3705fb088b12410fb23dac92dc51a1ea/demand-a6779ecf711b4da0a3f5e66c31e1fb9c-20261224-214621/work/target/wheel-run/../wheel-venv
