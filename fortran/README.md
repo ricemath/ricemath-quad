@@ -190,6 +190,30 @@ All numbers are `real(c_double)`. The settings variable is `type(rm_quad_options
 
 **Fortran:** `call quad_qagi(f, a, b, limit, options, result, stat [, detail])`. Make an infinite number with `ieee_value(1.0_c_double, ieee_positive_inf)`.
 
+### cauchy_pv
+**In plain words:** Finds the Cauchy principal value of the integral of `f(x) / (x - c)` on `a` to `b`. The pole `c` is inside the range. `f` is the curve without the factor `1 / (x - c)`.  
+**Inputs:**
+- `f`: the function, without the factor `1 / (x - c)`.
+- `a`, `b`: the two finite ends, with `a < b`.
+- `c`: the pole. It must be finite and different from `a` and `b`.
+- `limit`: the size of the workspace.
+- `options`: the accuracy you want.
+
+**Result:** A `rm_quad_integral` with the value, an error estimate, the number of calls of `f`, and a status. The value is in units of `f` times units of `x`.  
+**It fails when:** An option is not valid, an end or `c` is not finite, `a >= b`, `c` is `a` or `b`, or `f` returns NaN or infinity at a point that the rule uses.
+
+**Fortran:** `call quad_cauchy_pv(f, a, b, c, limit, options, result, stat [, detail])`. Example: with `f(x) = 1`, `a = 0`, `b = 1`, `c = 0.25` the value is `log(3)`.
+
+### cauchy_pv_infinite
+**In plain words:** Finds the Cauchy principal value of the integral of `f(x) / (x - c)` on the whole line.  
+**Inputs:** `f`, `limit` and `options` as for `cauchy_pv`. `c`: the pole, finite.  
+**Result:** As for `cauchy_pv`.  
+**It fails when:** As for `cauchy_pv`.
+
+**Fortran:** `call quad_cauchy_pv_infinite(f, c, limit, options, result, stat [, detail])`.
+
+The `_f32` C functions `rm_quad_cauchy_pv_f32` and `rm_quad_cauchy_pv_infinite_f32` are declared in module `ricemath_quad_c`. Module `ricemath_quad` has no `_f32` call for them, as for the other integration functions.
+
 ### exp_sinh
 **In plain words:** Adds up the area under a curve that goes on for ever on one side only. Use it for a tail such as the area from 0 to infinity.  
 **Inputs:**
