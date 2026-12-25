@@ -475,7 +475,12 @@ macro_rules! simplex {
         /// # Safety
         /// `vertices` must be readable for the corner values of the routine and disjoint from result buffers.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $export(routine: u32, handle: u32, vertices: *const $t, order: u32) -> i32 {
+        pub unsafe extern "C" fn $export(
+            routine: u32,
+            handle: u32,
+            vertices: *const $t,
+            order: u32,
+        ) -> i32 {
             let ctx = core::ptr::without_provenance_mut::<c_void>(handle as usize);
             let mut out: $t = 0.0;
             let mut detail = detail();
@@ -484,8 +489,22 @@ macro_rules! simplex {
                 match routine {
                     0 => capi::$tri_sym2(Some($trampoline_n), ctx, vertices, &mut out, &mut detail),
                     1 => capi::$tet_sym2(Some($trampoline_n), ctx, vertices, &mut out, &mut detail),
-                    2 => capi::$tri_gauss(Some($trampoline_n), ctx, vertices, order, &mut out, &mut detail),
-                    3 => capi::$tet_gauss(Some($trampoline_n), ctx, vertices, order, &mut out, &mut detail),
+                    2 => capi::$tri_gauss(
+                        Some($trampoline_n),
+                        ctx,
+                        vertices,
+                        order,
+                        &mut out,
+                        &mut detail,
+                    ),
+                    3 => capi::$tet_gauss(
+                        Some($trampoline_n),
+                        ctx,
+                        vertices,
+                        order,
+                        &mut out,
+                        &mut detail,
+                    ),
                     _ => RM_QUAD_WASM_UNKNOWN_ROUTINE,
                 }
             };
@@ -502,10 +521,26 @@ macro_rules! simplex {
         }
     };
 }
-simplex!(f64, osc_trampoline_n, rm_quad_wasm_buffers, rm_quad_wasm_simplex,
-    rm_quad_triangle_sym2, rm_quad_tetrahedron_sym2, rm_quad_triangle_gauss, rm_quad_tetrahedron_gauss);
-simplex!(f32, osc_trampoline_n_f32, rm_quad_wasm_buffers_f32, rm_quad_wasm_simplex_f32,
-    rm_quad_triangle_sym2_f32, rm_quad_tetrahedron_sym2_f32, rm_quad_triangle_gauss_f32, rm_quad_tetrahedron_gauss_f32);
+simplex!(
+    f64,
+    osc_trampoline_n,
+    rm_quad_wasm_buffers,
+    rm_quad_wasm_simplex,
+    rm_quad_triangle_sym2,
+    rm_quad_tetrahedron_sym2,
+    rm_quad_triangle_gauss,
+    rm_quad_tetrahedron_gauss
+);
+simplex!(
+    f32,
+    osc_trampoline_n_f32,
+    rm_quad_wasm_buffers_f32,
+    rm_quad_wasm_simplex_f32,
+    rm_quad_triangle_sym2_f32,
+    rm_quad_tetrahedron_sym2_f32,
+    rm_quad_triangle_gauss_f32,
+    rm_quad_tetrahedron_gauss_f32
+);
 /// Allocates bytes with alignment 8; zero or invalid size returns null.
 /// # Safety
 /// The returned allocation must be freed exactly once with the same byte count.
