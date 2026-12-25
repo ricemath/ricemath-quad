@@ -1,0 +1,7 @@
+QUAD-CHANGELOG-HAS-THE-RELEASE-0-1-2: move stray commit message out of repository root
+
+The CHANGELOG.md section for 0.1.2 is already on this branch. This commit
+moves the untracked commit-msg.txt from the repository root into
+docs/worker-notes/, so the post-check new-root-file finding is cleared.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
