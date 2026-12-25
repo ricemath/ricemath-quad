@@ -3,9 +3,14 @@
 //! Given a PATH without `php`, when the PHP gate step runs, then it stops with an error that names
 //! the tool.
 
+#[path = "tool_present/mod.rs"]
+mod tool_present;
+
 use std::process::Command;
 
+#[cfg(unix)]
 /// The lines of the PHP step: from its `step` line to the line before the next `step` line.
+#[cfg(unix)]
 fn php_step() -> String {
     let gate = include_str!("../tools/gate.sh");
     let mut lines = gate.lines().skip_while(|l| !l.starts_with("step \"PHP:"));
@@ -15,8 +20,12 @@ fn php_step() -> String {
     body.join("\n")
 }
 
+#[cfg(unix)]
 #[test]
 fn php_step_names_the_missing_tool() {
+    if !tool_present::tool_present("/bin/bash", "--version") {
+        return;
+    }
     let step = php_step();
     assert!(
         step.contains("command -v php"),

@@ -1,4 +1,6 @@
 //! Runnable README and guide examples and checks for the documentation and metadata contracts.
+#[path = "tool_present/mod.rs"]
+mod tool_present;
 
 // Cargo layouts can put executables in deps/ or a build-specific out/ directory.
 fn readme_libraries() -> Vec<std::path::PathBuf> {
@@ -27,9 +29,14 @@ fn readme_libraries() -> Vec<std::path::PathBuf> {
 
 #[test]
 fn readme_examples_run_with_printed_output() {
-    // Given README examples, when compiled and run, then every displayed output matches stdout.
     use core::fmt::Write;
     use std::{fs, process::Command};
+    if !tool_present::tool_present("rustc", "--version")
+        || !tool_present::tool_present("cc", "--version")
+    {
+        return;
+    }
+    // Given README examples, when compiled and run, then every displayed output matches stdout.
     let readme = include_str!("../README.md");
     let mut source = String::new();
     let mut expected = String::new();
