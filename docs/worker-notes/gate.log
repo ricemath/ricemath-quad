@@ -4631,3 +4631,71 @@ ok 4 - no line names ricemath-quad-rust
 0 issues.
 
 == Go: tests with the race detector, benchmarks once
+ok  	ricemath.com/quad	3.916s
+ok  	ricemath.com/quad/cgo	8.565s
+?   	ricemath.com/quad/internal/catalog	[no test files]
+?   	ricemath.com/quad/internal/fixture	[no test files]
+ok  	ricemath.com/quad/internal/generated	1.084s
+PASS
+ok  	ricemath.com/quad	0.005s
+goos: linux
+goarch: amd64
+pkg: ricemath.com/quad/cgo
+cpu: Intel(R) Xeon(R) CPU @ 2.80GHz
+BenchmarkQAGSGo-32              	       1	     44382 ns/op
+BenchmarkQAGSCgo-32             	       1	    122093 ns/op
+BenchmarkGaussLegendreGo-32     	       1	      4930 ns/op
+BenchmarkGaussLegendreCgo-32    	       1	     36978 ns/op
+PASS
+ok  	ricemath.com/quad/cgo	0.011s
+?   	ricemath.com/quad/internal/catalog	[no test files]
+?   	ricemath.com/quad/internal/fixture	[no test files]
+PASS
+ok  	ricemath.com/quad/internal/generated	0.005s
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/quad	2.329s
+?   	ricemath.com/quad/cgo	[no test files]
+?   	ricemath.com/quad/internal/catalog	[no test files]
+?   	ricemath.com/quad/internal/fixture	[no test files]
+ok  	ricemath.com/quad/internal/generated	0.003s
+
+== Ada: build with warnings as errors (ada/)
+
+== Ada: gnatformat --check
+
+== Ada: gnatcheck
+
+== Ada: gnatprove level 2, silver, SPARK units
+
+== Ada: AUnit tests for Float and Long_Float
+
+OK Ricemath_Quad : Fixture and float support
+OK Ricemath_Quad : Version equals Cargo.toml
+OK Ricemath_Quad : Error texts
+OK Ricemath_Quad : Constants
+OK Generated tables : Tables replay source
+OK Generated tables : Table shapes
+OK Generated tables : Weight sums
+OK Generated tables : f32 bound
+OK Ada page : Example equals the page
+OK Ada page : Page names each function
+OK Adaptive Simpson and exp-sinh : Replay and tests, Long_Float
+OK Adaptive Simpson and exp-sinh : Replay and tests, Float
+OK Sampled data : Replay and tests, Long_Float
+OK Sampled data : Replay and tests, Float
+
+Total Tests Run:   14
+Successful Tests:  14
+Failed Assertions: 0
+Unexpected Errors: 0
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+30 files already formatted
+
+== Python: package tests under pytest (ctypes over the C library)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+    Finished `release` profile [optimized] target(s) in 0.02s
