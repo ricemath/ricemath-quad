@@ -348,7 +348,7 @@ function Tetrahedron_Gauss (F : Integrand; V : Corners; Order : Natural) return 
 
 **It fails when:** `Invalid_Input` when `V` has the wrong shape or a corner is not finite, or when `Order` has no table; `Non_Finite_Value` when `F` returns NaN or infinity.
 
-The test `ada/tests/simplex_tests.adb` replays the rows of `tests/fixtures/cubature.tsv` and calls each function with invalid input.
+The test `ada/tests/simplex_tests.adb` replays the reference rows of `cubature.tsv` and calls each function with invalid input.
 
 ## Measured data
 
