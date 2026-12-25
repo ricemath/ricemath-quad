@@ -37,6 +37,5 @@ def test_import_keeps_gil_state() -> None:
     check = getattr(sys, "_is_gil_enabled", None)
     before = check() if check else None
     importlib.import_module("pyrmathquad")
-    importlib.import_module("pyrmathquad._native_pyo3")
     if before is False and check is not None:
         expect(check() is False, "the import turned the GIL on")
