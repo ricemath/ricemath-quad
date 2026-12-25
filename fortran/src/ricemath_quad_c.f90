@@ -82,6 +82,8 @@ module ricemath_quad_c
   end type
 
   public :: rm_quad_options_default, rm_quad_gauss_legendre, rm_quad_gauss_kronrod
+  public :: rm_quad_cauchy_pv, rm_quad_cauchy_pv_infinite, rm_quad_cauchy_pv_f32
+  public :: rm_quad_cauchy_pv_infinite_f32
   public :: rm_quad_qag, rm_quad_qags, rm_quad_qagi, rm_quad_qagp, rm_quad_tanh_sinh
   public :: rm_quad_exp_sinh, rm_quad_sinh_sinh, rm_quad_romberg, rm_quad_adaptive_simpson
   public :: rm_quad_trapezoid, rm_quad_trapezoid_x, rm_quad_simpson, rm_quad_epsilon_limit
@@ -583,5 +585,65 @@ module ricemath_quad_c
       implicit none
       type(c_ptr) :: rm_quad_version
     end function rm_quad_version
+  end interface
+  interface
+    function rm_quad_cauchy_pv(f, ctx, a, b, c, limit, options, out, detail) bind(c, name="rm_quad_cauchy_pv")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_cauchy_pv
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: a
+      real(c_double), value :: b
+      real(c_double), value :: c
+      integer(c_int32_t), value :: limit
+      type(c_ptr), value :: options
+      type(c_ptr), value :: out
+      type(c_ptr), value :: detail
+    end function rm_quad_cauchy_pv
+  end interface
+  interface
+    function rm_quad_cauchy_pv_infinite(f, ctx, c, limit, options, out, detail) bind(c, name="rm_quad_cauchy_pv_infinite")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_cauchy_pv_infinite
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: c
+      integer(c_int32_t), value :: limit
+      type(c_ptr), value :: options
+      type(c_ptr), value :: out
+      type(c_ptr), value :: detail
+    end function rm_quad_cauchy_pv_infinite
+  end interface
+  interface
+    function rm_quad_cauchy_pv_f32(f, ctx, a, b, c, limit, options, out, detail) bind(c, name="rm_quad_cauchy_pv_f32")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_cauchy_pv_f32
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), value :: a
+      real(c_float), value :: b
+      real(c_float), value :: c
+      integer(c_int32_t), value :: limit
+      type(c_ptr), value :: options
+      type(c_ptr), value :: out
+      type(c_ptr), value :: detail
+    end function rm_quad_cauchy_pv_f32
+  end interface
+  interface
+    function rm_quad_cauchy_pv_infinite_f32(f, ctx, c, limit, options, out, detail) bind(c, name="rm_quad_cauchy_pv_infinite_f32")
+      import
+      implicit none
+      integer(c_int32_t) :: rm_quad_cauchy_pv_infinite_f32
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), value :: c
+      integer(c_int32_t), value :: limit
+      type(c_ptr), value :: options
+      type(c_ptr), value :: out
+      type(c_ptr), value :: detail
+    end function rm_quad_cauchy_pv_infinite_f32
   end interface
 end module ricemath_quad_c

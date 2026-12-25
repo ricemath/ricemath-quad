@@ -124,6 +124,8 @@ internal static partial class Native
     [LibraryImport(L, EntryPoint = "rm_quad_gauss_kronrod")] internal static partial int GaussKronrod(nint f, nint c, double a, double b, uint pair, out Rule r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_qag")] internal static partial int Qag(nint f, nint c, double a, double b, uint pair, uint limit, in Options o, out Integral r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_qags")] internal static partial int Qags(nint f, nint c, double a, double b, uint limit, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_cauchy_pv")] internal static partial int CauchyPv(nint f, nint c, double a, double b, double x, uint limit, in Options o, out Integral r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_cauchy_pv_infinite")] internal static partial int CauchyPvInfinite(nint f, nint c, double x, uint limit, in Options o, out Integral r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_qagi")] internal static partial int Qagi(nint f, nint c, double a, double b, uint limit, in Options o, out Integral r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_qagp")] internal static partial int Qagp(nint f, nint c, double a, double b, in double p, nuint np, uint limit, in Options o, out Integral r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_ooura_sin")] internal static partial int OouraSin(nint f, nint c, double w, in Options o, out Integral r, ref NativeDetail d);
@@ -185,6 +187,8 @@ internal static partial class Native
     [LibraryImport(L, EntryPoint = "rm_quad_gauss_kronrod_f32")] internal static partial int GaussKronrodF32(nint f, nint c, float a, float b, uint pair, out RuleF32 r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_qag_f32")] internal static partial int QagF32(nint f, nint c, float a, float b, uint pair, uint limit, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_qags_f32")] internal static partial int QagsF32(nint f, nint c, float a, float b, uint limit, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_cauchy_pv_f32")] internal static partial int CauchyPvF32(nint f, nint c, float a, float b, float x, uint limit, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_cauchy_pv_infinite_f32")] internal static partial int CauchyPvInfiniteF32(nint f, nint c, float x, uint limit, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_qagi_f32")] internal static partial int QagiF32(nint f, nint c, float a, float b, uint limit, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_qagp_f32")] internal static partial int QagpF32(nint f, nint c, float a, float b, in float p, nuint np, uint limit, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_tanh_sinh_f32")] internal static partial int TanhSinhF32(nint f, nint c, float a, float b, in OptionsF32 o, out IntegralF32 r, ref NativeDetail d);

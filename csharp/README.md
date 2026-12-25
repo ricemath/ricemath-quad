@@ -144,6 +144,29 @@ caller as a number, so they have no method.
 **It fails when:** A bad input, a NaN or infinite limit, or a function that returns NaN or infinity throws `QuadException`.  
 **Call:** `Quad.Qagp(f, a, b, points, limit, options)`; each also has an overload with `float` and the `F32` records.
 
+### `CauchyPv`
+
+**In plain words:** Adds up f(x) / (x - c) from `a` to `b` when `c` lies inside the range. The jump at `c` cancels from the two sides, so the result is finite. `f` does not include the factor 1 / (x - c).  
+**Inputs:**
+- `f`: the `Integrand` without the factor.
+- `a`, `b`: the ends, with `a` below `b`.
+- `c`: the pole, in the units of x, not equal to `a` or `b`.
+- `limit`: the most steps, 50, 200 or 1000.
+- `options`: the accuracy you want (`Options`), from `Quad.OptionsDefault()`.
+
+**Result:** An `Integral`. The value and error estimate are in the units of `f` times the units of x.  
+**It fails when:** A bad input, or an `f` that returns NaN or infinity at `c` or at a point of the rule, throws `QuadException`. An exception thrown by `f` reaches the caller.  
+**Call:** `Quad.CauchyPv(f, a, b, c, limit, options)`; each also has an overload with `float` and the `F32` records.  
+**Example:** `Quad.CauchyPv(x => 1.0, 0.0, 1.0, 0.25, 200, Quad.OptionsDefault()).Value` is 1.0986122886681098, the logarithm of 3 (the test `PrincipalValue` checks it).
+
+### `CauchyPvInfinite`
+
+**In plain words:** The same sum over the whole line, from minus infinity to plus infinity.  
+**Inputs:** `f`, `c`, `limit` and `options` as for `CauchyPv`; `c` is finite.  
+**Result:** An `Integral`. The value and error estimate are in the units of `f` times the units of x.  
+**It fails when:** A bad input, or an `f` that returns NaN or infinity, throws `QuadException`. An exception thrown by `f` reaches the caller.  
+**Call:** `Quad.CauchyPvInfinite(f, c, limit, options)`; each also has an overload with `float` and the `F32` records.
+
 ### `OouraSin`
 
 **In plain words:** Adds up f(x) sin(omega x) from 0 to infinity.  

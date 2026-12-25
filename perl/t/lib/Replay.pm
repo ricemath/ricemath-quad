@@ -23,7 +23,8 @@ my %arguments = (
     trapezoid_x      => 'a a',
     simpson          => 'a r',
 );
-my %skip = map { $_ => 1 } qw(epsilon_limit epsilon_limit_f32);
+my %skip = map { $_ => 1 }
+    qw(epsilon_limit epsilon_limit_f32 cauchy_pv cauchy_pv_f32 cauchy_pv_infinite cauchy_pv_infinite_f32);
 
 sub number {
     my ( $text, $small ) = @_;

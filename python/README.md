@@ -81,6 +81,8 @@ at least one sample is required
 - [qag](#qag)
 - [qags](#qags)
 - [qagi](#qagi)
+- [cauchy_pv](#cauchy_pv)
+- [cauchy_pv_infinite](#cauchy_pv_infinite)
 - [gauss_legendre](#gauss_legendre)
 - [gauss_kronrod](#gauss_kronrod)
 - [gauss_legendre_orders](#gauss_legendre_orders)
@@ -290,6 +292,97 @@ total: 1.000000
 ```
 
 **Method:** It maps the infinite range to a finite one, then works as `qags` does (QUADPACK `dqagi`).
+
+### cauchy_pv
+
+**In plain words:** Adds up the area under `f(x) / (x - c)` from `a` to `b` when the curve goes to infinity at `c` and the two sides cancel (the principal value). It is in the module `principal_value`.
+
+**Call:**
+
+```text
+cauchy_pv(f: Callable[[float], float], a: float, b: float, c: float, limit: int = 200, options: Options | None = None) -> Integral
+cauchy_pv_f32(f: Callable[[float], float], a: float, b: float, c: float, limit: int = 200, options: Options | None = None) -> Integral
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callable[[float], float]` | X → Y | Curve without the factor `1 / (x - c)`; one number in, one real number out. | Return a finite value at each point used. |
+| `a`, `b` | `float` | X | Start and end of the range. | Finite; `a` below `b`. |
+| `c` | `float` | X | The pole. | Finite; not equal to `a` or `b`. |
+| `limit` | `int` | None | Maximum number of parts of the range. | 50, 200 or 1000; default 200. |
+| `options` | `Options` or `None` | Mixed; see below | Accuracy and work budget. | `None` uses defaults. See [default_options](#default_options) for field limits. |
+
+**Result:** `Integral`, in X × Y units. See the fields under [qag](#qag).
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input
+breaks a limit in the table. Correct that input.
+`NonFiniteValueError` (`QuadError`, built-in base `Exception`) means `f` returned
+NaN or infinity. Check `x` and `value`, then correct the curve or choose another range.
+An exception raised by `f` is raised again unchanged. Correct its cause in `f`.
+A callback that does not return a real number raises `TypeError` (built-in base `Exception`).
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+# f = 1 on 0 to 1 with the pole at 0.25.
+result = quad.cauchy_pv(lambda x: 1.0, 0.0, 1.0, 0.25)
+print(f"total: {result.value:.6f}")
+```
+
+```text
+total: 1.098612
+```
+
+**Method:** It adds the symmetric part `(f(c + t) - f(c - t)) / t` and the ordinary integral of the rest with `qags`.
+
+### cauchy_pv_infinite
+
+**In plain words:** Adds up the area under `f(x) / (x - c)` over the whole line as a principal value. It is in the module `principal_value`.
+
+**Call:**
+
+```text
+cauchy_pv_infinite(f: Callable[[float], float], c: float, limit: int = 200, options: Options | None = None) -> Integral
+cauchy_pv_infinite_f32(f: Callable[[float], float], c: float, limit: int = 200, options: Options | None = None) -> Integral
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callable[[float], float]` | X → Y | Curve without the factor `1 / (x - c)`; one number in, one real number out. | Return a finite value at each point used. |
+| `c` | `float` | X | The pole. | Finite. |
+| `limit` | `int` | None | Maximum number of parts of the range. | 50, 200 or 1000; default 200. |
+| `options` | `Options` or `None` | Mixed; see below | Accuracy and work budget. | `None` uses defaults. See [default_options](#default_options) for field limits. |
+
+**Result:** `Integral`, in X × Y units. See the fields under [qag](#qag).
+
+**Errors:** `InvalidInputError` (`QuadError`, built-in base `Exception`) means an input
+breaks a limit in the table. Correct that input.
+`NonFiniteValueError` (`QuadError`, built-in base `Exception`) means `f` returned
+NaN or infinity. Check `x` and `value`, then correct the curve or choose another range.
+An exception raised by `f` is raised again unchanged. Correct its cause in `f`.
+A callback that does not return a real number raises `TypeError` (built-in base `Exception`).
+
+**Example:**
+
+```python
+import pyrmathquad as quad
+
+# A Lorentz line with the pole at 0.5.
+result = quad.cauchy_pv_infinite(lambda x: 1.0 / (1.0 + x * x), 0.5)
+print(f"total: {result.value:.6f}")
+```
+
+```text
+total: -1.256637
+```
+
+**Method:** It integrates `(f(c + t) - f(c - t)) / t` from 0 to infinity with `qagi`.
 
 ### gauss_legendre
 

@@ -51,3 +51,10 @@ macro_rules! precision { ($t:ty, $default:ident, $gl:ident, $gk:ident, $qag:iden
 precision!(f64, default_options, gauss_legendre, gauss_kronrod, qag, qags, qagi, tanh_sinh, exp_sinh, sinh_sinh, romberg, adaptive_simpson);
 #[rustfmt::skip]
 precision!(f32, default_options_f32, gauss_legendre_f32, gauss_kronrod_f32, qag_f32, qags_f32, qagi_f32, tanh_sinh_f32, exp_sinh_f32, sinh_sinh_f32, romberg_f32, adaptive_simpson_f32);
+#[rustfmt::skip]
+macro_rules! principal_value { ($t:ty, $cpv:ident, $cpvi:ident) => {
+        export!($t, $cpv, (a: $t, b: $t, c: $t, limit: u32, options: Option<&Options>), (f, a, b, c, limit=200, options=None), options, Integral, |f, o| work!($t, limit, w, ricemath_quad::principal_value::cauchy_pv(f, a, b, c, &o, &mut w)));
+        export!($t, $cpvi, (c: $t, limit: u32, options: Option<&Options>), (f, c, limit=200, options=None), options, Integral, |f, o| work!($t, limit, w, ricemath_quad::principal_value::cauchy_pv_infinite(f, c, &o, &mut w)));
+    }; }
+principal_value!(f64, cauchy_pv, cauchy_pv_infinite);
+principal_value!(f32, cauchy_pv_f32, cauchy_pv_infinite_f32);

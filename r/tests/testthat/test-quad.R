@@ -76,3 +76,47 @@ test_that("Given wrong types or sizes, then R stops the call before the C librar
   expect_error(qag(square, 0, 1, options = list()), "options")
   expect_error(qag(square, 0, 1, limit = -1), "whole number")
 })
+
+test_that("Given the common reference rows, when the principal value runs, then it agrees with the Rust test", {
+  path <- file.path("..", "..", "..", "tests", "fixtures", "principal_value.tsv")
+  skip_if_not(file.exists(path))
+  rows <- read.delim(path, comment.char = "#", colClasses = "character")
+  valid <- 0L
+  invalid <- 0L
+  for (i in seq_len(nrow(rows))) {
+    r <- rows[i, ]
+    n <- as.integer(r$n)
+    f <- switch(r$kind, const = function(x) 1, pow = function(x) x^n, exp = function(x) exp(x),
+                function(x) 1 / (1 + x * x))
+    ea <- as.numeric(r$epsabs)
+    er <- as.numeric(r$epsrel)
+    opt <- list(epsabs = ea, epsrel = er, max_evaluations = 200000)
+    run <- function() {
+      if (r$routine == "cpv") {
+        cauchy_pv(f, as.numeric(r$a), as.numeric(r$b), as.numeric(r$c), 200L, opt)
+      } else {
+        cauchy_pv_infinite(f, as.numeric(r$c), 200L, opt)
+      }
+    }
+    if (r$expect == "invalid") {
+      expect_error(run(), class = "ricemath_quad_error")
+      invalid <- invalid + 1L
+      next
+    }
+    want <- as.numeric(r$o)
+    got <- run()
+    tol <- 4 * max(ea, er * abs(want)) + 1e-12 * max(1, abs(want))
+    expect_lte(abs(got$value - want), tol)
+    expect_gte(got$abserr, abs(got$value - want))
+    valid <- valid + 1L
+  }
+  expect_gte(valid, 30L)
+  expect_identical(invalid, 5L)
+})
+
+test_that("Given the plain call and a failing callback, then the value is ln 3 and R gets an error", {
+  expect_equal(cauchy_pv(function(x) 1, 0, 1, 0.25)$value, log(3), tolerance = 1e-9)
+  expect_error(cauchy_pv(function(x) stop("boom"), 0, 1, 0.5), "f stopped",
+               class = "ricemath_quad_error")
+  expect_error(cauchy_pv_infinite(function(x) stop("boom"), 0.5), class = "ricemath_quad_error")
+})

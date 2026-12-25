@@ -69,6 +69,34 @@ static mxArray *call_qagi(const mxArray *const *a)
     check_detail(code, &detail);
     return out_rm_quad_integral(&out);
 }
+static mxArray *call_cauchy_pv(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    cb.handle = callback_arg(a[0]);
+    rm_quad_options opt = options_arg(a[5]);
+    rm_quad_integral out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_cauchy_pv(trampoline, &cb, real_arg(a[1]), real_arg(a[2]), real_arg(a[3]), u32_arg(a[4]), &opt, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_integral(&out);
+}
+static mxArray *call_cauchy_pv_infinite(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    cb.handle = callback_arg(a[0]);
+    rm_quad_options opt = options_arg(a[3]);
+    rm_quad_integral out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_cauchy_pv_infinite(trampoline, &cb, real_arg(a[1]), u32_arg(a[2]), &opt, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_integral(&out);
+}
 static mxArray *call_qagp(const mxArray *const *a)
 {
     Callback cb = {NULL};
@@ -374,6 +402,8 @@ static const Wide wide_entries[] = {
     {"qag", 6, call_qag},
     {"qags", 5, call_qags},
     {"qagi", 5, call_qagi},
+    {"cauchy_pv", 6, call_cauchy_pv},
+    {"cauchy_pv_infinite", 4, call_cauchy_pv_infinite},
     {"qagp", 6, call_qagp},
     {"tanh_sinh", 4, call_tanh_sinh},
     {"exp_sinh", 4, call_exp_sinh},

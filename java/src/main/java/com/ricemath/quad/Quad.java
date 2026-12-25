@@ -372,6 +372,34 @@ public final class Quad {
             return new Integral(c.out.get(JAVA_DOUBLE, 0), c.out.get(JAVA_DOUBLE, 8), c.unsigned(16), c.unsigned(20), Status.values()[c.out.get(JAVA_INT, 24)]);
         }
     }
+    /** Calls the Cauchy principal value of f(x) / (x - c) from a to b; f leaves out the factor 1 / (x - c).
+     * @param f curve without the factor, in output units per input unit
+     * @param a start coordinate
+     * @param b end coordinate, above a
+     * @param c pole inside the range, in input units, not equal to a or b
+     * @param limit workspace capacity: 50, 200 or 1000
+     * @param options accuracy and callback budget
+     * @return the computed value and any error estimate
+     */
+    public static Integral cauchyPv(Function f, double a, double b, double c, int limit, Options options) {
+        try (Call c0 = new Call(false, f)) {
+            c0.run("cauchy_pv", c0.callback(), MemorySegment.NULL, a, b, c, limit, c0.options(options));
+            return new Integral(c0.out.get(JAVA_DOUBLE, 0), c0.out.get(JAVA_DOUBLE, 8), c0.unsigned(16), c0.unsigned(20), Status.values()[c0.out.get(JAVA_INT, 24)]);
+        }
+    }
+    /** Calls the Cauchy principal value of f(x) / (x - c) over the whole line.
+     * @param f curve without the factor, in output units per input unit
+     * @param c pole, in input units
+     * @param limit workspace capacity: 50, 200 or 1000
+     * @param options accuracy and callback budget
+     * @return the computed value and any error estimate
+     */
+    public static Integral cauchyPvInfinite(Function f, double c, int limit, Options options) {
+        try (Call c0 = new Call(false, f)) {
+            c0.run("cauchy_pv_infinite", c0.callback(), MemorySegment.NULL, c, limit, c0.options(options));
+            return new Integral(c0.out.get(JAVA_DOUBLE, 0), c0.out.get(JAVA_DOUBLE, 8), c0.unsigned(16), c0.unsigned(20), Status.values()[c0.out.get(JAVA_INT, 24)]);
+        }
+    }
     /** Calls the qagp rule.
      * @param f curve, in output units per input unit
      * @param a start coordinate
@@ -571,6 +599,34 @@ public final class Quad {
         try (Call c = new Call(true, f)) {
             c.run("qagi", c.callback(), MemorySegment.NULL, a, b, limit, c.options(options));
             return new IntegralF32(c.out.get(JAVA_FLOAT, 0), c.out.get(JAVA_FLOAT, 4), c.unsigned(8), c.unsigned(12), Status.values()[c.out.get(JAVA_INT, 16)]);
+        }
+    }
+    /** Calls the Cauchy principal value of f(x) / (x - c) from a to b; f leaves out the factor 1 / (x - c).
+     * @param f curve without the factor, in output units per input unit
+     * @param a start coordinate
+     * @param b end coordinate, above a
+     * @param c pole inside the range, in input units, not equal to a or b
+     * @param limit workspace capacity: 50, 200 or 1000
+     * @param options accuracy and callback budget
+     * @return the computed value and any error estimate
+     */
+    public static IntegralF32 cauchyPv(FunctionF32 f, float a, float b, float c, int limit, OptionsF32 options) {
+        try (Call c0 = new Call(true, f)) {
+            c0.run("cauchy_pv", c0.callback(), MemorySegment.NULL, a, b, c, limit, c0.options(options));
+            return new IntegralF32(c0.out.get(JAVA_FLOAT, 0), c0.out.get(JAVA_FLOAT, 4), c0.unsigned(8), c0.unsigned(12), Status.values()[c0.out.get(JAVA_INT, 16)]);
+        }
+    }
+    /** Calls the Cauchy principal value of f(x) / (x - c) over the whole line.
+     * @param f curve without the factor, in output units per input unit
+     * @param c pole, in input units
+     * @param limit workspace capacity: 50, 200 or 1000
+     * @param options accuracy and callback budget
+     * @return the computed value and any error estimate
+     */
+    public static IntegralF32 cauchyPvInfinite(FunctionF32 f, float c, int limit, OptionsF32 options) {
+        try (Call c0 = new Call(true, f)) {
+            c0.run("cauchy_pv_infinite", c0.callback(), MemorySegment.NULL, c, limit, c0.options(options));
+            return new IntegralF32(c0.out.get(JAVA_FLOAT, 0), c0.out.get(JAVA_FLOAT, 4), c0.unsigned(8), c0.unsigned(12), Status.values()[c0.out.get(JAVA_INT, 16)]);
         }
     }
     /** Calls the qagp rule.

@@ -17,6 +17,7 @@ module ricemath_quad
   public :: RM_QUAD_PAIR_GK41, RM_QUAD_PAIR_GK51, RM_QUAD_PAIR_GK61
   public :: integrand, quad_options_default, quad_gauss_legendre, quad_gauss_kronrod
   public :: quad_qag, quad_qags, quad_qagi, quad_qagp, quad_tanh_sinh, quad_exp_sinh
+  public :: quad_cauchy_pv, quad_cauchy_pv_infinite
   public :: quad_sinh_sinh, quad_romberg, quad_adaptive_simpson
   public :: quad_trapezoid, quad_trapezoid_x, quad_simpson, quad_epsilon_limit
   public :: quad_trapezoid_f32, quad_trapezoid_x_f32, quad_simpson_f32
@@ -171,6 +172,36 @@ contains
     stat = rm_quad_qagi(c_funloc(trampoline), c_loc(h), a, b, int(limit, c_int32_t), &
                         c_loc(options), c_loc(result), dptr(detail))
   end subroutine quad_qagi
+
+  !> Cauchy principal value of the integral of f(x) / (x - c) on [a, b]; f has no 1 / (x - c) factor.
+  subroutine quad_cauchy_pv(f, a, b, c, limit, options, result, stat, detail)
+    procedure(integrand) :: f
+    real(c_double), intent(in) :: a, b, c
+    integer, intent(in) :: limit
+    type(rm_quad_options), intent(in), target :: options
+    type(rm_quad_integral), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    type(holder), target :: h
+    h%f => f
+    stat = rm_quad_cauchy_pv(c_funloc(trampoline), c_loc(h), a, b, c, int(limit, c_int32_t), &
+                             c_loc(options), c_loc(result), dptr(detail))
+  end subroutine quad_cauchy_pv
+
+  !> Cauchy principal value of the integral of f(x) / (x - c) on the whole line.
+  subroutine quad_cauchy_pv_infinite(f, c, limit, options, result, stat, detail)
+    procedure(integrand) :: f
+    real(c_double), intent(in) :: c
+    integer, intent(in) :: limit
+    type(rm_quad_options), intent(in), target :: options
+    type(rm_quad_integral), intent(inout), target :: result
+    integer, intent(out) :: stat
+    type(rm_quad_error_detail), intent(inout), optional, target :: detail
+    type(holder), target :: h
+    h%f => f
+    stat = rm_quad_cauchy_pv_infinite(c_funloc(trampoline), c_loc(h), c, int(limit, c_int32_t), &
+                                      c_loc(options), c_loc(result), dptr(detail))
+  end subroutine quad_cauchy_pv_infinite
 
   subroutine quad_qagp(f, a, b, points, limit, options, result, stat, detail)
     procedure(integrand) :: f
