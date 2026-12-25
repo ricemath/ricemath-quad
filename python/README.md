@@ -27,6 +27,14 @@ and the [notes for Python users](https://github.com/ricemath/ricemath-quad/blob/
 The [Python guide](https://github.com/ricemath/ricemath-quad/blob/main/docs/python.md)
 has build instructions and implementation details.
 
+## Platforms
+
+| Platform | Package | State |
+| --- | --- | --- |
+| Linux, macOS and Windows (see the list above) | wheel | on PyPI |
+| Other systems with a Rust compiler (for example FreeBSD, riscv64 or ppc64le) | source package | not on PyPI yet |
+| Free-threaded Python 3.14t (Linux, macOS, Windows) | wheel without abi3 | built by the workflow, not on PyPI yet |
+
 ## Quick start
 
 This program integrates x squared from 0 to 1 with QAGS.

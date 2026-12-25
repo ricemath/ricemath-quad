@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Python: the workflow `wheels.yml` builds a source package and wheels for free-threaded Python 3.14t, as artifacts named `extra-*` (not published). The pyo3 module has the features `abi3` (default) and `free-threaded`.
 - Rust: new module `principal_value` with `cauchy_pv` and `cauchy_pv_infinite` (Cauchy principal value of an integral of f(x)/(x - c)). No other language has them yet.
 - Go: new function `QAGP` (integral with known rough points). Ada: new functions `Qags` and `Qagi` in `Ricemath_Quad.Generic_Qags` (adaptive integrals with extrapolation, finite and infinite ranges).
 - Fortran: a user page `fortran/README.md` with an example, the error codes and each function. The gate now builds and runs all tests of `fortran/` and the example, and fails when `gfortran` or `fpm` is missing. Six wrong expectations of `fortran/test/test_calls.f90` are corrected (one sample gives area 0). COBOL has no new function: `qagp` needs a callback, which COBOL cannot pass.

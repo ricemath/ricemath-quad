@@ -685,6 +685,7 @@ step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
 
 step "Python: source package (sdist) holds the Rust sources and no built library; install with no C library"
 python3 -I tools/gen_keep.py --check
+python3 -I tools/test_gen_keep.py
 python3 -c 'import shutil; shutil.rmtree("target/sdist", ignore_errors=True)'
 (cd python && CARGO_TARGET_DIR="$PWD/../target/sdist-build" maturin sdist --out ../target/sdist)
 python3 -I - <<'PYTHON'
