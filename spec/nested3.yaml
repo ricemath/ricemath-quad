@@ -10,6 +10,7 @@ fixture: cubature/nested3
 citations:
   - source: "Genz and Malik, adaptive rule of degree 7 and 5 for a box (cited by name; the equations are derived here)"
     locator: "missing"
+    work: genzmalik
     read: none
 validation:
   - route: O

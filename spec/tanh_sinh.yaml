@@ -11,6 +11,7 @@ fixture: cases/tanh_sinh
 citations:
   - source: "Takahasi, H., Mori, M. (1974), Double exponential formulas for numerical integration, Publ. RIMS Kyoto Univ. 9"
     locator: "missing"
+    work: takahasi1974
     read: none
   - source: "scipy.integrate.tanhsinh, scipy 1.16.3 (BSD-3-Clause)"
     locator: "behaviour only (route X); the source was not read"

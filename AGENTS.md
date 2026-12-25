@@ -10,7 +10,8 @@
    `PROVENANCE.md` first.
 2. **Source denylist. Do not read, run or copy:** Numerical Recipes (any edition, book code or
    text), GSL (it holds a QUADPACK translation) and any other GPL or LGPL code, the source of
-   Boost (it holds tanh-sinh and Gauss-Kronrod code). The papers may be read.
+   Boost (it holds tanh-sinh and Gauss-Kronrod code).
+   Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and others), a draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace each formula and number to a source that was read; a number from memory is not a source. A free paper gives us the formula, not the right to copy its text, tables or figures. Write "the formula is published in ..."; never write that a paper makes a work public domain.
 3. Write the Rust code new from the algorithm in the spec and the QUADPACK file it names. Keep the
    QUADPACK order of operations where the spec says so (the fixtures of the rules depend on it).
 4. Dependencies of the library: `libm` only (owner decision 2026-11-28). No other dependency, no
@@ -77,6 +78,9 @@
    bit-identical on every platform.
 3. Every public function has a spec in `spec/` with the routes O, X and P, all three tested
    through `tests/common/replay.rs`.
+   A new public function also comes with its entry in `docs/bibliography/functions.toml` and its
+   method section in `docs/methods/`, or with a line in `docs/missing-citations.txt` (never a new
+   name in `docs/bibliography/first-gaps.txt`). `python3 -I tools/bibliography.py --check` is in the gate.
 4. `tools/gate.sh` must end with the line `GATE GREEN` before you hand work in. It runs cargo
    `--offline --locked -j 2` and needs only cargo and python3 (standard library).
 5. Keep builds small and CPU-limited: `nice -n 10`, `-j 2` (the gate does this). Run no other

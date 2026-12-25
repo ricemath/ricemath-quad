@@ -1,6 +1,6 @@
 """Sources and methods of every public function (standard library only).
 
-Usage: python3 -I tools/bibliography.py --check | --write | --self-test
+Usage: python3 -I tools/bibliography.py [--root DIR] --check | --write
 Data: docs/bibliography/{works,functions}.toml, docs/methods/*.md,
 docs/missing-citations.txt, docs/bibliography/first-gaps.txt. See docs/bibliography/README.md.
 """
@@ -138,6 +138,9 @@ def check_data(root: Path, fns: dict, works, funcs, gaps, first) -> list:
     for n in fns:
         if lookup(funcs, n) is None and n not in gaps:
             bad.append(f"{n}: no entry; add it to docs/bibliography/functions.toml or to docs/missing-citations.txt")
+    for n in fns:
+        if lookup(funcs, n) is not None and n not in gaps and not is_complete(root, funcs, n):
+            bad.append(f"{n}: not complete (no read source with a locator, no derivation); add it to docs/missing-citations.txt with a reason")
     for n in gaps:
         if n not in first:
             bad.append(f"{n}: gap name is not in docs/bibliography/first-gaps.txt (the list only gets shorter)")
@@ -364,6 +367,8 @@ def main() -> int:
     """Entry point."""
     a = sys.argv[1:]
     root = Path(__file__).resolve().parent.parent
+    if len(a) == 3 and a[0] == "--root":
+        root, a = Path(a[1]).resolve(), a[2:]
     if a == ["--check"]:
         return run(root, False)
     if a == ["--write"]:
