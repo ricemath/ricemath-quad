@@ -233,10 +233,37 @@ fn check_x<T: Float>(x: &[T]) -> Result<(), Error<T>> {
     if x.iter().any(|v| !v.is_finite()) {
         return Err(bad("coordinates must be finite"));
     }
-    if x.windows(2).any(|p| !(p[1] > p[0])) {
+    // All values are finite here, so `<=` is the exact opposite of "rises".
+    if x.iter().zip(x.iter().skip(1)).any(|(a, b)| *b <= *a) {
         return Err(bad("coordinates must rise strictly"));
     }
     Ok(())
+}
+
+/// Value `s[i]`; the callers have checked the lengths, so the default is never used.
+fn at<T: Float>(s: &[T], i: usize) -> T {
+    s.get(i).copied().unwrap_or(T::ZERO)
+}
+
+/// Sets `s[i] = v` (the callers have checked the length).
+fn put<T: Float>(s: &mut [T], i: usize, v: T) {
+    if let Some(o) = s.get_mut(i) {
+        *o = v;
+    }
+}
+
+/// Adds `v` to `s[i]` (the callers have checked the length).
+fn add_at<T: Float>(s: &mut [T], i: usize, v: T) {
+    if let Some(o) = s.get_mut(i) {
+        *o += v;
+    }
+}
+
+/// Dot product of weights and values (same length).
+fn dot3<T: Float>(w: &[T; 3], y: &[T], first: usize) -> T {
+    w.iter()
+        .zip(y.iter().skip(first))
+        .fold(T::ZERO, |acc, (a, b)| acc + *a * *b)
 }
 
 fn check_len<T: Float>(a: usize, b: usize) -> Result<(), Error<T>> {
@@ -263,9 +290,13 @@ fn check_unc<T: Float>(u: &[T]) -> Result<(), Error<T>> {
 
 /// Trapezoid weight of sample `i` (half the sum of the two adjacent intervals).
 fn trap_weight<T: Float>(x: &[T], i: usize) -> T {
-    let left = if i > 0 { x[i] - x[i - 1] } else { T::ZERO };
+    let left = if i > 0 {
+        at(x, i) - at(x, i - 1)
+    } else {
+        T::ZERO
+    };
     let right = if i + 1 < x.len() {
-        x[i + 1] - x[i]
+        at(x, i + 1) - at(x, i)
     } else {
         T::ZERO
     };
