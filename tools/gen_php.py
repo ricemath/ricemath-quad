@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Make php/src/declarations.h (the C declarations for FFI::cdef) from the C header.
 
 Usage: gen_php.py [--check]
@@ -17,7 +16,7 @@ BANNER = "/* Made by tools/gen_php.py from capi/include/ricemath_quad.h. Do not 
 
 def declarations(text):
     """Return the header without comments, preprocessor lines and the C++ guard."""
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
     lines = []
     for line in text.splitlines():
         stripped = line.strip()
@@ -25,7 +24,7 @@ def declarations(text):
             continue
         lines.append(line.rstrip())
     body = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip() + "\n"
-    names = re.findall(r"^typedef .*?\b(\w+);$|^\} (\w+);$", body, flags=re.M)
+    names = re.findall(r"^typedef .*?\b(\w+);$|^\} (\w+);$", body, flags=re.MULTILINE)
     seen = [a or b for a, b in names]
     if len(seen) != len(set(seen)):
         sys.exit("gen_php: a type is declared more than once")
