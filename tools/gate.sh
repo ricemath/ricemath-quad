@@ -549,6 +549,21 @@ for test in coverage replay errors page; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.quad.lib="$PWD/target/release/libricemath_quad_capi.so" -cp "target/kotlin/classes:target/kotlin/java:$kotlin_stdlib" TestMainKt "$test"
 done
 
+step "PHP: required tool, version and FFI, declarations, syntax, coverage, replay, errors, loader and user page"
+command -v php >/dev/null 2>&1 || { echo "ERROR: required tool php is not installed"; exit 1; }
+php -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);' || fail "PHP 8.2 or later is required"
+php -r 'exit(extension_loaded("ffi") ? 0 : 1);' || fail "the PHP extension ffi is not loaded"
+python3 -I tools/gen_php.py --check
+cargo build --offline --locked $J --release -p ricemath-quad-capi --features catalog
+mkdir -p target/php
+cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results > target/php/catalog_results.tsv
+for php_file in $(find php -name '*.php' | sort); do
+  php -l "$php_file" >/dev/null || fail "php -l failed for $php_file"
+done
+for test in coverage replay errors loader page; do
+  RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" php -d ffi.enable=1 "php/tests/$test.php" target/php/catalog_results.tsv
+done
+
 step "WebAssembly: module builds; wrapper smoke test and types check under Node"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-quad-wasm
 mkdir -p target/wasm
