@@ -777,8 +777,8 @@ macro_rules! sampled_extra_exports {
             out: *mut RmQuadUncertain<$t>,
             detail: *mut RmQuadErrorDetail,
         ) -> i32 {
-            // SAFETY: pointers are checked for null before slices are built.
             finish(
+                // SAFETY: pointers are checked for null before slices are built.
                 unsafe {
                     guarded(
                         &[
@@ -819,8 +819,8 @@ macro_rules! sampled_extra_exports {
             detail: *mut RmQuadErrorDetail,
         ) -> i32 {
             let nn = n.checked_mul(n);
-            // SAFETY: pointers are checked for null before slices are built.
             finish(
+                // SAFETY: pointers are checked for null before slices are built.
                 unsafe {
                     guarded(
                         &[

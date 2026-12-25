@@ -1,5 +1,12 @@
 //! C ABI replay of the sampled-data exports with the reference file of the Rust test
 //! (`tests/data/sampled_cases.tsv`, read in place), tolerance 1e-13 as in `tests/sampled_data.rs`.
+#![allow(
+    clippy::unwrap_used,
+    clippy::too_many_lines,
+    clippy::borrow_as_ptr,
+    clippy::multiple_unsafe_ops_per_block,
+    clippy::undocumented_unsafe_blocks
+)]
 use ricemath_quad_capi::*;
 
 const DATA: &str = include_str!("../../tests/data/sampled_cases.tsv");
