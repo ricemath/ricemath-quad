@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check that the C header and the exported rm_ functions of a static library are equal.
 
 Usage: python3 -I tools/check_c_exports.py <library.a> <header.h> [more headers]
@@ -12,17 +11,21 @@ empty or nm is missing. Standard library only.
 """
 
 import re
+import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 
-def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+def strip_comments(text: str) -> str:
+    """Return text with block and line comments replaced by spaces."""
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.DOTALL)
     return re.sub(r"//[^\n]*", " ", text)
 
 
-def strip_preprocessor(text):
-    out = []
+def strip_preprocessor(text: str) -> str:
+    """Return text with preprocessor lines (and their backslash continuations) blanked."""
+    out: list[str] = []
     continued = False
     for line in text.split("\n"):
         if continued or line.lstrip().startswith("#"):
@@ -33,15 +36,15 @@ def strip_preprocessor(text):
     return "\n".join(out)
 
 
-def file_level_statements(text):
-    """Yield the statements at file level (outside braces and parentheses).
+def file_level_statements(text: str) -> list[str]:
+    """Return the statements at file level (outside braces and parentheses).
 
     A statement ends at ';', or at a '}' that returns to file level (a body or a struct).
     The 'extern "C" {' wrapper is removed first, so its closing brace is ignored.
     """
     text = re.sub(r'extern\s+"C"\s*\{', " ", text)
-    statements = []
-    current = []
+    statements: list[str] = []
+    current: list[str] = []
     brace = 0
     paren = 0
     for ch in text:
@@ -68,8 +71,9 @@ def file_level_statements(text):
     return statements
 
 
-def header_names(text):
-    names = set()
+def header_names(text: str) -> set[str]:
+    """Return the rm_ names declared at file level in one header text."""
+    names: set[str] = set()
     text = strip_preprocessor(strip_comments(text))
     for statement in file_level_statements(text):
         words = statement.split()
@@ -84,19 +88,20 @@ def header_names(text):
     return names
 
 
-def exported_names(library):
-    try:
-        result = subprocess.run(
-            ["nm", "-g", "--defined-only", library],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-    except FileNotFoundError:
+def exported_names(library: Path) -> set[str]:
+    """Return the rm_ function symbols of type T defined in the library."""
+    nm = shutil.which("nm")
+    if nm is None:
         sys.exit("check_c_exports: nm is missing")
+    result = subprocess.run(
+        [nm, "-g", "--defined-only", str(library)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     if result.returncode != 0:
         sys.exit("check_c_exports: nm failed: " + result.stderr.strip())
-    names = set()
+    names: set[str] = set()
     for line in result.stdout.splitlines():
         fields = line.split()
         if len(fields) != 3 or fields[1] != "T":
@@ -109,14 +114,14 @@ def exported_names(library):
     return names
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Compare the library exports with the headers; return the exit code."""
     if len(argv) < 2:
         sys.exit("usage: check_c_exports.py <library.a> <header.h> [more headers]")
-    exports = exported_names(argv[0])
-    declared = set()
+    exports = exported_names(Path(argv[0]))
+    declared: set[str] = set()
     for path in argv[1:]:
-        with open(path, encoding="utf-8") as handle:
-            declared |= header_names(handle.read())
+        declared |= header_names(Path(path).read_text(encoding="utf-8"))
     if not exports:
         print("no rm_ functions exported by " + argv[0])
         return 1
