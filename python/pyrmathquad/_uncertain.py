@@ -106,7 +106,7 @@ def _make(name: str, suffix: str) -> Any:
 
     call.__name__ = name + suffix
     names = list(arrays + scalars)
-    call.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
+    call.__dict__["__signature__"] = inspect.Signature(
         [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in names]
     )
     return call
