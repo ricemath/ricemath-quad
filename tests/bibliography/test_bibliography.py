@@ -1,4 +1,3 @@
-# ruff: noqa: E501, PT009, S603
 """Each failure of tools/bibliography.py --check, proved on a small sample tree (standard library)."""
 
 import shutil
@@ -126,8 +125,11 @@ class Tests(unittest.TestCase):
 
     def test_via_missing(self) -> None:
         """Check: via missing."""
-        s = self.sample(**{"docs/bibliography/functions.toml": FUNCS.replace('read = "direct"', 'read = "via"')})
-        self.fails(s, "read via needs `via`")
+        funcs = FUNCS.replace('read = "direct"', 'read = "via"')
+        s = self.sample(**{"docs/bibliography/functions.toml": funcs})
+        code, out = s.run("--check")[0], s.run("--check")[1:]
+        self.assertNotEqual(code, 0)
+        self.assertIn("read via needs `via`", "".join(map(str, out)))
 
     def test_heading_missing(self) -> None:
         """Check: heading missing."""

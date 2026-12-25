@@ -1,4 +1,3 @@
-# ruff: noqa: E501
 """Sources and methods of every public function (standard library only).
 
 Usage: python3 -I tools/bibliography.py [--root DIR] --check | --write
