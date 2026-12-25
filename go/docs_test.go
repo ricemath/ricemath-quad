@@ -78,7 +78,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 func TestDocsGoNamesEveryFunction(t *testing.T) {
 	doc, _ := readGoDocFiles(t)
 	for _, name := range []string{
-		"GaussLegendre", "GaussKronrod", "QAG", "QAGS", "QAGI", "TanhSinh",
+		"GaussLegendre", "GaussKronrod", "QAG", "QAGS", "QAGI", "QAGP", "TanhSinh",
 		"ExpSinh", "SinhSinh", "Romberg", "AdaptiveSimpson", "Trapezoid", "TrapezoidX", "Simpson",
 		"DefaultOptions", "NewWorkspace", "NewEpsilonTable", "GaussLegendreOrders", "AllPairs",
 	} {
