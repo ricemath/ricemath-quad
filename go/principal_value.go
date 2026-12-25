@@ -24,6 +24,23 @@ func pvFirstBad(a, b Status) Status {
 	return a
 }
 
+func pvCheck[T Float](a, b, c T, opts Options[T], work *Workspace[T]) error {
+	if err := opts.Validate(); err != nil {
+		return err
+	}
+	switch {
+	case !finite(a) || !finite(b) || !finite(c):
+		return &InvalidInputError{"cauchy_pv requires finite a, b and c"}
+	case a >= b:
+		return &InvalidInputError{"cauchy_pv requires a < b"}
+	case c == a || c == b:
+		return &InvalidInputError{"the principal value does not exist when c equals a limit"}
+	case work == nil:
+		return &InvalidInputError{"workspace must be nonnil"}
+	}
+	return nil
+}
+
 // CauchyPV computes the principal value of the integral of f(x) / (x - c) from a to b.
 // The caller gives f without the factor 1 / (x - c). The limits a < b and c are finite; the
 // value and Abserr have the units of f times the units of x. Evaluations counts calls of f.
@@ -31,20 +48,8 @@ func pvFirstBad(a, b Status) Status {
 // invalid options, non-finite or reversed limits, a non-finite c, c == a or c == b, and a
 // NonFiniteValueError if f is not finite where it is used.
 func CauchyPV[T Float](f func(T) T, a, b, c T, opts Options[T], work *Workspace[T]) (Integral[T], error) {
-	if err := opts.Validate(); err != nil {
+	if err := pvCheck(a, b, c, opts, work); err != nil {
 		return Integral[T]{}, err
-	}
-	if !finite(a) || !finite(b) || !finite(c) {
-		return Integral[T]{}, &InvalidInputError{"cauchy_pv requires finite a, b and c"}
-	}
-	if a >= b {
-		return Integral[T]{}, &InvalidInputError{"cauchy_pv requires a < b"}
-	}
-	if c == a || c == b {
-		return Integral[T]{}, &InvalidInputError{"the principal value does not exist when c equals a limit"}
-	}
-	if work == nil {
-		return Integral[T]{}, &InvalidInputError{"workspace must be nonnil"}
 	}
 	if c < a || c > b {
 		return QAGS(func(x T) T { return f(x) / (x - c) }, a, b, opts, work)
