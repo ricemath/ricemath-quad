@@ -10,7 +10,6 @@ import (
 )
 
 // The reference file of the Rust tests is read in place.
-const sampledCases = "../tests/data/sampled_cases.tsv"
 
 func sList(s string) []float64 {
 	parts := strings.Split(s, ",")
@@ -60,7 +59,7 @@ func sMust(t *testing.T, err error) {
 }
 
 func TestSampledReplay(t *testing.T) {
-	data, err := os.ReadFile(sampledCases)
+	data, err := os.ReadFile(repoPath(t, "tests/data/sampled_cases.tsv"))
 	if err != nil {
 		t.Fatal(err)
 	}
