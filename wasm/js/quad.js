@@ -325,7 +325,7 @@ export async function load(source) {
         same('weights, y and uY', len(weights), len(y), len(uY));
         return uncertain(10, [weights, y, uY], [uCommon]);
       },
-      trapezoidXYU(x, uX, y, uY) { same('x, uX, y and uY', len(x), len(uX), len(y), len(uY)); return uncertain(11, [x, uX, y, uY]); },
+      trapezoidXyU(x, uX, y, uY) { same('x, uX, y and uY', len(x), len(uX), len(y), len(uY)); return uncertain(11, [x, uX, y, uY]); },
       peakAreaWithBaseline(x, y, uY, iStart, iEnd, nBase) {
         same('x, y and uY', len(x), len(y), len(uY));
         return uncertain(12, [x, y, uY], [0, 0, iStart, iEnd, nBase]);

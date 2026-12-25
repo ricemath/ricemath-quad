@@ -170,7 +170,7 @@ Both precision objects have these members; `f` is a function of one number:
 | `trapezoidXU`, `simpsonXU` | `x, y, uY` | `{ value, uncertainty }` |
 | `integralUCov` | `weights, y, cov` | `{ value, uncertainty }` |
 | `integralUWithCommon` | `weights, y, uY, uCommon` | `{ value, uncertainty }` |
-| `trapezoidXYU` | `x, uX, y, uY` | `{ value, uncertainty }` |
+| `trapezoidXyU` | `x, uX, y, uY` | `{ value, uncertainty }` |
 | `peakAreaWithBaseline` | `x, y, uY, iStart, iEnd, nBase` | `{ value, uncertainty }` |
 | `oouraSin`, `oouraCos` | `f, omega, options?` | Integral |
 | `filonSin`, `filonCos` | `f, a, b, omega, options?` | Integral |

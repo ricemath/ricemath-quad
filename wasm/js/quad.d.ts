@@ -102,7 +102,7 @@ export interface Integrators {
   /** As integralUCov with independent uY and one fully shared uCommon. */
   integralUWithCommon(weights: Samples, y: Samples, uY: Samples, uCommon: number): Uncertain;
   /** Trapezoid area with uncertain positions (uX) and values (uY). */
-  trapezoidXYU(x: Samples, uX: Samples, y: Samples, uY: Samples): Uncertain;
+  trapezoidXyU(x: Samples, uX: Samples, y: Samples, uY: Samples): Uncertain;
   /** Peak area above a straight baseline; iStart, iEnd and nBase count from zero. */
   peakAreaWithBaseline(x: Samples, y: Samples, uY: Samples, iStart: number, iEnd: number, nBase: number): Uncertain;
   epsilonLimit(terms: Samples): Extrapolation;

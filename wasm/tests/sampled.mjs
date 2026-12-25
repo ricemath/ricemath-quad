@@ -35,7 +35,7 @@ for (const r of rows) {
     const s = q.simpsonXU(x, y, uy);
     close(s.value, Number(ss), sc, name);
     close(s.uncertainty, Number(su), Number(su), name);
-    close(q.trapezoidXYU(x, ux, y, uy).uncertainty, Number(xyu), Number(xyu), name);
+    close(q.trapezoidXyU(x, ux, y, uy).uncertainty, Number(xyu), Number(xyu), name);
     const w = q.weightsTrapezoidX(x);
     close(q.integralUWithCommon(w, y, uy, 0.05).uncertainty, Number(commonU), Number(commonU), name);
     if (covs !== '-') {

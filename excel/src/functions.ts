@@ -215,7 +215,7 @@ export function trapezoid_xy_u(
   y: number[][],
   u_y: number[][],
 ): number[][] {
-  return call(() => pair(engine().f64.trapezoidXYU(x.flat(), u_x.flat(), y.flat(), u_y.flat())));
+  return call(() => pair(engine().f64.trapezoidXyU(x.flat(), u_x.flat(), y.flat(), u_y.flat())));
 }
 
 /**
