@@ -7,7 +7,21 @@ Java 22 or later is required. No Java dependency or JNI code is needed.
 
 ## Install
 
-Add one dependency. The jar holds the C library for each platform, so you install no C library.
+The package is not on Maven Central yet. Until then, build it from the source. Build the C library, compile the classes and make the jar:
+
+```sh
+cargo build --release -p ricemath-quad-capi
+mkdir -p target/java
+javac --release 22 -d target/java java/src/main/java/com/ricemath/quad/*.java
+jar --create --file target/ricemath-quad.jar -C target/java com/ricemath/quad
+```
+
+The native file is `libricemath_quad_capi.so` on Linux,
+`libricemath_quad_capi.dylib` on macOS, or `ricemath_quad_capi.dll` on Windows.
+
+Put `target/ricemath-quad.jar` on your class path. Set the system property `ricemath.quad.lib` (`-Dricemath.quad.lib=<full path of the native file>`) to the C library; the loader tries it first. Enable native access with `--enable-native-access=ALL-UNNAMED` when running.
+
+When the package is on Maven Central, this command installs it:
 
 Maven:
 
@@ -25,7 +39,7 @@ Gradle (Kotlin or Groovy):
 implementation("com.ricemath:ricemath-quad:0.1.2")
 ```
 
-Platforms in the jar (folder `native/<os>-<arch>/` of the jar):
+The jar will hold the C library for each platform, so you install no C library. Platforms in the jar (folder `native/<os>-<arch>/` of the jar):
 
 - `linux-x86_64`
 - `linux-aarch64`
@@ -38,18 +52,6 @@ when the process ends. On another platform it stops with an error that names the
 property `ricemath.quad.lib`. Set `-Dricemath.quad.lib` (or `RICEMATH_QUAD_LIB`) to the full path of
 your own build; the loader tries it first, then the jar, then the system library path.
 Enable native access with `--enable-native-access=ALL-UNNAMED` when running.
-
-To build from the source checkout instead:
-
-```sh
-cargo build --release -p ricemath-quad-capi
-mkdir -p target/java
-javac --release 22 -d target/java java/src/main/java/com/ricemath/quad/*.java
-jar --create --file target/ricemath-quad.jar -C target/java com/ricemath/quad
-```
-
-The native file is `libricemath_quad_capi.so` on Linux,
-`libricemath_quad_capi.dylib` on macOS, or `ricemath_quad_capi.dll` on Windows.
 
 ## Quick start
 

@@ -7,12 +7,12 @@ The package `RiceMath.Quad` targets .NET 10. It holds the C library, so you inst
 
 ## Install
 
-Until then, build it from the source. Build the C library, then build the assembly, then add a reference to it:
+The package is not on NuGet yet. Until then, build it from the source. Build the C library, build the project, then add a reference to the project from your own project (run the last command in the folder of your project):
 
 ```sh
 cargo build --release -p ricemath-quad-capi
 dotnet build csharp/src/RiceMath.Quad.csproj -c Release
-dotnet add reference csharp/src/bin/Release/RiceMath.Quad.dll
+dotnet add reference <path of the copy>/csharp/src/RiceMath.Quad.csproj
 ```
 
 Set the environment variable `RICEMATH_QUAD_LIB` to the full path of the C library file (see the file names below). The assembly loads the C library from that file first.
@@ -28,14 +28,7 @@ linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. The package has no libra
 win-arm64, because no workflow builds the C library for that platform. On win-arm64, build
 the C library yourself and set `RICEMATH_QUAD_LIB`.
 
-To build from the source instead, build the C library, then build the assembly:
-
-```sh
-cargo build --release -p ricemath-quad-capi
-dotnet build csharp/src/RiceMath.Quad.csproj -c Release
-```
-
-Reference `RiceMath.Quad.dll` from your project. The assembly loads the C library from
+The assembly loads the C library from
 the file named by the environment variable `RICEMATH_QUAD_LIB`, else from the library of
 the package, else from the system search path. The file is `libricemath_quad_capi.so` on
 Linux, `libricemath_quad_capi.dylib` on macOS and `ricemath_quad_capi.dll` on Windows.
