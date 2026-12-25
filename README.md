@@ -1899,7 +1899,8 @@ use ricemath_quad::sampled::integral_u_with_common;
 fn main() {
     let w = [0.5_f64, 0.5];
     let y = [1.0, 3.0];
-    let (i, u) = integral_u_with_common(&w, &y, &[0.0; 2], 0.1).unwrap();
+    let uy = [0.0; 2];
+    let (i, u) = integral_u_with_common(&w, &y, &uy, 0.1).unwrap();
     println!("{i} {u:.3}");
 }
 ```

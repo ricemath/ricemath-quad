@@ -5,12 +5,12 @@
 //! `tests/data/sampled_cases.tsv`; the hand cases are from the task text. Tolerance: 1e-13
 //! relative to the stated scale of each case.
 
+use ricemath_quad::Error;
 use ricemath_quad::sampled::{
     cumulative_simpson_x, cumulative_trapezoid, cumulative_trapezoid_x, integral_u_cov,
     integral_u_with_common, peak_area_with_baseline, simpson_x, simpson_x_u, trapezoid_x_u,
     trapezoid_xy_u, weights_between, weights_simpson_x, weights_trapezoid_x,
 };
-use ricemath_quad::Error;
 
 const DATA: &str = include_str!("data/sampled_cases.tsv");
 const TOL: f64 = 1e-13;
@@ -82,29 +82,64 @@ fn replay_of_the_generator_cases() {
         let scale = num(r[12]);
         let mut w = vec![0.0; n];
         weights_trapezoid_x(&x, &mut w).unwrap();
-        close_vec(&w, &w_t, max_abs(&w_t), &format!("{name} weights_trapezoid_x"));
+        close_vec(
+            &w,
+            &w_t,
+            max_abs(&w_t),
+            &format!("{name} weights_trapezoid_x"),
+        );
         weights_simpson_x(&x, &mut w).unwrap();
-        close_vec(&w, &w_s, max_abs(&w_s), &format!("{name} weights_simpson_x"));
+        close_vec(
+            &w,
+            &w_s,
+            max_abs(&w_s),
+            &format!("{name} weights_simpson_x"),
+        );
         close(simpson_x(&x, &y).unwrap(), num(r[10]), scale, name);
         let mut out = vec![0.0; n];
         cumulative_trapezoid_x(&x, &y, &mut out).unwrap();
-        close_vec(&out, &cum_t, scale, &format!("{name} cumulative_trapezoid_x"));
+        close_vec(
+            &out,
+            &cum_t,
+            scale,
+            &format!("{name} cumulative_trapezoid_x"),
+        );
         cumulative_simpson_x(&x, &y, &mut out).unwrap();
         close_vec(&out, &cum_s, scale, &format!("{name} cumulative_simpson_x"));
         let (_, u_t) = trapezoid_x_u(&x, &y, &uy).unwrap();
-        close(u_t, num(r[13]), num(r[13]), &format!("{name} trapezoid_x_u"));
+        close(
+            u_t,
+            num(r[13]),
+            num(r[13]),
+            &format!("{name} trapezoid_x_u"),
+        );
         let (i_s, u_s) = simpson_x_u(&x, &y, &uy, &mut w).unwrap();
         close(i_s, num(r[10]), scale, name);
         close(u_s, num(r[14]), num(r[14]), &format!("{name} simpson_x_u"));
         let (_, u_xy) = trapezoid_xy_u(&x, &ux, &y, &uy).unwrap();
-        close(u_xy, num(r[17]), num(r[17]), &format!("{name} trapezoid_xy_u"));
+        close(
+            u_xy,
+            num(r[17]),
+            num(r[17]),
+            &format!("{name} trapezoid_xy_u"),
+        );
         weights_trapezoid_x(&x, &mut w).unwrap();
         let (_, u_c) = integral_u_with_common(&w, &y, &uy, 0.05).unwrap();
-        close(u_c, num(r[16]), num(r[16]), &format!("{name} integral_u_with_common"));
+        close(
+            u_c,
+            num(r[16]),
+            num(r[16]),
+            &format!("{name} integral_u_with_common"),
+        );
         if r[6] != "-" {
             let (_, u_v) = integral_u_cov(&w, &y, &list(r[6])).unwrap();
             let u_ref = num(r[15]);
-            close(u_v, u_ref, u_ref.max(1e-3), &format!("{name} integral_u_cov"));
+            close(
+                u_v,
+                u_ref,
+                u_ref.max(1e-3),
+                &format!("{name} integral_u_cov"),
+            );
         }
     }
 }
@@ -132,12 +167,20 @@ fn peak_areas_match_and_ignore_an_added_line() {
     assert_eq!(peaks.len(), 10);
     for r in peaks {
         let (x, y, uy) = (list(r[2]), list(r[3]), list(r[4]));
-        let (i_s, i_e, nb): (usize, usize, usize) = (r[5].parse().unwrap(), r[6].parse().unwrap(), r[7].parse().unwrap());
+        let (i_s, i_e, nb): (usize, usize, usize) = (
+            r[5].parse().unwrap(),
+            r[6].parse().unwrap(),
+            r[7].parse().unwrap(),
+        );
         let (area, u) = peak_area_with_baseline(&x, &y, &uy, i_s, i_e, nb).unwrap();
         close(area, num(r[8]), num(r[9]), r[1]);
         close(u, num(r[10]), num(r[10]), r[1]);
         // Given y + a + b x, when the area is computed again, then it does not change.
-        let y2: Vec<f64> = x.iter().zip(&y).map(|(xv, yv)| yv + 0.75 - 0.5 * xv).collect();
+        let y2: Vec<f64> = x
+            .iter()
+            .zip(&y)
+            .map(|(xv, yv)| yv + 0.75 - 0.5 * xv)
+            .collect();
         let (area2, u2) = peak_area_with_baseline(&x, &y2, &uy, i_s, i_e, nb).unwrap();
         close(area2, area, num(r[9]) + 1.0, "line invariance");
         assert_eq!(u2, u, "the uncertainty does not depend on y");
@@ -212,7 +255,12 @@ fn invalid_inputs_give_errors() {
     assert!(is_invalid(trapezoid_xy_u(&x, &u, &y, &[0.1, -0.1, 0.1])));
     assert!(is_invalid(trapezoid_xy_u(&x, &u[..2], &y, &u)));
     assert!(is_invalid(integral_u_with_common(&w, &y, &u, -1.0)));
-    assert!(is_invalid(integral_u_with_common(&w, &y, &[0.1, -0.1, 0.1], 0.0)));
+    assert!(is_invalid(integral_u_with_common(
+        &w,
+        &y,
+        &[0.1, -0.1, 0.1],
+        0.0
+    )));
     assert!(is_invalid(integral_u_with_common(&w, &y[..2], &u, 0.0)));
     // covariance: wrong size, negative diagonal, not positive semidefinite
     assert!(is_invalid(integral_u_cov(&w, &y, &[1.0; 8])));
@@ -220,7 +268,11 @@ fn invalid_inputs_give_errors() {
     assert!(is_invalid(integral_u_cov(&w, &y, &neg_diag)));
     let ones = [1.0; 3];
     let not_psd = [1.0, 2.0, 0.0, 2.0, 1.0, 0.0, 0.0, 0.0, 1.0];
-    assert!(is_invalid(integral_u_cov(&[1.0, -1.0, 0.0], &ones, &not_psd)));
+    assert!(is_invalid(integral_u_cov(
+        &[1.0, -1.0, 0.0],
+        &ones,
+        &not_psd
+    )));
     // limits of weights_between
     assert!(is_invalid(weights_between(&x, -0.5, 2.0, &mut w)));
     assert!(is_invalid(weights_between(&x, 0.5, 3.5, &mut w)));
@@ -238,8 +290,22 @@ fn invalid_inputs_give_errors() {
     assert!(is_invalid(peak_area_with_baseline(&px, &py, &pu, 1, 3, 0)));
     assert!(is_invalid(peak_area_with_baseline(&px, &py, &pu, 1, 3, 3)));
     assert!(is_invalid(peak_area_with_baseline(&px, &py, &pu, 1, 4, 2)));
-    assert!(is_invalid(peak_area_with_baseline(&px, &py, &[0.1, 0.1, -0.1, 0.1, 0.1], 1, 3, 1)));
-    assert!(is_invalid(peak_area_with_baseline(&px, &py, &pu[..4], 1, 3, 1)));
+    assert!(is_invalid(peak_area_with_baseline(
+        &px,
+        &py,
+        &[0.1, 0.1, -0.1, 0.1, 0.1],
+        1,
+        3,
+        1
+    )));
+    assert!(is_invalid(peak_area_with_baseline(
+        &px,
+        &py,
+        &pu[..4],
+        1,
+        3,
+        1
+    )));
 }
 
 #[test]

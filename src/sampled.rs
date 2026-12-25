@@ -264,7 +264,11 @@ fn check_unc<T: Float>(u: &[T]) -> Result<(), Error<T>> {
 /// Trapezoid weight of sample `i` (half the sum of the two adjacent intervals).
 fn trap_weight<T: Float>(x: &[T], i: usize) -> T {
     let left = if i > 0 { x[i] - x[i - 1] } else { T::ZERO };
-    let right = if i + 1 < x.len() { x[i + 1] - x[i] } else { T::ZERO };
+    let right = if i + 1 < x.len() {
+        x[i + 1] - x[i]
+    } else {
+        T::ZERO
+    };
     (left + right) * T::HALF
 }
 
@@ -685,7 +689,8 @@ pub fn integral_u_cov<T: Float>(weights: &[T], y: &[T], cov: &[T]) -> Result<(T,
         var += weights[i] * row;
     }
     if var < T::ZERO {
-        let tol = scale * T::EPSILON * T::from_u32(8) * T::from_u32(u32::try_from(n).unwrap_or(u32::MAX));
+        let tol =
+            scale * T::EPSILON * T::from_u32(8) * T::from_u32(u32::try_from(n).unwrap_or(u32::MAX));
         if var.abs() > tol {
             return Err(bad("covariance matrix is not positive semidefinite"));
         }
@@ -838,8 +843,16 @@ pub fn peak_area_with_baseline<T: Float>(
     let mut value = T::ZERO;
     let mut var = T::ZERO;
     for i in first..=last {
-        let left = if i > i_start && i <= i_end { x[i] - x[i - 1] } else { T::ZERO };
-        let right = if i >= i_start && i < i_end { x[i + 1] - x[i] } else { T::ZERO };
+        let left = if i > i_start && i <= i_end {
+            x[i] - x[i - 1]
+        } else {
+            T::ZERO
+        };
+        let right = if i >= i_start && i < i_end {
+            x[i + 1] - x[i]
+        } else {
+            T::ZERO
+        };
         let mut w = (left + right) * T::HALF;
         if i <= i_start {
             w = w - g_start;
