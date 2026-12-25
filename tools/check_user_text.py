@@ -16,6 +16,7 @@ Usage:
 
 import re
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,7 +46,7 @@ TEXT_GLOBS = [
 ]
 
 
-def check_text(text):
+def check_text(text: str) -> list[str]:
     """Return a list of reasons for one line of text (empty when it is clean)."""
     reasons = []
     if PLAN_ROW.search(text):
@@ -57,7 +58,7 @@ def check_text(text):
     return reasons
 
 
-def self_test():
+def self_test() -> None:
     """Check that the rules fail on the bad text and pass on a COBOL name."""
     must_fail = [
         "see the plan row for this function",
@@ -81,7 +82,7 @@ def self_test():
     print("check_user_text self-test: OK")
 
 
-def in_code_block_lines(lines):
+def in_code_block_lines(lines: list[str]) -> Iterator[tuple]:
     """Yield (number, text) for lines that are not inside a Markdown code fence."""
     fenced = False
     for number, text in enumerate(lines, start=1):
@@ -92,7 +93,8 @@ def in_code_block_lines(lines):
             yield number, text
 
 
-def text_files():
+def text_files() -> Iterator[Path]:
+    """Yield each user-facing text file once, skipping work notes listed in WORK_NOTES."""
     seen = set()
     for pattern in TEXT_GLOBS:
         for path in sorted(ROOT.glob(pattern)):
@@ -105,11 +107,11 @@ def text_files():
             yield path
 
 
-def _report(found, rel, number, reason, line):
+def _report(found: list[str], rel: str, number: int, reason: str, line: str) -> None:
     found.append(f"{rel}:{number}: {reason}: {line.strip()}")
 
 
-def _text_problems(found):
+def _text_problems(found: list[str]) -> None:
     for path in text_files():
         rel = path.relative_to(ROOT).as_posix()
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -118,7 +120,7 @@ def _text_problems(found):
                 _report(found, rel, number, reason, text)
 
 
-def _spec_problems(found):
+def _spec_problems(found: list[str]) -> None:
     for path in sorted((ROOT / "spec").glob("*.yaml")):
         rel = path.relative_to(ROOT).as_posix()
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
@@ -129,7 +131,7 @@ def _spec_problems(found):
                 _report(found, rel, number, reason, line)
 
 
-def _src_doc_problems(found):
+def _src_doc_problems(found: list[str]) -> None:
     for path in sorted((ROOT / "src").rglob("*.rs")):
         rel = path.relative_to(ROOT).as_posix()
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
@@ -139,7 +141,8 @@ def _src_doc_problems(found):
                 _report(found, rel, number, reason, line)
 
 
-def problems():
+def problems() -> list[str]:
+    """Return every user-text problem in the repository, one string per problem."""
     found = []
     _text_problems(found)
     _spec_problems(found)
@@ -147,7 +150,8 @@ def problems():
     return found
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Run the self-test, then the repository check. Return the exit status."""
     self_test()
     if "--self-test" in argv:
         return 0
