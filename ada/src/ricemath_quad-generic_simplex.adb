@@ -20,6 +20,7 @@ is
        and then V'Length (1) = Rows
        and then V'Length (2) = Cols);
 
+   function All_Finite (V : Corners) return Boolean;
    function All_Finite (V : Corners) return Boolean is
    begin
       for I in V'Range (1) loop
@@ -39,6 +40,8 @@ is
       Value  : Real := 0.0;
    end record;
 
+   procedure Call
+     (F : Integrand; P : Point; G : in out Guard; V : out Real);
    procedure Call
      (F : Integrand; P : Point; G : in out Guard; V : out Real) is
    begin
@@ -64,6 +67,7 @@ is
          ((V (2, 1) - V (1, 1)) * (V (3, 2) - V (1, 2))
           - (V (3, 1) - V (1, 1)) * (V (2, 2) - V (1, 2))));
 
+   function Tetra_Det (V : Corners) return Real;
    function Tetra_Det (V : Corners) return Real is
       A : constant array (1 .. 3) of Real :=
         [V (2, 1) - V (1, 1), V (2, 2) - V (1, 2), V (2, 3) - V (1, 3)];
@@ -145,6 +149,11 @@ is
    end Tetrahedron_Sym2;
 
    --  Nodes and weights of the rule of order N on [0, 1]; Count is the number.
+   procedure Unit_Rule
+     (Order : Natural;
+      Found : out Boolean;
+      Count : out Natural;
+      T, W  : out Real_Vector);
    procedure Unit_Rule
      (Order : Natural;
       Found : out Boolean;

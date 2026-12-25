@@ -3,7 +3,8 @@ with Ricemath_Quad.Generic_Gauss;
 with Ricemath_Quad.Generic_Types;
 
 --  Port of triangle_sym2, tetrahedron_sym2, triangle_gauss and
---  tetrahedron_gauss of src/cubature.rs: rules on a triangle and a tetrahedron.
+--  tetrahedron_gauss of src/cubature.rs: rules on a triangle and a
+--  tetrahedron.
 
 generic
    type Real is digits <>;
