@@ -4632,3 +4632,49 @@ All checks passed!
 📡 Using build options bindings from pyproject.toml
    Compiling pyo3-ffi v0.30.1
    Compiling pyo3 v0.30.1
+   Compiling ricemath-quad-pyo3 v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-162515-218be57116ed494d808a9b0e8f2fb3ff/demand-65853a3d0e93434fae23d357bb230421-20261224-211013/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 13.55s
+📦 Built wheel for abi3 Python ≥ 3.11 to target/pyo3/wheels/ricemath_quad_pyo3-0.1.2-cp311-abi3-manylinux_2_34_x86_64.whl
+.................................................................        [100%]
+65 passed in 4.76s
+
+== Perl: perl -c and podchecker (perl/)
+perl/Makefile.PL syntax OK
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/Quad.pm syntax OK
+perl/lib/Math/RiceMath/Quad/Error.pm syntax OK
+perl/lib/Math/RiceMath/Quad/FFI.pm syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/01-smoke.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/03-principal-value.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/22-pod.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+perl/t/lib/RiceMathProbe.pm syntax OK
+perl/lib/Math/RiceMath/Quad.pm pod syntax OK.
+perl/lib/Math/RiceMath/Quad/Error.pm pod syntax OK.
+perl/lib/Math/RiceMath/Quad/FFI.pm pod syntax OK.
+perl/t/lib/Replay.pm pod syntax OK.
+perl/t/lib/RiceMathProbe.pm pod syntax OK.
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/Makefile.PL source OK
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/Quad.pm source OK
+perl/lib/Math/RiceMath/Quad/Error.pm source OK
+perl/lib/Math/RiceMath/Quad/FFI.pm source OK
+perl/t/00-dist.t source OK
+perl/t/01-smoke.t source OK
+perl/t/02-part2.t source OK
+[InputOutput::RequireBriefOpen] Close filehandles as soon as possible after opening them at line 13, column 1.  (Severity: 4)
+[ErrorHandling::RequireCarping] "die" used instead of "croak" at line 13, column 28.  (Severity: 3)
+[ErrorHandling::RequireCarping] "die" used instead of "croak" at line 43, column 14.  (Severity: 3)
+[Modules::RequireEndWithOne] Module does not end with "1;" at line 57, column 1.  (Severity: 4)
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/22-pod.t source OK
+perl/t/lib/Replay.pm source OK
+perl/t/lib/RiceMathProbe.pm source OK
