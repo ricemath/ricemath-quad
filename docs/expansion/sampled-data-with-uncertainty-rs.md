@@ -1,3 +1,41 @@
+# Sampled data: weights, running integrals and exact uncertainty (Rust)
+
+Row: QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS. Module `ricemath_quad::sampled` (`src/sampled.rs`), 13 new
+functions, `no_std`, no allocation (the caller gives every output and work slice), generic over `f32`
+and `f64`. The present functions `trapezoid`, `trapezoid_x` and `simpson` are unchanged.
+Later tasks for other languages read the signatures below.
+
+## Notes of the row
+
+- **Draft names.** The draft `docs/sverif/proposed/cumulative_trapezoid.yaml` has the same job and the
+  same arguments as `cumulative_trapezoid(y, dx, out)` of the task text. One function was built; the
+  draft was moved to `spec/cumulative_trapezoid.yaml` and its name and argument order were kept. The
+  expansion note also names `cumulative_simpson`; it is built as `cumulative_simpson_x(x, y, out)` (uneven
+  points). The drafts `romb_samples`, `qag_to_digits`, `qawo` and `qng` are other jobs and stay where they are.
+- **Sources.** Every formula is derived for the task text (piecewise-linear and piecewise-parabolic
+  integration and first-order propagation of a linear sum); each spec cites the task text with `read: via`.
+  No source code of another library was read. The rule of the first strip of `cumulative_simpson_x` (the
+  parabola through the first three points, integrated over the first strip) is the mirror of the
+  last-interval formula of the text; it is derived, not read.
+- **Reference values.** `tools/oracle/gen_sampled.py` (standard library, exact fractions, seed in the file)
+  writes `tests/data/sampled_cases.tsv`: 80 cases (40 uneven grids of 2 to 200 points with neighbour step
+  ratios up to 1e6 inside the range 1e-3 to 1e3, 20 polynomial cases, 10 peaks, 10 cut-limit cases;
+  covariance cases for n <= 12). It shares no code with the crate: weights come from integrating Lagrange
+  basis polynomials, the x-derivatives from the coefficients of the integral as a polynomial in x, the peak
+  weights from the area applied to unit vectors. `tests/sampled_data.rs` replays them.
+- **Measured accuracy.** All 80 cases agree within 1e-13 relative to the stated scale (the sum of
+  |weight| times the largest |y|; for an uncertainty, the uncertainty itself). The hand cases of the task
+  text agree exactly (`I = 7.5`, `u = 0.18708286933869708`, Simpson 9 against trapezoid 10.5).
+  A specs fixture key (`samples/all`) is the only fixture the checker accepts; the real reference is the
+  file above because `tests/fixtures/` may not change in this row.
+- **Left out, with the reason.** `_f32` versions: not needed, every function is generic over `f32` and `f64`
+  (`single_precision_works`). `_propagate` for the running integrals (`cumulative_*`): the uncertainty of
+  every output value needs the whole covariance of the running sums; the caller can use `weights_between`
+  with `integral_u_cov` for one limit. No uncertainty with uncertain `x` for Simpson: the
+  derivative rule of the text is for the trapezoid only. The C library and the other languages: later tasks.
+
+## Signatures and descriptions
+
 ### sampled::weights_trapezoid_x
 
 **In plain words:** Gives the weight of each measured value in the trapezoid area, so that the area is the sum of weight times value. Use it to reuse the weights for many value lists or for uncertainty.

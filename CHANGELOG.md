@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rust: new functions in `sampled` for measured data: `weights_trapezoid_x`, `cumulative_trapezoid`, `cumulative_trapezoid_x`, `weights_simpson_x`, `simpson_x`, `cumulative_simpson_x`, `weights_between`, `trapezoid_x_u`, `simpson_x_u`, `trapezoid_xy_u`, `integral_u_cov`, `integral_u_with_common` and `peak_area_with_baseline` (weights, running integrals, Simpson for uneven spacing, exact uncertainty of the area). No other language has them yet.
 - C library: the release has archives for Windows on ARM64 and for x86-64-v3 and x86-64-v4 (Linux and Windows). The normal archives stay baseline.
 - C library: new exports `rm_quad_ooura_sin`, `rm_quad_ooura_cos`, `rm_quad_filon_sin`, `rm_quad_filon_cos`, `rm_quad_cubature`, `rm_quad_triangle_sym2`, `rm_quad_tetrahedron_sym2`, `rm_quad_triangle_gauss` and `rm_quad_tetrahedron_gauss`, each for `double` and `float`. The other languages do not have them yet.
 - Rust: new module `cubature` with `cubature` (adaptive integral over a box of 2 to 8 dimensions), `nested2`, `nested3`, `triangle_sym2`, `tetrahedron_sym2`, `triangle_gauss`, `tetrahedron_gauss`, `genz_malik_rule` and `genz_malik_box`. No other language has them yet.
