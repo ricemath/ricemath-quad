@@ -451,7 +451,9 @@ function Cauchy_Pv_Infinite
 The four functions live in `Ricemath_Quad.Generic_Simplex`. Instantiate it with `Real`, the `Types` and `Floats` packages and the `Gauss` package of `Gauss_Legendre`. `F` gets a `Point` with 2 values (triangle) or 3 values (tetrahedron). `V` is an array `Corners` with one corner per row: 3 by 2 or 4 by 3 values.
 
 ### Triangle_Sym2
-**In plain words:** Adds up a function over a triangle with a symmetric rule of degree 2. It is a native Ada port of `triangle_sym2`.
+**In plain words:** Adds up a function over a triangle with a symmetric rule of degree 2.
+
+It is a native Ada port of `triangle_sym2`.
 
 **Ada call:**
 
@@ -468,7 +470,9 @@ function Triangle_Sym2 (F : Integrand; V : Corners) return Gauss.Value_Result;
 **It fails when:** `Invalid_Input` when `V` has the wrong shape or a corner is not finite; `Non_Finite_Value` when `F` returns NaN or infinity.
 
 ### Tetrahedron_Sym2
-**In plain words:** Adds up a function over a tetrahedron with a symmetric rule of degree 2. It is a native Ada port of `tetrahedron_sym2`.
+**In plain words:** Adds up a function over a tetrahedron with a symmetric rule of degree 2.
+
+It is a native Ada port of `tetrahedron_sym2`.
 
 **Ada call:**
 
@@ -485,7 +489,9 @@ function Tetrahedron_Sym2 (F : Integrand; V : Corners) return Gauss.Value_Result
 **It fails when:** `Invalid_Input` when `V` has the wrong shape or a corner is not finite; `Non_Finite_Value` when `F` returns NaN or infinity.
 
 ### Triangle_Gauss
-**In plain words:** Adds up a function over a triangle by mapping a square onto it and using the Gauss-Legendre rule. It is a native Ada port of `triangle_gauss`.
+**In plain words:** Adds up a function over a triangle by mapping a square or cube onto it and using the Gauss-Legendre rule.
+
+It is a native Ada port of `triangle_gauss`.
 
 **Ada call:**
 
@@ -502,7 +508,9 @@ function Triangle_Gauss (F : Integrand; V : Corners; Order : Natural) return Gau
 **It fails when:** `Invalid_Input` when `V` has the wrong shape or a corner is not finite, or when `Order` has no table; `Non_Finite_Value` when `F` returns NaN or infinity.
 
 ### Tetrahedron_Gauss
-**In plain words:** Adds up a function over a tetrahedron by mapping a cube onto it and using the Gauss-Legendre rule. It is a native Ada port of `tetrahedron_gauss`.
+**In plain words:** Adds up a function over a tetrahedron by mapping a square or cube onto it and using the Gauss-Legendre rule.
+
+It is a native Ada port of `tetrahedron_gauss`.
 
 **Ada call:**
 
@@ -886,7 +894,9 @@ error: invalid input: coordinates must rise strictly
 The function lives in `Ricemath_Quad.Generic_Cubature`. Instantiate it with `Real`, the `Types` package and the `Floats` package. `F` gets a `Point` with one value for each dimension.
 
 ### Cubature
-**In plain words:** Adds up a function over a box of 2 to 8 dimensions. It splits the box where the error is largest, until the error is small enough. It is a native Ada port of `cubature`.
+**In plain words:** Adds up a function of 2 to 8 variables over a box, and splits the box where the estimate of the error is largest.
+
+It is a native Ada port of `cubature`.
 
 **Ada call:**
 
