@@ -27,6 +27,11 @@ fn readme_libraries() -> Vec<std::path::PathBuf> {
 
 #[test]
 fn readme_examples_run_with_printed_output() {
+    if !tool_present::tool_present("rustc", "--version")
+        || !tool_present::tool_present("cc", "--version")
+    {
+        return;
+    }
     // Given README examples, when compiled and run, then every displayed output matches stdout.
     use core::fmt::Write;
     use std::{fs, process::Command};

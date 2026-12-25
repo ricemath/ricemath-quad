@@ -10,6 +10,7 @@ export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
+export RICEMATH_REPO_TESTS=1
 
 step() { printf '\n== %s\n' "$*"; }
 
