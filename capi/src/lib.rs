@@ -25,6 +25,8 @@ record! { RmQuadRule [Default] "One Gauss-Kronrod estimate." {
 } }
 record! { RmQuadExtrapolation [Default] "Extrapolated value and error estimate." {
 value: T => "Extrapolated value.", abserr: T => "Absolute error estimate.", } }
+record! { RmQuadUncertain [Default] "Value of a sampled integral and its standard uncertainty." {
+value: T => "Integral value.", uncertainty: T => "Standard uncertainty of the value.", } }
 /// Caller-owned error detail shared by both callback precisions.
 /// Numeric fields are valid only when their corresponding `set` bit is present;
 /// otherwise they are zero. This crate leaves integer detail fields zero.
@@ -681,6 +683,91 @@ array_exports!(
     rm_quad_simpson_f32,
     rm_quad_epsilon_limit_f32
 );
+// SAFETY contract: for n > 0, data spans n aligned, writable values in one allocation,
+// exclusive for the call, at most isize::MAX bytes.
+unsafe fn array_slice_mut<'a, T>(data: *mut T, n: usize) -> &'a mut [T] {
+    if n == 0 {
+        &mut []
+    } else {
+        // SAFETY: the caller guarantees the slice requirements for nonempty arrays.
+        unsafe { core::slice::from_raw_parts_mut(data, n) }
+    }
+}
+/// Export that fills a caller buffer `buf` of `n_out` values; the guard needs a dummy output.
+macro_rules! fill_export {
+    ($t:ty, $name:ident, [$($array:ident),*], ($($arg:ident: $ty:ty),*), $len:expr, $call:expr) => {
+        #[doc = concat!("Fills a caller buffer through `", stringify!($name), "`.")]
+        /// Writes the buffer only on code 0; detail is set on every return when non-null.
+        /// # Safety
+        /// Each input array holds n readable values; `buf` holds the number of values the
+        /// call documents (n, or n * n for covariances) and is writable and disjoint from
+        /// the inputs. `detail` is null or valid for one write.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(
+            $($array: *const $t,)* n: usize, $($arg: $ty,)* buf: *mut $t,
+            detail: *mut RmQuadErrorDetail,
+        ) -> i32 {
+            let mut unit = ();
+            // SAFETY: arrays and buffer are checked for null before slices are built.
+            finish(unsafe { guarded(&[$((stringify!($array), n > 0 && $array.is_null()),)*
+                ("buf", n > 0 && buf.is_null())],
+                &[$(stringify!($array),)* stringify!(n), $(stringify!($arg),)* stringify!(buf)],
+                core::ptr::addr_of_mut!(unit), || {
+                $(let $array = array_slice($array, n);)*
+                let buf = array_slice_mut(buf, $len(n));
+                ($call(buf)).map_err(Failure::from)
+            }) }, detail)
+        }
+    };
+}
+macro_rules! unc_export {
+    ($t:ty, $name:ident, [$($array:ident),+], ($($arg:ident: $ty:ty),*), $call:expr) => {
+        #[doc = concat!("Sampled integral with uncertainty through `", stringify!($name), "`.")]
+        /// Writes output only on code 0 and detail on every return when non-null.
+        /// # Safety
+        /// Each array holds n readable values (`cov` holds n * n); `out` and `detail` are
+        /// null or valid for one write and disjoint from the arrays.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(
+            $($array: *const $t,)+ n: usize, $($arg: $ty,)*
+            out: *mut RmQuadUncertain<$t>, detail: *mut RmQuadErrorDetail,
+        ) -> i32 {
+            // SAFETY: arrays are checked for null before slices are built.
+            finish(unsafe { guarded(&[$((stringify!($array), n > 0 && $array.is_null())),+],
+                &[$(stringify!($array),)+ stringify!(n), $(stringify!($arg),)* stringify!(out)], out, || {
+                $(let $array = array_slice($array, n);)+
+                ($call).map(|(value, uncertainty)| RmQuadUncertain { value, uncertainty })
+                    .map_err(Failure::from)
+            }) }, detail)
+        }
+    };
+}
+macro_rules! sampled_exports {
+    ($t:ty, $wt:ident, $ct:ident, $cte:ident, $ws:ident, $sx:ident, $cs:ident, $wb:ident,
+     $tu:ident, $su:ident, $cov:ident, $com:ident, $txy:ident, $peak:ident) => {
+        use ricemath_quad::sampled as sm;
+        fill_export!($t, $wt, [x], (), |n| n, |b: &mut [$t]| sm::weights_trapezoid_x(x, b));
+        fill_export!($t, $cte, [x, y], (), |n| n, |b: &mut [$t]| sm::cumulative_trapezoid_x(x, y, b));
+        fill_export!($t, $ws, [x], (), |n| n, |b: &mut [$t]| sm::weights_simpson_x(x, b));
+        fill_export!($t, $cs, [x, y], (), |n| n, |b: &mut [$t]| sm::cumulative_simpson_x(x, y, b));
+        fill_export!($t, $wb, [x], (a: $t, b_: $t), |n| n, |b: &mut [$t]| sm::weights_between(x, a, b_, b));
+        array_export!($t, $sx, [x, y], (), $t, sm::simpson_x(x, y));
+        unc_export!($t, $tu, [x, y, u_y], (), sm::trapezoid_x_u(x, y, u_y));
+        unc_export!($t, $txy, [x, u_x, y, u_y], (), sm::trapezoid_xy_u(x, u_x, y, u_y));
+        unc_export!($t, $com, [weights, y, u_y], (u_common: $t), sm::integral_u_with_common(weights, y, u_y, u_common));
+        unc_export!($t, $peak, [x, y, u_y], (i_start: usize, i_end: usize, n_base: usize),
+            sm::peak_area_with_baseline(x, y, u_y, i_start, i_end, n_base));
+        // Simpson with uncertainty needs a work buffer of n values.
+        unc_export!($t, $su, [x, y, u_y], (work: *mut $t), {
+            if n > 0 && work.is_null() { return Err(Failure::Argument { name: "work", reason: "the pointer is null" }); }
+            sm::simpson_x_u(x, y, u_y, array_slice_mut(work, n))
+        });
+        unc_export!($t, $cov, [weights, y, cov], (), {
+            let cov = cov;
+            sm::integral_u_cov(weights, y, cov)
+        });
+    };
+}
 /// Returns the number of supported Gauss-Legendre orders.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_quad_gauss_legendre_order_count() -> u32 {
