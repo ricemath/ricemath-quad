@@ -284,7 +284,6 @@ def rustdoc(text: str, edits: dict) -> str:
         while docs and lines[docs[-1]].strip() == "///":
             del lines[docs[-1]]
             docs.pop()
-            h2 = docs[-1] if docs else None
         last = docs[-1] if docs else s
         new = [f"{ind}///", f"{ind}{HEAD}", f"{ind}///"] + [f"{ind}/// - {x}" for x in edits[i]]
         lines[last + 1 : last + 1] = new
@@ -311,7 +310,9 @@ def expected(root: Path, fns, works, funcs, gaps) -> dict:
     gap = len([g for g in gaps if g in fns])
     line = f"{MARK}Sources and methods: {total - gap} of {total} public functions have a complete source and method section; the others are listed with a reason in [docs/missing-citations.txt]({B}docs/missing-citations.txt). The works are in the [bibliography]({B}docs/pages/bibliography.md)."
     t = rp.read_text(encoding="utf-8").split("\n")
-    t = [x for x in t if not x.startswith(MARK)]
+    k = [i for i, x in enumerate(t) if x.startswith(MARK)]
+    for i in reversed(k):
+        del t[i : i + 2]
     k = next(i for i, x in enumerate(t) if x.startswith("Copyright (c)"))
     t[k:k] = [line, ""]
     out[rp] = "\n".join(t)
@@ -328,7 +329,7 @@ def page_sources(text: str, root, works, funcs, gaps) -> str:
         if m and m.group(1) in funcs:
             n = m.group(1)
             e = funcs[n]
-            body = s.rstrip("\n")
+            body = s.rstrip()
             if e["kind"] == "same-as":
                 line = f"**Sources:** same method as [{e['of']}](#{e['of']})."
             else:

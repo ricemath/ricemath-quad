@@ -59,6 +59,13 @@ use crate::{Error, Float, Integral, Options, Status};
 /// # See also
 ///
 /// [`crate::exp_sinh()`] handles a half-line; [`crate::sinh_sinh()`] handles the whole line.
+///
+/// # References
+///
+/// - Method: `docs/methods/tanh_sinh.md#tanh_sinh`.
+/// - Takahasi 1973, Double Exponential Formulas for Numerical Integration (algorithm; locator: missing; read: none).
+/// - SciPy developers, scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py) (see-also; locator: missing; read: none).
+/// - Source gap: only a paper that nobody read; derivation of the level rule is not written.
 pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

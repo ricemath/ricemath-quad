@@ -44,6 +44,11 @@ use crate::{Error, Float, Integral, Options, Status};
 /// # See also
 ///
 /// [`ooura_cos`] is the cosine weight; [`crate::filon::filon_sin()`] is the finite-range rule.
+///
+/// # References
+///
+/// - Method: `docs/methods/ooura.md#ooura_sin`.
+/// - Ooura 2005, A Double Exponential Formula for the Fourier Transforms (formula; locator: equations 2.2 and 2.5; read: direct).
 pub fn ooura_sin<T: Float, F: FnMut(T) -> T>(
     f: F,
     omega: T,
@@ -80,6 +85,11 @@ pub fn ooura_sin<T: Float, F: FnMut(T) -> T>(
 /// # See also
 ///
 /// [`ooura_sin`] is the sine weight; [`crate::filon::filon_cos()`] is the finite-range rule.
+///
+/// # References
+///
+/// - Method: `docs/methods/ooura.md#ooura_cos`.
+/// - Ooura 2005, A Double Exponential Formula for the Fourier Transforms (formula; locator: equations 2.2 and 2.5; read: direct).
 pub fn ooura_cos<T: Float, F: FnMut(T) -> T>(
     f: F,
     omega: T,

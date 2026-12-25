@@ -66,6 +66,11 @@ fn simpson<T: Float>(a: T, b: T, fa: T, fm: T, fb: T) -> T {
 /// - [`romberg`](fn@crate::romberg): finite interval by extrapolated trapezoid levels.
 /// - [`qag`](fn@crate::qag): adaptive Gauss-Kronrod on a finite interval.
 /// - [`simpson`](fn@crate::simpson): Simpson's rule for samples, not a closure.
+///
+/// # References
+///
+/// - Method: `docs/methods/adaptive_simpson.md#adaptive_simpson`.
+/// - Source gap: the spec names only the classical adaptive Simpson method; no source was read.
 pub fn adaptive_simpson<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

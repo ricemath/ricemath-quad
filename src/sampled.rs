@@ -60,6 +60,11 @@ fn validate<T: Float>(values: &[T]) -> Result<(), Error<T>> {
 /// # See also
 ///
 /// [`crate::trapezoid_x()`] takes explicit coordinates; [`crate::simpson()`] uses a higher-order rule.
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#trapezoid`.
+/// - SciPy developers, scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py) (see-also; locator: function trapezoid (numpy); read: none).
 pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
     validate(y)?;
     validate(&[dx])?;
@@ -115,6 +120,11 @@ pub fn trapezoid<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
 /// # See also
 ///
 /// [`crate::trapezoid()`] takes uniform spacing; [`crate::simpson()`] uses uniform-grid quadratic panels.
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#trapezoid_x`.
+/// - SciPy developers, scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py) (see-also; locator: function trapezoid (numpy); read: none).
 pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
     if x.len() != y.len() {
         return Err(Error::InvalidInput {
@@ -188,6 +198,12 @@ pub fn trapezoid_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
 /// # See also
 ///
 /// [`crate::trapezoid()`] uses linear panels; [`crate::trapezoid_x()`] takes explicit coordinates.
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#simpson`.
+/// - SciPy developers, scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py) (algorithm; locator: function simpson and _basic_simpson; read: direct).
+/// - Cartwright 2017, Simpson's Rule Cumulative Integration with MS Excel and Irregularly-spaced Data (see-also; locator: cited in the References of scipy.integrate.simpson (scipy 1.16.3); the paper was not read; read: via).
 pub fn simpson<T: Float>(y: &[T], dx: T) -> Result<T, Error<T>> {
     validate(y)?;
     validate(&[dx])?;
@@ -368,6 +384,10 @@ fn pair_weights<T: Float>(h0: T, h1: T) -> [T; 3] {
 ///
 /// # See also
 /// [`cumulative_trapezoid_x`], [`weights_simpson_x`], [`trapezoid_x_u`].
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#weights_trapezoid_x`.
 pub fn weights_trapezoid_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error<T>> {
     check_x(x)?;
     check_len(x.len(), out.len())?;
@@ -402,6 +422,10 @@ pub fn weights_trapezoid_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error
 ///
 /// # See also
 /// [`cumulative_trapezoid`], [`cumulative_simpson_x`], [`crate::trapezoid_x()`].
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#cumulative_trapezoid_x`.
 pub fn cumulative_trapezoid_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Result<(), Error<T>> {
     check_x(x)?;
     check_len(x.len(), y.len())?;
@@ -441,6 +465,10 @@ pub fn cumulative_trapezoid_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Resu
 ///
 /// # See also
 /// [`cumulative_trapezoid_x`], [`crate::trapezoid()`].
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#cumulative_trapezoid`.
 pub fn cumulative_trapezoid<T: Float>(y: &[T], dx: T, out: &mut [T]) -> Result<(), Error<T>> {
     validate(y)?;
     validate(&[dx])?;
@@ -480,6 +508,11 @@ pub fn cumulative_trapezoid<T: Float>(y: &[T], dx: T, out: &mut [T]) -> Result<(
 ///
 /// # See also
 /// [`simpson_x`], [`weights_trapezoid_x`], [`simpson_x_u`].
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#weights_simpson_x`.
+/// - Source gap: derivation of the weights is not written in full.
 pub fn weights_simpson_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error<T>> {
     check_x(x)?;
     check_len(x.len(), out.len())?;
@@ -530,6 +563,11 @@ pub fn weights_simpson_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error<T
 ///
 /// # See also
 /// [`weights_simpson_x`], [`cumulative_simpson_x`], [`crate::simpson()`].
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#simpson_x`.
+/// - Source gap: derivation of the weights is not written in full; see weights_simpson_x.
 pub fn simpson_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
     check_x(x)?;
     check_len(x.len(), y.len())?;
@@ -580,6 +618,11 @@ pub fn simpson_x<T: Float>(x: &[T], y: &[T]) -> Result<T, Error<T>> {
 ///
 /// # See also
 /// [`cumulative_trapezoid_x`], [`simpson_x`].
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#cumulative_simpson_x`.
+/// - Source gap: derivation of the strip formulas is not written in full.
 pub fn cumulative_simpson_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Result<(), Error<T>> {
     check_x(x)?;
     check_len(x.len(), y.len())?;
@@ -629,6 +672,11 @@ pub fn cumulative_simpson_x<T: Float>(x: &[T], y: &[T], out: &mut [T]) -> Result
 ///
 /// # See also
 /// [`weights_trapezoid_x`], [`integral_u_cov`].
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#weights_between`.
+/// - Source gap: derivation of the cut-strip weights is not written in full.
 pub fn weights_between<T: Float>(x: &[T], a: T, b: T, out: &mut [T]) -> Result<(), Error<T>> {
     check_x(x)?;
     check_len(x.len(), out.len())?;
@@ -690,6 +738,10 @@ fn weighted<T: Float>(w: &[T], y: &[T], u: &[T]) -> (T, T) {
 ///
 /// # See also
 /// [`simpson_x_u`], [`trapezoid_xy_u`], [`crate::trapezoid_x()`].
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#trapezoid_x_u`.
 pub fn trapezoid_x_u<T: Float>(x: &[T], y: &[T], u_y: &[T]) -> Result<(T, T), Error<T>> {
     check_x(x)?;
     check_len(x.len(), y.len())?;
@@ -731,6 +783,10 @@ pub fn trapezoid_x_u<T: Float>(x: &[T], y: &[T], u_y: &[T]) -> Result<(T, T), Er
 ///
 /// # See also
 /// [`trapezoid_x_u`], [`simpson_x`], [`weights_simpson_x`].
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#simpson_x_u`.
 pub fn simpson_x_u<T: Float>(
     x: &[T],
     y: &[T],
@@ -768,6 +824,10 @@ pub fn simpson_x_u<T: Float>(
 ///
 /// # See also
 /// [`integral_u_with_common`], [`weights_trapezoid_x`], [`weights_simpson_x`].
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#integral_u_cov`.
 pub fn integral_u_cov<T: Float>(weights: &[T], y: &[T], cov: &[T]) -> Result<(T, T), Error<T>> {
     let n = weights.len();
     check_len(n, y.len())?;
@@ -824,6 +884,10 @@ pub fn integral_u_cov<T: Float>(weights: &[T], y: &[T], cov: &[T]) -> Result<(T,
 ///
 /// # See also
 /// [`integral_u_cov`], [`trapezoid_x_u`].
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#integral_u_with_common`.
 pub fn integral_u_with_common<T: Float>(
     weights: &[T],
     y: &[T],
@@ -869,6 +933,10 @@ pub fn integral_u_with_common<T: Float>(
 ///
 /// # See also
 /// [`trapezoid_x_u`], [`integral_u_cov`].
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#trapezoid_xy_u`.
 pub fn trapezoid_xy_u<T: Float>(
     x: &[T],
     u_x: &[T],
@@ -931,6 +999,11 @@ pub fn trapezoid_xy_u<T: Float>(
 ///
 /// # See also
 /// [`trapezoid_x_u`], [`weights_between`].
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#peak_area_with_baseline`.
+/// - Source gap: derivation of the baseline and its uncertainty is not written in full.
 pub fn peak_area_with_baseline<T: Float>(
     x: &[T],
     y: &[T],

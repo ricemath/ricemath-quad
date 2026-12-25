@@ -61,6 +61,11 @@ pub const GAUSS_LEGENDRE_ORDERS: &[u32] = &tables::GL_ORDERS;
 /// - [`gauss_legendre_batch`](crate::batch::gauss_legendre_batch): many intervals at once.
 /// - [`gauss_kronrod`](fn@crate::gauss_kronrod): a pair of rules with an error estimate.
 /// - [`tanh_sinh`](fn@crate::tanh_sinh): adaptive levels, for endpoint singularities.
+///
+/// # References
+///
+/// - Method: `docs/methods/gauss.md#gauss_legendre`.
+/// - Rice, tools/oracle/rules.py of this repository (generator of the node and weight tables) (constants; locator: functions gauss_legendre, check_degree; read: direct).
 pub fn gauss_legendre<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
