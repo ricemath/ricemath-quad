@@ -220,6 +220,201 @@ static mxArray *call_simpson(const mxArray *const *a)
     check_detail(code, &detail);
     return number_array(out, false);
 }
+static mxArray *call_weights_trapezoid_x(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    mxArray *buf_array = vector_array(s0.length);
+    const int32_t code = rm_quad_weights_trapezoid_x(s0.data, s0.length, mxGetPr(buf_array), &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return buf_array;
+}
+static mxArray *call_cumulative_trapezoid_x(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    const Slice s1 = slice_arg(a[1]);
+    same_length(s0, s1);
+    mxArray *buf_array = vector_array(s0.length);
+    const int32_t code = rm_quad_cumulative_trapezoid_x(s0.data, s1.data, s0.length, mxGetPr(buf_array), &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return buf_array;
+}
+static mxArray *call_cumulative_trapezoid(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    mxArray *buf_array = vector_array(s0.length);
+    const int32_t code = rm_quad_cumulative_trapezoid(s0.data, s0.length, real_arg(a[1]), mxGetPr(buf_array), &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return buf_array;
+}
+static mxArray *call_weights_simpson_x(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    mxArray *buf_array = vector_array(s0.length);
+    const int32_t code = rm_quad_weights_simpson_x(s0.data, s0.length, mxGetPr(buf_array), &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return buf_array;
+}
+static mxArray *call_cumulative_simpson_x(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    const Slice s1 = slice_arg(a[1]);
+    same_length(s0, s1);
+    mxArray *buf_array = vector_array(s0.length);
+    const int32_t code = rm_quad_cumulative_simpson_x(s0.data, s1.data, s0.length, mxGetPr(buf_array), &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return buf_array;
+}
+static mxArray *call_weights_between(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    mxArray *buf_array = vector_array(s0.length);
+    const int32_t code = rm_quad_weights_between(s0.data, s0.length, real_arg(a[1]), real_arg(a[2]), mxGetPr(buf_array), &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return buf_array;
+}
+static mxArray *call_simpson_x(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    const Slice s1 = slice_arg(a[1]);
+    same_length(s0, s1);
+    double out = 0.0;
+    const int32_t code = rm_quad_simpson_x(s0.data, s1.data, s0.length, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return number_array(out, false);
+}
+static mxArray *call_trapezoid_x_u(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    const Slice s1 = slice_arg(a[1]);
+    const Slice s2 = slice_arg(a[2]);
+    same_length(s0, s1);
+    same_length(s0, s2);
+    rm_quad_uncertain out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_trapezoid_x_u(s0.data, s1.data, s2.data, s0.length, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_uncertain(&out);
+}
+static mxArray *call_simpson_x_u(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    const Slice s1 = slice_arg(a[1]);
+    const Slice s2 = slice_arg(a[2]);
+    same_length(s0, s1);
+    same_length(s0, s2);
+    mxArray *work_array = vector_array(s0.length);
+    rm_quad_uncertain out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_simpson_x_u(s0.data, s1.data, s2.data, s0.length, mxGetPr(work_array), &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_uncertain(&out);
+}
+static mxArray *call_integral_u_cov(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    const Slice s1 = slice_arg(a[1]);
+    const Slice s2 = slice_arg(a[2]);
+    same_length(s0, s1);
+    square_length(s0, s2);
+    rm_quad_uncertain out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_integral_u_cov(s0.data, s1.data, s2.data, s0.length, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_uncertain(&out);
+}
+static mxArray *call_integral_u_with_common(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    const Slice s1 = slice_arg(a[1]);
+    const Slice s2 = slice_arg(a[2]);
+    same_length(s0, s1);
+    same_length(s0, s2);
+    rm_quad_uncertain out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_integral_u_with_common(s0.data, s1.data, s2.data, s0.length, real_arg(a[3]), &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_uncertain(&out);
+}
+static mxArray *call_trapezoid_xy_u(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    const Slice s1 = slice_arg(a[1]);
+    const Slice s2 = slice_arg(a[2]);
+    const Slice s3 = slice_arg(a[3]);
+    same_length(s0, s1);
+    same_length(s0, s2);
+    same_length(s0, s3);
+    rm_quad_uncertain out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_trapezoid_xy_u(s0.data, s1.data, s2.data, s3.data, s0.length, &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_uncertain(&out);
+}
+static mxArray *call_peak_area_with_baseline(const mxArray *const *a)
+{
+    Callback cb = {NULL};
+    rm_quad_error_detail detail;
+    (void)memset(&detail, 0, sizeof(detail));
+    const Slice s0 = slice_arg(a[0]);
+    const Slice s1 = slice_arg(a[1]);
+    const Slice s2 = slice_arg(a[2]);
+    same_length(s0, s1);
+    same_length(s0, s2);
+    rm_quad_uncertain out;
+    (void)memset(&out, 0, sizeof(out));
+    const int32_t code = rm_quad_peak_area_with_baseline(s0.data, s1.data, s2.data, s0.length, size_arg(a[3]), size_arg(a[4]), size_arg(a[5]), &out, &detail);
+    release_callback(&cb);
+    check_detail(code, &detail);
+    return out_rm_quad_uncertain(&out);
+}
 static mxArray *call_epsilon_limit(const mxArray *const *a)
 {
     Callback cb = {NULL};
@@ -413,6 +608,19 @@ static const Wide wide_entries[] = {
     {"trapezoid", 2, call_trapezoid},
     {"trapezoid_x", 2, call_trapezoid_x},
     {"simpson", 2, call_simpson},
+    {"weights_trapezoid_x", 1, call_weights_trapezoid_x},
+    {"cumulative_trapezoid_x", 2, call_cumulative_trapezoid_x},
+    {"cumulative_trapezoid", 2, call_cumulative_trapezoid},
+    {"weights_simpson_x", 1, call_weights_simpson_x},
+    {"cumulative_simpson_x", 2, call_cumulative_simpson_x},
+    {"weights_between", 3, call_weights_between},
+    {"simpson_x", 2, call_simpson_x},
+    {"trapezoid_x_u", 3, call_trapezoid_x_u},
+    {"simpson_x_u", 3, call_simpson_x_u},
+    {"integral_u_cov", 3, call_integral_u_cov},
+    {"integral_u_with_common", 4, call_integral_u_with_common},
+    {"trapezoid_xy_u", 4, call_trapezoid_xy_u},
+    {"peak_area_with_baseline", 6, call_peak_area_with_baseline},
     {"epsilon_limit", 1, call_epsilon_limit},
     {"ooura_sin", 3, call_ooura_sin},
     {"ooura_cos", 3, call_ooura_cos},
