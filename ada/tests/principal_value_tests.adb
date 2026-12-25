@@ -47,8 +47,25 @@ package body Principal_Value_Tests is
    end Nan_Integrand;
 
    function Num (Text : String) return Long_Float;
-   function Num (Text : String) return Long_Float
-   is (Parse (Text).Value);
+   function Num (Text : String) return Long_Float is
+      N   : constant Number := Parse (Text);
+      Inf : Long_Float := Long_Float'Last;
+   begin
+      Inf := Inf * 2.0;
+      case N.Kind is
+         when Finite            =>
+            return N.Value;
+
+         when Positive_Infinity =>
+            return Inf;
+
+         when Negative_Infinity =>
+            return -Inf;
+
+         when others            =>
+            return Inf - Inf;
+      end case;
+   end Num;
 
    --  The rows of principal_value.tsv with the tolerance of the Rust test.
    procedure Test_Replay (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -70,8 +87,11 @@ package body Principal_Value_Tests is
          R     : Types.Outcome;
          Err   : Long_Float;
       begin
-         Kind := [others => ' '];
-         Kind (1 .. Name'Length) := Name;
+         Kind :=
+           (if Name = "const" then 0
+            elsif Name = "pow" then 1
+            elsif Name = "exp" then 2
+            else 3);
          Pow := Num (F ("n"));
          if F ("routine") = "cpv" then
             R :=
