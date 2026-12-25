@@ -58,7 +58,8 @@ end
 %! assert(valid >= 30 && invalid == 5);
 
 %!test
-%! % Given a callback that raises an error, the error keeps its identifier and does not cross the C call.
+%! % Given a callback that raises an error, the error keeps its identifier
+%! % and does not cross the C call.
 %! o = ricemath.quad.options_default();
 %! f = @(x) error('test:boom', 'boom');
 %! try
