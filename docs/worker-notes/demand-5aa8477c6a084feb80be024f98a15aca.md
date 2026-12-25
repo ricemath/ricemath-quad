@@ -13,3 +13,4 @@ xll docs done; next cobol
 - 2026-12-25T22:37:44Z launcher: no commit for 60 s; 672 s elapsed. Files changed so far: docs/excel-xll.md, docs/matlab.md, docs/worker-notes/demand-5aa8477c6a084feb80be024f98a15aca.md, excel-xll/src/udf_list.h, excel-xll/src/xll.c, excel-xll/src/xll_abi.h, excel-xll/tests/harness.c, excel-xll/tests/replay.c, matlab/generated/+ricemath/+quad/cumulative_simpson_x.m, matlab/generated/+ricemath/+quad/cumulative_trapezoid.m, matlab/generated/+ricemath/+quad/cumulative_trapezoid_x.m, matlab/generated/+ricemath/+quad/integral_u_cov.m.
 cobol: plan RMQ-UNCERTAIN in RMQSTRUC.cpy, cobol/tests/rmq-sampled.cob, cobol/tests/check_coverage.py, README sections, gate step
 cobol+docs+changelog done; checking remaining gate pieces (check_pages, matlab lint), commit
+lint fixes committed; remaining: final summary
