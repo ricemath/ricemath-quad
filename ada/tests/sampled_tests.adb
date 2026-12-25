@@ -181,7 +181,6 @@ package body Sampled_Tests is
         Ricemath_Quad.Float_Helpers,
         "_f32");
 
-
    --  Replay of tests/data/sampled_cases.tsv (the reference file of the Rust
    --  tests, read in place) with the tolerance 1e-13 of the Rust test.
    generic
@@ -227,10 +226,13 @@ package body Sampled_Tests is
          end;
       end List;
 
-      function Near (Got : Real; Want : Long_Float; Scale : Long_Float)
-        return Boolean
+      function Near
+        (Got : Real; Want : Long_Float; Scale : Long_Float) return Boolean
       is (abs (Long_Float (Got) - Want) <= 1.0E-13 * Scale);
 
+      function Near_All
+        (Got : Real_Array; Want : Real_Array; Scale : Long_Float)
+         return Boolean;
       function Near_All
         (Got : Real_Array; Want : Real_Array; Scale : Long_Float)
          return Boolean is
@@ -250,6 +252,7 @@ package body Sampled_Tests is
          return True;
       end Near_All;
 
+      function Max_Abs (V : Real_Array) return Long_Float;
       function Max_Abs (V : Real_Array) return Long_Float is
          M : Long_Float := 0.0;
       begin
@@ -261,16 +264,16 @@ package body Sampled_Tests is
 
       procedure Case_Row (R : Fields.Vector);
       procedure Case_Row (R : Fields.Vector) is
-         Name  : constant String := R (2);
-         X     : constant Real_Array := List (R (3));
-         Y     : constant Real_Array := List (R (4));
-         Uy    : constant Real_Array := List (R (5));
-         Ux    : constant Real_Array := List (R (6));
-         W_T   : constant Real_Array := List (R (8));
-         Cum_T : constant Real_Array := List (R (9));
-         W_S   : constant Real_Array := List (R (10));
-         Cum_S : constant Real_Array := List (R (12));
-         Scale : constant Long_Float := Num (R (13));
+         Name  : constant String := R.Element (2);
+         X     : constant Real_Array := List (R.Element (3));
+         Y     : constant Real_Array := List (R.Element (4));
+         Uy    : constant Real_Array := List (R.Element (5));
+         Ux    : constant Real_Array := List (R.Element (6));
+         W_T   : constant Real_Array := List (R.Element (8));
+         Cum_T : constant Real_Array := List (R.Element (9));
+         W_S   : constant Real_Array := List (R.Element (10));
+         Cum_S : constant Real_Array := List (R.Element (12));
+         Scale : constant Long_Float := Num (R.Element (13));
          N     : constant Natural := X'Length;
          W     : Real_Array (1 .. N);
          Out_C : Real_Array (1 .. N);
@@ -279,76 +282,99 @@ package body Sampled_Tests is
          U     : Uncertain_Result;
       begin
          Weights_Trapezoid_X (X, W, St);
-         Assert (St.Ok and then Near_All (W, W_T, Max_Abs (W_T)), Name & " wt");
+         Assert
+           (St.Ok and then Near_All (W, W_T, Max_Abs (W_T)), Name & " wt");
          Weights_Simpson_X (X, W, St);
-         Assert (St.Ok and then Near_All (W, W_S, Max_Abs (W_S)), Name & " ws");
+         Assert
+           (St.Ok and then Near_All (W, W_S, Max_Abs (W_S)), Name & " ws");
          Sr := Simpson_X (X, Y);
-         Assert (Sr.Ok and then Near (Sr.Value, Num (R (11)), Scale), Name & " s");
+         Assert
+           (Sr.Ok and then Near (Sr.Value, Num (R.Element (11)), Scale),
+            Name & " s");
          Cumulative_Trapezoid_X (X, Y, Out_C, St);
          Assert (St.Ok and then Near_All (Out_C, Cum_T, Scale), Name & " ct");
          Cumulative_Simpson_X (X, Y, Out_C, St);
          Assert (St.Ok and then Near_All (Out_C, Cum_S, Scale), Name & " cs");
          U := Trapezoid_X_U (X, Y, Uy);
          Assert
-           (U.Ok and then Near (U.Uncertainty, Num (R (14)), Num (R (14))),
+           (U.Ok
+            and then Near
+                       (U.Uncertainty,
+                        Num (R.Element (14)),
+                        Num (R.Element (14))),
             Name & " tu");
          U := Simpson_X_U (X, Y, Uy, W);
          Assert
            (U.Ok
-            and then Near (U.Value, Num (R (11)), Scale)
-            and then Near (U.Uncertainty, Num (R (15)), Num (R (15))),
+            and then Near (U.Value, Num (R.Element (11)), Scale)
+            and then Near
+                       (U.Uncertainty,
+                        Num (R.Element (15)),
+                        Num (R.Element (15))),
             Name & " su");
          U := Trapezoid_XY_U (X, Ux, Y, Uy);
          Assert
-           (U.Ok and then Near (U.Uncertainty, Num (R (18)), Num (R (18))),
+           (U.Ok
+            and then Near
+                       (U.Uncertainty,
+                        Num (R.Element (18)),
+                        Num (R.Element (18))),
             Name & " xyu");
          Weights_Trapezoid_X (X, W, St);
          U := Integral_U_With_Common (W, Y, Uy, 0.05);
          Assert
-           (U.Ok and then Near (U.Uncertainty, Num (R (17)), Num (R (17))),
+           (U.Ok
+            and then Near
+                       (U.Uncertainty,
+                        Num (R.Element (17)),
+                        Num (R.Element (17))),
             Name & " common");
-         if R (7) /= "-" then
-            U := Integral_U_Cov (W, Y, List (R (7)));
+         if R.Element (7) /= "-" then
+            U := Integral_U_Cov (W, Y, List (R.Element (7)));
             Assert
               (U.Ok
                and then Near
                           (U.Uncertainty,
-                           Num (R (16)),
-                           Long_Float'Max (Num (R (16)), 1.0E-3)),
+                           Num (R.Element (16)),
+                           Long_Float'Max (Num (R.Element (16)), 1.0E-3)),
                Name & " cov");
          end if;
       end Case_Row;
 
       procedure Peak_Row (R : Fields.Vector);
       procedure Peak_Row (R : Fields.Vector) is
-         X  : constant Real_Array := List (R (3));
-         U  : constant Uncertain_Result :=
+         X : constant Real_Array := List (R.Element (3));
+         U : constant Uncertain_Result :=
            Peak_Area_With_Baseline
              (X,
-              List (R (4)),
-              List (R (5)),
-              Natural'Value (R (6)),
-              Natural'Value (R (7)),
-              Natural'Value (R (8)));
+              List (R.Element (4)),
+              List (R.Element (5)),
+              Natural'Value (R.Element (6)),
+              Natural'Value (R.Element (7)),
+              Natural'Value (R.Element (8)));
       begin
          Assert
            (U.Ok
-            and then Near (U.Value, Num (R (9)), Num (R (10)))
-            and then Near (U.Uncertainty, Num (R (11)), Num (R (11))),
-            R (2) & " peak");
+            and then Near (U.Value, Num (R.Element (9)), Num (R.Element (10)))
+            and then Near
+                       (U.Uncertainty,
+                        Num (R.Element (11)),
+                        Num (R.Element (11))),
+            R.Element (2) & " peak");
       end Peak_Row;
 
       procedure Between_Row (R : Fields.Vector);
       procedure Between_Row (R : Fields.Vector) is
-         X    : constant Real_Array := List (R (3));
-         Want : constant Real_Array := List (R (6));
+         X    : constant Real_Array := List (R.Element (3));
+         Want : constant Real_Array := List (R.Element (6));
          W    : Real_Array (1 .. X'Length);
          St   : Status_Result;
       begin
-         Weights_Between (X, Real (Num (R (4))), Real (Num (R (5))), W, St);
+         Weights_Between
+           (X, Real (Num (R.Element (4))), Real (Num (R.Element (5))), W, St);
          Assert
            (St.Ok and then Near_All (W, Want, Max_Abs (Want)),
-            R (2) & " between");
+            R.Element (2) & " between");
       end Between_Row;
 
       File : Ada.Text_IO.File_Type;
@@ -372,13 +398,13 @@ package body Sampled_Tests is
                   end if;
                end loop;
                R.Append (Line (From .. Line'Last));
-               if R (1) = "case" then
+               if R.Element (1) = "case" then
                   Case_Row (R);
                   Rows := Rows + 1;
-               elsif R (1) = "peak" then
+               elsif R.Element (1) = "peak" then
                   Peak_Row (R);
                   Rows := Rows + 1;
-               elsif R (1) = "between" then
+               elsif R.Element (1) = "between" then
                   Between_Row (R);
                   Rows := Rows + 1;
                end if;
@@ -391,10 +417,10 @@ package body Sampled_Tests is
       --  Given positions that do not rise, when a function runs, then it
       --  returns Invalid_Input and does not raise.
       declare
-         X : constant Real_Array := [0.0, 1.0, 1.0];
-         Y : constant Real_Array := [1.0, 1.0, 1.0];
-         R : constant Sample_Result := Simpson_X (X, Y);
-         W : Real_Array (1 .. 3);
+         X  : constant Real_Array := [0.0, 1.0, 1.0];
+         Y  : constant Real_Array := [1.0, 1.0, 1.0];
+         R  : constant Sample_Result := Simpson_X (X, Y);
+         W  : Real_Array (1 .. 3);
          St : Status_Result;
       begin
          Assert
