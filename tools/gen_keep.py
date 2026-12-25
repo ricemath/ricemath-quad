@@ -40,12 +40,14 @@ def render(functions: list[str], catalog: list[str]) -> str:
     extra = "\n".join(f"{PREFIX}catalog::{n} as *mut ())," for n in catalog)
     return (
         "//! Pointers to every exported C function, so the linker keeps them in the module file.\n"
-        "//! Made by `tools/gen_keep.py` from `capi/include/ricemath_quad.h`. Do not edit by hand.\n"
+        "//! Made by `tools/gen_keep.py` from `capi/include/ricemath_quad.h`. "
+        "Do not edit by hand.\n"
         "use core::sync::atomic::AtomicPtr;\n\n"
         "/// One pointer for each exported C function.\n"
         "#[used]\n"
-        f"pub(crate) static KEEP: [AtomicPtr<()>; {len(functions)}] = [\n{items}\n];\n\n"
-        "/// The test callbacks of the catalog feature (the replay test calls them through ctypes).\n"
+        f"pub(crate) static KEEP: [AtomicPtr<()>; {len(functions)}] = "
+        f"[\n{items}\n];\n\n"
+        "/// The test callbacks of the catalog feature (replay test, through ctypes).\n"
         '#[cfg(feature = "catalog")]\n'
         "#[used]\n"
         f"pub(crate) static KEEP_CATALOG: [AtomicPtr<()>; {len(catalog)}] = [\n{extra}\n];\n"

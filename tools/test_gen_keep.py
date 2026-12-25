@@ -7,7 +7,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location("gen_keep", ROOT / "tools/gen_keep.py")
-assert SPEC is not None and SPEC.loader is not None
+assert SPEC is not None
+assert SPEC.loader is not None
 gen_keep = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(gen_keep)
 
