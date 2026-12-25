@@ -2,6 +2,7 @@
 """Given the principal value reference rows, when replayed, then values agree with the Rust test."""
 
 import math
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pyrmathquad as quad
@@ -12,16 +13,16 @@ EXPECTED_INVALID = 5
 MIN_VALID = 30
 
 
-def family(kind: str, n: int):
+def family(kind: str, n: int) -> Callable[[float], float]:
     """Return the integrand of one fixture family."""
     return {
-        "const": lambda x: 1.0,
+        "const": lambda _: 1.0,
         "pow": lambda x: x**n,
         "exp": math.exp,
     }.get(kind, lambda x: 1.0 / (1.0 + x * x))
 
 
-def rows():
+def rows() -> Iterator[tuple[str, str, int, list[float], str]]:
     """Yield the data rows of the fixture, with numbers parsed."""
     for line in ROWS.read_text().splitlines():
         if line.startswith(("#", "routine")):
@@ -30,7 +31,9 @@ def rows():
         yield p[0], p[1], int(p[2]), [float(v) for v in p[3:9]], p[9]
 
 
-def call(routine: str, f, v: list[float], options: quad.Options):
+def call(
+    routine: str, f: Callable[[float], float], v: list[float], options: quad.Options
+) -> quad.Integral:
     """Call the routine of a row."""
     a, b, c = v[0], v[1], v[2]
     if routine == "cpv":
@@ -61,8 +64,10 @@ def test_rows_agree_with_the_reference() -> None:
 
 def test_plain_call_and_float() -> None:
     """Given f = 1 on 0 to 1 with the pole at 0.25, when called, then the value is ln 3."""
-    assert quad.cauchy_pv(lambda x: 1.0, 0.0, 1.0, 0.25).value == pytest.approx(math.log(3), abs=1e-9)
-    r = quad.cauchy_pv_f32(lambda x: 1.0, 0.0, 1.0, 0.25)
+    assert quad.cauchy_pv(lambda _: 1.0, 0.0, 1.0, 0.25).value == pytest.approx(
+        math.log(3), abs=1e-9
+    )
+    r = quad.cauchy_pv_f32(lambda _: 1.0, 0.0, 1.0, 0.25)
     assert r.value == pytest.approx(math.log(3), abs=1e-4)
     r = quad.cauchy_pv_infinite_f32(lambda x: 1.0 / (1.0 + x * x), 0.0)
     assert r.value == pytest.approx(0.0, abs=1e-4)
@@ -71,8 +76,9 @@ def test_plain_call_and_float() -> None:
 def test_callback_error_does_not_cross_the_c_call() -> None:
     """Given a callback that raises, when called, then the same exception comes out."""
 
-    def boom(x: float) -> float:
-        raise ValueError("boom")
+    def boom(_: float) -> float:
+        message = "boom"
+        raise ValueError(message)
 
     with pytest.raises(ValueError, match="boom"):
         quad.cauchy_pv(boom, 0.0, 1.0, 0.5)

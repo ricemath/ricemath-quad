@@ -61,7 +61,9 @@ def test_rows_agree_with_the_reference() -> None:
 
 def test_plain_call_and_float() -> None:
     """Given f = 1 on 0 to 1 with the pole at 0.25, when called, then the value is ln 3."""
-    assert quad.cauchy_pv(lambda x: 1.0, 0.0, 1.0, 0.25).value == pytest.approx(math.log(3), abs=1e-9)
+    assert quad.cauchy_pv(lambda x: 1.0, 0.0, 1.0, 0.25).value == pytest.approx(
+        math.log(3), abs=1e-9
+    )
     r = quad.cauchy_pv_f32(lambda x: 1.0, 0.0, 1.0, 0.25)
     assert r.value == pytest.approx(math.log(3), abs=1e-4)
     r = quad.cauchy_pv_infinite_f32(lambda x: 1.0 / (1.0 + x * x), 0.0)
