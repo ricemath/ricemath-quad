@@ -1,5 +1,0 @@
-- Plan: fix ruff findings in tools/check_user_text.py (exec bit, split problems() for C901, tuple startswith for PIE810). Keep behaviour.
-- Split problems() into _text_problems, _spec_problems, _src_doc_problems with a _report helper (C901).
-- Added DOC_PREFIXES tuple for the src doc-comment check (PIE810).
-- Bash denied for `chmod +x` and for the self-test run; did not retry. Exec bit (EXE001) still open.
-- Not verified: self-test, ruff re-run, gate steps. Spec/src text edits from the task are not done in this attempt.
