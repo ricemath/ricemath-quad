@@ -3,6 +3,7 @@
 Reads capi/include/ricemath_quad.h and fails when a C function (without the prefix rm_quad_)
 has no function or procedure of the same name in ada/src/*.ads and is not in EXCEPTIONS.
 """
+
 import pathlib
 import re
 import sys
@@ -20,12 +21,13 @@ EXCEPTIONS = {
     "gauss_legendre_order_count": "the order table is in Generated_Tables",
     "gauss_legendre_order": "the order table is in Generated_Tables",
     "pair_points": "the pair table is in Generated_Tables",
-    "epsilon_limit": "the epsilon table is private to the body of Generic_Qags (an internal of Qags, Qagi and Qagp)",
+    "epsilon_limit": "the epsilon table is private to the body of Generic_Qags",
     "version": "the project file holds the version",
 }
 
 
 def main() -> int:
+    """Fail when a C function has no Ada function and no listed reason."""
     header = (ROOT / "capi/include/ricemath_quad.h").read_text()
     names = sorted({m for m in re.findall(r"\brm_quad_(\w+?)\(", header) if not m.endswith("_f32")})
     specs = "\n".join(p.read_text().lower() for p in (ROOT / "ada/src").glob("*.ads"))
