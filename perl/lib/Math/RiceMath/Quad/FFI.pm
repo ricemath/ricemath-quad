@@ -5,7 +5,7 @@ use FFI::Platypus 2.00;
 ## no critic (Modules::ProhibitMultiplePackages) -- the assigned file owns all internal C record classes
 use File::Basename qw(dirname);
 use File::Spec;
-use POSIX qw(nan);
+use POSIX                 qw(nan);
 use FFI::Platypus::Buffer qw(scalar_to_buffer buffer_to_scalar);
 use Math::RiceMath::Quad::Error;
 
@@ -220,6 +220,7 @@ sub invoke {
         : qw(value abserr evaluations steps status);
     return { map { $_ => $out->$_ } @fields };
 }
+
 sub invalid_input {
     my ($reason) = @_;
     return Math::RiceMath::Quad::Error::InvalidInput->throw(
@@ -248,56 +249,61 @@ sub callback_n {
 # The types: cb cbn real u32 size vec mat verts2 verts3 opt, and the derived n dim work.
 sub invoke_spec {
     my ( $cname, $spec, $kind, $small, @args ) = @_;
-    my $lib  = library();
-    my $real = $small ? 'float' : 'double';
-    my $pack = $small ? 'f*'    : 'd*';
-    my $width = $small ? 4 : 8;
+    my $lib   = library();
+    my $real  = $small ? 'float' : 'double';
+    my $pack  = $small ? 'f*'    : 'd*';
+    my $width = $small ? 4       : 8;
     my @words = map { [ split /:/msx ] } split /\s+/msx, $spec;
     my %by;
     my @public = grep { $_->[1] !~ m{\A(?:n|dim|work)\z}msx } @words;
     invalid_input('wrong number of arguments') if @args != @public;
     @by{ map { $_->[0] } @public } = @args;
     my ($first) = grep { $_->[1] =~ m{\A(?:vec|mat)\z}msx } @words;
-    my $n = $first ? scalar @{ $by{ $first->[0] } } : 0;
-    my $state = [];
+    my $n       = $first ? scalar @{ $by{ $first->[0] } } : 0;
+    my $state   = [];
     my ( @types, @args_c, @keep );
+
     for my $word (@words) {
         my ( $name, $type ) = @{$word};
         my $v = $by{$name};
         if ( $type eq 'cb' ) {
-            push @types, "($real,opaque)->$real", 'opaque';
+            push @types,  "($real,opaque)->$real",      'opaque';
             push @args_c, callback( $lib, $v, $state ), undef;
         }
         elsif ( $type eq 'cbn' ) {
-            push @types, "(opaque,size_t,opaque)->$real", 'opaque';
+            push @types,  "(opaque,size_t,opaque)->$real",        'opaque';
             push @args_c, callback_n( $lib, $v, $state, $small ), undef;
         }
         elsif ( $type eq 'opt' ) {
             my $r = options_record( $lib, $small, $v );
-            push @types, 'record(' . ref($r) . ')*';
+            push @types,  'record(' . ref($r) . ')*';
             push @args_c, $r;
         }
         elsif ( $type eq 'vec' ) {
             invalid_input("$name must be an array reference") if ref $v ne 'ARRAY';
-            invalid_input('array lengths differ') if @{$v} != $n;
-            push @types, "${real}[]";
+            invalid_input('array lengths differ')             if @{$v} != $n;
+            push @types,  "${real}[]";
             push @args_c, $v;
         }
         elsif ( $type eq 'mat' ) {
             invalid_input("$name must be an n by n array of arrays")
-                if ref $v ne 'ARRAY' || @{$v} != $n || grep { ref $_ ne 'ARRAY' || @{$_} != $n } @{$v};
-            push @types, "${real}[]";
+                if ref $v ne 'ARRAY'
+                || @{$v} != $n
+                || grep { ref $_ ne 'ARRAY' || @{$_} != $n } @{$v};
+            push @types,  "${real}[]";
             push @args_c, [ map { @{$_} } @{$v} ];
         }
         elsif ( $type =~ m{\Averts([23])\z}msx ) {
             my $d = $1;
-            invalid_input("$name must hold " . ( $d + 1 ) . " corners of $d values")
-                if ref $v ne 'ARRAY' || @{$v} != $d + 1 || grep { ref $_ ne 'ARRAY' || @{$_} != $d } @{$v};
-            push @types, "${real}[]";
+            invalid_input( "$name must hold " . ( $d + 1 ) . " corners of $d values" )
+                if ref $v ne 'ARRAY'
+                || @{$v} != $d + 1
+                || grep { ref $_ ne 'ARRAY' || @{$_} != $d } @{$v};
+            push @types,  "${real}[]";
             push @args_c, [ map { @{$_} } @{$v} ];
         }
         elsif ( $type eq 'dim' ) {
-            push @types, 'uint32';
+            push @types,  'uint32';
             push @args_c, scalar @{ $by{lower} };
         }
         elsif ( $type eq 'n' )    { push @types, 'size_t'; push @args_c, $n; }
@@ -333,10 +339,10 @@ sub invoke_spec {
     push @types,  'record(Math::RiceMath::Quad::FFI::Detail)*';
     push @args_c, $detail;
     my $code = $lib->function( $cname, \@types, 'sint32' )->call(@args_c);
-    die $state->[1]                                                  if $state->[0];    ## no critic (ErrorHandling::RequireCarping) -- preserve the callback exception
+    die $state->[1]                                                  if $state->[0];         ## no critic (ErrorHandling::RequireCarping) -- preserve the callback exception
     Math::RiceMath::Quad::Error->from_detail( $code, $detail, $lib ) if $code;
-    return [ unpack $pack, $bytes ] if $kind eq 'Buffer';
-    return $result                  if $kind eq 'Scalar';
+    return [ unpack $pack, $bytes ]                                  if $kind eq 'Buffer';
+    return $result                                                   if $kind eq 'Scalar';
     my @fields
         = $kind eq 'Uncertain'     ? qw(value uncertainty)
         : $kind eq 'Extrapolation' ? qw(value abserr)

@@ -42,31 +42,38 @@ for my $row (@functions) {
         };
     }
 }
+
 # The functions below take a spec of "name:type" words in C argument order (see invoke_spec).
 my @extended = (
-    [ 'epsilon_limit',            'epsilon_limit',            'terms:vec n:n',                                'Extrapolation' ],
-    [ 'simpson_x',                'simpson_x',                'x:vec y:vec n:n',                              'Scalar' ],
-    [ 'trapezoid_x_u',            'trapezoid_x_u',            'x:vec y:vec u_y:vec n:n',                      'Uncertain' ],
-    [ 'simpson_x_u',              'simpson_x_u',              'x:vec y:vec u_y:vec n:n w:work',               'Uncertain' ],
-    [ 'trapezoid_xy_u',           'trapezoid_xy_u',           'x:vec u_x:vec y:vec u_y:vec n:n',              'Uncertain' ],
-    [ 'integral_u_cov',           'integral_u_cov',           'weights:vec y:vec cov:mat n:n',                'Uncertain' ],
-    [ 'integral_u_with_common',   'integral_u_with_common',   'weights:vec y:vec u_y:vec n:n u_common:real',  'Uncertain' ],
-    [ 'peak_area_with_baseline',  'peak_area_with_baseline',  'x:vec y:vec u_y:vec n:n i_start:size i_end:size n_base:size', 'Uncertain' ],
-    [ 'weights_trapezoid_x',      'weights_trapezoid_x',      'x:vec n:n',                                    'Buffer' ],
-    [ 'weights_simpson_x',        'weights_simpson_x',        'x:vec n:n',                                    'Buffer' ],
-    [ 'weights_between',          'weights_between',          'x:vec n:n a:real b:real',                      'Buffer' ],
-    [ 'cumulative_trapezoid_x',   'cumulative_trapezoid_x',   'x:vec y:vec n:n',                              'Buffer' ],
-    [ 'cumulative_simpson_x',     'cumulative_simpson_x',     'x:vec y:vec n:n',                              'Buffer' ],
-    [ 'cumulative_trapezoid',     'cumulative_trapezoid',     'y:vec n:n dx:real',                            'Buffer' ],
-    [ 'ooura_sin',                'ooura_sin',                'f:cb omega:real options:opt',                  'Integral' ],
-    [ 'ooura_cos',                'ooura_cos',                'f:cb omega:real options:opt',                  'Integral' ],
-    [ 'filon_sin',                'filon_sin',                'f:cb a:real b:real omega:real options:opt',    'Integral' ],
-    [ 'filon_cos',                'filon_cos',                'f:cb a:real b:real omega:real options:opt',    'Integral' ],
-    [ 'cubature',                 'cubature',                 'f:cbn dimension:dim lower:vec upper:vec limit:u32 options:opt', 'Integral' ],
-    [ 'triangle_sym2',            'triangle_sym2',            'f:cbn vertices:verts2',                        'Scalar' ],
-    [ 'tetrahedron_sym2',         'tetrahedron_sym2',         'f:cbn vertices:verts3',                        'Scalar' ],
-    [ 'triangle_gauss',           'triangle_gauss',           'f:cbn vertices:verts2 order:u32',              'Scalar' ],
-    [ 'tetrahedron_gauss',        'tetrahedron_gauss',        'f:cbn vertices:verts3 order:u32',              'Scalar' ],
+    [ 'epsilon_limit',  'epsilon_limit',  'terms:vec n:n',                   'Extrapolation' ],
+    [ 'simpson_x',      'simpson_x',      'x:vec y:vec n:n',                 'Scalar' ],
+    [ 'trapezoid_x_u',  'trapezoid_x_u',  'x:vec y:vec u_y:vec n:n',         'Uncertain' ],
+    [ 'simpson_x_u',    'simpson_x_u',    'x:vec y:vec u_y:vec n:n w:work',  'Uncertain' ],
+    [ 'trapezoid_xy_u', 'trapezoid_xy_u', 'x:vec u_x:vec y:vec u_y:vec n:n', 'Uncertain' ],
+    [ 'integral_u_cov', 'integral_u_cov', 'weights:vec y:vec cov:mat n:n',   'Uncertain' ],
+    [   'integral_u_with_common',                      'integral_u_with_common',
+        'weights:vec y:vec u_y:vec n:n u_common:real', 'Uncertain'
+    ],
+    [   'peak_area_with_baseline',                                     'peak_area_with_baseline',
+        'x:vec y:vec u_y:vec n:n i_start:size i_end:size n_base:size', 'Uncertain'
+    ],
+    [ 'weights_trapezoid_x',    'weights_trapezoid_x',    'x:vec n:n',               'Buffer' ],
+    [ 'weights_simpson_x',      'weights_simpson_x',      'x:vec n:n',               'Buffer' ],
+    [ 'weights_between',        'weights_between',        'x:vec n:n a:real b:real', 'Buffer' ],
+    [ 'cumulative_trapezoid_x', 'cumulative_trapezoid_x', 'x:vec y:vec n:n',         'Buffer' ],
+    [ 'cumulative_simpson_x',   'cumulative_simpson_x',   'x:vec y:vec n:n',         'Buffer' ],
+    [ 'cumulative_trapezoid',   'cumulative_trapezoid',   'y:vec n:n dx:real',       'Buffer' ],
+    [ 'ooura_sin', 'ooura_sin', 'f:cb omega:real options:opt',                       'Integral' ],
+    [ 'ooura_cos', 'ooura_cos', 'f:cb omega:real options:opt',                       'Integral' ],
+    [ 'filon_sin', 'filon_sin', 'f:cb a:real b:real omega:real options:opt',         'Integral' ],
+    [ 'filon_cos', 'filon_cos', 'f:cb a:real b:real omega:real options:opt',         'Integral' ],
+    [   'cubature',                                                      'cubature',
+        'f:cbn dimension:dim lower:vec upper:vec limit:u32 options:opt', 'Integral'
+    ],
+    [ 'triangle_sym2',     'triangle_sym2',     'f:cbn vertices:verts2',           'Scalar' ],
+    [ 'tetrahedron_sym2',  'tetrahedron_sym2',  'f:cbn vertices:verts3',           'Scalar' ],
+    [ 'triangle_gauss',    'triangle_gauss',    'f:cbn vertices:verts2 order:u32', 'Scalar' ],
+    [ 'tetrahedron_gauss', 'tetrahedron_gauss', 'f:cbn vertices:verts3 order:u32', 'Scalar' ],
 );
 
 for my $row (@extended) {

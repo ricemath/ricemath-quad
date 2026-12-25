@@ -8,7 +8,8 @@ use FindBin qw($Bin);
 
 # Given the C header, when the module source is read, then each C function has a Perl function,
 # except the names in %exception, each with its reason. This test needs no native library.
-my $header = File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir, qw(capi include ricemath_quad.h) );
+my $header = File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir,
+    qw(capi include ricemath_quad.h) );
 my $source = File::Spec->catfile( $Bin, File::Spec->updir, qw(lib Math RiceMath Quad.pm) );
 skip_all('the C header is not in this tarball') if !-f $header;
 
@@ -37,7 +38,9 @@ my %exception = (
 my %have;
 $have{$_} = 1 for slurp($source) =~ m{^\s+\[\s*'(\w+)',}gmsx;
 $have{ $_ . '_f32' } = 1 for keys %have;
-my @want = sort keys %{ { map { $_ => 1 } slurp($header) =~ m{\brm_quad_(\w+)\(}gmsx } };
+my %want_set;
+$want_set{$_} = 1 for slurp($header) =~ m{\brm_quad_(\w+)\(}gmsx;
+my @want = sort keys %want_set;
 ok( scalar @want > 50, 'the header lists functions' );
 my @missing = grep { !$have{$_} && !$exception{$_} } @want;
 is( \@missing, [], 'every function of the C header is in Perl or has an exception' );
