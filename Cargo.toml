@@ -10,7 +10,7 @@ keywords = ["quadrature", "integration", "quadpack", "gauss-kronrod", "no-std"]
 categories = ["science", "mathematics", "no-std"]
 repository = "https://github.com/ricemath/ricemath-quad"
 include = [
-    "/src/**", "/benches/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
+    "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
     "!/tests/benchmarks_doc.rs", "!/tests/doc_examples.rs", "!/tests/generated_table_formatting.rs",
