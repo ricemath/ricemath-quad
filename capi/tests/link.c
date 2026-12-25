@@ -52,7 +52,7 @@ static const any_fn all[] = {
 int main(void)
 {
     size_t i;
-    if (sizeof all / sizeof all[0] != 40) {
+    if (sizeof all / sizeof all[0] != 44) {
         return 1;
     }
     for (i = 0; i < sizeof all / sizeof all[0]; ++i) {
