@@ -2,6 +2,7 @@ with Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with AUnit.Assertions;
 with Quad_Example;
+with Sampled_Example;
 
 package body Doc_Tests is
    use AUnit.Assertions;
@@ -12,6 +13,11 @@ package body Doc_Tests is
      "<!-- code of ada/examples/quad_example.adb -->";
    Output_Marker : constant String :=
      "<!-- expected output of ada/examples/quad_example.adb -->";
+
+   Sampled_Code_Marker   : constant String :=
+     "<!-- code of ada/examples/sampled_example.adb -->";
+   Sampled_Output_Marker : constant String :=
+     "<!-- expected output of ada/examples/sampled_example.adb -->";
 
    type Name_List is array (Positive range <>) of access constant String;
 
@@ -27,6 +33,20 @@ package body Doc_Tests is
    Trapezoid_Name        : aliased constant String := "Trapezoid";
    Trapezoid_X_Name      : aliased constant String := "Trapezoid_X";
    Simpson_Name          : aliased constant String := "Simpson";
+   Names_13              : constant array (1 .. 13) of access constant String :=
+     [new String'("Weights_Trapezoid_X"),
+      new String'("Cumulative_Trapezoid_X"),
+      new String'("Cumulative_Trapezoid"),
+      new String'("Weights_Simpson_X"),
+      new String'("Simpson_X"),
+      new String'("Cumulative_Simpson_X"),
+      new String'("Weights_Between"),
+      new String'("Trapezoid_X_U"),
+      new String'("Simpson_X_U"),
+      new String'("Integral_U_Cov"),
+      new String'("Integral_U_With_Common"),
+      new String'("Trapezoid_XY_U"),
+      new String'("Peak_Area_With_Baseline")];
 
    Functions : constant Name_List :=
      [Gauss_Legendre_Name'Access,
@@ -45,6 +65,18 @@ package body Doc_Tests is
 
    procedure Test_Example (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Functions (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sampled_Example (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Check_Section (Doc : Lines; Name : String);
+   procedure Check_Section (Doc : Lines; Name : String) is
+      Found : Boolean := False;
+   begin
+      for L of Doc loop
+         if To_String (L) = "### " & Name then
+            Found := True;
+         end if;
+      end loop;
+      Assert (Found, Page & " has no section for " & Name);
+   end Check_Section;
 
    function Read (Name : String) return Lines;
    function Block (Doc : Lines; Marker : String) return Lines;
@@ -140,18 +172,40 @@ package body Doc_Tests is
       Doc : constant Lines := Read (Page);
    begin
       for Name of Functions loop
-         declare
-            Found : Boolean := False;
-         begin
-            for L of Doc loop
-               if To_String (L) = "### " & Name.all then
-                  Found := True;
-               end if;
-            end loop;
-            Assert (Found, Page & " has no section for " & Name.all);
-         end;
+         Check_Section (Doc, Name.all);
+      end loop;
+      for Name of Names_13 loop
+         Check_Section (Doc, Name.all);
       end loop;
    end Test_Functions;
+
+   procedure Test_Sampled_Example (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Doc    : constant Lines := Read (Page);
+      File   : Ada.Text_IO.File_Type;
+      Output : Lines (1 .. 100);
+      Count  : Natural := 0;
+   begin
+      Same
+        (Read ("ada/examples/sampled_example.adb"),
+         Block (Doc, Sampled_Code_Marker),
+         "sampled example code");
+      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "");
+      Ada.Text_IO.Set_Output (File);
+      Sampled_Example;
+      Ada.Text_IO.Set_Output (Ada.Text_IO.Standard_Output);
+      Ada.Text_IO.Reset (File, Ada.Text_IO.In_File);
+      while not Ada.Text_IO.End_Of_File (File) loop
+         Count := Count + 1;
+         Output (Count) := To_Unbounded_String (Ada.Text_IO.Get_Line (File));
+      end loop;
+      Ada.Text_IO.Close (File);
+      Same
+        (Output (1 .. Count),
+         Block (Doc, Sampled_Output_Marker),
+         "sampled example output");
+   end Test_Sampled_Example;
 
    overriding
    function Name (T : Case_Type) return AUnit.Message_String is
@@ -166,5 +220,7 @@ package body Doc_Tests is
    begin
       Register_Routine (T, Test_Example'Access, "Example equals the page");
       Register_Routine (T, Test_Functions'Access, "Page names each function");
+      Register_Routine
+        (T, Test_Sampled_Example'Access, "Sampled example equals the page");
    end Register_Tests;
 end Doc_Tests;
