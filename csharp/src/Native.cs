@@ -153,6 +153,32 @@ internal static partial class Native
     [LibraryImport(L, EntryPoint = "rm_quad_trapezoid_x")] internal static partial int TrapezoidX(in double x, in double y, nuint n, out double r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_simpson")] internal static partial int Simpson(in double y, nuint n, double dx, out double r, ref NativeDetail d);
     [LibraryImport(L, EntryPoint = "rm_quad_epsilon_limit")] internal static partial int EpsilonLimit(in double t, nuint n, out Extrapolation r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_weights_trapezoid_x")] internal static partial int WeightsTrapezoidX(in double x, nuint n, ref double buf, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_cumulative_trapezoid_x")] internal static partial int CumulativeTrapezoidX(in double x, in double y, nuint n, ref double buf, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_cumulative_trapezoid")] internal static partial int CumulativeTrapezoid(in double y, nuint n, double dx, ref double buf, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_weights_simpson_x")] internal static partial int WeightsSimpsonX(in double x, nuint n, ref double buf, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_cumulative_simpson_x")] internal static partial int CumulativeSimpsonX(in double x, in double y, nuint n, ref double buf, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_weights_between")] internal static partial int WeightsBetween(in double x, nuint n, double a, double b, ref double buf, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_simpson_x")] internal static partial int SimpsonX(in double x, in double y, nuint n, out double r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_trapezoid_x_u")] internal static partial int TrapezoidXU(in double x, in double y, in double uY, nuint n, out Uncertain r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_simpson_x_u")] internal static partial int SimpsonXU(in double x, in double y, in double uY, nuint n, ref double work, out Uncertain r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_integral_u_cov")] internal static partial int IntegralUCov(in double weights, in double y, in double cov, nuint n, out Uncertain r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_integral_u_with_common")] internal static partial int IntegralUWithCommon(in double weights, in double y, in double uY, nuint n, double uCommon, out Uncertain r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_trapezoid_xy_u")] internal static partial int TrapezoidXyU(in double x, in double uX, in double y, in double uY, nuint n, out Uncertain r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_peak_area_with_baseline")] internal static partial int PeakAreaWithBaseline(in double x, in double y, in double uY, nuint n, nuint iStart, nuint iEnd, nuint nBase, out Uncertain r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_weights_trapezoid_x_f32")] internal static partial int WeightsTrapezoidXF32(in float x, nuint n, ref float buf, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_cumulative_trapezoid_x_f32")] internal static partial int CumulativeTrapezoidXF32(in float x, in float y, nuint n, ref float buf, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_cumulative_trapezoid_f32")] internal static partial int CumulativeTrapezoidF32(in float y, nuint n, float dx, ref float buf, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_weights_simpson_x_f32")] internal static partial int WeightsSimpsonXF32(in float x, nuint n, ref float buf, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_cumulative_simpson_x_f32")] internal static partial int CumulativeSimpsonXF32(in float x, in float y, nuint n, ref float buf, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_weights_between_f32")] internal static partial int WeightsBetweenF32(in float x, nuint n, float a, float b, ref float buf, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_simpson_x_f32")] internal static partial int SimpsonXF32(in float x, in float y, nuint n, out float r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_trapezoid_x_u_f32")] internal static partial int TrapezoidXUF32(in float x, in float y, in float uY, nuint n, out UncertainF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_simpson_x_u_f32")] internal static partial int SimpsonXUF32(in float x, in float y, in float uY, nuint n, ref float work, out UncertainF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_integral_u_cov_f32")] internal static partial int IntegralUCovF32(in float weights, in float y, in float cov, nuint n, out UncertainF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_integral_u_with_common_f32")] internal static partial int IntegralUWithCommonF32(in float weights, in float y, in float uY, nuint n, float uCommon, out UncertainF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_trapezoid_xy_u_f32")] internal static partial int TrapezoidXyUF32(in float x, in float uX, in float y, in float uY, nuint n, out UncertainF32 r, ref NativeDetail d);
+    [LibraryImport(L, EntryPoint = "rm_quad_peak_area_with_baseline_f32")] internal static partial int PeakAreaWithBaselineF32(in float x, in float y, in float uY, nuint n, nuint iStart, nuint iEnd, nuint nBase, out UncertainF32 r, ref NativeDetail d);
 
     [LibraryImport(L, EntryPoint = "rm_quad_options_default_f32")] internal static partial int OptionsDefaultF32(out OptionsF32 o);
     [LibraryImport(L, EntryPoint = "rm_quad_gauss_legendre_f32")] internal static partial int GaussLegendreF32(nint f, nint c, float a, float b, uint n, out float r, ref NativeDetail d);
@@ -243,30 +269,4 @@ internal sealed unsafe class CallbackNF32 : IDisposable
     }
 
     public void Dispose() => _handle.Free();
-    [LibraryImport(L, EntryPoint = "rm_quad_weights_trapezoid_x")] internal static partial int WeightsTrapezoidX(in double x, nuint n, ref double buf, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_cumulative_trapezoid_x")] internal static partial int CumulativeTrapezoidX(in double x, in double y, nuint n, ref double buf, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_cumulative_trapezoid")] internal static partial int CumulativeTrapezoid(in double y, nuint n, double dx, ref double buf, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_weights_simpson_x")] internal static partial int WeightsSimpsonX(in double x, nuint n, ref double buf, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_cumulative_simpson_x")] internal static partial int CumulativeSimpsonX(in double x, in double y, nuint n, ref double buf, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_weights_between")] internal static partial int WeightsBetween(in double x, nuint n, double a, double b, ref double buf, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_simpson_x")] internal static partial int SimpsonX(in double x, in double y, nuint n, out double r, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_trapezoid_x_u")] internal static partial int TrapezoidXU(in double x, in double y, in double uY, nuint n, out Uncertain r, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_simpson_x_u")] internal static partial int SimpsonXU(in double x, in double y, in double uY, nuint n, ref double work, out Uncertain r, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_integral_u_cov")] internal static partial int IntegralUCov(in double weights, in double y, in double cov, nuint n, out Uncertain r, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_integral_u_with_common")] internal static partial int IntegralUWithCommon(in double weights, in double y, in double uY, nuint n, double uCommon, out Uncertain r, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_trapezoid_xy_u")] internal static partial int TrapezoidXyU(in double x, in double uX, in double y, in double uY, nuint n, out Uncertain r, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_peak_area_with_baseline")] internal static partial int PeakAreaWithBaseline(in double x, in double y, in double uY, nuint n, nuint iStart, nuint iEnd, nuint nBase, out Uncertain r, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_weights_trapezoid_x_f32")] internal static partial int WeightsTrapezoidXF32(in float x, nuint n, ref float buf, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_cumulative_trapezoid_x_f32")] internal static partial int CumulativeTrapezoidXF32(in float x, in float y, nuint n, ref float buf, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_cumulative_trapezoid_f32")] internal static partial int CumulativeTrapezoidF32(in float y, nuint n, float dx, ref float buf, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_weights_simpson_x_f32")] internal static partial int WeightsSimpsonXF32(in float x, nuint n, ref float buf, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_cumulative_simpson_x_f32")] internal static partial int CumulativeSimpsonXF32(in float x, in float y, nuint n, ref float buf, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_weights_between_f32")] internal static partial int WeightsBetweenF32(in float x, nuint n, float a, float b, ref float buf, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_simpson_x_f32")] internal static partial int SimpsonXF32(in float x, in float y, nuint n, out float r, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_trapezoid_x_u_f32")] internal static partial int TrapezoidXUF32(in float x, in float y, in float uY, nuint n, out UncertainF32 r, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_simpson_x_u_f32")] internal static partial int SimpsonXUF32(in float x, in float y, in float uY, nuint n, ref float work, out UncertainF32 r, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_integral_u_cov_f32")] internal static partial int IntegralUCovF32(in float weights, in float y, in float cov, nuint n, out UncertainF32 r, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_integral_u_with_common_f32")] internal static partial int IntegralUWithCommonF32(in float weights, in float y, in float uY, nuint n, float uCommon, out UncertainF32 r, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_trapezoid_xy_u_f32")] internal static partial int TrapezoidXyUF32(in float x, in float uX, in float y, in float uY, nuint n, out UncertainF32 r, ref NativeDetail d);
-    [LibraryImport(L, EntryPoint = "rm_quad_peak_area_with_baseline_f32")] internal static partial int PeakAreaWithBaselineF32(in float x, in float y, in float uY, nuint n, nuint iStart, nuint iEnd, nuint nBase, out UncertainF32 r, ref NativeDetail d);
 }
