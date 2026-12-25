@@ -54,13 +54,39 @@ These targets are supported:
 | `x86_64-apple-darwin` | macOS, Intel |
 | `aarch64-apple-darwin` | macOS, Apple silicon |
 | `x86_64-pc-windows-msvc` | Windows, x86-64, MSVC |
+| `aarch64-pc-windows-msvc` | Windows, ARM64, MSVC |
+
+### Archives for a processor level
+
+Use the normal archive (the one with no level in its name) unless you know your processors.
+It runs on every processor of its target. Its results are the reference.
+
+| Archive name | Processor | Use |
+|---|---|---|
+| `ricemath-quad-capi-<version>-<target>` | any processor of the target | normal, recommended |
+| `ricemath-quad-capi-<version>-<target>-x86-64-v3` | x86-64-v3 (AVX2 class) | Linux and Windows on x86-64 only |
+| `ricemath-quad-capi-<version>-<target>-x86-64-v4` | x86-64-v4 (AVX-512 class) | Linux and Windows on x86-64 only |
+
+The level builds use `-C target-cpu=<level> -C target-feature=-fma`, so no fused multiply-add changes a result bit.
+They give the same results as the normal archive.
+A level archive that the release build could not run has a line `<target> <level>: built and not run` in the release text.
+
+To see the level of a Linux processor, run:
+
+```sh
+/lib64/ld-linux-x86-64.so.2 --help
+```
+
+The list at the end of the output marks each level as `supported` or not.
+A program stops on a processor below the level of its archive (illegal instruction).
+
 
 Each archive has an `include/` folder with the C99 header `ricemath_quad.h`.
 The `lib/` folder has the shared library and the static library.
 On Windows, it also has the DLL import library `ricemath_quad_capi.dll.lib`.
 The archive includes `LICENSE-MIT`, `LICENSE-APACHE`, and `NOTICE`.
 
-Download all five archives and `SHA256SUMS.txt` from the same release.
+Download all the archives and `SHA256SUMS.txt` from the same release.
 Put these files in one folder.
 Use a SHA256 tool to check the files before you extract an archive.
 With GNU Coreutils, run:
