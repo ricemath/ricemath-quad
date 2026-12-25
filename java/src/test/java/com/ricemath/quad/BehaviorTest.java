@@ -20,6 +20,47 @@ public final class BehaviorTest {
         near(Quad.qagp(x -> Math.abs(x - 0.25), 0.0, 1.0, new double[]{0.25}, 50, o).value(), 0.3125, 1e-14);
         near(Quad.qagp(x -> Math.abs(x - 0.25f), 0.0f, 1.0f, new float[]{0.25f}, 50, f).value(), 0.3125, 1e-6);
     }
+    private static double parse(String t) {
+        return t.equals("nan") ? Double.NaN : t.equals("inf") ? Double.POSITIVE_INFINITY : Double.parseDouble(t);
+    }
+    private static void principalValue() throws Exception {
+        // Given the mpmath rows, when each call runs, then it is within 4 times the tolerance of the Rust test.
+        int valid = 0, invalid = 0;
+        for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of("tests/fixtures/principal_value.tsv"))) {
+            if (line.startsWith("#") || line.startsWith("kind")) continue;
+            String[] p = line.split("\t");
+            int n = Integer.parseInt(p[2]);
+            double a = parse(p[3]), b = parse(p[4]), c = parse(p[5]), want = parse(p[6]);
+            Quad.Function f = switch (p[1]) {
+                case "const" -> x -> 1.0;
+                case "pow" -> x -> Math.pow(x, n);
+                case "exp" -> Math::exp;
+                default -> x -> 1.0 / (1.0 + x * x);
+            };
+            var o = new Quad.Options(parse(p[7]), parse(p[8]), 200000);
+            boolean infinite = p[0].equals("cpv_inf");
+            if (p[9].equals("invalid")) {
+                boolean rejected = false;
+                try { if (infinite) Quad.cauchyPvInfinite(f, c, 200, o); else Quad.cauchyPv(f, a, b, c, 200, o); }
+                catch (QuadException e) { rejected = true; }
+                check(rejected, "invalid row accepted: " + line);
+                invalid++;
+                continue;
+            }
+            var r = infinite ? Quad.cauchyPvInfinite(f, c, 200, o) : Quad.cauchyPv(f, a, b, c, 200, o);
+            near(r.value(), want, 4.0 * Math.max(o.epsabs(), o.epsrel() * Math.abs(want)) + 1e-12 * Math.max(1.0, Math.abs(want)));
+            valid++;
+        }
+        check(valid >= 30 && invalid == 5, "rows " + valid + " " + invalid);
+        near(Quad.cauchyPv(x -> 1.0, 0.0, 1.0, 0.25, 200, Quad.optionsDefault()).value(), 1.0986122886681098, 1e-9);
+        near(Quad.cauchyPv(x -> 1.0f, 0.0f, 1.0f, 0.25f, 200, Quad.optionsDefaultF32()).value(), Math.log(3.0), 1e-4);
+        near(Quad.cauchyPvInfinite(x -> 1.0f / (1.0f + x * x), 0.0f, 200, Quad.optionsDefaultF32()).value(), 0.0, 1e-4);
+        // Given a callback that throws, then the exception comes back and does not cross the C call.
+        boolean thrown = false;
+        try { Quad.cauchyPv(x -> { throw new IllegalStateException("boom"); }, 0.0, 1.0, 0.5, 200, Quad.optionsDefault()); }
+        catch (IllegalStateException e) { thrown = true; }
+        check(thrown, "callback exception");
+    }
     private static void oscillatingAndMulti() {
         var o = new Quad.Options(1e-11, 1e-11, 200000);
         var f = Quad.optionsDefaultF32();
@@ -63,6 +104,7 @@ public final class BehaviorTest {
     public static void main(String[] args) throws Exception {
         solve();
         oscillatingAndMulti();
+        principalValue();
         var options = Quad.optionsDefault();
         for (int i = 0; i < Quad.gaussLegendreOrderCount(); i++) {
             int n = (int) Quad.gaussLegendreOrder(i);
