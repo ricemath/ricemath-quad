@@ -1,0 +1,27 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: weights_simpson_x
+module: sampled
+status: implemented
+row: QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS
+signature: "pub fn weights_simpson_x<T: Float>(x: &[T], out: &mut [T]) -> Result<(), Error<T>>"
+summary: "Simpson weights for uneven spacing: parabolas on pairs of intervals, the last interval alone for an odd count."
+method: "pair: ((h0+h1)/6)[(2 - h1/h0), (h0+h1)^2/(h0 h1), (2 - h0/h1)]; last interval: (h1/6)[-h1^2/(h0(h0+h1)), (h1+3h0)/h0, (2h1+3h0)/(h0+h1)]"
+quadpack: "none"
+fixture: samples/all
+citations:
+  - source: "task text of QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS (piecewise-parabolic integration, derived for this task)"
+    locator: "missing"
+    read: via
+    via: "the task text; no source code of another library was read"
+validation:
+  - route: O
+    what: "exact fractions: the integrals of Lagrange basis polynomials (tools/oracle/gen_sampled.py, tests/data/sampled_cases.tsv); the fixture key above names the nearest existing fixture file of the checker; |w - o| <= 1e-13 max|w|"
+    test: tests/sampled_data.rs
+  - route: X
+    what: "hand case of the task text: x = (0, 1, 3) gives (0, 2.25, 0.75)"
+    test: tests/sampled_data.rs
+  - route: P
+    what: "exact for polynomials of degree 2 at uneven spacing (also the last-interval formula); invalid x or output length gives InvalidInput"
+    test: tests/sampled_data.rs
+evaluations: "none (sampled data)"
+types: [f32, f64]
