@@ -479,6 +479,7 @@ The tests compare the result of each function in the add-in with the result of t
 
 Newest first. Only changes that an Excel user can see.
 
+- Next: 13 functions for sampled data with uncertainty, from `QUAD.WEIGHTS_TRAPEZOID_X` to `QUAD.PEAK_AREA_WITH_BASELINE`.
 - No release. The Excel add-in has no version number and no registry package. You build it from a checkout. The [full CHANGELOG](https://github.com/ricemath/ricemath-quad/blob/main/CHANGELOG.md) lists the releases of the other languages.
 
 ## Help
