@@ -714,7 +714,7 @@ macro_rules! fill_export {
                 &[$(stringify!($array),)* stringify!(n), $(stringify!($arg),)* stringify!(buf)],
                 core::ptr::addr_of_mut!(unit), || {
                 $(let $array = array_slice($array, n);)*
-                let buf = array_slice_mut(buf, $len(n));
+                let buf = array_slice_mut(buf, ($len)(n));
                 ($call(buf)).map_err(Failure::from)
             }) }, detail)
         }
@@ -743,31 +743,77 @@ macro_rules! unc_export {
     };
 }
 macro_rules! sampled_exports {
-    ($t:ty, $wt:ident, $ct:ident, $cte:ident, $ws:ident, $sx:ident, $cs:ident, $wb:ident,
-     $tu:ident, $su:ident, $cov:ident, $com:ident, $txy:ident, $peak:ident) => {
-        use ricemath_quad::sampled as sm;
-        fill_export!($t, $wt, [x], (), |n| n, |b: &mut [$t]| sm::weights_trapezoid_x(x, b));
-        fill_export!($t, $cte, [x, y], (), |n| n, |b: &mut [$t]| sm::cumulative_trapezoid_x(x, y, b));
-        fill_export!($t, $ws, [x], (), |n| n, |b: &mut [$t]| sm::weights_simpson_x(x, b));
-        fill_export!($t, $cs, [x, y], (), |n| n, |b: &mut [$t]| sm::cumulative_simpson_x(x, y, b));
-        fill_export!($t, $wb, [x], (a: $t, b_: $t), |n| n, |b: &mut [$t]| sm::weights_between(x, a, b_, b));
-        array_export!($t, $sx, [x, y], (), $t, sm::simpson_x(x, y));
-        unc_export!($t, $tu, [x, y, u_y], (), sm::trapezoid_x_u(x, y, u_y));
-        unc_export!($t, $txy, [x, u_x, y, u_y], (), sm::trapezoid_xy_u(x, u_x, y, u_y));
-        unc_export!($t, $com, [weights, y, u_y], (u_common: $t), sm::integral_u_with_common(weights, y, u_y, u_common));
+    ($t:ty, $wt:ident, $cte:ident, $ct:ident, $ws:ident, $sx:ident, $cs:ident, $wb:ident,
+     $tu:ident, $com:ident, $txy:ident, $peak:ident) => {
+        fill_export!($t, $wt, [x], (), |n| n, |b: &mut [$t]| sm_core::weights_trapezoid_x(x, b));
+        fill_export!($t, $cte, [x, y], (), |n| n, |b: &mut [$t]| sm_core::cumulative_trapezoid_x(x, y, b));
+        fill_export!($t, $ct, [y], (dx: $t), |n| n, |b: &mut [$t]| sm_core::cumulative_trapezoid(y, dx, b));
+        fill_export!($t, $ws, [x], (), |n| n, |b: &mut [$t]| sm_core::weights_simpson_x(x, b));
+        fill_export!($t, $cs, [x, y], (), |n| n, |b: &mut [$t]| sm_core::cumulative_simpson_x(x, y, b));
+        fill_export!($t, $wb, [x], (a: $t, b_: $t), |n| n, |b: &mut [$t]| sm_core::weights_between(x, a, b_, b));
+        array_export!($t, $sx, [x, y], (), $t, sm_core::simpson_x(x, y));
+        unc_export!($t, $tu, [x, y, u_y], (), sm_core::trapezoid_x_u(x, y, u_y));
+        unc_export!($t, $txy, [x, u_x, y, u_y], (), sm_core::trapezoid_xy_u(x, u_x, y, u_y));
+        unc_export!($t, $com, [weights, y, u_y], (u_common: $t),
+            sm_core::integral_u_with_common(weights, y, u_y, u_common));
         unc_export!($t, $peak, [x, y, u_y], (i_start: usize, i_end: usize, n_base: usize),
-            sm::peak_area_with_baseline(x, y, u_y, i_start, i_end, n_base));
-        // Simpson with uncertainty needs a work buffer of n values.
-        unc_export!($t, $su, [x, y, u_y], (work: *mut $t), {
-            if n > 0 && work.is_null() { return Err(Failure::Argument { name: "work", reason: "the pointer is null" }); }
-            sm::simpson_x_u(x, y, u_y, array_slice_mut(work, n))
-        });
-        unc_export!($t, $cov, [weights, y, cov], (), {
-            let cov = cov;
-            sm::integral_u_cov(weights, y, cov)
-        });
+            sm_core::peak_area_with_baseline(x, y, u_y, i_start, i_end, n_base));
     };
 }
+macro_rules! sampled_extra_exports {
+    ($t:ty, $su:ident, $cov:ident) => {
+        /// Simpson integral with uncertainty; `work` holds n writable values of scratch.
+        /// Writes output only on code 0 and detail on every return when non-null.
+        /// # Safety
+        /// Arrays hold n readable values, `work` n writable values; `out` and `detail`
+        /// are null or valid for one write; no argument overlaps another.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $su(
+            x: *const $t, y: *const $t, u_y: *const $t, n: usize, work: *mut $t,
+            out: *mut RmQuadUncertain<$t>, detail: *mut RmQuadErrorDetail,
+        ) -> i32 {
+            // SAFETY: pointers are checked for null before slices are built.
+            finish(unsafe { guarded(&[("x", n > 0 && x.is_null()), ("y", n > 0 && y.is_null()),
+                ("u_y", n > 0 && u_y.is_null()), ("work", n > 0 && work.is_null())],
+                &["x", "y", "u_y", "n", "work", "out"], out, || {
+                sm_core::simpson_x_u(array_slice(x, n), array_slice(y, n), array_slice(u_y, n),
+                    array_slice_mut(work, n))
+                    .map(|(value, uncertainty)| RmQuadUncertain { value, uncertainty })
+                    .map_err(Failure::from)
+            }) }, detail)
+        }
+        /// Integral with correlated uncertainty; `cov` holds n * n values, row by row.
+        /// Writes output only on code 0 and detail on every return when non-null.
+        /// # Safety
+        /// `weights` and `y` hold n readable values, `cov` n * n; `out` and `detail`
+        /// are null or valid for one write.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $cov(
+            weights: *const $t, y: *const $t, cov: *const $t, n: usize,
+            out: *mut RmQuadUncertain<$t>, detail: *mut RmQuadErrorDetail,
+        ) -> i32 {
+            let nn = n.checked_mul(n);
+            // SAFETY: pointers are checked for null before slices are built.
+            finish(unsafe { guarded(&[("weights", n > 0 && weights.is_null()), ("y", n > 0 && y.is_null()),
+                ("cov", n > 0 && cov.is_null())],
+                &["weights", "y", "cov", "n", "out"], out, || {
+                let nn = nn.ok_or(Failure::Argument { name: "n", reason: "n * n overflows" })?;
+                sm_core::integral_u_cov(array_slice(weights, n), array_slice(y, n), array_slice(cov, nn))
+                    .map(|(value, uncertainty)| RmQuadUncertain { value, uncertainty })
+                    .map_err(Failure::from)
+            }) }, detail)
+        }
+    };
+}
+use ricemath_quad::sampled as sm_core;
+sampled_exports!(f64, rm_quad_weights_trapezoid_x, rm_quad_cumulative_trapezoid_x, rm_quad_cumulative_trapezoid,
+    rm_quad_weights_simpson_x, rm_quad_simpson_x, rm_quad_cumulative_simpson_x, rm_quad_weights_between,
+    rm_quad_trapezoid_x_u, rm_quad_integral_u_with_common, rm_quad_trapezoid_xy_u, rm_quad_peak_area_with_baseline);
+sampled_exports!(f32, rm_quad_weights_trapezoid_x_f32, rm_quad_cumulative_trapezoid_x_f32, rm_quad_cumulative_trapezoid_f32,
+    rm_quad_weights_simpson_x_f32, rm_quad_simpson_x_f32, rm_quad_cumulative_simpson_x_f32, rm_quad_weights_between_f32,
+    rm_quad_trapezoid_x_u_f32, rm_quad_integral_u_with_common_f32, rm_quad_trapezoid_xy_u_f32, rm_quad_peak_area_with_baseline_f32);
+sampled_extra_exports!(f64, rm_quad_simpson_x_u, rm_quad_integral_u_cov);
+sampled_extra_exports!(f32, rm_quad_simpson_x_u_f32, rm_quad_integral_u_cov_f32);
 /// Returns the number of supported Gauss-Legendre orders.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_quad_gauss_legendre_order_count() -> u32 {
