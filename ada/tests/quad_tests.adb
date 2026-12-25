@@ -358,7 +358,9 @@ package body Quad_Tests is
             declare
                V : constant Long_Float := Long_Float (R.Value.Value);
             begin
-               Assert (R.Value.Result_Status = Converged, Id & ": status");
+               Assert (R.Value.Result_Status = Converged, Id & ": status"
+ & R.Value.Result_Status'Image & R.Value.Value'Image & R.Value.Abserr'Image
+ & Calls'Image & Routine);
                Assert
                  (Within (V, Cur.O, Tol),
                   Id
