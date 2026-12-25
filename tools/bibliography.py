@@ -316,7 +316,7 @@ def expected(root: Path, fns, works, funcs, gaps) -> dict:
     k = [i for i, x in enumerate(t) if x.startswith(MARK)]
     for i in reversed(k):
         del t[i : i + 2]
-    k = next(i for i, x in enumerate(t) if x.startswith("Copyright (c)"))
+    k = next(i for i, x in enumerate(t) if x.startswith("**[justanyone.com]")) - 1
     t[k:k] = [line, ""]
     out[rp] = "\n".join(t)
     return out
