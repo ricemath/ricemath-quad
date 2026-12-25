@@ -183,6 +183,7 @@ rm_quad_wasm_gauss_kronrod_f32, rm_quad_wasm_sampled_f32, rm_quad_wasm_epsilon_l
 rm_quad_qags_f32, rm_quad_qagi_f32, rm_quad_tanh_sinh_f32, rm_quad_exp_sinh_f32, rm_quad_sinh_sinh_f32, rm_quad_romberg_f32,
 rm_quad_adaptive_simpson_f32, rm_quad_gauss_legendre_f32, rm_quad_gauss_kronrod_f32, rm_quad_trapezoid_f32, rm_quad_trapezoid_x_f32,
 rm_quad_simpson_f32, rm_quad_epsilon_limit_f32 );
+#[rustfmt::skip]
 /// Runs sampled-data function `op` (0 to 12) of the `ricemath_quad::sampled` note, writing `scalar` (one value, or
 /// value and uncertainty) or the array `out` on success, and the error on every return.
 macro_rules! sampled_ext {
@@ -196,7 +197,6 @@ macro_rules! sampled_ext {
         /// Each array used holds n aligned readable values (cov holds n * n); `out` holds n writable values;
         /// no array overlaps the result buffers or `out`. Null is accepted when n is zero.
         #[unsafe(no_mangle)]
-        #[allow(clippy::too_many_arguments)]
         pub unsafe extern "C" fn $name( op: u32, a: *const $t, b: *const $t, c: *const $t, d: *const $t, out: *mut $t, n: u32, s0: $t, s1: $t,
             i0: u32, i1: u32, i2: u32, ) -> i32 {
             let n = n as usize; let mut detail = detail(); let mut one = 0.0; let mut pair = capi::RmQuadUncertain { value: 0.0, uncertainty: 0.0 };
