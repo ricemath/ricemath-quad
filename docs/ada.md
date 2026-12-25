@@ -134,6 +134,28 @@ function Adaptive_Simpson
 
 **Example:** instantiate `Ricemath_Quad.Generic_Adaptive_Simpson` as shown above, then call `Adaptive_Simpson` in the same way as in the Example section.
 
+### Qagp
+**In plain words:** Adds up the area under a curve when you know the places where the curve is rough, for example a jump or a corner. Give these places as break points.
+
+**Ada call** (in `Ricemath_Quad.Generic_Qags`):
+
+```ada
+function Qagp
+  (F : Gauss.Integrand; A, B : Real; Points : Real_Vector;
+   Opts : Types.Options; Capacity : Natural := Default_Capacity)
+   return Types.Outcome;
+```
+
+**Inputs:** `F`, `A`, `B`, `Opts` and `Capacity` as for `Qag`. `Points`: the break points, strictly inside the interval, in the order from `A` toward `B`. There must be fewer points than `Capacity`. An empty list calls `Qags`.
+
+**Units:** Integrand units times x units. The points are in units of x.
+
+**Result:** A `Types.Outcome`.
+
+**It fails when:** `Invalid_Input` for bad options, a limit that is not finite, or bad points (reason `points`); `Non_Finite_Value` when `F` returns NaN or infinity.
+
+The test `ada/tests/qagp_tests.adb` replays the reference rows of `qagp.tsv` and calls `Qagp` with invalid input.
+
 ## Fixed rules
 
 ### Gauss_Legendre
@@ -713,9 +735,9 @@ error: invalid input: coordinates must rise strictly
 
 ## Release notes
 
-- Next: `Triangle_Sym2`, `Tetrahedron_Sym2`, `Triangle_Gauss` and `Tetrahedron_Gauss`. `Cubature` and `Qagp` are still open in the Ada port.
+- New: `Triangle_Sym2`, `Tetrahedron_Sym2`, `Triangle_Gauss`, `Tetrahedron_Gauss` and `Qagp`. `Cubature` is still open in the Ada port.
 - Next: the 13 sampled-data functions with uncertainty (`Weights_Trapezoid_X` to `Peak_Area_With_Baseline`).
-- 0.1.1: the first Ada release. It has `Qag`, `Romberg`, `Tanh_Sinh`, `Adaptive_Simpson`, `Gauss_Legendre`, `Gauss_Kronrod`, `Exp_Sinh`, `Sinh_Sinh`, `Trapezoid`, `Trapezoid_X` and `Simpson`. `Qags`, `Qagi` and `Qagp` are not in the Ada port yet.
+- 0.1.1: the first Ada release. It has `Qag`, `Romberg`, `Tanh_Sinh`, `Adaptive_Simpson`, `Gauss_Legendre`, `Gauss_Kronrod`, `Exp_Sinh`, `Sinh_Sinh`, `Trapezoid`, `Trapezoid_X` and `Simpson`. `Qags`, `Qagi` and `Qagp` came later.
 
 ## Tests
 
