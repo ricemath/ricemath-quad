@@ -36,10 +36,10 @@ fn specs() -> Vec<(String, String)> {
         .map(|p| p.unwrap().path())
         .filter(|p| p.extension().is_some_and(|e| e == "yaml"))
         .map(|p| fs::read_to_string(p).unwrap())
-        // The functions of the module `cubature` have no page in docs/validation yet: the row
-        // QUAD-CUBATURE-RS may not change that folder. Their routes are in spec/ and
+        // The functions of the module `cubature` have no page in docs/validation yet;
+        // The cubature work may not change that folder. Their routes are in spec/ and
         // docs/expansion/cubature-rs.md; a later row adds the pages and removes this filter.
-        // The 13 functions of the row QUAD-SAMPLED-DATA-WITH-UNCERTAINTY-RS have no page in
+        // The 13 functions of the sampled-data-with-uncertainty module have no page in
         // docs/validation yet: the pages read the fixture tables of docs/validation-report.json,
         // and this row may not change tests/fixtures/. Their routes are in spec/ and
         // docs/expansion/sampled-data-with-uncertainty-rs.md; the reference values are

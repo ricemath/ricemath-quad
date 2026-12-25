@@ -1,13 +1,27 @@
 # ricemath-quad for Java
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-quad/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [COBOL](https://github.com/ricemath/ricemath-quad/blob/main/cobol/README.md) | [Java](https://github.com/ricemath/ricemath-quad/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-quad/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-quad/blob/main/fortran/README.md) | [MATLAB and Octave (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#matlab) | [C# and .NET](https://github.com/ricemath/ricemath-quad/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-quad/blob/main/php/README.md) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-quad/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [COBOL](https://github.com/ricemath/ricemath-quad/blob/main/cobol/README.md) | [Java](https://github.com/ricemath/ricemath-quad/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-quad/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-quad/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-quad/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-quad/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-quad/blob/main/php/README.md) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
 
 Find the area under a curve, integrate measured samples, or estimate a sequence limit.
 Java 22 or later is required. No Java dependency or JNI code is needed.
 
 ## Install
 
-Add one dependency. The jar holds the C library for each platform, so you install no C library.
+The package is not on Maven Central yet. Until then, build it from the source. Build the C library, compile the classes and make the jar:
+
+```sh
+cargo build --release -p ricemath-quad-capi
+mkdir -p target/java
+javac --release 22 -d target/java java/src/main/java/com/ricemath/quad/*.java
+jar --create --file target/ricemath-quad.jar -C target/java com/ricemath/quad
+```
+
+The native file is `libricemath_quad_capi.so` on Linux,
+`libricemath_quad_capi.dylib` on macOS, or `ricemath_quad_capi.dll` on Windows.
+
+Put `target/ricemath-quad.jar` on your class path. Set the system property `ricemath.quad.lib` (`-Dricemath.quad.lib=<full path of the native file>`) to the C library; the loader tries it first. Enable native access with `--enable-native-access=ALL-UNNAMED` when running.
+
+When the package is on Maven Central, this command installs it:
 
 Maven:
 
@@ -25,7 +39,7 @@ Gradle (Kotlin or Groovy):
 implementation("com.ricemath:ricemath-quad:0.1.2")
 ```
 
-Platforms in the jar (folder `native/<os>-<arch>/` of the jar):
+The jar will hold the C library for each platform, so you install no C library. Platforms in the jar (folder `native/<os>-<arch>/` of the jar):
 
 - `linux-x86_64`
 - `linux-aarch64`
@@ -38,18 +52,6 @@ when the process ends. On another platform it stops with an error that names the
 property `ricemath.quad.lib`. Set `-Dricemath.quad.lib` (or `RICEMATH_QUAD_LIB`) to the full path of
 your own build; the loader tries it first, then the jar, then the system library path.
 Enable native access with `--enable-native-access=ALL-UNNAMED` when running.
-
-To build from the source checkout instead:
-
-```sh
-cargo build --release -p ricemath-quad-capi
-mkdir -p target/java
-javac --release 22 -d target/java java/src/main/java/com/ricemath/quad/*.java
-jar --create --file target/ricemath-quad.jar -C target/java com/ricemath/quad
-```
-
-The native file is `libricemath_quad_capi.so` on Linux,
-`libricemath_quad_capi.dylib` on macOS, or `ricemath_quad_capi.dll` on Windows.
 
 ## Quick start
 
