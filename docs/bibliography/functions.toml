@@ -321,3 +321,43 @@ refs = []
 kind = "definition"
 method = "docs/methods/cubature.md#cubbox"
 refs = []
+
+["Workspace::new"]
+kind = "definition"
+method = "docs/methods/workspace.md#workspacenew"
+refs = []
+
+["Workspace::capacity"]
+kind = "definition"
+method = "docs/methods/workspace.md#workspacecapacity"
+refs = []
+
+["Workspace::len"]
+kind = "definition"
+method = "docs/methods/workspace.md#workspacelen"
+refs = []
+
+["Workspace::is_empty"]
+kind = "definition"
+method = "docs/methods/workspace.md#workspaceis_empty"
+refs = []
+
+["Workspace::clear"]
+kind = "definition"
+method = "docs/methods/workspace.md#workspaceclear"
+refs = []
+
+["Workspace::segments"]
+kind = "definition"
+method = "docs/methods/workspace.md#workspacesegments"
+refs = []
+
+["Workspace::largest_error"]
+kind = "definition"
+method = "docs/methods/workspace.md#workspacelargest_error"
+refs = []
+
+["Workspace::sums"]
+kind = "definition"
+method = "docs/methods/workspace.md#workspacesums"
+refs = []

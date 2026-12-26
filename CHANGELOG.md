@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Docs: a register of sources and methods (`docs/bibliography/`, `docs/methods/`, `tools/bibliography.py`, part 1 of 2): 38 of 68 public functions are complete, the others are in `docs/missing-citations.txt`. Doc comments gain a `# References` part; no result changes.
+- Docs: a register of sources and methods (`docs/bibliography/`, `docs/methods/`, `tools/bibliography.py`, part 2 of 2): 46 of 68 public functions are complete, the others are in `docs/missing-citations.txt`. Doc comments gain a `# References` part; no result changes.
 - MATLAB/Octave, Excel XLL and COBOL: the 13 `sampled` functions for measured data with uncertainty. MATLAB and Octave get all 13 from the generator; the XLL gets `QUAD.SIMPSON_X` and 12 more `QUAD.` functions (lists as columns, uncertain forms as value, std_dev and note); COBOL gets the 10 callable ones with the groups `RMQ-UNCERTAIN` and `RMQ-UNCERTAIN-F32` and says on its page why `weights_between`, `cumulative_trapezoid` and `integral_u_with_common` cannot be called. Each folder has a test that reads the C header.
 - Swift: a package `RiceMathQuad` in `swift/` over the C library (throwing functions, `Double` and `Float` forms, `Sendable` results, an error enum), with tests and a user page `swift/README.md` in the gate; Swift has its page and no longer says "under construction".
 - Perl and Fortran: 21 functions that were missing are added (`cubature`, `ooura_sin`, `ooura_cos`, `filon_sin`, `filon_cos`, the four triangle and tetrahedron rules, and the sampled weights, running integrals and forms with an uncertainty), with a coverage test that reads the C header. `simpson_x` is added to Perl and Fortran. `epsilon_limit` is added to Perl.

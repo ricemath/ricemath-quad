@@ -70,6 +70,10 @@ impl<T: Float, const N: usize> Workspace<T, N> {
     ///
     /// # See also
     /// [`Self::clear`] empties existing storage; [`Self::capacity`] reports its limit.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/workspace.md#workspacenew`.
     #[must_use]
     pub fn new() -> Self {
         Self {
@@ -97,6 +101,10 @@ impl<T: Float, const N: usize> Workspace<T, N> {
     ///
     /// # See also
     /// [`Self::new`] selects capacity through `N`; [`Self::len`] counts used slots.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/workspace.md#workspacecapacity`.
     pub fn capacity(&self) -> usize {
         N
     }
@@ -122,6 +130,10 @@ impl<T: Float, const N: usize> Workspace<T, N> {
     /// # See also
     /// [`Self::capacity`] counts available slots; [`Self::segments`] exposes used slots;
     /// [`Self::is_empty`] tests for no slots in use.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/workspace.md#workspacelen`.
     pub fn len(&self) -> usize {
         self.len
     }
@@ -146,6 +158,10 @@ impl<T: Float, const N: usize> Workspace<T, N> {
     ///
     /// # See also
     /// [`Self::len`] gives the count; [`Self::clear`] removes the retained partition.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/workspace.md#workspaceis_empty`.
     pub fn is_empty(&self) -> bool {
         self.len == 0
     }
@@ -172,6 +188,10 @@ impl<T: Float, const N: usize> Workspace<T, N> {
     ///
     /// # See also
     /// [`Self::new`] constructs fresh storage; [`Self::is_empty`] checks the result.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/workspace.md#workspaceclear`.
     pub fn clear(&mut self) {
         self.len = 0;
     }
@@ -200,6 +220,10 @@ impl<T: Float, const N: usize> Workspace<T, N> {
     /// # See also
     /// [`Self::len`] counts entries; [`Self::largest_error`] finds an error maximum;
     /// [`Self::sums`] totals the stored estimates.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/workspace.md#workspacesegments`.
     pub fn segments(&self) -> &[Segment<T>] {
         &self.segments[..self.len]
     }
@@ -226,6 +250,10 @@ impl<T: Float, const N: usize> Workspace<T, N> {
     ///
     /// # See also
     /// [`Self::segments`] exposes the selected entry; [`Self::sums`] totals all errors.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/workspace.md#workspacelargest_error`.
     pub fn largest_error(&self) -> Option<usize> {
         let mut best: Option<usize> = None;
         let all = self.segments();
@@ -263,6 +291,10 @@ impl<T: Float, const N: usize> Workspace<T, N> {
     /// # See also
     /// [`Self::segments`] provides individual estimates;
     /// [`Self::largest_error`] selects the largest error contribution.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/workspace.md#workspacesums`.
     pub fn sums(&self) -> (T, T) {
         let mut r = T::ZERO;
         let mut e = T::ZERO;
