@@ -223,10 +223,44 @@ impl<W: Write> Json<W> {
 }
 
 #[path = "../tests/common/oscillatory.rs"]
+#[expect(
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::unwrap_used,
+    reason = "tests/common/oscillatory.rs is shared with the tests, which may panic; this row may not edit it"
+)]
 mod oscillatory_rows;
 
+/// Stop the run with a message: a bad fixture row must not give a report.
+fn fail(msg: &str) -> ! {
+    writeln!(io::stderr(), "validation_report: {msg}").ok();
+    std::process::exit(1)
+}
+
+/// Unwrap a value or stop the run, like `expect` in the tests.
+trait Must<T> {
+    fn must(self, what: &str) -> T;
+}
+
+impl<T, E: core::fmt::Debug> Must<T> for Result<T, E> {
+    fn must(self, what: &str) -> T {
+        self.unwrap_or_else(|e| fail(&format!("{what}: {e:?}")))
+    }
+}
+
+impl<T> Must<T> for Option<T> {
+    fn must(self, what: &str) -> T {
+        self.unwrap_or_else(|| fail(what))
+    }
+}
+
+/// Element `i` of a slice, or stop the run.
+fn at<T: Copy>(s: &[T], i: usize) -> T {
+    s.get(i).copied().must("missing column or index in a fixture row")
+}
+
 mod reference {
-    use super::oscillatory_rows;
+    use super::{Must, at, fail, oscillatory_rows};
     use super::{
         CubBox, Error, Options, Status, Workspace, cauchy_pv, cauchy_pv_infinite, cubature,
         genz_malik_box, genz_malik_rule, nested2, nested3, tetrahedron_gauss, tetrahedron_sym2,
@@ -255,11 +289,11 @@ mod reference {
     fn cub_row(key: &str, n: usize) -> f64 {
         for line in CUBATURE_ROWS.lines().filter(|l| !l.starts_with('#')) {
             let c: Vec<&str> = line.split('\t').collect();
-            if c[0] == key && c[1] == n.to_string() {
-                return c[2].parse().unwrap_or(f64::NAN);
+            if at(&c, 0) == key && at(&c, 1) == n.to_string() {
+                return at(&c, 2).parse().unwrap_or(f64::NAN);
             }
         }
-        panic!("no cubature row {key} {n}");
+        fail(&format!("no cubature row {key} {n}"))
     }
 
     fn cub_keys(prefix: &str) -> Vec<(String, usize)> {
@@ -267,13 +301,13 @@ mod reference {
             .lines()
             .filter(|l| !l.starts_with('#'))
             .map(|l| l.split('\t').collect::<Vec<_>>())
-            .filter(|c| c[0].starts_with(prefix))
-            .map(|c| (c[0].to_owned(), c[1].parse().unwrap_or(0)))
+            .filter(|c| at(c, 0).starts_with(prefix))
+            .map(|c| (at(&c, 0).to_owned(), at(&c, 1).parse().unwrap_or(0)))
             .collect()
     }
 
     fn cub_exps(key: &str, prefix: &str) -> Vec<i32> {
-        key[prefix.len()..]
+        key.get(prefix.len()..).must("short fixture key")
             .split('_')
             .map(|s| s.parse().unwrap_or(0))
             .collect()
@@ -290,7 +324,7 @@ mod reference {
         o.epsrel = rel;
         o.max_evaluations = 4_000_000;
         let mut boxes = vec![CubBox::<f64>::new(); cap];
-        cubature(f, &vec![0.0; n], &vec![1.0; n], &o, &mut boxes).expect("cubature fixture run")
+        cubature(f, &vec![0.0; n], &vec![1.0; n], &o, &mut boxes).must("cubature fixture run")
     }
 
     pub(crate) fn oscillating_tally(name: &str) -> Tally {
@@ -305,7 +339,7 @@ mod reference {
     fn rule_tallies() -> (Tally, Tally) {
         let mut rule = Tally::default();
         for n in 2..=8 {
-            let r = genz_malik_rule::<f64>(n).expect("genz_malik_rule");
+            let r = genz_malik_rule::<f64>(n).must("genz_malik_rule");
             for (i, got) in r.w7.iter().enumerate() {
                 let want = cub_row(&format!("w7_{}", i + 1), n);
                 rule.add((got - want).abs(), 1e-14 * want.abs().max(1.0));
@@ -316,7 +350,7 @@ mod reference {
             }
         }
         rule.add(
-            (genz_malik_rule::<f64>(3).expect("rule").c - cub_row("radius_c", 0)).abs(),
+            (genz_malik_rule::<f64>(3).must("rule").c - cub_row("radius_c", 0)).abs(),
             1e-15,
         );
 
@@ -328,7 +362,7 @@ mod reference {
                 &vec![0.0; n],
                 &vec![1.0; n],
             )
-            .expect("genz_malik_box");
+            .must("genz_malik_box");
             gm_box.add((r.value - cub_row(&key, n)).abs(), 1e-14);
         }
 
@@ -383,7 +417,7 @@ mod reference {
             &mut Workspace::<f64, 50>::new(),
             &mut Workspace::<f64, 50>::new(),
         )
-        .expect("nested2");
+        .must("nested2");
         n2.add((r.value - cub_row("nested2", 2)).abs(), 1e-9);
         let mut n3 = Tally::default();
         let r = nested3(
@@ -399,7 +433,7 @@ mod reference {
             &mut Workspace::<f64, 50>::new(),
             &mut Workspace::<f64, 50>::new(),
         )
-        .expect("nested3");
+        .must("nested3");
         n3.add((r.value - cub_row("nested3", 3)).abs(), 1e-9);
 
         (n2, n3)
@@ -443,35 +477,35 @@ mod reference {
         for (key, _) in cub_keys("trimono_") {
             let e = cub_exps(&key, "trimono_");
             let want = cub_row(&key, 2);
-            let g = triangle_gauss(|x: f64, y: f64| x.powi(e[0]) * y.powi(e[1]), unit_tri, 4)
-                .expect("triangle_gauss");
+            let g = triangle_gauss(|x: f64, y: f64| x.powi(at(&e, 0)) * y.powi(at(&e, 1)), unit_tri, 4)
+                .must("triangle_gauss");
             tg.add((g - want).abs(), 1e-15);
-            if e[0] + e[1] <= 2 {
-                let s = triangle_sym2(|x: f64, y: f64| x.powi(e[0]) * y.powi(e[1]), unit_tri)
-                    .expect("triangle_sym2");
+            if at(&e, 0) + at(&e, 1) <= 2 {
+                let s = triangle_sym2(|x: f64, y: f64| x.powi(at(&e, 0)) * y.powi(at(&e, 1)), unit_tri)
+                    .must("triangle_sym2");
                 ts.add((s - want).abs(), 1e-15);
             }
         }
         for (key, _) in cub_keys("tetmono_") {
             let e = cub_exps(&key, "tetmono_");
             let want = cub_row(&key, 3);
-            let f = |x: f64, y: f64, z: f64| x.powi(e[0]) * y.powi(e[1]) * z.powi(e[2]);
+            let f = |x: f64, y: f64, z: f64| x.powi(at(&e, 0)) * y.powi(at(&e, 1)) * z.powi(at(&e, 2));
             hg.add(
-                (tetrahedron_gauss(f, tet, 4).expect("tetrahedron_gauss") - want).abs(),
+                (tetrahedron_gauss(f, tet, 4).must("tetrahedron_gauss") - want).abs(),
                 1e-15,
             );
             if e.iter().sum::<i32>() <= 2 {
                 hs.add(
-                    (tetrahedron_sym2(f, tet).expect("tetrahedron_sym2") - want).abs(),
+                    (tetrahedron_sym2(f, tet).must("tetrahedron_sym2") - want).abs(),
                     1e-15,
                 );
             }
         }
         let g = triangle_gauss(|x: f64, y: f64| (0.3 * x - 0.2 * y).exp(), tri, 12)
-            .expect("triangle_gauss");
+            .must("triangle_gauss");
         tg.add((g - cub_row("tri_exp", 2)).abs(), 1e-13);
         let g = tetrahedron_gauss(|x: f64, y: f64, z: f64| (x + y + z).exp(), tet, 12)
-            .expect("tetrahedron_gauss");
+            .must("tetrahedron_gauss");
         hg.add((g - cub_row("tet_exp", 3)).abs(), 1e-13);
         ((tg, ts), (hg, hs))
     }
@@ -490,15 +524,15 @@ mod reference {
         let (mut finite, mut infinite) = (Tally::default(), Tally::default());
         for line in PV_ROWS.lines().filter(|s| !s.starts_with('#')).skip(1) {
             let p: Vec<&str> = line.split('\t').collect();
-            let n: i32 = p[2].parse().unwrap_or(0);
-            let num = |i: usize| p[i].parse::<f64>().unwrap_or(f64::NAN);
+            let n: i32 = at(&p, 2).parse().unwrap_or(0);
+            let num = |i: usize| at(&p, i).parse::<f64>().unwrap_or(f64::NAN);
             let (a, b, c, o) = (num(3), num(4), num(5), num(6));
             let mut opt = Options::<f64>::default();
             opt.epsabs = num(7);
             opt.epsrel = num(8);
             let mut work = Workspace::<f64, 200>::new();
-            let f = |x: f64| pv_integrand(p[1], n, x);
-            let is_finite = p[0] == "cpv";
+            let f = |x: f64| pv_integrand(at(&p, 1), n, x);
+            let is_finite = at(&p, 0) == "cpv";
             let r = if is_finite {
                 cauchy_pv(f, a, b, c, &opt, &mut work)
             } else {
@@ -509,12 +543,12 @@ mod reference {
             } else {
                 &mut infinite
             };
-            if p[9] == "invalid" {
+            if at(&p, 9) == "invalid" {
                 assert!(matches!(r, Err(Error::InvalidInput { .. })), "{line}");
                 t.error_rows += 1;
                 continue;
             }
-            let r = r.expect("principal value row");
+            let r = r.must("principal value row");
             assert_eq!(r.status, Status::Converged, "{line}");
             t.add(
                 (r.value - o).abs(),
