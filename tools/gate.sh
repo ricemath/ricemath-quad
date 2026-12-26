@@ -334,6 +334,7 @@ try:
     env = dict(os.environ)
     env["PATH"] = str(bindir)
     env["CARGO_TARGET_DIR"] = str(root / "target" / "package-test")
+    env.pop("RICEMATH_REPO_TESTS", None)
     env.setdefault("HOME", str(Path.home()))
     result = subprocess.run(["cargo", "test", "--offline", "--no-fail-fast"], cwd=unpacked[0], env=env,
                             capture_output=True, text=True, check=False)
