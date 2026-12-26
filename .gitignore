@@ -24,3 +24,4 @@ __pycache__/
 *.stdout
 *.stderr
 /octave-workspace
+swift/.build/

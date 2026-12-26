@@ -1,0 +1,5 @@
+module CRiceMathQuad {
+    header "../../../capi/include/ricemath_quad.h"
+    link "ricemath_quad_capi"
+    export *
+}
