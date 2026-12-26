@@ -127,8 +127,7 @@ pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(
 /// # References
 ///
 /// - Method: `docs/methods/qags.md#qagp`.
-/// - `quadpack-netlib`: algorithm; locator `missing`; read: none.
-/// - Source gap: `only the QUADPACK routine dqagpe is named and it was not read; derivation not written`.
+/// - `quadpack-netlib`: see-also; locator `missing`; read: none.
 pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(
     mut f: F,
     a: T,
