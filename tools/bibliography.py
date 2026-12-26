@@ -325,9 +325,11 @@ def make_page(works: dict, funcs: dict) -> str:
     out = [
         "# Bibliography",
         "",
-        "Every work that a public function names, the functions that use it, and whether "
-        "anybody read it for this crate. Made by `tools/bibliography.py --write`; "
-        "do not edit by hand.",
+        (
+            "Every work that a public function names, the functions that use it, and whether "
+            "anybody read it for this crate. Made by `tools/bibliography.py --write`; "
+            "do not edit by hand."
+        ),
         "",
     ]
     for k, w in sorted(works.items()):
@@ -362,7 +364,7 @@ def fn_lines(funcs: dict, gaps: dict, name: str, *, complete: bool) -> list:
 
 
 def rustdoc(text: str, edits: dict) -> str:
-    """Rewrite the References part of the doc comment of each function (edits: line index to lines)."""
+    """Rewrite the References part of the doc comment of each function (edits: index to lines)."""
     lines = text.split("\n")
     for i in sorted(edits, reverse=True):
         ind = lines[i][: len(lines[i]) - len(lines[i].lstrip())]

@@ -1,7 +1,9 @@
 """Each failure of tools/bibliography.py --check, proved on a small sample tree."""
 
+import contextlib
+import importlib.util
+import io
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -49,13 +51,18 @@ class Sample:
 
     def run(self, flag: str) -> tuple[int, str]:
         """Run the tool with one flag; return the exit code and stderr."""
-        r = subprocess.run(
-            [sys.executable, "-I", str(TOOL), "--root", str(self.dir), flag],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        return r.returncode, r.stderr
+        spec = importlib.util.spec_from_file_location("bibliography_tool", TOOL)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        old = sys.argv
+        sys.argv = [str(TOOL), "--root", str(self.dir), flag]
+        err, out = io.StringIO(), io.StringIO()
+        try:
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+                code = mod.main()
+        finally:
+            sys.argv = old
+        return code, err.getvalue() + out.getvalue()
 
     def good(self) -> None:
         """Write the generated files, so that the sample is green."""
