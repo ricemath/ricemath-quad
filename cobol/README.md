@@ -1,6 +1,6 @@
 # ricemath-quad, for COBOL
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-quad/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [COBOL](https://github.com/ricemath/ricemath-quad/blob/main/cobol/README.md) | [Java](https://github.com/ricemath/ricemath-quad/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-quad/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-quad/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-quad/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-quad/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-quad/blob/main/php/README.md) | [Swift (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-quad/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-quad/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-quad/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-quad/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-quad/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-quad/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md) | [COBOL](https://github.com/ricemath/ricemath-quad/blob/main/cobol/README.md) | [Java](https://github.com/ricemath/ricemath-quad/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-quad/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-quad/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-quad/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-quad/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-quad/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-quad/blob/main/swift/README.md) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/under-construction.md#vb)
 
 Many problems ask for the area under a curve. For example, you know how fast water flows each second and you want the total water after one hour. That total is called an integral. Often you cannot find it with a pencil. This library finds it with a computer. You give it a function, or a list of measured values, and it gives you the area and an estimate of its error.
 
@@ -19,7 +19,9 @@ This page is for programs written in GnuCOBOL 3 or later. They call the C librar
 - Pass numbers `BY VALUE` where the C function takes them by value. Pass structs, result numbers and arrays `BY REFERENCE`. Pass `NULL` for the last argument (`detail`) when you do not need the error detail.
 - The function result is the return code. Use `RETURNING` with a `BINARY-LONG` item.
 - A function that takes a callback (`rm_quad_fn` or `rm_quad_fn_f32`) cannot be called from COBOL. The C callback gets its `double` or `float` argument in a floating point register and returns its result in one. GnuCOBOL cannot read or write these in a called program, so a `PROCEDURE-POINTER` to a COBOL program does not work and the process can stop with a fault. Scalar `double` and `float` arguments BY VALUE also do not arrive: GnuCOBOL passes them in integer registers. So `rm_quad_trapezoid` and `rm_quad_simpson` (each also with `_f32`) cannot be called either. The functions with a callback that cannot be called are `rm_quad_qag`, `rm_quad_qags`, `rm_quad_qagp`, `rm_quad_qagi`, `rm_quad_tanh_sinh`, `rm_quad_exp_sinh`, `rm_quad_sinh_sinh`, `rm_quad_romberg`, `rm_quad_adaptive_simpson`, `rm_quad_gauss_kronrod`, `rm_quad_gauss_legendre`, `rm_quad_cauchy_pv` and `rm_quad_cauchy_pv_infinite`, each also with the `_f32` name. A C or Rust program can supply the callback and the COBOL program can call it.
-- All other functions can be called: `rm_quad_trapezoid_x` (also `_f32`), `rm_quad_epsilon_limit`, the option functions and the name functions.
+- All other functions can be called: `rm_quad_trapezoid_x`, `rm_quad_simpson_x`, the weight and running-integral functions that take no number BY VALUE (`rm_quad_weights_trapezoid_x`, `rm_quad_weights_simpson_x`, `rm_quad_cumulative_trapezoid_x`, `rm_quad_cumulative_simpson_x`), the forms with an uncertainty (`rm_quad_trapezoid_x_u`, `rm_quad_simpson_x_u`, `rm_quad_integral_u_cov`, `rm_quad_trapezoid_xy_u`, `rm_quad_peak_area_with_baseline`), each also with `_f32`, and `rm_quad_epsilon_limit`, the option functions and the lookup functions `rm_quad_pair_points`, `rm_quad_gauss_legendre_order`, `rm_quad_gauss_legendre_order_count`, `rm_quad_code_name`, `rm_quad_error_kind`, `rm_quad_error_kind_name`, `rm_quad_status_name` and `rm_quad_version`.
+- The functions `rm_quad_weights_between`, `rm_quad_cumulative_trapezoid`, `rm_quad_integral_u_with_common` and `rm_quad_qagp` (each also with `_f32`) cannot be called, for the reasons above. Their sections say so.
+- The groups `RMQ-UNCERTAIN` and `RMQ-UNCERTAIN-F32` in `RMQSTRUC.cpy` hold a value and its standard deviation.
 
 ## Example
 
@@ -413,6 +415,185 @@ Each function is a `CALL` of the name shown. The settings group is `RMQ-OPTIONS`
 **It fails when:** A list is empty, the two lists have different lengths, or a value is not finite.
 
 **COBOL:** `CALL "rm_quad_trapezoid_x"`; for single precision `CALL "rm_quad_trapezoid_x_f32"`.
+
+### simpson_x
+**In plain words:** Adds up the area under a line of measured values with parabola panels when the distance between values changes. Use it when the data is smooth and each reading has its own time.  
+**Inputs:**
+- `x`: the position of each value. It must be finite and rise.
+- `y`: the measured values. There must be as many as in `x`. Each must be finite.
+
+**Result:** The area as one number.  
+**It fails when:** A list is empty, the two lists differ in length, `x` does not rise, or a value is not finite.
+
+**COBOL:** `CALL "rm_quad_simpson_x"`; for single precision `CALL "rm_quad_simpson_x_f32"`. The test program `cobol/tests/rmq-sampled.cob` calls it.
+
+### weights_trapezoid_x
+**In plain words:** Gives the weight of each value in the trapezoid sum. Multiply each weight by its `y` and add to get the area.  
+**Inputs:**
+- `x`: the position of each value. It must be finite and rise.
+- `n`: the number of values.
+- `buf`: a table with room for `n` numbers.
+
+**Result:** `n` weights in `buf`.  
+**It fails when:** `x` is empty, does not rise, or is not finite.
+
+**COBOL:** `CALL "rm_quad_weights_trapezoid_x"`. The result goes into a table of `COMP-2` items with one item for each sample; for single precision use `COMP-1` items and the name with `_f32`.
+
+### weights_simpson_x
+**In plain words:** Gives the weight of each value in the Simpson sum. Multiply each weight by its `y` and add to get the area.  
+**Inputs:**
+- `x`: the position of each value. It must be finite and rise.
+- `n`: the number of values.
+- `buf`: a table with room for `n` numbers.
+
+**Result:** `n` weights in `buf`.  
+**It fails when:** `x` is empty, does not rise, or is not finite.
+
+**COBOL:** `CALL "rm_quad_weights_simpson_x"`. The result goes into a table of `COMP-2` items with one item for each sample; for single precision use `COMP-1` items and the name with `_f32`.
+
+### weights_between
+**In plain words:** Gives the weights for the area between two limits `a` and `b`. Values outside the limits get weight zero.  
+**Inputs:**
+- `x`: the position of each value.
+- `a` and `b`: the limits, in the units of `x`.
+- `buf`: a table with room for `n` numbers.
+
+**Result:** `n` weights in `buf`.  
+**It fails when:** `x` does not rise, a limit is not finite, or a value is not finite.
+
+**COBOL:** Cannot be called from COBOL: it takes a number BY VALUE (see How to call). The same holds for the single precision name.
+
+### cumulative_trapezoid_x
+**In plain words:** Gives the running area under a line of measured values when the distance between values changes. Use it for the total so far at each reading.  
+**Inputs:**
+- `x`: the position of each value. It must be finite and rise.
+- `y`: the measured values, as many as in `x`.
+- `n`: the number of values.
+- `buf`: a table with room for `n` numbers.
+
+**Result:** `n` running areas in `buf`. The first is zero and the last is the result of `trapezoid_x`.  
+**It fails when:** `x` is empty, not rising, or not finite; or a value is not finite.
+
+**COBOL:** `CALL "rm_quad_cumulative_trapezoid_x"`. The result goes into a table of `COMP-2` items with one item for each sample; for single precision use `COMP-1` items and the name with `_f32`.
+
+### cumulative_simpson_x
+**In plain words:** Gives the running area under a line of measured values with parabola panels.  
+**Inputs:**
+- `x`: the position of each value. It must be finite and rise.
+- `y`: the measured values, as many as in `x`.
+- `n`: the number of values.
+- `buf`: a table with room for `n` numbers.
+
+**Result:** `n` running areas in `buf`. The first is zero.  
+**It fails when:** `x` is empty, not rising, or not finite; or a value is not finite.
+
+**COBOL:** `CALL "rm_quad_cumulative_simpson_x"`. The result goes into a table of `COMP-2` items with one item for each sample; for single precision use `COMP-1` items and the name with `_f32`.
+
+### cumulative_trapezoid
+**In plain words:** Gives the running area under a line of measured values that are the same distance apart.  
+**Inputs:**
+- `y`: the measured values.
+- `dx`: the distance between two values.
+- `buf`: a table with room for `n` numbers.
+
+**Result:** `n` running areas in `buf`.  
+**It fails when:** `y` is empty, or a value or `dx` is not finite.
+
+**COBOL:** Cannot be called from COBOL: it takes a number BY VALUE (see How to call). The same holds for the single precision name.
+
+### trapezoid_x_u
+**In plain words:** Adds up the area under measured values with the trapezoid rule, and gives the uncertainty of the area when each value has a standard deviation.  
+**Inputs:**
+- `x`: the position of each value. It is taken as exact.
+- `y`: the measured values.
+- `u_y`: the standard deviation of each value. It must not be negative.
+- `n`: the number of values.
+
+**Result:** The area and its standard deviation.  
+**It fails when:** A list is empty, the lists differ in length, `x` does not rise, or a number is not finite or an uncertainty is negative.
+
+**COBOL:** `CALL "rm_quad_trapezoid_x_u"`. The result goes into the group `RMQ-UNCERTAIN` (`RMQ-UNC-VALUE`, `RMQ-UNC-UNCERTAINTY`); for single precision use `RMQ-UNCERTAIN-F32` and the name with `_f32`.
+
+### simpson_x_u
+**In plain words:** Adds up the area under measured values with parabola panels, and gives the uncertainty of the area when each value has a standard deviation.  
+**Inputs:**
+- `x`: the position of each value. It is taken as exact.
+- `y`: the measured values.
+- `u_y`: the standard deviation of each value.
+- `n`: the number of values.
+- `work`: a table with room for `n` numbers, used inside the call.
+
+**Result:** The area and its standard deviation.  
+**It fails when:** A list is empty, the lists differ in length, `x` does not rise, or a number is not finite or an uncertainty is negative.
+
+**COBOL:** `CALL "rm_quad_simpson_x_u"`. The result goes into the group `RMQ-UNCERTAIN` (`RMQ-UNC-VALUE`, `RMQ-UNC-UNCERTAINTY`); for single precision use `RMQ-UNCERTAIN-F32` and the name with `_f32`.
+
+### integral_u_cov
+**In plain words:** Adds up weighted values and gives the uncertainty from the full covariance matrix of the values.  
+**Inputs:**
+- `weights`: the weight of each value.
+- `y`: the values.
+- `cov`: the covariance matrix, `n` times `n` numbers, row by row.
+- `n`: the number of values.
+
+**Result:** The sum and its standard deviation.  
+**It fails when:** A list is empty, a number is not finite, or the matrix is not a valid covariance matrix.
+
+**COBOL:** `CALL "rm_quad_integral_u_cov"`. The result goes into the group `RMQ-UNCERTAIN` (`RMQ-UNC-VALUE`, `RMQ-UNC-UNCERTAINTY`); for single precision use `RMQ-UNCERTAIN-F32` and the name with `_f32`.
+
+### integral_u_with_common
+**In plain words:** Adds up weighted values when each value has its own standard deviation and all values share one more standard deviation.  
+**Inputs:**
+- `weights`: the weight of each value.
+- `y`: the values.
+- `u_y`: the own standard deviation of each value.
+- `u_common`: the shared standard deviation.
+
+**Result:** The sum and its standard deviation.  
+**It fails when:** A list is empty, a number is not finite, or an uncertainty is negative.
+
+**COBOL:** Cannot be called from COBOL: it takes a number BY VALUE (see How to call). The same holds for the single precision name.
+
+### trapezoid_xy_u
+**In plain words:** Adds up the area under measured values with the trapezoid rule when both the positions and the values have a standard deviation.  
+**Inputs:**
+- `x`: the position of each value.
+- `u_x`: the standard deviation of each position.
+- `y`: the measured values.
+- `u_y`: the standard deviation of each value.
+- `n`: the number of values.
+
+**Result:** The area and its standard deviation.  
+**It fails when:** A list is empty, the lists differ in length, `x` does not rise, or a number is not finite or an uncertainty is negative.
+
+**COBOL:** `CALL "rm_quad_trapezoid_xy_u"`. The result goes into the group `RMQ-UNCERTAIN` (`RMQ-UNC-VALUE`, `RMQ-UNC-UNCERTAINTY`); for single precision use `RMQ-UNCERTAIN-F32` and the name with `_f32`.
+
+### peak_area_with_baseline
+**In plain words:** Gives the area of a peak above a straight baseline taken from the values next to the peak, with its uncertainty.  
+**Inputs:**
+- `x`, `y`, `u_y`: positions, values and standard deviations.
+- `n`: the number of values.
+- `i_start`: the index of the first peak value, counted from 0.
+- `i_end`: the index after the last peak value.
+- `n_base`: the number of values on each side used for the baseline.
+
+**Result:** The peak area and its standard deviation.  
+**It fails when:** `i_start` is not below `i_end`, an index is out of range, `n_base` is zero or too large, or a number is not finite.
+
+**COBOL:** `CALL "rm_quad_peak_area_with_baseline"`; the three index arguments are `BINARY-DOUBLE UNSIGNED` items BY VALUE. The result goes into the group `RMQ-UNCERTAIN` (`RMQ-UNC-VALUE`, `RMQ-UNC-UNCERTAINTY`); for single precision use `RMQ-UNCERTAIN-F32` and the name with `_f32`.
+
+### qagp
+**In plain words:** Adds up the area under a curve when you know points inside the interval where the curve is rough.  
+**Inputs:**
+- `f`: the function.
+- `a` and `b`: the limits.
+- `points`: the rough points.
+- `options`: the accuracy you want.
+
+**Result:** An `Integral` with the value, an error estimate, the number of calls of `f`, and a `Status`.  
+**It fails when:** A limit is not finite, a point is outside the limits, an option is not valid, or `f` returns NaN or infinity.
+
+**COBOL:** Cannot be called from COBOL: it takes a callback (see How to call). The same holds for the single precision name.
 
 ## Release notes
 

@@ -569,6 +569,26 @@ for test in coverage replay errors loader page; do
   RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" php -d ffi.enable=1 "php/tests/$test.php" target/php/catalog_results.tsv
 done
 
+step "Swift: required tool, generated file, tests (coverage, replay, errors, four threads, page) and user page example"
+command -v swift >/dev/null 2>&1 || { echo "ERROR: required tool swift is not installed"; exit 1; }
+python3 -I tools/gen_swift.py --check
+cargo build --offline --locked $J --release -p ricemath-quad-capi --features catalog
+mkdir -p target/swift
+cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results > target/swift/catalog_results.tsv
+swift_link=(-Xlinker -L -Xlinker "$PWD/target/release" -Xlinker -rpath -Xlinker "$PWD/target/release")
+swift test --package-path swift --scratch-path "$PWD/target/swift" -Xswiftc -warnings-as-errors "${swift_link[@]}" 2>&1 | tee target/swift/test.log
+! grep -qi 'skipped' target/swift/test.log || fail "a Swift test was skipped"
+grep -Eq 'Executed [1-9][0-9]* tests?, with 0 failures' target/swift/test.log || fail "no Swift test was executed, or a test failed"
+grep -Eq 'Swift replay: [1-9][0-9]* compared results' target/swift/test.log || fail "the Swift replay compared no result"
+swift build --package-path swift --scratch-path "$PWD/target/swift" -Xswiftc -warnings-as-errors "${swift_link[@]}"
+target/swift/debug/RiceMathQuadExample > target/swift/example.actual
+awk '$0 == "```swift" && !done { block = 1; next } block && $0 == "```" { block = 0; done = 1 } block { print }' swift/README.md > target/swift/page_program.swift
+awk '$0 == "Output:" { marker = 1; next } marker && $0 == "```text" { block = 1; next } block && $0 == "```" { exit } block { print }' swift/README.md > target/swift/page_output.txt
+test -s target/swift/page_program.swift
+test -s target/swift/page_output.txt
+diff -u target/swift/page_program.swift swift/Sources/RiceMathQuadExample/main.swift
+diff -u target/swift/page_output.txt target/swift/example.actual
+
 step "WebAssembly: module builds; wrapper smoke test and types check under Node"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-quad-wasm
 mkdir -p target/wasm
@@ -803,13 +823,18 @@ tar -xzf "$PERL_SRC_TMP/Math-RiceMath-Quad-v0.1.2.tar.gz" -C "$PERL_UNPACK_TMP"
 
 
 step "COBOL: lint of the test data tool"
-ruff check --config tools/lint/ruff.toml cobol/tests/make_cases.py
+ruff check --config tools/lint/ruff.toml cobol/tests/make_cases.py cobol/tests/check_coverage.py
 step "COBOL: build and replay of the fixture cases over the static C library (cobol/)"
 mkdir -p target/cobol
 python3 -I cobol/tests/make_cases.py tests/fixtures target/cobol/cases.dat
 cobc -x -free -Wall -fstatic-call -I cobol/copy -I cobol/tests -o target/cobol/rmq-replay cobol/tests/rmq-replay.cob target/release/libricemath_quad_capi.a -ldl -lpthread -lm
 RMQ_CASES="$PWD/target/cobol/cases.dat" target/cobol/rmq-replay | tee target/cobol/replay.out
 tail -n 1 target/cobol/replay.out | grep -qx 'COBOL OK' || fail "COBOL replay failed"
+cobc -x -free -Wall -fstatic-call -I cobol/copy -o target/cobol/rmq-sampled cobol/tests/rmq-sampled.cob target/release/libricemath_quad_capi.a -ldl -lpthread -lm
+target/cobol/rmq-sampled | tee target/cobol/sampled.out
+tail -n 1 target/cobol/sampled.out | grep -qx 'COBOL SAMPLED OK' || fail "COBOL sampled-data test failed"
+python3 -I cobol/tests/check_coverage.py || fail "COBOL page misses a function of the C header"
+python3 -I cobol/tests/check_coverage.py --self-test || fail "COBOL coverage test does not name a missing function"
 step "COBOL: example of cobol/README.md, output as in the page"
 cobc -x -free -fstatic-call -I cobol/copy -o target/cobol/example cobol/examples/example.cob target/release/libricemath_quad_capi.a -ldl -lpthread -lm
 target/cobol/example > target/cobol/example.actual

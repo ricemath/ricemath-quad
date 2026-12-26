@@ -221,6 +221,21 @@ static void same_length(Slice first, Slice other)
         mexErrMsgIdAndTxt("ricemath:quad:invalid_input", "%s", "vectors differ in length");
     }
 }
+static void square_length(Slice first, Slice other)
+{
+    if (first.length == 0 ? other.length != 0 : (other.length % first.length != 0 ||
+                                                other.length / first.length != first.length)) {
+        mexErrMsgIdAndTxt("ricemath:quad:invalid_input", "%s", "covariance must hold n*n values");
+    }
+}
+static size_t size_arg(const mxArray *input)
+{
+    return (size_t)u32_arg(input);
+}
+static mxArray *vector_array(size_t length)
+{
+    return mxCreateNumericMatrix((mwSize)length, 1, mxDOUBLE_CLASS, mxREAL);
+}
 static double field_value(const mxArray *input, const char *field)
 {
     const mxArray *item = mxGetField(input, 0, field);
@@ -267,6 +282,14 @@ static mxArray *out_rm_quad_rule(const rm_quad_rule *r)
     mxSetField(out, 0, "resabs", number_array(r->resabs, false));
     mxSetField(out, 0, "resasc", number_array(r->resasc, false));
     mxSetField(out, 0, "evaluations", u32_array(r->evaluations));
+    return out;
+}
+static mxArray *out_rm_quad_uncertain(const rm_quad_uncertain *r)
+{
+    const char *fields[] = {"value", "uncertainty"};
+    mxArray *out = mxCreateStructMatrix(1, 1, 2, fields);
+    mxSetField(out, 0, "value", number_array(r->value, false));
+    mxSetField(out, 0, "uncertainty", number_array(r->uncertainty, false));
     return out;
 }
 static mxArray *out_rm_quad_extrapolation(const rm_quad_extrapolation *r)

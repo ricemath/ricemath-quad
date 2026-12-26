@@ -6,23 +6,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-# Sampled-data exports return arrays or (value, uncertainty) pairs through caller buffers; the
-# wide adapter cannot pass those, so MATLAB and Octave do not offer them yet.
-NOT_OFFERED = {
-    "weights_trapezoid_x",
-    "cumulative_trapezoid",
-    "cumulative_trapezoid_x",
-    "weights_simpson_x",
-    "simpson_x",
-    "cumulative_simpson_x",
-    "weights_between",
-    "trapezoid_x_u",
-    "simpson_x_u",
-    "trapezoid_xy_u",
-    "integral_u_cov",
-    "integral_u_with_common",
-    "peak_area_with_baseline",
-}
+NOT_OFFERED: set[str] = set()
 DEST = ROOT / "matlab/generated"
 COPYRIGHT = "Copyright (c) 2026 Kevin J. Rice"
 
@@ -55,6 +39,7 @@ ARGUMENTS = {
     "const rm_quad_options *": ("rm_quad_options opt = options_arg({item});", "&opt", True),
     "const double *": ("const Slice s{slice} = slice_arg({item});", "s{slice}.data", True),
     "size_t": ("", "s0.length", False),
+    "size_t#": ("", "size_arg({item})", True),
     "void *": ("", "&cb", False),
     "rm_quad_error_detail *": ("", "&detail", False),
 }
@@ -67,21 +52,38 @@ def wide_adapter(name: str, symbol: str, arguments: str) -> tuple[str, int]:
         "rm_quad_error_detail detail;",
         "(void)memset(&detail, 0, sizeof(detail));",
     ]
-    call, slices, user, kind = [], 0, 0, "double"
+    call, slices, user, kind, names, sizes, vector = [], 0, 0, "double", [], 0, False
     for parameter in arguments.replace("\n", " ").split(","):
-        found = re.match(r"\s*(.+?)\s*\w+$", parameter)
+        found = re.match(r"\s*(.+?)\s*(\w+)$", parameter)
         ctype = found.group(1) if found else ""
+        pname = found.group(2) if found else ""
+        if ctype == "size_t":
+            sizes += 1
+            ctype = "size_t" if sizes == 1 else "size_t#"
         setup, expression, consumes = ARGUMENTS.get(ctype, ("", "&out", False))
-        if ctype not in ARGUMENTS:
+        if pname in ("buf", "work") and ctype == "double *":
+            # Output vector (buf) or hidden scratch (work), one value per sample.
+            qualifier = "" if pname == "buf" else "const "
+            setup = f"{qualifier}mxArray *{pname}_array = vector_array(s0.length);"
+            expression, consumes = f"mxGetPr({pname}_array)", False
+            vector = vector or pname == "buf"
+        elif ctype not in ARGUMENTS:
             kind = ctype.removesuffix(" *")
         if ctype == "size_t":
-            lines.extend(f"same_length(s0, s{k});" for k in range(1, slices))
+            lines.extend(
+                f"square_length(s0, s{k});" if names[k] == "cov" else f"same_length(s0, s{k});"
+                for k in range(1, slices)
+            )
         values = {"item": f"a[{user}]", "slice": slices}
         lines.extend([setup.format(**values)] if setup else [])
         call.append(expression.format(**values))
-        slices += ctype == "const double *"
+        if ctype == "const double *":
+            names.append(pname)
+            slices += 1
         user += consumes
-    if kind == "double":
+    if vector:
+        pass
+    elif kind == "double":
         lines.append("double out = 0.0;")
     else:
         lines.extend([f"{kind} out;", "(void)memset(&out, 0, sizeof(out));"])
@@ -90,7 +92,11 @@ def wide_adapter(name: str, symbol: str, arguments: str) -> tuple[str, int]:
             f"const int32_t code = {symbol}({', '.join(call)});",
             "release_callback(&cb);",
             "check_detail(code, &detail);",
-            "return number_array(out, false);" if kind == "double" else f"return out_{kind}(&out);",
+            "return buf_array;"
+            if vector
+            else "return number_array(out, false);"
+            if kind == "double"
+            else f"return out_{kind}(&out);",
         )
     )
     body = "\n".join("    " + line for line in lines)
