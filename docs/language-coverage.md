@@ -9,3 +9,5 @@ has one line here with the language, the C function and the reason. The Kotlin a
 No Kotlin line is needed now: the Kotlin package calls each function of the header.
 
 No PHP line is needed now: the PHP package calls each function of the header.
+
+No Swift line is needed now: the Swift package calls each function of the header.
