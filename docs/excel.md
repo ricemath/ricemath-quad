@@ -12,7 +12,7 @@ There is no package in a registry. There is no AppSource listing and no npm pack
 
 Which one to choose: use this Office add-in. It runs in Excel versions that support custom functions and a shared runtime (a runtime that stays loaded between calls).
 
-These are owner steps: you do them by hand, on your own machine. Run them from the root of the checkout.
+Do these steps by hand on your own machine. Run them from the root of the checkout.
 
 1. Install the Rust target and build the module as described in [the wasm document](https://github.com/ricemath/ricemath-quad/blob/main/docs/wasm.md#build). The add-in builder expects the module at `target/wasm/ricemath_quad_wasm.wasm`.
 2. Put the TypeScript tools on `PATH` (see the technical notes), then run:
@@ -24,7 +24,7 @@ These are owner steps: you do them by hand, on your own machine. Run them from t
    The builder reports a skipped module copy if the wasm file is absent. A working add-in needs `target/excel/dist/excel/src/ricemath_quad_wasm.wasm`.
 3. Serve `target/excel/dist` as the web root over HTTPS on `localhost:3000`, with a certificate that the Excel host trusts. Keep the directory tree. The page is `https://localhost:3000/excel/src/functions.html`, the script is `/excel/src/register.js`, and the metadata is `/excel/generated/functions.json`. These URLs are for local tests, not published addresses.
 4. In Excel, use **Insert > Add-ins > Upload My Add-in** and select `target/excel/dist/excel/manifest.xml`. Let the page load before you type a formula.
-5. As an extra check, with network access and the validator installed, run `office-addin-manifest validate target/excel/dist/excel/manifest.xml`. The gate does not run this check. It does not prove that Excel loads the add-in.
+5. As an extra check, with network access and the validator installed, run `office-addin-manifest validate target/excel/dist/excel/manifest.xml`. It does not prove that Excel loads the add-in.
 
 There is no import line. After the upload, the `QUAD` functions are in every workbook.
 
