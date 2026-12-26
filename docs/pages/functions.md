@@ -628,6 +628,8 @@ Go, Ada, WebAssembly with JavaScript, and the Excel add-in have all 13 functions
 | `trapezoid_xy_u` | `TrapezoidXYU` | `Trapezoid_XY_U` | `trapezoidXyU` | `QUAD.TRAPEZOID_XY_U` |
 | `peak_area_with_baseline` | `PeakAreaWithBaseline` | `Peak_Area_With_Baseline` | `peakAreaWithBaseline` | `QUAD.PEAK_AREA_WITH_BASELINE` |
 
+MATLAB and Octave have all 13 functions as `ricemath.quad.<name>` with the Rust name, for example `ricemath.quad.weights_trapezoid_x`. A result with an uncertainty is a struct with the fields `value` and `uncertainty`. A list result is a column vector. The Excel XLL (the native add-in file, see [its page](../excel-xll.md)) has all 13 functions as `QUAD.<NAME>`. A result with an uncertainty is one row of three cells: `value`, `std_dev` and `note`. A list result is one column of cells. COBOL can call 10 of them (`simpson_x`, `weights_trapezoid_x`, `weights_simpson_x`, `cumulative_trapezoid_x`, `cumulative_simpson_x`, `trapezoid_x_u`, `simpson_x_u`, `integral_u_cov`, `trapezoid_xy_u` and `peak_area_with_baseline`, with the groups `RMQ-UNCERTAIN` and `RMQ-UNCERTAIN-F32`). It cannot call `weights_between`, `cumulative_trapezoid` and `integral_u_with_common`, because GnuCOBOL cannot pass a `double` BY VALUE; the [COBOL page](../../cobol/README.md) says so for each function.
+
 ## Sequences and settings
 
 Helpers for series of numbers and for the accuracy settings.

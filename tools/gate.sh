@@ -823,13 +823,18 @@ tar -xzf "$PERL_SRC_TMP/Math-RiceMath-Quad-v0.1.2.tar.gz" -C "$PERL_UNPACK_TMP"
 
 
 step "COBOL: lint of the test data tool"
-ruff check --config tools/lint/ruff.toml cobol/tests/make_cases.py
+ruff check --config tools/lint/ruff.toml cobol/tests/make_cases.py cobol/tests/check_coverage.py
 step "COBOL: build and replay of the fixture cases over the static C library (cobol/)"
 mkdir -p target/cobol
 python3 -I cobol/tests/make_cases.py tests/fixtures target/cobol/cases.dat
 cobc -x -free -Wall -fstatic-call -I cobol/copy -I cobol/tests -o target/cobol/rmq-replay cobol/tests/rmq-replay.cob target/release/libricemath_quad_capi.a -ldl -lpthread -lm
 RMQ_CASES="$PWD/target/cobol/cases.dat" target/cobol/rmq-replay | tee target/cobol/replay.out
 tail -n 1 target/cobol/replay.out | grep -qx 'COBOL OK' || fail "COBOL replay failed"
+cobc -x -free -Wall -fstatic-call -I cobol/copy -o target/cobol/rmq-sampled cobol/tests/rmq-sampled.cob target/release/libricemath_quad_capi.a -ldl -lpthread -lm
+target/cobol/rmq-sampled | tee target/cobol/sampled.out
+tail -n 1 target/cobol/sampled.out | grep -qx 'COBOL SAMPLED OK' || fail "COBOL sampled-data test failed"
+python3 -I cobol/tests/check_coverage.py || fail "COBOL page misses a function of the C header"
+python3 -I cobol/tests/check_coverage.py --self-test || fail "COBOL coverage test does not name a missing function"
 step "COBOL: example of cobol/README.md, output as in the page"
 cobc -x -free -fstatic-call -I cobol/copy -o target/cobol/example cobol/examples/example.cob target/release/libricemath_quad_capi.a -ldl -lpthread -lm
 target/cobol/example > target/cobol/example.actual
