@@ -486,13 +486,6 @@ Newest first. Only changes that an Excel user can see.
 
 Questions and faults: [issues page](https://github.com/ricemath/ricemath-quad/issues).
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-quad/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-quad/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ## Technical notes
 
 These notes are for maintainers.
@@ -666,3 +659,10 @@ RICEMATH_QUAD_WASM="$PWD/target/wasm/ricemath_quad_wasm.wasm" node --experimenta
 ```
 
 The documentation test checks every function ID, each output line, and that every function example in the sections above is a line of the real output of the example program. A changed output line fails and names its document line.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-quad/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-quad/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
