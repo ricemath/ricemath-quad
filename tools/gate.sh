@@ -314,6 +314,10 @@ work.mkdir(parents=True)
 try:
     with tarfile.open(crates[0], "r:gz") as tar:
         tar.extractall(work)
+    # The tar file keeps old times; cargo keeps the old test binaries (with the old folder path) when
+    # the source times are old. Set every time to now so that cargo builds the tests again.
+    for path in work.rglob("*"):
+        os.utime(path, None)
     unpacked = [p for p in work.iterdir() if p.is_dir() and p.name.startswith("ricemath-quad-")]
     if len(unpacked) != 1:
         sys.exit("package test: the crate file has not exactly one folder")
