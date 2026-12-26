@@ -84,7 +84,7 @@ await test("Given metadata, when documented, then every ID and section appears",
   ]) {
     assert.ok(document.includes(`## ${section}\n`), section);
   }
-  assert.match(document, /owner steps/i);
+  assert.match(document, /Do these steps by hand/);
   assert.ok(!document.includes("TO" + "DO"));
 });
 
