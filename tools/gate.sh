@@ -289,6 +289,67 @@ if size > LIMIT:
 print(f"crates.io package: {len(paths)} files, archive {size} bytes")
 PYTHON
 
+step "crates.io package: unpacked package passes its own tests with no python3, node or git"
+cargo package --no-verify --allow-dirty --offline >/dev/null
+python3 -I - <<'PYTHON'
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+from pathlib import Path
+
+root = Path.cwd()
+crates = sorted((root / "target" / "package").glob("ricemath-quad-*.crate"))
+if len(crates) != 1:
+    sys.exit(f"package test: expected exactly one .crate file, found {len(crates)}")
+# The folder name depends only on this checkout: the test binaries in target/package-test hold the
+# path of the unpacked crate, so a new random name for each run would leave stale binaries.
+work = Path(tempfile.gettempdir()) / ("quad-package-test-" + hashlib.sha1(str(root).encode()).hexdigest()[:10])
+shutil.rmtree(work, ignore_errors=True)
+work.mkdir(parents=True)
+try:
+    with tarfile.open(crates[0], "r:gz") as tar:
+        tar.extractall(work)
+    # The tar file keeps old times; cargo keeps the old test binaries (with the old folder path) when
+    # the source times are old. Set every time to now so that cargo builds the tests again.
+    for path in work.rglob("*"):
+        os.utime(path, None)
+    unpacked = [p for p in work.iterdir() if p.is_dir() and p.name.startswith("ricemath-quad-")]
+    if len(unpacked) != 1:
+        sys.exit("package test: the crate file has not exactly one folder")
+    bindir = work / "bin"
+    bindir.mkdir()
+    for tool in ("cargo", "rustc", "cc", "gcc", "ld", "as", "ar"):
+        found = shutil.which(tool)
+        if found:
+            (bindir / tool).symlink_to(found)
+    for tool in ("python3", "node", "git"):
+        script = bindir / tool
+        script.write_text(f"#!/bin/sh\necho '{tool} is not available in the package test' >&2\nexit 127\n")
+        script.chmod(0o755)
+    env = dict(os.environ)
+    env["PATH"] = str(bindir)
+    env["CARGO_TARGET_DIR"] = str(root / "target" / "package-test")
+    env.pop("RICEMATH_REPO_TESTS", None)
+    env.setdefault("HOME", str(Path.home()))
+    result = subprocess.run(["cargo", "test", "--offline", "--no-fail-fast"], cwd=unpacked[0], env=env,
+                            capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        sys.stdout.write("\n".join(l for l in result.stdout.splitlines() if "FAILED" in l or "panicked" in l or "test result" in l)[-20000:])
+        sys.stderr.write(result.stderr[-20000:])
+        sys.exit(f"package test: cargo test failed with exit {result.returncode}")
+    total = sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", result.stdout))
+    print(f"package test: {total} tests passed in the unpacked package")
+    if total == 0:
+        sys.exit("package test: no test ran")
+finally:
+    shutil.rmtree(work, ignore_errors=True)
+PYTHON
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 

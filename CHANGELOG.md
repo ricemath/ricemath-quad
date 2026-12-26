@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Package test: the gate and `release-ci.yml` run `cargo test` in the unpacked crate package; tests that read the repository (documents, lint, generators) are left out of `include` and still run in `tools/gate.sh`: `tests/php_gate_step.rs`, `tests/readme_for_users.rs`, `tests/validation_report_coverage.rs`, with the earlier `benchmarks_doc`, `doc_examples`, `generated_table_formatting`, `sverif` and `validation_pages`.
 - CI: the GitHub gate (`ci.yml`) runs for pushes to `main`, `dev-*` and `release/**` and for tags, not for each `task/...` branch; each branch has its gate on the local computer before the merge.
 - Visual Basic: examples and a test program in `vb/` over the C# assembly `RiceMath.Quad` (no second wrapper), run by the gate, and a user page `vb/README.md`; Visual Basic has its page and no longer says "under construction".
 - Docs: a register of sources and methods (`docs/bibliography/`, `docs/methods/`, `tools/bibliography.py`, part 2 of 2): 46 of 68 public functions are complete, the others are in `docs/missing-citations.txt`. Doc comments gain a `# References` part; no result changes.

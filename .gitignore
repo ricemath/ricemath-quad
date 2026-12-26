@@ -25,3 +25,4 @@ __pycache__/
 *.stderr
 /octave-workspace
 swift/.build/
+.git-msg/
