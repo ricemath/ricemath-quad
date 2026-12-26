@@ -223,20 +223,8 @@ impl<W: Write> Json<W> {
 }
 
 #[path = "../tests/common/oscillatory.rs"]
-#[expect(
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::unwrap_used,
-    reason = "the replay of the oscillating rows is shared with the tests, which may panic"
-)]
 mod oscillatory_rows;
 
-#[expect(
-    clippy::indexing_slicing,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "reference rows of the fixtures are read like in the tests: a bad row must stop the run"
-)]
 mod reference {
     use super::oscillatory_rows;
     use super::{
