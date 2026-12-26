@@ -14,6 +14,7 @@ citations:
     read: direct
   - source: "Cartwright, K. V. (2017), Simpson's Rule Cumulative Integration with MS Excel and Irregularly-spaced Data, J. Math. Sci. Math. Educ. 12(2)"
     locator: "missing"
+    work: cartwright2017
     read: via
     via: "the References of scipy.integrate.simpson, scipy 1.16.3; the paper was not read"
 validation:

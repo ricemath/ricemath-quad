@@ -117,6 +117,11 @@ impl<T: Float> EpsilonTable<T> {
     /// # See also
     /// - [`push`](Self::push): appends and extrapolates.
     /// - [`len`](Self::len): the size after the call.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/extrapolation.md#epsilontableappend`.
+    /// - `quadpack-netlib`: algorithm; locator `subroutine dqelg (prologue and code)`; read: direct.
     pub fn append(&mut self, value: T) {
         if self.n == 50 {
             self.epstab.copy_within(2..50, 0);
@@ -162,6 +167,12 @@ impl<T: Float> EpsilonTable<T> {
     /// - [`append`](Self::append): stores a term without extrapolation.
     /// - [`qags`](fn@crate::qags): integration that uses this table.
     /// - [`romberg`](fn@crate::romberg): Richardson extrapolation of trapezoid sums.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/extrapolation.md#epsilontablepush`.
+    /// - `quadpack-netlib`: algorithm; locator `subroutine dqelg (prologue and code)`; read: direct.
+    /// - `wynn1956`: see-also; locator `missing`; read: none.
     pub fn push(&mut self, value: T) -> Extrapolation<T> {
         self.append(value);
         self.nres += 1;

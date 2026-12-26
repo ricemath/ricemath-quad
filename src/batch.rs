@@ -56,6 +56,10 @@ impl core::error::Error for BatchError {}
 /// # See also
 /// - [`gauss_legendre_batch`]: the batched Gauss-Legendre rule.
 /// - [`trapezoid_batch`]: the batched trapezoid rule.
+///
+/// # References
+///
+/// - Method: `docs/methods/batch.md#batch_kernel`.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     #[cfg(feature = "simd")]
@@ -100,6 +104,10 @@ pub fn batch_kernel() -> &'static str {
 /// - [`gauss_legendre`](crate::gauss_legendre): the scalar form, one interval.
 /// - [`trapezoid_batch`]: batched sampled data instead of a closure.
 /// - [`gauss_kronrod`](crate::gauss_kronrod): one interval with an error estimate.
+///
+/// # References
+///
+/// - Same method as `gauss_legendre`.
 #[rustfmt::skip]
 pub fn gauss_legendre_batch<T: Float, F: FnMut(usize, &[T], &mut [T])>(
     mut f: F,
@@ -207,6 +215,10 @@ fn evaluate<T: Float, F: FnMut(usize, &[T], &mut [T])>(
 /// - [`trapezoid`](fn@crate::trapezoid): the scalar form, one series.
 /// - [`simpson_batch`]: Simpson's rule on the same layout.
 /// - [`trapezoid_x`](fn@crate::trapezoid_x): one series with uneven abscissae.
+///
+/// # References
+///
+/// - Same method as `trapezoid`.
 #[rustfmt::skip]
 pub fn trapezoid_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>])
     -> Result<(), BatchError> { sampled(y, series, dx, out, false) }
@@ -239,6 +251,10 @@ pub fn trapezoid_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Re
 /// - [`simpson`](fn@crate::simpson): the scalar form, one series.
 /// - [`trapezoid_batch`]: the trapezoid rule on the same layout.
 /// - [`adaptive_simpson`](fn@crate::adaptive_simpson): Simpson for a closure, adaptive.
+///
+/// # References
+///
+/// - Same method as `simpson`.
 #[rustfmt::skip]
 pub fn simpson_batch<T: Float>(y: &[T], series: usize, dx: &[T], out: &mut [Result<T, Error<T>>])
     -> Result<(), BatchError> { sampled(y, series, dx, out, true) }

@@ -154,6 +154,12 @@ fn frac<T: Float>(p: u32, q: u32) -> T {
 /// # See also
 /// - [`genz_malik_box`]: one application of the pair on a box.
 /// - [`cubature`]: the adaptive integration that uses it.
+///
+/// # References
+///
+/// - Method: `docs/methods/cubature.md#genz_malik_rule`.
+/// - `genzmalik`: algorithm; locator `missing`; read: none.
+/// - Source gap: `the spec names Genz and Malik by name only; nothing was read; the moment equations are not derived in full here`.
 pub fn genz_malik_rule<T: Float>(n: usize) -> Result<GenzMalikRule<T>, Error<T>> {
     if !(2..=MAX_DIMENSION).contains(&n) {
         return Err(Error::InvalidInput {
@@ -442,6 +448,12 @@ pub struct BoxEstimate<T> {
 /// # See also
 /// - [`cubature`]: adaptive integration over a box.
 /// - [`genz_malik_rule`]: the weights of the pair.
+///
+/// # References
+///
+/// - Method: `docs/methods/cubature.md#genz_malik_box`.
+/// - `genzmalik`: algorithm; locator `missing`; read: none.
+/// - Source gap: `the spec names Genz and Malik by name only; nothing was read; derivation not written`.
 pub fn genz_malik_box<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     lower: &[T],
@@ -497,6 +509,12 @@ pub fn genz_malik_box<T: Float, F: FnMut(&[T]) -> T>(
 /// # See also
 /// - [`genz_malik_box`]: a single application of the rule.
 /// - [`nested2`]: nested integration with limits that depend on outer variables.
+///
+/// # References
+///
+/// - Method: `docs/methods/cubature.md#cubature`.
+/// - `genzmalik`: algorithm; locator `missing`; read: none.
+/// - Source gap: `the spec names Genz and Malik by name only; nothing was read; derivation not written`.
 pub fn cubature<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     lower: &[T],
@@ -695,6 +713,11 @@ fn finish<T: Float>(
 /// # See also
 /// - [`nested3`]: the same in 3 dimensions.
 /// - [`cubature`]: a box with constant limits.
+///
+/// # References
+///
+/// - Method: `docs/methods/cubature.md#nested2`.
+/// - Source gap: `built from qag; the nesting is not derived in full`.
 pub fn nested2<T, F, G, H, const N: usize, const M: usize>(
     mut f: F,
     a: T,
@@ -764,6 +787,11 @@ where
 /// # See also
 /// - [`nested2`]: the same in 2 dimensions.
 /// - [`cubature`]: a box with constant limits.
+///
+/// # References
+///
+/// - Method: `docs/methods/cubature.md#nested3`.
+/// - Source gap: `built from qag; the nesting is not derived in full`.
 pub fn nested3<T, F, G1, H1, G2, H2, const N: usize, const M: usize, const K: usize>(
     mut f: F,
     a: T,
@@ -855,6 +883,11 @@ fn call<T: Float>(x: T, v: T) -> Result<T, Error<T>> {
 /// # See also
 /// - [`triangle_gauss`]: higher degree on a triangle.
 /// - [`tetrahedron_sym2`]: the same in 3 dimensions.
+///
+/// # References
+///
+/// - Method: `docs/methods/cubature.md#triangle_sym2`.
+/// - Source gap: `derivation of the rule is not written in full`.
 pub fn triangle_sym2<T: Float, F: FnMut(T, T) -> T>(
     mut f: F,
     v: [[T; 2]; 3],
@@ -900,6 +933,11 @@ fn triangle_area<T: Float>(v: &[[T; 2]; 3]) -> T {
 /// # See also
 /// - [`tetrahedron_gauss`]: higher degree on a tetrahedron.
 /// - [`triangle_sym2`]: the same in 2 dimensions.
+///
+/// # References
+///
+/// - Method: `docs/methods/cubature.md#tetrahedron_sym2`.
+/// - Source gap: `derivation of the rule is not written in full`.
 pub fn tetrahedron_sym2<T: Float, F: FnMut(T, T, T) -> T>(
     mut f: F,
     v: [[T; 3]; 4],
@@ -961,6 +999,11 @@ fn tetra_volume<T: Float>(v: &[[T; 3]; 4]) -> T {
 /// # See also
 /// - [`triangle_sym2`]: the degree 2 rule with three calls.
 /// - [`tetrahedron_gauss`]: the same in 3 dimensions.
+///
+/// # References
+///
+/// - Method: `docs/methods/cubature.md#triangle_gauss`.
+/// - Source gap: `derivation of the map is not written in full`.
 pub fn triangle_gauss<T: Float, F: FnMut(T, T) -> T>(
     mut f: F,
     v: [[T; 2]; 3],
@@ -1028,6 +1071,11 @@ pub fn triangle_gauss<T: Float, F: FnMut(T, T) -> T>(
 /// # See also
 /// - [`tetrahedron_sym2`]: the degree 2 rule with four calls.
 /// - [`triangle_gauss`]: the same in 2 dimensions.
+///
+/// # References
+///
+/// - Method: `docs/methods/cubature.md#tetrahedron_gauss`.
+/// - Source gap: `derivation of the map is not written in full`.
 pub fn tetrahedron_gauss<T: Float, F: FnMut(T, T, T) -> T>(
     mut f: F,
     v: [[T; 3]; 4],

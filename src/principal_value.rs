@@ -86,6 +86,11 @@ fn first_bad(a: Status, b: Status) -> Status {
 ///
 /// # See also
 /// [`cauchy_pv_infinite`] for the whole line; [`crate::qags()`] for an ordinary integral.
+///
+/// # References
+///
+/// - Method: `docs/methods/principal_value.md#cauchy_pv`.
+/// - `quadpack1983`: see-also; locator `missing`; read: none.
 pub fn cauchy_pv<T: Float, F: FnMut(T) -> T, const N: usize>(
     mut f: F,
     a: T,
@@ -190,6 +195,10 @@ pub fn cauchy_pv<T: Float, F: FnMut(T) -> T, const N: usize>(
 ///
 /// # See also
 /// [`cauchy_pv`] for a finite range.
+///
+/// # References
+///
+/// - Method: `docs/methods/principal_value.md#cauchy_pv_infinite`.
 pub fn cauchy_pv_infinite<T: Float, F: FnMut(T) -> T, const N: usize>(
     mut f: F,
     c: T,

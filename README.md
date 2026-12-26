@@ -3161,6 +3161,8 @@ See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-quad/blob/main/
 
 Report a problem or ask a question on the [issues page](https://github.com/ricemath/ricemath-quad/issues).
 
+<!-- bibliography-counts -->Sources and methods: 38 of 68 public functions have a complete source and method section; the others are listed with a reason in [docs/missing-citations.txt](https://github.com/ricemath/ricemath-quad/blob/main/docs/missing-citations.txt). The works are in the [bibliography](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/bibliography.md).
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

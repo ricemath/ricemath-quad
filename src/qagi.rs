@@ -54,6 +54,12 @@ use crate::{Error, Float, Integral, Options, Workspace};
 /// # See also
 ///
 /// [`crate::qags()`] handles finite limits; [`crate::sinh_sinh()`] uses whole-line double exponential nodes.
+///
+/// # References
+///
+/// - Method: `docs/methods/qagi.md#qagi`.
+/// - `quadpack-netlib`: algorithm; locator `subroutines dqagi, dqagie, dqk15i (prologue and code)`; read: direct.
+/// - `quadpack1983`: see-also; locator `missing`; read: none.
 pub fn qagi<T: Float, F: FnMut(T) -> T, const N: usize>(
     mut f: F,
     a: T,

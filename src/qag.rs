@@ -61,6 +61,12 @@ use crate::workspace::{Segment, Workspace};
 /// # See also
 ///
 /// [`crate::qags()`] adds extrapolation; [`crate::qagi()`] accepts infinite limits.
+///
+/// # References
+///
+/// - Method: `docs/methods/qag.md#qag`.
+/// - `quadpack-netlib`: algorithm; locator `subroutines dqag, dqage, dqpsrt (prologue and code)`; read: direct.
+/// - `quadpack1983`: see-also; locator `missing`; read: none.
 pub fn qag<T: Float, F: FnMut(T) -> T, const N: usize>(
     mut f: F,
     a: T,
