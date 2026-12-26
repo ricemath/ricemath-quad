@@ -565,6 +565,26 @@ for test in coverage replay errors loader page; do
   RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" php -d ffi.enable=1 "php/tests/$test.php" target/php/catalog_results.tsv
 done
 
+step "Swift: required tool, generated file, tests (coverage, replay, errors, four threads, page) and user page example"
+command -v swift >/dev/null 2>&1 || { echo "ERROR: required tool swift is not installed"; exit 1; }
+python3 -I tools/gen_swift.py --check
+cargo build --offline --locked $J --release -p ricemath-quad-capi --features catalog
+mkdir -p target/swift
+cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results > target/swift/catalog_results.tsv
+swift_link=(-Xlinker -L -Xlinker "$PWD/target/release" -Xlinker -rpath -Xlinker "$PWD/target/release")
+swift test --package-path swift --scratch-path "$PWD/target/swift" -Xswiftc -warnings-as-errors "${swift_link[@]}" 2>&1 | tee target/swift/test.log
+! grep -qi 'skipped' target/swift/test.log || fail "a Swift test was skipped"
+grep -Eq 'Executed [1-9][0-9]* tests?, with 0 failures' target/swift/test.log || fail "no Swift test was executed, or a test failed"
+grep -Eq 'Swift replay: [1-9][0-9]* compared results' target/swift/test.log || fail "the Swift replay compared no result"
+swift build --package-path swift --scratch-path "$PWD/target/swift" -Xswiftc -warnings-as-errors "${swift_link[@]}"
+target/swift/debug/RiceMathQuadExample > target/swift/example.actual
+awk '$0 == "```swift" && !done { block = 1; next } block && $0 == "```" { block = 0; done = 1 } block { print }' swift/README.md > target/swift/page_program.swift
+awk '$0 == "Output:" { marker = 1; next } marker && $0 == "```text" { block = 1; next } block && $0 == "```" { exit } block { print }' swift/README.md > target/swift/page_output.txt
+test -s target/swift/page_program.swift
+test -s target/swift/page_output.txt
+diff -u target/swift/page_program.swift swift/Sources/RiceMathQuadExample/main.swift
+diff -u target/swift/page_output.txt target/swift/example.actual
+
 step "WebAssembly: module builds; wrapper smoke test and types check under Node"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-quad-wasm
 mkdir -p target/wasm
