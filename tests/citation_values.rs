@@ -9,6 +9,9 @@ use ricemath_quad::sampled::{
 };
 use ricemath_quad::{Options, adaptive_simpson, exp_sinh, romberg, sinh_sinh, tanh_sinh};
 
+/// A map x(t) and the value of its derivative at one t, from the formula of the derivation.
+type Map = (fn(f64) -> f64, f64);
+
 fn near(got: f64, want: f64, tol: f64) {
     assert!((got - want).abs() <= tol, "got {got}, want {want}");
 }
@@ -16,16 +19,16 @@ fn near(got: f64, want: f64, tol: f64) {
 /// Mean over [-1, 1]^n of the monomials of the derivation of `genz_malik_rule`, n = 2 to 8.
 #[test]
 fn genz_malik_moment_equations() {
-    for n in 2..=8_usize {
-        let r = genz_malik_rule::<f64>(n).unwrap();
+    for k in 2..=8_u32 {
+        let r = genz_malik_rule::<f64>(usize::try_from(k).unwrap()).unwrap();
         let (a, b, c) = (r.a, r.b, r.c);
-        let np = 4.0 * (n as f64 - 1.0);
-        let v5 = r.w7[4] * (1_u32 << n) as f64;
+        let n = f64::from(k);
+        let vertices = f64::from(1_u32 << k);
+        let np = 4.0 * (n - 1.0);
+        let v5 = r.w7[4] * vertices;
         let [w1, w2, w3, w4, w5] = r.w7;
         near(
-            w1 + 2.0 * n as f64 * (w2 + w3)
-                + 2.0 * n as f64 * (n as f64 - 1.0) * w4
-                + (1_u32 << n) as f64 * w5,
+            w1 + 2.0 * n * (w2 + w3) + 2.0 * n * (n - 1.0) * w4 + vertices * w5,
             1.0,
             1e-13,
         );
@@ -50,7 +53,7 @@ fn genz_malik_moment_equations() {
         // the embedded rule of degree 5
         let [q1, q2, q3, p4] = r.w5;
         near(
-            q1 + 2.0 * n as f64 * (q2 + q3) + 2.0 * n as f64 * (n as f64 - 1.0) * p4,
+            q1 + 2.0 * n * (q2 + q3) + 2.0 * n * (n - 1.0) * p4,
             1.0,
             1e-13,
         );
@@ -129,7 +132,7 @@ fn simplex_rules_match_the_moments() {
 #[test]
 fn simpson_richardson_step() {
     let f = |x: f64| x.powi(4);
-    let s = |a: f64, b: f64| (b - a) / 6.0 * (f(a) + 4.0 * f(0.5 * (a + b)) + f(b));
+    let s = |a: f64, b: f64| (b - a) / 6.0 * (f(a) + 4.0 * f(f64::midpoint(a, b)) + f(b));
     let s1 = s(0.0, 1.0);
     near(s1, 5.0 / 24.0, 1e-15);
     let s2 = s(0.0, 0.5) + s(0.5, 1.0);
@@ -154,7 +157,7 @@ fn double_exponential_maps() {
     let h = 1e-5;
     for t in [-1.2_f64, 0.0, 0.7, 1.5] {
         let u = pi2 * t.sinh();
-        let maps: [(fn(f64) -> f64, f64); 3] = [
+        let maps: [Map; 3] = [
             (
                 |t| (core::f64::consts::FRAC_PI_2 * t.sinh()).exp(),
                 pi2 * t.cosh() * u.exp(),
