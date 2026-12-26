@@ -290,7 +290,7 @@ print(f"crates.io package: {len(paths)} files, archive {size} bytes")
 PYTHON
 
 step "crates.io package: unpacked package passes its own tests with no python3, node or git"
-cargo package --no-verify --allow-dirty --offline >/dev/null 2>&1 || fail "cargo package failed"
+cargo package --no-verify --allow-dirty --offline >/dev/null
 python3 -I - <<'PYTHON'
 import hashlib
 import os
