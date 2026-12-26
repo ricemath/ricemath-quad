@@ -20,11 +20,3 @@ weights_between	derivation of the cut-strip weights is not written in full
 peak_area_with_baseline	derivation of the baseline and its uncertainty is not written in full
 sinh_sinh	only a paper that nobody read; derivation is not written
 tanh_sinh	only a paper that nobody read; derivation of the level rule is not written
-Workspace::new	next part
-Workspace::capacity	next part
-Workspace::len	next part
-Workspace::is_empty	next part
-Workspace::clear	next part
-Workspace::segments	next part
-Workspace::largest_error	next part
-Workspace::sums	next part
