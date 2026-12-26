@@ -546,6 +546,23 @@ test("Given platform workflows, when compared, then release jobs use the pinned 
     }
   }
 });
+test("Given release-ci.yml, when read, then each job tests the unpacked package", () => {
+  const text = workflowText("release-ci.yml");
+  const jobs = text.split(/\n  (?=native:|musl:|emulated:)/).slice(1);
+  assert.equal(jobs.length, 3);
+  for (const job of jobs) {
+    assert.match(job, /cargo package --no-verify --allow-dirty --locked/);
+    assert.match(job, /tar -xzf/);
+    assert.match(job, /cargo test --release|cross test --release/);
+  }
+  const [native, musl, emulated] = jobs;
+  for (const job of [native, musl, emulated])
+    assert.match(job, /expected exactly one \.crate file/);
+  assert.match(native, /cygpath -u/);
+  assert.match(musl, /CARGO_TARGET_DIR:-target/);
+  assert.match(emulated, /CROSS_CONFIG=.*\.github\/cross\.toml/);
+  assert.match(native, /CARGO_TARGET_DIR="\$GITHUB_WORKSPACE\/target\/package-test"/);
+});
 test("Given wheel jobs, when replayed, then both paths use this library's fixture tests", () => {
   const wheels = workflowText("wheels.yml").split("\n  sdist:")[0];
   assert.doesNotMatch(wheels, /roots|wheel_replay\.py/);
