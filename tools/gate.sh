@@ -589,6 +589,25 @@ test -s target/swift/page_output.txt
 diff -u target/swift/page_program.swift swift/Sources/RiceMathQuadExample/main.swift
 diff -u target/swift/page_output.txt target/swift/example.actual
 
+step "Visual Basic: required tool, restore with no package source, strict build, tests and user page example"
+command -v dotnet >/dev/null 2>&1 || { echo "ERROR: required tool dotnet is not installed"; exit 1; }
+mkdir -p target/vb/nosrc
+cargo build --offline --locked $J --release -p ricemath-quad-capi --features catalog
+cargo run --offline --locked $J --quiet -p ricemath-quad-wasm --features catalog --example catalog_results > target/vb/catalog_results.tsv
+for vb_project in vb/tests/RiceMath.Quad.Vb.Tests.vbproj vb/example/Example.vbproj; do
+  dotnet restore "$vb_project" -p:RestoreSources="$PWD/target/vb/nosrc"
+  dotnet build "$vb_project" -c Release --no-restore -warnaserror
+done
+RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" dotnet target/vb/bin/RiceMath.Quad.Vb.Tests/Release/net10.0/RiceMath.Quad.Vb.Tests.dll target/vb/catalog_results.tsv "$PWD" | tee target/vb/test.log
+grep -Eq 'Visual Basic replay: [1-9][0-9]* compared results' target/vb/test.log || fail "the Visual Basic replay compared no result"
+RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" dotnet target/vb/bin/Example/Release/net10.0/Example.dll > target/vb/example.actual
+awk '$0 == "```vb" && !done { block = 1; next } block && $0 == "```" { block = 0; done = 1 } block { print }' vb/README.md > target/vb/page_program.vb
+awk '$0 == "Output:" { marker = 1; next } marker && $0 == "```text" { block = 1; next } block && $0 == "```" { exit } block { print }' vb/README.md > target/vb/page_output.txt
+test -s target/vb/page_program.vb
+test -s target/vb/page_output.txt
+diff -u target/vb/page_program.vb vb/example/Program.vb
+diff -u target/vb/page_output.txt target/vb/example.actual
+
 step "WebAssembly: module builds; wrapper smoke test and types check under Node"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-quad-wasm
 mkdir -p target/wasm
