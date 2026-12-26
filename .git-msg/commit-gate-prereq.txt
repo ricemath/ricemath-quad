@@ -1,0 +1,7 @@
+QUAD-GITHUB-GATE-RUNS-ONLY-FOR-SHARED-BRANCHES: gate-prerequisites test asserts the new on: block
+
+The test read the old `on: [push, pull_request]` line. It now asserts the
+branch- and tag-filtered on: block and concurrency of ci.yml. The job-key scan
+starts at `jobs:` so the new trigger keys are not read as jobs.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
