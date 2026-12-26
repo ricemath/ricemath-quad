@@ -39,6 +39,16 @@ XLL_EXPORT int WINAPI xlAutoClose(void);
 XLL_EXPORT XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action);
 #define DECLARE_sampled(name) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *y, double dx);
 #define DECLARE_sampled_x(name) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *x, XLOPER12 *y);
+#define DECLARE_vec_x(name) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *x);
+#define DECLARE_vec_xy(name) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *x, XLOPER12 *y);
+#define DECLARE_vec_ydx(name) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *y, double dx);
+#define DECLARE_vec_xab(name) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *x, double a, double b);
+#define DECLARE_unc_xyu(name) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *x, XLOPER12 *y, XLOPER12 *u);
+#define DECLARE_unc_xyu_work(name) DECLARE_unc_xyu(name)
+#define DECLARE_unc_cov(name) DECLARE_unc_xyu(name)
+#define DECLARE_unc_common(name) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *w, XLOPER12 *y, XLOPER12 *u, double c);
+#define DECLARE_unc_xyxy(name) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *x, XLOPER12 *ux, XLOPER12 *y, XLOPER12 *uy);
+#define DECLARE_unc_peak(name) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *x, XLOPER12 *y, XLOPER12 *u, double a, double b, double c);
 #define UDF(name, id, shape, help) DECLARE_##shape(name)
 #include "udf_list.h"
 #undef UDF
