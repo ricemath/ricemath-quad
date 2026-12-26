@@ -1,7 +1,0 @@
-QUAD-CITATIONS-FROM-PLACES-1: derivations for 20 register entries
-
-Add Derivation or Definition paragraphs for Simpson, Romberg, qagp, nested, cubature,
-simplex rules, double exponential rules and the sampled-data weights. The Filon
-entries stay in the gap list: the code differs from the rule in the task text.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
