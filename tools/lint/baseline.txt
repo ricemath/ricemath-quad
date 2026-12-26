@@ -2,4 +2,4 @@
 # Format: <path> <count>
 src/lib.rs 1
 src/cubature.rs 1
-examples/validation_report.rs 6
+examples/validation_report.rs 3
