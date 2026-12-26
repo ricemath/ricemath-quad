@@ -927,7 +927,9 @@ All functions of the C header have an Ada function, except the ones that Ada giv
 - 0.1.1: the first Ada release. It has `Qag`, `Romberg`, `Tanh_Sinh`, `Adaptive_Simpson`, `Gauss_Legendre`, `Gauss_Kronrod`, `Exp_Sinh`, `Sinh_Sinh`, `Trapezoid`, `Trapezoid_X` and `Simpson`. `Qags`, `Qagi` and `Qagp` came later.
 - Added: `Ooura_Sin`, `Ooura_Cos`, `Filon_Sin` and `Filon_Cos`.
 
-## Tests
+## Technical notes
+
+### Tests
 
 Run `tools/gate.sh` from the root of the repository. It builds the crate with warnings as errors, checks the format and the SPARK units, and runs the AUnit tests for `Float` and `Long_Float`.
 
