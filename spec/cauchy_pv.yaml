@@ -15,6 +15,7 @@ citations:
     via: "the text that asked for this function; the source was not read"
   - source: "Piessens, R., de Doncker-Kapenga, E., Ueberhuber, C. W., Kahaner, D. K. (1983), QUADPACK: A Subroutine Package for Automatic Integration, Springer"
     locator: "missing"
+    work: quadpack1983
     read: none
 validation:
   - route: O

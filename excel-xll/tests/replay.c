@@ -6,6 +6,16 @@
 #define REPLAY_SHOWN 10
 #define SHAPE_ID_sampled 0
 #define SHAPE_ID_sampled_x 1
+#define SHAPE_ID_vec_x 2
+#define SHAPE_ID_vec_xy 3
+#define SHAPE_ID_vec_ydx 4
+#define SHAPE_ID_vec_xab 5
+#define SHAPE_ID_unc_xyu 6
+#define SHAPE_ID_unc_xyu_work 7
+#define SHAPE_ID_unc_cov 8
+#define SHAPE_ID_unc_common 9
+#define SHAPE_ID_unc_xyxy 10
+#define SHAPE_ID_unc_peak 11
 
 typedef struct ReplayRow { const char *name; int shape; } ReplayRow;
 static const ReplayRow replay_rows[] = {
@@ -61,6 +71,7 @@ static int outcome_matches(const XLOPER12 *answer, const char *code, const char 
 static XLOPER12 *call_udf(FARPROC address, int shape, const ReplayLine *line) {
     static XLOPER12 x_range; static XLOPER12 y_range;
     size_t y_count = parse_list(line->y, replay_y);
+    if (shape >= SHAPE_ID_vec_x) { return NULL; } /* the fixtures hold no line of these functions; check_new_udfs compares them with the C library */
     if (shape == SHAPE_ID_sampled_x) {
         size_t x_count = parse_list(line->x, replay_x);
         if (x_count == SIZE_MAX || y_count == SIZE_MAX) { return NULL; }

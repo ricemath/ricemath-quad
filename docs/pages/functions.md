@@ -106,7 +106,8 @@ The adaptive functions work like this picture. They split the piece with the lar
 **It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.  
 **Method:** It splits the interval in two where the error is largest, and repeats until the error is small enough (QUADPACK `dqag`).  
 **More detail:** The result is an estimate of the integral, and the error estimate says how far it may be from the true value. The rule on each piece is a [Gauss–Kronrod pair](https://en.wikipedia.org/wiki/Gauss%E2%80%93Kronrod_quadrature_formula) of the size you pick: `Gk15` has 15 points and `Gk61` has 61. The method is QUADPACK `dqag` (see [adaptive quadrature](https://en.wikipedia.org/wiki/Adaptive_quadrature)). It keeps a list of pieces in the workspace and always splits the piece with the largest error in two. It stops when the total error is at most `max(epsabs, epsrel * |value|)`, or when the workspace or the call budget runs out. Equal ends give zero without a call of `f`, and reversed ends give the negative value.  
-**How it fits:** Use [qags](#qags) when the curve has a rough end. Use [qagi](#qagi) when an end is infinite. [gauss_kronrod](#gauss_kronrod) is the single rule that this function repeats on each piece.
+**How it fits:** Use [qags](#qags) when the curve has a rough end. Use [qagi](#qagi) when an end is infinite. [gauss_kronrod](#gauss_kronrod) is the single rule that this function repeats on each piece.  
+**Sources:** QUADPACK Fortran routines dqag, dqage, dqags, dqagse, dqagi, dqagie, dqk15 to dqk61, dqk15i, dqelg, dqpsrt (public domain), QUADPACK: A Subroutine Package for Automatic Integration (complete). Method: [docs/methods/qag.md#qag](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/qag.md#qag).
 
 ### qags
 **In plain words:** Adds up the area under a curve between two points, even when the curve jumps or blows up at one end. Use it when the curve is rough near an end or has a sharp point.  
@@ -120,7 +121,8 @@ The adaptive functions work like this picture. They split the piece with the lar
 **It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.  
 **Method:** It splits the interval and uses Wynn epsilon extrapolation to guess the limit of the sums (QUADPACK `dqags`).  
 **More detail:** It uses the 21-point [Gauss–Kronrod pair](https://en.wikipedia.org/wiki/Gauss%E2%80%93Kronrod_quadrature_formula) on each piece, splits the piece with the largest error, and applies [Wynn's epsilon algorithm](https://en.wikipedia.org/wiki/Shanks_transformation) to the list of partial sums. Near a point where the curve blows up, the sums approach their limit in a regular way, and extrapolation finds that limit with few calls. The `Status` can be `Converged`, `SubdivisionLimit`, `Roundoff`, `BadIntegrand`, `NoConvergence`, `Divergent` or `EvaluationLimit`; check it, because an answer with a bad status is still returned. Equal ends give zero without a call of `f`.  
-**How it fits:** Use [qag](#qag) when you want to choose the rule size, or use [qagp](#qagp) when you know the rough points; [tanh_sinh](#tanh_sinh) is an alternative that never calls `f` at the ends. The epsilon extrapolation inside is the same as [EpsilonTable::push](#epsilontablepush).
+**How it fits:** Use [qag](#qag) when you want to choose the rule size, or use [qagp](#qagp) when you know the rough points; [tanh_sinh](#tanh_sinh) is an alternative that never calls `f` at the ends. The epsilon extrapolation inside is the same as [EpsilonTable::push](#epsilontablepush).  
+**Sources:** QUADPACK Fortran routines dqag, dqage, dqags, dqagse, dqagi, dqagie, dqk15 to dqk61, dqk15i, dqelg, dqpsrt (public domain), QUADPACK: A Subroutine Package for Automatic Integration, scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py) (complete). Method: [docs/methods/qags.md#qags](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/qags.md#qags).
 
 ### qagp
 **In plain words:** Adds up the area under a curve when you know the points inside the interval where the curve is rough. It is in the module `qags`, not at the crate root.  
@@ -135,7 +137,8 @@ The adaptive functions work like this picture. They split the piece with the lar
 **It fails when:** An option is not valid, a limit or a point is not finite, a point is outside the interval or out of order, or `f` returns NaN or infinity.  
 **Method:** It starts with one piece for each gap between the points, then splits and extrapolates as `qags` does (QUADPACK `dqagp`).  
 **More detail:** You list the inner points where the curve is rough, for example a jump or a corner. The routine starts with one piece for each gap between the points, so a workspace slot is needed for each piece. Then it splits and extrapolates as [qags](#qags) does. Splitting at the rough points lets each piece be smooth. If the list is empty, it does the same as [qags](#qags). Reversed ends give the negative value.  
-**How it fits:** Call [qags](#qags) instead when you do not know where the curve is rough. The function is in the module `qags` (`ricemath_quad::qags::qagp`).
+**How it fits:** Call [qags](#qags) instead when you do not know where the curve is rough. The function is in the module `qags` (`ricemath_quad::qags::qagp`).  
+**Sources:** QUADPACK Fortran routines dqag, dqage, dqags, dqagse, dqagi, dqagie, dqk15 to dqk61, dqk15i, dqelg, dqpsrt (public domain) (not complete: only the QUADPACK routine dqagpe is named and it was not read; derivation not written). Method: [docs/methods/qags.md#qagp](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/qags.md#qagp).
 
 ### tanh_sinh
 **In plain words:** Adds up the area under a curve when the curve is smooth inside but may blow up at an end. It never asks `f` for a value at the ends.  
@@ -148,7 +151,8 @@ The adaptive functions work like this picture. They split the piece with the lar
 **It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.  
 **Method:** It changes the variable with a double exponential map so that the ends have very little weight, then uses a trapezoid sum.  
 **More detail:** The idea is a change of variable, `x = c + h * tanh(pi/2 * sinh(t))`, where `c` is the middle and `h` is the half-width of the interval. After the change, the ends of the interval are very far away in `t`, and the curve is tiny there. A plain trapezoid sum in `t` then works very well. The step starts at 1 and halves at each level, and the new level reuses the old sum. The error estimate is the difference between two levels, and the method is called [tanh-sinh quadrature](https://en.wikipedia.org/wiki/Tanh-sinh_quadrature) or the double exponential rule. It never calls `f` at the ends, so `f` may blow up there, if the integral is still finite.  
-**How it fits:** Use [qags](#qags) for the same kind of problem with adaptive splitting. Use [exp_sinh](#exp_sinh) or [sinh_sinh](#sinh_sinh) when an end is infinite. Unlike [qag](#qag), it needs no workspace.
+**How it fits:** Use [qags](#qags) for the same kind of problem with adaptive splitting. Use [exp_sinh](#exp_sinh) or [sinh_sinh](#sinh_sinh) when an end is infinite. Unlike [qag](#qag), it needs no workspace.  
+**Sources:** Double Exponential Formulas for Numerical Integration, scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py) (not complete: only a paper that nobody read; derivation of the level rule is not written). Method: [docs/methods/tanh_sinh.md#tanh_sinh](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/tanh_sinh.md#tanh_sinh).
 
 ### romberg
 **In plain words:** Adds up the area under a smooth curve with a few calls of `f`. Use it when `f` has a finite value at both ends and no sharp points.  
@@ -161,7 +165,8 @@ The adaptive functions work like this picture. They split the piece with the lar
 **It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.  
 **Method:** It builds trapezoid sums with more and more points and improves them by Richardson extrapolation.  
 **More detail:** It computes the trapezoid sum with 1, 2, 4, 8, ... intervals. Then it combines the sums with [Richardson extrapolation](https://en.wikipedia.org/wiki/Richardson_extrapolation): each new column of the table removes the next error term, so the result is much better than any single trapezoid sum. For [Romberg's method](https://en.wikipedia.org/wiki/Romberg%27s_method), the error estimate is the gap between the two latest diagonal entries. It stops with `Converged` when this gap meets the tolerance at level 5 or later, with at most 20 levels. It calls `f` at both ends.  
-**How it fits:** Use [adaptive_simpson](#adaptive_simpson) or [qag](#qag) when the curve is not smooth everywhere. Use [tanh_sinh](#tanh_sinh) when `f` blows up at an end. For measured values, use [trapezoid](#trapezoid) or [simpson](#simpson).
+**How it fits:** Use [adaptive_simpson](#adaptive_simpson) or [qag](#qag) when the curve is not smooth everywhere. Use [tanh_sinh](#tanh_sinh) when `f` blows up at an end. For measured values, use [trapezoid](#trapezoid) or [simpson](#simpson).  
+**Sources:** none (not complete: the spec names only the classical Romberg method; no source was read). Method: [docs/methods/romberg.md#romberg](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/romberg.md#romberg).
 
 ### adaptive_simpson
 **In plain words:** Adds up the area under a curve and spends more calls of `f` only where the curve bends. Use it when the curve is flat in some places and bumpy in others.  
@@ -174,8 +179,8 @@ The adaptive functions work like this picture. They split the piece with the lar
 **It fails when:** An option is not valid, a limit is NaN or infinite, or `f` returns NaN or infinity.  
 **Method:** It applies Simpson's rule to each part and splits the parts that are not accurate enough.  
 **More detail:** It computes [Simpson's rule](https://en.wikipedia.org/wiki/Simpson%27s_rule) on a piece and on its two halves. If the two results differ by at most 15 times the tolerance of that piece, it accepts the piece and adds one fifteenth of the difference as a correction. If not, it splits the piece and gives each half half of the tolerance. The fixed stack holds at most 50 levels, and a piece at level 50 is accepted with status `SubdivisionLimit`. Simpson's rule is exact for a cubic. `f` is called at both ends, so it must be finite there.  
-**How it fits:** Use [romberg](#romberg) for smooth curves, or [qag](#qag) for a QUADPACK-style error estimate. Use [tanh_sinh](#tanh_sinh) when `f` blows up at an end. For values you already hold, use [simpson](#simpson).
-
+**How it fits:** Use [romberg](#romberg) for smooth curves, or [qag](#qag) for a QUADPACK-style error estimate. Use [tanh_sinh](#tanh_sinh) when `f` blows up at an end. For values you already hold, use [simpson](#simpson).  
+**Sources:** none (not complete: the spec names only the classical adaptive Simpson method; no source was read). Method: [docs/methods/adaptive_simpson.md#adaptive_simpson](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/adaptive_simpson.md#adaptive_simpson).
 
 ## Fixed rules
 
@@ -192,7 +197,8 @@ Functions that use a fixed list of points. They give no error estimate that you 
 **It fails when:** `n` is not in the list, a limit is not finite, or `f` returns NaN or infinity.  
 **Method:** It sums `f` at the Gauss-Legendre points, each times its weight.  
 **More detail:** The rule is [Gauss–Legendre quadrature](https://en.wikipedia.org/wiki/Gauss%E2%80%93Legendre_quadrature). It calls `f` at `n` fixed points inside the interval and adds the values, each times a weight. The points are the roots of the Legendre polynomial of degree `n`, which makes the rule exact for polynomials up to degree `2n - 1`. For example, 3 points give the exact area for `x^5` over 0 to 1, which is 1/6. It gives no error estimate, so compare two different orders to check the answer. It calls `f` exactly `n` times (0 times when `a == b`).  
-**How it fits:** Use [gauss_kronrod](#gauss_kronrod) when you want an error estimate for one step. Use [qag](#qag) to adapt to a tolerance. Use [tanh_sinh](#tanh_sinh) when `f` blows up at an end.
+**How it fits:** Use [gauss_kronrod](#gauss_kronrod) when you want an error estimate for one step. Use [qag](#qag) to adapt to a tolerance. Use [tanh_sinh](#tanh_sinh) when `f` blows up at an end.  
+**Sources:** tools/oracle/rules.py of this repository (generator of the node and weight tables) (complete). Method: [docs/methods/gauss.md#gauss_legendre](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/gauss.md#gauss_legendre).
 
 ### gauss_kronrod
 **In plain words:** Adds up the area under a curve with one rule, and also tells you how far off the answer may be. Use it when you want one step and not a loop.  
@@ -205,8 +211,8 @@ Functions that use a fixed list of points. They give no error estimate that you 
 **It fails when:** A limit is not finite, or `f` returns NaN or infinity.  
 **Method:** It runs a Gauss rule and a Kronrod rule on the same points and compares them (QUADPACK `dqk15` to `dqk61`).  
 **More detail:** The rule is a [Gauss–Kronrod pair](https://en.wikipedia.org/wiki/Gauss%E2%80%93Kronrod_quadrature_formula). A Gauss rule with `n` points is extended by `n + 1` more points to a Kronrod rule with `2n + 1` points, and the Gauss points are reused. The Kronrod sum is the result, and the gap between the two sums sets the error estimate, which QUADPACK then scales and raises to a floor of `50 * epsilon * resabs`. The number of calls of `f` is the number of Kronrod points: 15, 21, 31, 41, 51 or 61. This function applies no tolerance and does not split the interval. It also returns `resabs` (the integral of `|f|`) and `resasc` (the integral of `|f - result / (b - a)|`), which the error estimate uses.  
-**How it fits:** [qag](#qag) calls this rule on piece after piece until the total error is small. Use [gauss_legendre](#gauss_legendre) when you do not need an error estimate.
-
+**How it fits:** [qag](#qag) calls this rule on piece after piece until the total error is small. Use [gauss_legendre](#gauss_legendre) when you do not need an error estimate.  
+**Sources:** QUADPACK Fortran routines dqag, dqage, dqags, dqagse, dqagi, dqagie, dqk15 to dqk61, dqk15i, dqelg, dqpsrt (public domain), QUADPACK: A Subroutine Package for Automatic Integration (complete). Method: [docs/methods/kronrod.md#gauss_kronrod](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/kronrod.md#gauss_kronrod).
 
 ## Infinite intervals
 
@@ -228,7 +234,8 @@ The double exponential functions ([exp_sinh](#exp_sinh), [sinh_sinh](#sinh_sinh)
 **It fails when:** An option is not valid, a limit is NaN, the limits are equal, both limits are finite, or `f` returns NaN or infinity.  
 **Method:** It maps the infinite range to a finite one, then works as `qags` does (QUADPACK `dqagi`).  
 **More detail:** It changes the variable with `x = bound + (1 - t) / t`, which maps the half-line from `bound` to infinity onto `t` in (0, 1]. A left tail uses the negative displacement. For the whole line it adds `f(x)` and `f(-x)`, with bound 0. On the new range it runs a 15-point Gauss–Kronrod rule, splitting and extrapolating as [qags](#qags) does. The curve must fall to zero fast enough for the [improper integral](https://en.wikipedia.org/wiki/Improper_integral) to exist. Reversed limits give the negative value, and equal limits are an error.  
-**How it fits:** Use [exp_sinh](#exp_sinh) for one infinite end, or [sinh_sinh](#sinh_sinh) for both ends, when you do not want a workspace. Use [qags](#qags) when both ends are finite.
+**How it fits:** Use [exp_sinh](#exp_sinh) for one infinite end, or [sinh_sinh](#sinh_sinh) for both ends, when you do not want a workspace. Use [qags](#qags) when both ends are finite.  
+**Sources:** QUADPACK Fortran routines dqag, dqage, dqags, dqagse, dqagi, dqagie, dqk15 to dqk61, dqk15i, dqelg, dqpsrt (public domain), QUADPACK: A Subroutine Package for Automatic Integration (complete). Method: [docs/methods/qagi.md#qagi](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/qagi.md#qagi).
 
 ### exp_sinh
 **In plain words:** Adds up the area under a curve that goes on for ever on one side only. Use it for a tail such as the area from 0 to infinity.  
@@ -241,7 +248,8 @@ The double exponential functions ([exp_sinh](#exp_sinh), [sinh_sinh](#sinh_sinh)
 **It fails when:** An option is not valid, a limit is NaN, not exactly one limit is infinite, or `f` returns NaN or infinity.  
 **Method:** It changes the variable with a double exponential map and uses a trapezoid sum.  
 **More detail:** It changes the variable so that the infinite end is far away in the new variable, where the curve is tiny. Then it adds the new values with a trapezoid sum. Each level halves the step and calls `f` only at the new points. The error estimate is the difference between two levels. The method is the double exponential method, like [tanh_sinh](#tanh_sinh). With `f32`, keep the `f32` default tolerances, and check the status because `Ok` can still carry `EvaluationLimit` or `BadIntegrand`.  
-**How it fits:** Use [sinh_sinh](#sinh_sinh) when both ends are infinite, [tanh_sinh](#tanh_sinh) when both are finite, and [qagi](#qagi) for an adaptive Gauss–Kronrod method.
+**How it fits:** Use [sinh_sinh](#sinh_sinh) when both ends are infinite, [tanh_sinh](#tanh_sinh) when both are finite, and [qagi](#qagi) for an adaptive Gauss–Kronrod method.  
+**Sources:** Double Exponential Formulas for Numerical Integration, scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py) (not complete: only a paper that nobody read; derivation is not written). Method: [docs/methods/exp_sinh.md#exp_sinh](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/exp_sinh.md#exp_sinh).
 
 ### sinh_sinh
 **In plain words:** Adds up the area under a curve that goes on for ever on both sides. Use it for a bell curve over all numbers.  
@@ -253,8 +261,8 @@ The double exponential functions ([exp_sinh](#exp_sinh), [sinh_sinh](#sinh_sinh)
 **It fails when:** An option is not valid, or `f` returns NaN or infinity.  
 **Method:** It changes the variable with a double exponential map and uses a trapezoid sum.  
 **More detail:** It changes the variable so that both ends of the real line are far away, where the curve is tiny, then adds the new values with a trapezoid sum. Each level halves the step, and the error estimate is the difference between two levels. This is the double exponential method. It takes no limits, because the range is always the whole line. For example, `exp(-x * x)` gives the square root of pi (about 1.7724538509). A result that has not converged is the best value so far, so check the status.  
-**How it fits:** Use [exp_sinh](#exp_sinh) when only one end is infinite. Use [qagi](#qagi) for adaptive splitting, or when you need reversed infinite limits.
-
+**How it fits:** Use [exp_sinh](#exp_sinh) when only one end is infinite. Use [qagi](#qagi) for adaptive splitting, or when you need reversed infinite limits.  
+**Sources:** Double Exponential Formulas for Numerical Integration, scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py) (not complete: only a paper that nobody read; derivation is not written). Method: [docs/methods/sinh_sinh.md#sinh_sinh](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/sinh_sinh.md#sinh_sinh).
 
 ## Oscillating integrals
 
@@ -271,7 +279,8 @@ Functions for a curve multiplied by a sine or cosine wave, for example `sin(x) /
 **It fails when:** `omega` is not finite or not above zero, an option is not valid, or `f` returns NaN or infinity.  
 **Method:** It changes the variable with the double exponential map of Ooura and adds with a trapezoid sum.  
 **More detail:** The nodes sit near the zeros of the sine, so the terms of the sum fall very fast. Each level halves the step; the error estimate is the difference between two levels. For example, `f(x) = 1 / x` with `omega = 1` gives pi / 2, and `1 / sqrt(x)` gives the square root of pi / (2 omega). Measured: the error is below 1e-13 for omega from 1e-3 to 1e4 at the tolerance 1e-11. In Rust: `ooura_sin(|x: f64| 1.0 / x, 1.0, &Options::default())?`.  
-**How it fits:** Use [ooura_cos](#ooura_cos) for the cosine, [filon_sin](#filon_sin) for a finite range, and [qagi](#qagi) when there is no wave.
+**How it fits:** Use [ooura_cos](#ooura_cos) for the cosine, [filon_sin](#filon_sin) for a finite range, and [qagi](#qagi) when there is no wave.  
+**Sources:** A Double Exponential Formula for the Fourier Transforms (complete). Method: [docs/methods/ooura.md#ooura_sin](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/ooura.md#ooura_sin).
 
 ### ooura_cos
 **In plain words:** Adds up `f(x)` times `cos(omega * x)` from zero to infinity. Use it when `f` fades slowly, like `1 / (1 + x * x)`.  
@@ -284,7 +293,8 @@ Functions for a curve multiplied by a sine or cosine wave, for example `sin(x) /
 **It fails when:** `omega` is not finite or not above zero, an option is not valid, or `f` returns NaN or infinity.  
 **Method:** It changes the variable with the double exponential map of Ooura and adds with a trapezoid sum.  
 **More detail:** It works like [ooura_sin](#ooura_sin), with nodes half a step further. For example, `f(x) = 1 / (1 + x * x)` with `omega = 1` gives pi / (2 e). In Rust: `ooura_cos(|x: f64| 1.0 / (1.0 + x * x), 1.0, &Options::default())?`.  
-**How it fits:** Use [ooura_sin](#ooura_sin) for the sine, and [filon_cos](#filon_cos) for a finite range.
+**How it fits:** Use [ooura_sin](#ooura_sin) for the sine, and [filon_cos](#filon_cos) for a finite range.  
+**Sources:** A Double Exponential Formula for the Fourier Transforms (complete). Method: [docs/methods/ooura.md#ooura_cos](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/ooura.md#ooura_cos).
 
 ### filon_sin
 **In plain words:** Adds up `f(x)` times `sin(omega * x)` over a finite range. Use it for a fast wave where a plain rule would need very many points.  
@@ -298,7 +308,8 @@ Functions for a curve multiplied by a sine or cosine wave, for example `sin(x) /
 **It fails when:** a limit or `omega` is not finite, an option is not valid, or `f` returns NaN or infinity.  
 **Method:** It replaces `f` on each small piece by a degree 4 polynomial and integrates the polynomial times the wave exactly.  
 **More detail:** Each piece uses five values of `f`. A piece is split in two when the whole piece and its two halves disagree. It is exact (to rounding) when `f` is a polynomial of degree 4 or less. For example, `f(x) = x` on 0 to 1 with `omega = 10` gives `sin(10) / 100 - cos(10) / 10`. In Rust: `filon_sin(|x: f64| x, 0.0, 1.0, 10.0, &Options::default())?`.  
-**How it fits:** Use [filon_cos](#filon_cos) for the cosine, [ooura_sin](#ooura_sin) when the range has no end, and [qags](#qags) when there is no wave.
+**How it fits:** Use [filon_cos](#filon_cos) for the cosine, [ooura_sin](#ooura_sin) when the range has no end, and [qags](#qags) when there is no wave.  
+**Sources:** none (not complete: derivation of the panel rule and of the moments is not written in full). Method: [docs/methods/filon.md#filon_sin](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/filon.md#filon_sin).
 
 ### filon_cos
 **In plain words:** Adds up `f(x)` times `cos(omega * x)` over a finite range. With `omega = 0` it is the plain integral of `f`.  
@@ -312,7 +323,8 @@ Functions for a curve multiplied by a sine or cosine wave, for example `sin(x) /
 **It fails when:** a limit or `omega` is not finite, an option is not valid, or `f` returns NaN or infinity.  
 **Method:** It replaces `f` on each small piece by a degree 4 polynomial and integrates the polynomial times the wave exactly.  
 **More detail:** It works like [filon_sin](#filon_sin). For example, `f(x) = 1` on 0 to 1 with `omega = 100` gives `sin(100) / 100`. In Rust: `filon_cos(|_| 1.0_f64, 0.0, 1.0, 100.0, &Options::default())?`.  
-**How it fits:** Use [filon_sin](#filon_sin) for the sine, and [ooura_cos](#ooura_cos) when the range has no end.
+**How it fits:** Use [filon_sin](#filon_sin) for the sine, and [ooura_cos](#ooura_cos) when the range has no end.  
+**Sources:** none (not complete: derivation of the panel rule and of the moments is not written in full). Method: [docs/methods/filon.md#filon_cos](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/filon.md#filon_cos).
 
 ## Integrals with a pole on the path (principal value)
 
@@ -330,7 +342,8 @@ Functions for an integral of `f(x) / (x - c)` where the pole `c` lies inside the
 **It fails when:** an option is not valid, a limit or `c` is not finite, `a` is not below `b`, `c` equals `a` or `b`, or `f` returns NaN or infinity.  
 **Method:** The part within the distance `d` of `c` (`d` is the nearer end) is the integral from 0 to `d` of `(f(c + t) - f(c - t)) / t`. The rest is an ordinary integral. Both use [qags](#qags).  
 **More detail:** For example, `f(x) = 1` on 0 to 1 with `c = 0.25` gives `ln(3)`. In Rust: `cauchy_pv(|_| 1.0_f64, 0.0, 1.0, 0.25, &Options::default(), &mut Workspace::<_, 50>::new())?`. In Go: `quad.CauchyPV(func(float64) float64 { return 1 }, 0, 1, 0.25, quad.DefaultOptions[float64](), work)`. In Ada: `Cauchy_Pv (One'Access, 0.0, 1.0, 0.25, Types.Default_Options)`. In JavaScript: `quad.f64.cauchyPv(() => 1, 0, 1, 0.25)`. Each page of a language has an example whose output the gate checks.  
-**How it fits:** Use [cauchy_pv_infinite](#cauchy_pv_infinite) for the whole line, and [qags](#qags) when there is no pole.
+**How it fits:** Use [cauchy_pv_infinite](#cauchy_pv_infinite) for the whole line, and [qags](#qags) when there is no pole.  
+**Sources:** QUADPACK: A Subroutine Package for Automatic Integration (complete). Method: [docs/methods/principal_value.md#cauchy_pv](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/principal_value.md#cauchy_pv).
 
 ### cauchy_pv_infinite
 **In plain words:** Adds up the area under `f(x) / (x - c)` over the whole line as a principal value. It is in the module `principal_value`.  
@@ -343,7 +356,8 @@ Functions for an integral of `f(x) / (x - c)` where the pole `c` lies inside the
 **It fails when:** an option is not valid, `c` is not finite, or `f` returns NaN or infinity.  
 **Method:** It integrates `(f(c + t) - f(c - t)) / t` from 0 to infinity with [qagi](#qagi).  
 **More detail:** For example, `f(x) = 1 / (1 + x^2)` with `c = 0.5` gives `-pi * 0.5 / 1.25` (the Hilbert transform). In Rust: `cauchy_pv_infinite(|x: f64| 1.0 / (1.0 + x * x), 0.5, &Options::default(), &mut Workspace::<_, 50>::new())?`. In Go: `quad.CauchyPVInfinite(f, 0.5, opts, work)`. In Ada: `Cauchy_Pv_Infinite (F'Access, 0.5, Opts)`. In JavaScript: `quad.f64.cauchyPvInfinite(f, 0.5)`.  
-**How it fits:** Use [cauchy_pv](#cauchy_pv) for a finite range.
+**How it fits:** Use [cauchy_pv](#cauchy_pv) for a finite range.  
+**Sources:** none (complete). Method: [docs/methods/principal_value.md#cauchy_pv_infinite](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/principal_value.md#cauchy_pv_infinite).
 
 ## Integrals in 2 or more dimensions
 
@@ -361,7 +375,8 @@ Functions for an integral over a box, over a region whose limits depend on the o
 **It fails when:** the lengths of `lower` and `upper` differ or are not 2 to 8, a limit is NaN, `boxes` is empty, an option is not valid, or `f` returns NaN or infinity. A full `boxes` or the evaluation limit gives the best value with a `Status` other than `Converged`.  
 **Method:** It applies a rule of degree 7 and a rule of degree 5 on each box and splits the box with the largest difference.  
 **More detail:** Each box takes 2^n + 2 n^2 + 2 n + 1 calls (17 for n = 2, 401 for n = 8). The rule is exact for every polynomial of total degree 7 or less. The box is split along the axis with the largest fourth difference. For example, `exp(x + y)` on the unit square gives `(e - 1)^2` with an error below 1e-8. In Rust: `cubature(|x: &[f64]| (x[0] + x[1]).exp(), &[0.0, 0.0], &[1.0, 1.0], &Options::default(), &mut boxes)?`.  
-**How it fits:** Use [genz_malik_box](#genz_malik_box) for one rule application, [nested2](#nested2) when the limits depend on the outer variable, and [qag](#qag) in one dimension.
+**How it fits:** Use [genz_malik_box](#genz_malik_box) for one rule application, [nested2](#nested2) when the limits depend on the outer variable, and [qag](#qag) in one dimension.  
+**Sources:** Adaptive rule of degree 7 and 5 for a box (cited by name in the specs) (not complete: the spec names Genz and Malik by name only; nothing was read; derivation not written). Method: [docs/methods/cubature.md#cubature](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/cubature.md#cubature).
 
 ### genz_malik_rule
 **In plain words:** Gives the points and weights of the rule that [cubature](#cubature) uses, for one number of dimensions.  
@@ -372,7 +387,8 @@ Functions for an integral over a box, over a region whose limits depend on the o
 **It fails when:** `n` is below 2 or above 8.  
 **Method:** It solves the moment equations of the monomials up to degree 6 for the weights.  
 **More detail:** The squared radii are 9/70, 9/10 and 9/19. For example, in Rust: `genz_malik_rule::<f64>(3)?`.  
-**How it fits:** Use it to check the rule. [cubature](#cubature) calls it.
+**How it fits:** Use it to check the rule. [cubature](#cubature) calls it.  
+**Sources:** Adaptive rule of degree 7 and 5 for a box (cited by name in the specs) (not complete: the spec names Genz and Malik by name only; nothing was read; the moment equations are not derived in full here). Method: [docs/methods/cubature.md#genz_malik_rule](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/cubature.md#genz_malik_rule).
 
 ### genz_malik_box
 **In plain words:** Applies the rule of degree 7 and 5 once on a box and tells how far off the value may be.  
@@ -384,7 +400,8 @@ Functions for an integral over a box, over a region whose limits depend on the o
 **It fails when:** the lengths differ or are not 2 to 8, a limit is not finite, or `f` returns NaN or infinity.  
 **Method:** It uses the centre, 4 n points on the axes, 2 n (n - 1) points on the diagonals of the planes and the 2^n corners.  
 **More detail:** The value is exact for every polynomial of total degree 7 or less. For example, `x * y` on 0 to 1 and 0 to 2 gives 1 with 17 calls. In Rust: `genz_malik_box(|x: &[f64]| x[0] * x[1], &[0.0, 0.0], &[1.0, 2.0])?`.  
-**How it fits:** Use [cubature](#cubature) when you need the error to meet a tolerance.
+**How it fits:** Use [cubature](#cubature) when you need the error to meet a tolerance.  
+**Sources:** Adaptive rule of degree 7 and 5 for a box (cited by name in the specs) (not complete: the spec names Genz and Malik by name only; nothing was read; derivation not written). Method: [docs/methods/cubature.md#genz_malik_box](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/cubature.md#genz_malik_box).
 
 ### nested2
 **In plain words:** Adds up `f(x, y)` for `x` between two numbers and `y` between two limits that are functions of `x`.  
@@ -399,7 +416,8 @@ Functions for an integral over a box, over a region whose limits depend on the o
 **It fails when:** a limit is not finite, an option is not valid, or `f` returns NaN or infinity.  
 **Method:** It integrates over `y` for each `x` that the outer integration tries, with the 21 point Gauss-Kronrod rule.  
 **More detail:** The inner tolerance is a tenth of the outer one. The evaluation limit applies to each one-dimensional integration, not to the total. For example, `f = 1` with `y` from 0 to `x` and `x` from 0 to 1 gives 1/2. In Rust: `nested2(|x, y| x * y, 0.0, 1.0, |_| 0.0, |x| x, &Options::default(), &mut outer, &mut inner)?`.  
-**How it fits:** Use [nested3](#nested3) for 3 variables and [cubature](#cubature) for a box.
+**How it fits:** Use [nested3](#nested3) for 3 variables and [cubature](#cubature) for a box.  
+**Sources:** none (not complete: built from qag; the nesting is not derived in full). Method: [docs/methods/cubature.md#nested2](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/cubature.md#nested2).
 
 ### nested3
 **In plain words:** Adds up `f(x, y, z)` where `y` and `z` have limits that depend on the outer variables.  
@@ -415,7 +433,8 @@ Functions for an integral over a box, over a region whose limits depend on the o
 **It fails when:** a limit is not finite, an option is not valid, or `f` returns NaN or infinity.  
 **Method:** It nests three integrations with the 21 point Gauss-Kronrod rule.  
 **More detail:** The cost is the product of the three one-dimensional costs. For example, `f = 1` with `0 <= z <= y <= x <= 1` gives 1/6. In Rust: `nested3(|x, y, z| x + y * z, 0.0, 1.0, |_| 0.0, |x| x, |_, _| 0.0, |_, y| y, &options, &mut w1, &mut w2, &mut w3)?`.  
-**How it fits:** Use [nested2](#nested2) for 2 variables.
+**How it fits:** Use [nested2](#nested2) for 2 variables.  
+**Sources:** none (not complete: built from qag; the nesting is not derived in full). Method: [docs/methods/cubature.md#nested3](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/cubature.md#nested3).
 
 ### triangle_sym2
 **In plain words:** Adds up a function over a triangle with a symmetric rule of degree 2.  
@@ -427,7 +446,8 @@ Functions for an integral over a box, over a region whose limits depend on the o
 **It fails when:** a corner is not finite, or `f` returns NaN or infinity.  
 **Method:** It uses the middle of each edge with equal weights.  
 **More detail:** It is exact for every polynomial of total degree 2 or less and takes 3 calls. For example, `x * y` on the unit triangle gives 1/24.  
-**How it fits:** Use [triangle_gauss](#triangle_gauss) for a higher degree.
+**How it fits:** Use [triangle_gauss](#triangle_gauss) for a higher degree.  
+**Sources:** none (not complete: derivation of the rule is not written in full). Method: [docs/methods/cubature.md#triangle_sym2](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/cubature.md#triangle_sym2).
 
 ### tetrahedron_sym2
 **In plain words:** Adds up a function over a tetrahedron with a symmetric rule of degree 2.  
@@ -439,7 +459,8 @@ Functions for an integral over a box, over a region whose limits depend on the o
 **It fails when:** a corner is not finite, or `f` returns NaN or infinity.  
 **Method:** It uses four points with equal weights; each has the barycentric coordinates (1 - 3 s, s, s, s) with s = (5 - sqrt 5) / 20.  
 **More detail:** It is exact for every polynomial of total degree 2 or less and takes 4 calls. For example, `x + y + z` on the unit tetrahedron gives 1/8.  
-**How it fits:** Use [tetrahedron_gauss](#tetrahedron_gauss) for a higher degree.
+**How it fits:** Use [tetrahedron_gauss](#tetrahedron_gauss) for a higher degree.  
+**Sources:** none (not complete: derivation of the rule is not written in full). Method: [docs/methods/cubature.md#tetrahedron_sym2](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/cubature.md#tetrahedron_sym2).
 
 ### triangle_gauss
 **In plain words:** Adds up a function over a triangle by mapping a square or cube onto it and using the Gauss-Legendre rule.  
@@ -452,7 +473,8 @@ Functions for an integral over a box, over a region whose limits depend on the o
 **It fails when:** a corner is not finite, `order` has no table, or `f` returns NaN or infinity.  
 **Method:** It collapses one side of the unit square or cube to a point and multiplies by the factor of the map.  
 **More detail:** It is exact for every polynomial of total degree 2 * order - 2 or less. For example, `x * x * y` on the unit triangle with order 3 gives 1/60.  
-**How it fits:** Use [triangle_sym2](#triangle_sym2) for 3 calls.
+**How it fits:** Use [triangle_sym2](#triangle_sym2) for 3 calls.  
+**Sources:** none (not complete: derivation of the map is not written in full). Method: [docs/methods/cubature.md#triangle_gauss](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/cubature.md#triangle_gauss).
 
 ### tetrahedron_gauss
 **In plain words:** Adds up a function over a tetrahedron by mapping a square or cube onto it and using the Gauss-Legendre rule.  
@@ -465,7 +487,8 @@ Functions for an integral over a box, over a region whose limits depend on the o
 **It fails when:** a corner is not finite, `order` has no table, or `f` returns NaN or infinity.  
 **Method:** It collapses one side of the unit square or cube to a point and multiplies by the factor of the map.  
 **More detail:** It is exact for every polynomial of total degree 2 * order - 3 or less. For example, `x * y * z` on the unit tetrahedron with order 3 gives 1/720.  
-**How it fits:** Use [tetrahedron_sym2](#tetrahedron_sym2) for 4 calls.
+**How it fits:** Use [tetrahedron_sym2](#tetrahedron_sym2) for 4 calls.  
+**Sources:** none (not complete: derivation of the map is not written in full). Method: [docs/methods/cubature.md#tetrahedron_gauss](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/cubature.md#tetrahedron_gauss).
 
 ## Measured data
 
@@ -485,7 +508,8 @@ The trapezoid rule adds up strips like these.
 **It fails when:** `y` is empty, a value is not finite, or `dx` is not finite.  
 **Method:** It joins the values with straight lines and adds the areas of the strips.  
 **More detail:** The area under each pair of neighbouring values is a strip with a straight top. The strip has the area `dx * (y[i] + y[i+1]) / 2`. The method is the [trapezoidal rule](https://en.wikipedia.org/wiki/Trapezoidal_rule). It is exact for data on a straight line. It has no error estimate, and rounding in your own `y` values adds error. A single value gives zero, and a negative or zero `dx` is allowed.  
-**How it fits:** Use [trapezoid_x](#trapezoid_x) when the distances differ. Use [simpson](#simpson) when the data is smooth and you want a better rule.
+**How it fits:** Use [trapezoid_x](#trapezoid_x) when the distances differ. Use [simpson](#simpson) when the data is smooth and you want a better rule.  
+**Sources:** scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py) (complete). Method: [docs/methods/sampled.md#trapezoid](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/sampled.md#trapezoid).
 
 ### trapezoid_x
 **In plain words:** Adds up the area under a line of measured values when the distance between values changes. Use it when each reading has its own time.  
@@ -497,7 +521,8 @@ The trapezoid rule adds up strips like these.
 **It fails when:** A list is empty, the two lists have different lengths, or a value is not finite.  
 **Method:** It joins the values with straight lines and adds the areas of the strips.  
 **More detail:** It sums `(x[i+1] - x[i]) * (y[i] + y[i+1]) / 2` over all strips. This is the [trapezoidal rule](https://en.wikipedia.org/wiki/Trapezoidal_rule) for values at uneven positions. It does not sort `x`. A repeated position gives a strip of width zero. A falling position gives a signed (negative) piece. A single pair gives zero.  
-**How it fits:** Use [trapezoid](#trapezoid) when the values are the same distance apart, so you need not store `x`. Use [simpson](#simpson) for a higher-order rule on equal spacing.
+**How it fits:** Use [trapezoid](#trapezoid) when the values are the same distance apart, so you need not store `x`. Use [simpson](#simpson) for a higher-order rule on equal spacing.  
+**Sources:** scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py) (complete). Method: [docs/methods/sampled.md#trapezoid_x](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/sampled.md#trapezoid_x).
 
 ### simpson
 **In plain words:** Adds up the area under a line of measured values that are the same distance apart, with a rule that follows curves better than `trapezoid`. Use it when the data is smooth.  
@@ -509,8 +534,8 @@ The trapezoid rule adds up strips like these.
 **It fails when:** `y` is empty, a value is not finite, or `dx` is not finite.  
 **Method:** It fits a parabola through each group of three values and adds the areas.  
 **More detail:** The method is [Simpson's rule](https://en.wikipedia.org/wiki/Simpson%27s_rule): a parabola through each group of three values. With an odd number of values, it adds `dx / 3 * (y[i] + 4 * y[i+1] + y[i+2])` for each pair of intervals. This is exact for a cubic, if the values are exact. With an even number of 4 or more, it applies this to the first `n - 1` values and adds an end correction, the one that scipy 1.16.3 uses. Two values use the trapezoid rule and one value gives zero. For example, the values `0, 1, 4` with `dx = 1` give 8/3.  
-**How it fits:** Use [trapezoid](#trapezoid) for the simpler rule on equal spacing, or [trapezoid_x](#trapezoid_x) when the distances differ.
-
+**How it fits:** Use [trapezoid](#trapezoid) for the simpler rule on equal spacing, or [trapezoid_x](#trapezoid_x) when the distances differ.  
+**Sources:** Simpson's Rule Cumulative Integration with MS Excel and Irregularly-spaced Data, scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py) (complete). Method: [docs/methods/sampled.md#simpson](https://github.com/ricemath/ricemath-quad/blob/main/docs/methods/sampled.md#simpson).
 
 ## Sampled data: weights, running integrals and uncertainty
 
@@ -602,6 +627,8 @@ Go, Ada, WebAssembly with JavaScript, and the Excel add-in have all 13 functions
 | `integral_u_with_common` | `IntegralUWithCommon` | `Integral_U_With_Common` | `integralUWithCommon` | `QUAD.INTEGRAL_U_WITH_COMMON` |
 | `trapezoid_xy_u` | `TrapezoidXYU` | `Trapezoid_XY_U` | `trapezoidXyU` | `QUAD.TRAPEZOID_XY_U` |
 | `peak_area_with_baseline` | `PeakAreaWithBaseline` | `Peak_Area_With_Baseline` | `peakAreaWithBaseline` | `QUAD.PEAK_AREA_WITH_BASELINE` |
+
+MATLAB and Octave have all 13 functions as `ricemath.quad.<name>` with the Rust name, for example `ricemath.quad.weights_trapezoid_x`. A result with an uncertainty is a struct with the fields `value` and `uncertainty`. A list result is a column vector. The Excel XLL (the native add-in file, see [its page](../excel-xll.md)) has all 13 functions as `QUAD.<NAME>`. A result with an uncertainty is one row of three cells: `value`, `std_dev` and `note`. A list result is one column of cells. COBOL can call 10 of them (`simpson_x`, `weights_trapezoid_x`, `weights_simpson_x`, `cumulative_trapezoid_x`, `cumulative_simpson_x`, `trapezoid_x_u`, `simpson_x_u`, `integral_u_cov`, `trapezoid_xy_u` and `peak_area_with_baseline`, with the groups `RMQ-UNCERTAIN` and `RMQ-UNCERTAIN-F32`). It cannot call `weights_between`, `cumulative_trapezoid` and `integral_u_with_common`, because GnuCOBOL cannot pass a `double` BY VALUE; the [COBOL page](../../cobol/README.md) says so for each function.
 
 ## Sequences and settings
 

@@ -11,6 +11,7 @@ fixture: oscillatory/inv_x
 citations:
   - source: "T. Ooura, A Double Exponential Formula for the Fourier Transforms, Publ. RIMS Kyoto Univ. 41 (2005) 971-977"
     locator: "equations 2.2 and 2.5"
+    work: ooura2005
     read: direct
 validation:
   - route: O

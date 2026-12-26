@@ -52,6 +52,13 @@ use crate::{Error, Float, Integral, Options, Status, Workspace};
 /// # See also
 ///
 /// [`crate::qag()`] offers a choice of pair; [`crate::tanh_sinh()`] uses double exponential nodes.
+///
+/// # References
+///
+/// - Method: `docs/methods/qags.md#qags`.
+/// - `quadpack-netlib`: algorithm; locator `subroutines dqags, dqagse, dqpsrt (prologue and code)`; read: direct.
+/// - `quadpack1983`: see-also; locator `missing`; read: none.
+/// - `scipy-1-16-3`: see-also; locator `missing`; read: none.
 pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(
     mut f: F,
     a: T,
@@ -116,6 +123,12 @@ pub fn qags<T: Float, F: FnMut(T) -> T, const N: usize>(
 ///
 /// # See also
 /// [`qags()`] integrates without specified break points.
+///
+/// # References
+///
+/// - Method: `docs/methods/qags.md#qagp`.
+/// - `quadpack-netlib`: algorithm; locator `missing`; read: none.
+/// - Source gap: `only the QUADPACK routine dqagpe is named and it was not read; derivation not written`.
 pub fn qagp<T: Float, F: FnMut(T) -> T, const N: usize>(
     mut f: F,
     a: T,

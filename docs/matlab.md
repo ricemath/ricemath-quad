@@ -141,6 +141,19 @@ See [Errors](#errors) for both forms.
 | [`tetrahedron_sym2`](#tetrahedron_sym2) | Adds up a function over a tetrahedron with a fixed low-degree rule. |
 | [`triangle_gauss`](#triangle_gauss) | Adds up a function over a triangle with a Gauss rule of a chosen order. |
 | [`tetrahedron_gauss`](#tetrahedron_gauss) | Adds up a function over a tetrahedron with a Gauss rule of a chosen order. |
+| [`weights_trapezoid_x`](#weights_trapezoid_x) | Gives the weight of each sample in the trapezoid sum when the distance between values changes. |
+| [`cumulative_trapezoid_x`](#cumulative_trapezoid_x) | Gives the running area under a line of measured values when the distance between values changes. |
+| [`cumulative_trapezoid`](#cumulative_trapezoid) | Gives the running area under a line of measured values that are the same distance apart. |
+| [`weights_simpson_x`](#weights_simpson_x) | Gives the weight of each sample in the Simpson sum when the distance between values changes. |
+| [`cumulative_simpson_x`](#cumulative_simpson_x) | Gives the running area under a line of measured values when the distance between values changes, with Simpson panels. |
+| [`weights_between`](#weights_between) | Gives the weight of each sample for the area between two limits. |
+| [`simpson_x`](#simpson_x) | Adds up the area under a line of measured values with Simpson panels when the distance between values changes. |
+| [`trapezoid_x_u`](#trapezoid_x_u) | Adds up the area under measured values with the trapezoid rule, and tells you how sure it is when each y has an uncertainty. |
+| [`simpson_x_u`](#simpson_x_u) | Adds up the area under measured values with Simpson panels, and tells you how sure it is when each y has an uncertainty. |
+| [`integral_u_cov`](#integral_u_cov) | Adds up weighted values and gives the uncertainty from a full covariance matrix of the values. |
+| [`integral_u_with_common`](#integral_u_with_common) | Adds up weighted values when each y has an uncertainty and all y share one more uncertainty. |
+| [`trapezoid_xy_u`](#trapezoid_xy_u) | Adds up the area under measured values with the trapezoid rule when both x and y have uncertainties. |
+| [`peak_area_with_baseline`](#peak_area_with_baseline) | Gives the area of a peak above a straight baseline found from samples next to the peak, with its uncertainty. |
 
 ### `options_default`
 
@@ -1283,6 +1296,425 @@ Total: 0.125000
 ```
 
 **Method:** Gauss rule mapped to the tetrahedron.
+
+### `weights_trapezoid_x`
+
+**In plain words:** Gives the weight of each sample in the trapezoid sum when the distance between values changes. Multiply each weight by its y and add to get the area.
+
+**Call:** `w = ricemath.quad.weights_trapezoid_x(x)`. Arrays flatten in column order.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| x | double vector | X | Coordinates in supplied order | Finite and rising; at least 2 values |
+
+**Result:** Double column vector with one weight for each x, in X units.
+
+**Errors:** `ricemath:quad:invalid_input` for empty data, non-finite data, unequal lengths, or the wrong argument class or shape; supply matching finite double data. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+x = [0, 1, 3, 4];
+w = ricemath.quad.weights_trapezoid_x(x);
+fprintf('Weights: %s\n', mat2str(w.'));
+```
+
+```text
+Weights: [0.5 1.5 1.5 0.5]
+```
+
+**Method:** Each weight is half of the sum of the two strips next to the sample.
+
+### `cumulative_trapezoid_x`
+
+**In plain words:** Gives the running area under a line of measured values when the distance between values changes. Use it for the total so far at each reading.
+
+**Call:** `c = ricemath.quad.cumulative_trapezoid_x(x, y)`. Arrays flatten in column order.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| x | double vector | X | Coordinates in supplied order | Finite and rising; at least 2 values |
+| y | double vector | Y | Measured values | Finite; same element count as x |
+
+**Result:** Double column vector with one value for each x. The first value is zero. The last value is the area that `trapezoid_x` gives.
+
+**Errors:** `ricemath:quad:invalid_input` for empty data, non-finite data, unequal lengths, or the wrong argument class or shape; supply matching finite double data. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+x = [0, 1, 3, 4];
+y = [1, 2, 4, 3];
+c = ricemath.quad.cumulative_trapezoid_x(x, y);
+fprintf('Running area: %s\n', mat2str(c.'));
+```
+
+```text
+Running area: [0 1.5 7.5 11]
+```
+
+**Method:** Joins adjacent samples with straight lines and adds each strip to the total so far.
+
+### `cumulative_trapezoid`
+
+**In plain words:** Gives the running area under a line of measured values that are the same distance apart.
+
+**Call:** `c = ricemath.quad.cumulative_trapezoid(y, dx)`. Arrays flatten in column order.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| y | double vector | Y | Measured values | Nonempty and finite |
+| dx | double scalar | X | Spacing between adjacent samples | Finite |
+
+**Result:** Double column vector with one value for each y. The first value is zero.
+
+**Errors:** `ricemath:quad:invalid_input` for empty data, non-finite data, unequal lengths, or the wrong argument class or shape; supply matching finite double data. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+y = [1, 2, 4, 3];
+c = ricemath.quad.cumulative_trapezoid(y, 0.5);
+fprintf('Running area: %s\n', mat2str(c.'));
+```
+
+```text
+Running area: [0 0.75 2.25 4]
+```
+
+**Method:** Joins adjacent samples with straight lines and adds each strip to the total so far.
+
+### `weights_simpson_x`
+
+**In plain words:** Gives the weight of each sample in the Simpson sum when the distance between values changes.
+
+**Call:** `w = ricemath.quad.weights_simpson_x(x)`. Arrays flatten in column order.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| x | double vector | X | Coordinates in supplied order | Finite and rising; at least 2 values |
+
+**Result:** Double column vector with one weight for each x, in X units.
+
+**Errors:** `ricemath:quad:invalid_input` for empty data, non-finite data, unequal lengths, or the wrong argument class or shape; supply matching finite double data. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+x = [0, 1, 3, 4];
+w = ricemath.quad.weights_simpson_x(x);
+fprintf('Sum of weights: %.4f\n', sum(w));
+```
+
+```text
+Sum of weights: 4.0000
+```
+
+**Method:** Uses parabolic panels. The weights add up to the length of the range.
+
+### `cumulative_simpson_x`
+
+**In plain words:** Gives the running area under a line of measured values when the distance between values changes, with Simpson panels.
+
+**Call:** `c = ricemath.quad.cumulative_simpson_x(x, y)`. Arrays flatten in column order.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| x | double vector | X | Coordinates in supplied order | Finite and rising; at least 2 values |
+| y | double vector | Y | Measured values | Finite; same element count as x |
+
+**Result:** Double column vector with one value for each x. The first value is zero.
+
+**Errors:** `ricemath:quad:invalid_input` for empty data, non-finite data, unequal lengths, or the wrong argument class or shape; supply matching finite double data. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+x = [0, 1, 3, 4];
+y = [1, 2, 4, 3];
+c = ricemath.quad.cumulative_simpson_x(x, y);
+fprintf('Running area: %s\n', mat2str(c.', 5));
+```
+
+```text
+Running area: [0 1.5 7.5 11.111]
+```
+
+**Method:** Adds the area of each Simpson panel to the total so far.
+
+### `weights_between`
+
+**In plain words:** Gives the weight of each sample for the area between two limits. Samples outside the limits get weight zero.
+
+**Call:** `w = ricemath.quad.weights_between(x, a, b)`. Arrays flatten in column order.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| x | double vector | X | Coordinates in supplied order | Finite and rising; at least 2 values |
+| a | double scalar | X | Lower limit | Finite |
+| b | double scalar | X | Upper limit | Finite |
+
+**Result:** Double column vector with one weight for each x.
+
+**Errors:** `ricemath:quad:invalid_input` for empty data, non-finite data, unequal lengths, or the wrong argument class or shape; supply matching finite double data. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+x = [0, 1, 3, 4];
+w = ricemath.quad.weights_between(x, 0.5, 3.5);
+fprintf('Weights: %s\n', mat2str(w.', 5));
+```
+
+```text
+Weights: [0.125 1.375 1.375 0.125]
+```
+
+**Method:** Cuts the trapezoid strips at the two limits.
+
+### `simpson_x`
+
+**In plain words:** Adds up the area under a line of measured values with Simpson panels when the distance between values changes.
+
+**Call:** `water = ricemath.quad.simpson_x(x, y)`. Arrays flatten in column order.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| x | double vector | X | Coordinates in supplied order | Finite and rising; at least 2 values |
+| y | double vector | Y | Measured values | Finite; same element count as x |
+
+**Result:** Double scalar area in X × Y units.
+
+**Errors:** `ricemath:quad:invalid_input` for empty data, non-finite data, unequal lengths, or the wrong argument class or shape; supply matching finite double data. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+x = [0, 1, 3, 4];
+y = [1, 2, 4, 3];
+water = ricemath.quad.simpson_x(x, y);
+fprintf('Area: %.4f\n', water);
+```
+
+```text
+Area: 11.1111
+```
+
+**Method:** Uses parabolic panels. No error estimate is returned.
+
+### `trapezoid_x_u`
+
+**In plain words:** Adds up the area under measured values with the trapezoid rule, and tells you how sure it is when each y has an uncertainty.
+
+**Call:** `r = ricemath.quad.trapezoid_x_u(x, y, u_y)`. Arrays flatten in column order.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| x | double vector | X | Coordinates in supplied order | Finite and rising; at least 2 values |
+| y | double vector | Y | Measured values | Finite; same element count as x |
+| u_y | double vector | Y | Standard deviation of each y | Finite and not negative; same element count as y |
+
+**Result:** Struct with `value` (area, X × Y units) and `uncertainty` (standard deviation of the area, same units).
+
+**Errors:** `ricemath:quad:invalid_input` for empty data, non-finite data, unequal lengths, or the wrong argument class or shape; supply matching finite double data. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+x = [0, 1, 3, 4];
+y = [1, 2, 4, 3];
+u = [0.1, 0.1, 0.2, 0.1];
+r = ricemath.quad.trapezoid_x_u(x, y, u);
+fprintf('Area: %.4f +/- %.4f\n', r.value, r.uncertainty);
+```
+
+```text
+Area: 11.0000 +/- 0.3428
+```
+
+**Method:** Adds the weighted uncertainties of the y values in quadrature. The x values are exact.
+
+### `simpson_x_u`
+
+**In plain words:** Adds up the area under measured values with Simpson panels, and tells you how sure it is when each y has an uncertainty.
+
+**Call:** `r = ricemath.quad.simpson_x_u(x, y, u_y)`. Arrays flatten in column order.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| x | double vector | X | Coordinates in supplied order | Finite and rising; at least 2 values |
+| y | double vector | Y | Measured values | Finite; same element count as x |
+| u_y | double vector | Y | Standard deviation of each y | Finite and not negative; same element count as y |
+
+**Result:** Struct with `value` and `uncertainty`, as for `trapezoid_x_u`.
+
+**Errors:** `ricemath:quad:invalid_input` for empty data, non-finite data, unequal lengths, or the wrong argument class or shape; supply matching finite double data. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+x = [0, 1, 3, 4];
+y = [1, 2, 4, 3];
+u = [0.1, 0.1, 0.2, 0.1];
+r = ricemath.quad.simpson_x_u(x, y, u);
+fprintf('Area: %.4f +/- %.4f\n', r.value, r.uncertainty);
+```
+
+```text
+Area: 11.1111 +/- 0.3500
+```
+
+**Method:** Adds the weighted uncertainties of the y values in quadrature. The x values are exact.
+
+### `integral_u_cov`
+
+**In plain words:** Adds up weighted values and gives the uncertainty from a full covariance matrix of the values.
+
+**Call:** `r = ricemath.quad.integral_u_cov(weights, y, cov)`. Arrays flatten in column order.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| weights | double vector | X | Weight of each sample | Finite |
+| y | double vector | Y | Measured values | Finite; same element count as weights |
+| cov | double vector | Y² | Covariance matrix, n × n values row by row | Finite; n × n values |
+
+**Result:** Struct with `value` and `uncertainty`.
+
+**Errors:** `ricemath:quad:invalid_input` for empty data, non-finite data, unequal lengths, or the wrong argument class or shape; supply matching finite double data. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+r = ricemath.quad.integral_u_cov([1, 2, 1], [1, 2, 3], eye(3));
+fprintf('Value: %.4f +/- %.4f\n', r.value, r.uncertainty);
+```
+
+```text
+Value: 8.0000 +/- 2.4495
+```
+
+**Method:** The value is the sum of weight times y. The uncertainty is the square root of w'Cw.
+
+### `integral_u_with_common`
+
+**In plain words:** Adds up weighted values when each y has an uncertainty and all y share one more uncertainty.
+
+**Call:** `r = ricemath.quad.integral_u_with_common(weights, y, u_y, u_common)`. Arrays flatten in column order.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| weights | double vector | X | Weight of each sample | Finite |
+| y | double vector | Y | Measured values | Finite; same element count as weights |
+| u_y | double vector | Y | Standard deviation of each y | Finite and not negative; same element count as y |
+| u_common | double scalar | Y | Uncertainty that all y share | Finite and not negative |
+
+**Result:** Struct with `value` and `uncertainty`.
+
+**Errors:** `ricemath:quad:invalid_input` for empty data, non-finite data, unequal lengths, or the wrong argument class or shape; supply matching finite double data. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+r = ricemath.quad.integral_u_with_common([1, 2, 1], [1, 2, 3], [0.1, 0.1, 0.1], 0.2);
+fprintf('Value: %.4f +/- %.4f\n', r.value, r.uncertainty);
+```
+
+```text
+Value: 8.0000 +/- 0.8367
+```
+
+**Method:** Adds the own uncertainties in quadrature, and the shared one in full correlation.
+
+### `trapezoid_xy_u`
+
+**In plain words:** Adds up the area under measured values with the trapezoid rule when both x and y have uncertainties.
+
+**Call:** `r = ricemath.quad.trapezoid_xy_u(x, u_x, y, u_y)`. Arrays flatten in column order.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| x | double vector | X | Coordinates in supplied order | Finite and rising; at least 2 values |
+| u_x | double vector | X | Standard deviation of each x | Finite and not negative; same element count as x |
+| y | double vector | Y | Measured values | Finite; same element count as x |
+| u_y | double vector | Y | Standard deviation of each y | Finite and not negative; same element count as y |
+
+**Result:** Struct with `value` and `uncertainty`.
+
+**Errors:** `ricemath:quad:invalid_input` for empty data, non-finite data, unequal lengths, or the wrong argument class or shape; supply matching finite double data. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+x = [0, 1, 3, 4];
+y = [1, 2, 4, 3];
+u = [0.1, 0.1, 0.2, 0.1];
+r = ricemath.quad.trapezoid_xy_u(x, 0.1 * ones(1, 4), y, u);
+fprintf('Area: %.4f +/- %.4f\n', r.value, r.uncertainty);
+```
+
+```text
+Area: 11.0000 +/- 0.5362
+```
+
+**Method:** Adds the uncertainties of x and y in quadrature through the partial derivatives of the sum.
+
+### `peak_area_with_baseline`
+
+**In plain words:** Gives the area of a peak above a straight baseline found from samples next to the peak, with its uncertainty.
+
+**Call:** `r = ricemath.quad.peak_area_with_baseline(x, y, u_y, i_start, i_end, n_base)`. Arrays flatten in column order.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| x | double vector | X | Coordinates in supplied order | Finite and rising; at least 2 values |
+| y | double vector | Y | Measured values | Finite; same element count as x |
+| u_y | double vector | Y | Standard deviation of each y | Finite and not negative; same element count as y |
+| i_start | integer | - | First index of the peak, from zero | Less than i_end |
+| i_end | integer | - | Last index of the peak, from zero | Less than the element count |
+| n_base | integer | - | Samples at each side used for the baseline | At least 1 |
+
+**Result:** Struct with `value` and `uncertainty`.
+
+**Errors:** `ricemath:quad:invalid_input` for empty data, non-finite data, unequal lengths, or the wrong argument class or shape; supply matching finite double data. The C boundary can also report `ricemath:quad:null_pointer`, `ricemath:quad:panic` or `ricemath:quad:unknown_error`. See [Errors](#errors).
+
+**Example:**
+
+```matlab
+r = ricemath.quad.peak_area_with_baseline(0:9, [1 1 1 4 6 4 1 1 1 1], 0.1 * ones(1, 10), 3, 6, 3);
+fprintf('Peak: %.4f +/- %.4f\n', r.value, r.uncertainty);
+```
+
+```text
+Peak: 8.0000 +/- 0.1732
+```
+
+**Method:** Fits a line to the baseline samples and subtracts it from the trapezoid area of the peak.
 
 ## Errors
 

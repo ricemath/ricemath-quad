@@ -14,6 +14,7 @@ citations:
     read: direct
   - source: "Piessens, R., de Doncker-Kapenga, E., Ueberhuber, C. W., Kahaner, D. K. (1983), QUADPACK: A Subroutine Package for Automatic Integration, Springer"
     locator: "missing"
+    work: quadpack1983
     read: none
   - source: "tools/oracle/rules.py of this repository (Kronrod nodes from the Stieltjes polynomial)"
     locator: "function kronrod"

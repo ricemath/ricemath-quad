@@ -47,6 +47,11 @@ const DEPTH: usize = 64;
 /// # See also
 ///
 /// [`filon_cos`] is the cosine weight; [`crate::ooura::ooura_sin()`] is the half-line rule.
+///
+/// # References
+///
+/// - Method: `docs/methods/filon.md#filon_sin`.
+/// - Source gap: `derivation of the panel rule and of the moments is not written in full`.
 pub fn filon_sin<T: Float, F: FnMut(T) -> T>(
     f: F,
     a: T,
@@ -84,6 +89,11 @@ pub fn filon_sin<T: Float, F: FnMut(T) -> T>(
 /// # See also
 ///
 /// [`filon_sin`] is the sine weight; [`crate::ooura::ooura_cos()`] is the half-line rule.
+///
+/// # References
+///
+/// - Method: `docs/methods/filon.md#filon_cos`.
+/// - Source gap: `derivation of the panel rule and of the moments is not written in full`.
 pub fn filon_cos<T: Float, F: FnMut(T) -> T>(
     f: F,
     a: T,

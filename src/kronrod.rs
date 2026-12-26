@@ -224,6 +224,12 @@ pub struct RuleEstimate<T> {
 /// - [`qag`](fn@crate::qag): adaptive subdivision with these pairs.
 /// - [`gauss_legendre`](fn@crate::gauss_legendre): a fixed Gauss rule, no estimate.
 /// - [`Pair::kronrod_points`]: the integrand calls of each pair.
+///
+/// # References
+///
+/// - Method: `docs/methods/kronrod.md#gauss_kronrod`.
+/// - `quadpack-netlib`: constants; locator `subroutines dqk15 to dqk61 (prologue, data statements and code)`; read: direct.
+/// - `quadpack1983`: see-also; locator `missing`; read: none.
 pub fn gauss_kronrod<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

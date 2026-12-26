@@ -51,6 +51,11 @@ use crate::{Error, Float, Integral, Options, Status};
 /// # See also
 ///
 /// [`crate::adaptive_simpson()`] refines locally; [`crate::tanh_sinh()`] skips endpoints.
+///
+/// # References
+///
+/// - Method: `docs/methods/romberg.md#romberg`.
+/// - Source gap: `the spec names only the classical Romberg method; no source was read`.
 pub fn romberg<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

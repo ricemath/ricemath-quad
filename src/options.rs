@@ -79,6 +79,10 @@ impl<T: Float> Options<T> {
     /// # See also
     ///
     /// [`Options::validate`] checks the fields before they are used.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/options.md#optionstolerance`.
     #[inline]
     pub fn tolerance(&self, v: T) -> T {
         self.epsabs.max(self.epsrel * v.abs())
@@ -120,6 +124,10 @@ impl<T: Float> Options<T> {
     /// # See also
     ///
     /// [`Options::tolerance`] computes the stopping threshold from valid fields.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/options.md#optionsvalidate`.
     pub fn validate(&self) -> Result<(), Error<T>> {
         let ok = |v: T| v.is_finite() && v >= T::ZERO;
         if !ok(self.epsabs) {

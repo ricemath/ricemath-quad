@@ -1,0 +1,83 @@
+# Works named by the public functions. `checked`: where the publication data were checked and the date, or "no".
+# Entries without `year` or `doi` have none that was checked.
+
+[quadpack1983]
+kind = "book"
+authors = ["Piessens, R.", "de Doncker-Kapenga, E.", "Ueberhuber, C. W.", "Kahaner, D. K."]
+title = "QUADPACK: A Subroutine Package for Automatic Integration"
+year = 1983
+publisher = "Springer"
+checked = "no"
+
+[quadpack-netlib]
+kind = "code"
+authors = ["Piessens, R.", "de Doncker, E."]
+title = "QUADPACK Fortran routines dqag, dqage, dqags, dqagse, dqagi, dqagie, dqk15 to dqk61, dqk15i, dqelg, dqpsrt (public domain)"
+url = "https://netlib.org/quadpack/"
+checked = "no"
+note = "Read by the authors of the seed; the files and their sha256 are in NOTICE and PROVENANCE.md. The routine dqagpe was not read."
+
+[takahasi1974]
+kind = "paper"
+authors = ["Takahasi, H.", "Mori, M."]
+title = "Double Exponential Formulas for Numerical Integration"
+year = 1973
+container = "Publications of the Research Institute for Mathematical Sciences"
+volume = "9"
+issue = "3"
+pages = "721-741"
+doi = "10.2977/prims/1195192451"
+checked = "Crossref register, 2026-12-25"
+note = "The register gives the year 1973; the specs cite 1974. The code does not use the year."
+
+[wynn1956]
+kind = "paper"
+authors = ["Wynn, P."]
+title = "On a Device for Computing the e m (S n ) Transformation"
+year = 1956
+container = "Mathematical Tables and Other Aids to Computation"
+volume = "10"
+issue = "54"
+pages = "91"
+doi = "10.2307/2002183"
+checked = "Crossref register, 2026-12-25"
+
+[ooura2005]
+kind = "paper"
+authors = ["Ooura, T."]
+title = "A Double Exponential Formula for the Fourier Transforms"
+year = 2005
+container = "Publications of the Research Institute for Mathematical Sciences"
+volume = "41"
+issue = "4"
+pages = "971-977"
+doi = "10.2977/prims/1145474603"
+checked = "Crossref register, 2026-12-25"
+
+[genzmalik]
+kind = "paper"
+authors = ["Genz, A. C.", "Malik, A. A."]
+title = "Adaptive rule of degree 7 and 5 for a box (cited by name in the specs)"
+checked = "no"
+
+[cartwright2017]
+kind = "paper"
+authors = ["Cartwright, K. V."]
+title = "Simpson's Rule Cumulative Integration with MS Excel and Irregularly-spaced Data"
+year = 2017
+container = "Journal of Mathematical Sciences and Mathematics Education"
+volume = "12"
+issue = "2"
+checked = "no"
+
+[scipy-1-16-3]
+kind = "code"
+authors = ["SciPy developers"]
+title = "scipy 1.16.3 (BSD-3-Clause): scipy.integrate.quad, tanhsinh, trapezoid, simpson (scipy/integrate/_quadrature.py)"
+checked = "no"
+
+[ricemath-oracle]
+kind = "code"
+authors = ["Rice, K. J."]
+title = "tools/oracle/rules.py of this repository (generator of the node and weight tables)"
+checked = "no"
