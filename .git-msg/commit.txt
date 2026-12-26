@@ -1,3 +1,0 @@
-QUAD-PHP-1: rustfmt tests/php_gate_step.rs
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
