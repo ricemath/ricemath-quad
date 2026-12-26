@@ -256,16 +256,18 @@ impl<T> Must<T> for Option<T> {
 
 /// Element `i` of a slice, or stop the run.
 fn at<T: Copy>(s: &[T], i: usize) -> T {
-    s.get(i).copied().must("missing column or index in a fixture row")
+    s.get(i)
+        .copied()
+        .must("missing column or index in a fixture row")
 }
 
 mod reference {
-    use super::{Must, at, fail, oscillatory_rows};
     use super::{
         CubBox, Error, Options, Status, Workspace, cauchy_pv, cauchy_pv_infinite, cubature,
         genz_malik_box, genz_malik_rule, nested2, nested3, tetrahedron_gauss, tetrahedron_sym2,
         triangle_gauss, triangle_sym2,
     };
+    use super::{Must, at, fail, oscillatory_rows};
 
     const CUBATURE_ROWS: &str = include_str!("../tests/fixtures/cubature.tsv");
     const PV_ROWS: &str = include_str!("../tests/fixtures/principal_value.tsv");
@@ -307,7 +309,8 @@ mod reference {
     }
 
     fn cub_exps(key: &str, prefix: &str) -> Vec<i32> {
-        key.get(prefix.len()..).must("short fixture key")
+        key.get(prefix.len()..)
+            .must("short fixture key")
             .split('_')
             .map(|s| s.parse().unwrap_or(0))
             .collect()
@@ -477,19 +480,27 @@ mod reference {
         for (key, _) in cub_keys("trimono_") {
             let e = cub_exps(&key, "trimono_");
             let want = cub_row(&key, 2);
-            let g = triangle_gauss(|x: f64, y: f64| x.powi(at(&e, 0)) * y.powi(at(&e, 1)), unit_tri, 4)
-                .must("triangle_gauss");
+            let g = triangle_gauss(
+                |x: f64, y: f64| x.powi(at(&e, 0)) * y.powi(at(&e, 1)),
+                unit_tri,
+                4,
+            )
+            .must("triangle_gauss");
             tg.add((g - want).abs(), 1e-15);
             if at(&e, 0) + at(&e, 1) <= 2 {
-                let s = triangle_sym2(|x: f64, y: f64| x.powi(at(&e, 0)) * y.powi(at(&e, 1)), unit_tri)
-                    .must("triangle_sym2");
+                let s = triangle_sym2(
+                    |x: f64, y: f64| x.powi(at(&e, 0)) * y.powi(at(&e, 1)),
+                    unit_tri,
+                )
+                .must("triangle_sym2");
                 ts.add((s - want).abs(), 1e-15);
             }
         }
         for (key, _) in cub_keys("tetmono_") {
             let e = cub_exps(&key, "tetmono_");
             let want = cub_row(&key, 3);
-            let f = |x: f64, y: f64, z: f64| x.powi(at(&e, 0)) * y.powi(at(&e, 1)) * z.powi(at(&e, 2));
+            let f =
+                |x: f64, y: f64, z: f64| x.powi(at(&e, 0)) * y.powi(at(&e, 1)) * z.powi(at(&e, 2));
             hg.add(
                 (tetrahedron_gauss(f, tet, 4).must("tetrahedron_gauss") - want).abs(),
                 1e-15,
