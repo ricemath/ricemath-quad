@@ -52,6 +52,9 @@ class Sample:
     def run(self, flag: str) -> tuple[int, str]:
         """Run the tool with one flag; return the exit code and stderr."""
         spec = importlib.util.spec_from_file_location("bibliography_tool", TOOL)
+        if spec is None or spec.loader is None:
+            msg = "cannot load tools/bibliography.py"
+            raise RuntimeError(msg)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         old = sys.argv
