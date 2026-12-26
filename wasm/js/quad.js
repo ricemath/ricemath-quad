@@ -181,7 +181,7 @@ export async function load(source) {
         options.maxEvaluations === undefined ? fallback.maxEvaluations : options.maxEvaluations), integral);
     }
     /** Corners are a flat array of `corners * dimension` numbers, one corner after the other.
-     * @param {number} routine @param {(x: Point) => number} f @param {Samples} vertices
+     * @param {number} routine @param {(x: number[]) => number} f @param {Samples} vertices
      * @param {number} corners @param {number} dimension @param {number} order */
     function simplex(routine, f, vertices, corners, dimension, order) {
       uint(order);
