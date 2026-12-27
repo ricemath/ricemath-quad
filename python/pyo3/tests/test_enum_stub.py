@@ -98,8 +98,10 @@ def test_stub_check_finds_a_missing_name(package: ModuleType) -> None:
 def test_stub_check_finds_missing_field_and_noninteger_member(package: ModuleType) -> None:
     """Detect both missing class fields and noninteger enum members."""
     source = STUB.read_text(encoding="utf-8")
-    changed = source.replace("class Integral:", "class Integral:\n    no_such_field: float", 1).replace(
-        "class Pair(IntEnum):", "class Pair(IntEnum):\n    BAD = 'x'", 1
+    changed = (
+        source.replace("class Integral:", "class Integral:\n    no_such_field: float", 1).replace(
+            "class Pair(IntEnum):", "class Pair(IntEnum):\n    BAD = 'x'", 1
+        )
     )
     problems = _problems(changed, package)
     assert "missing field: Integral.no_such_field" in problems
