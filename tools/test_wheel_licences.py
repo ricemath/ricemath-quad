@@ -7,6 +7,7 @@ refused. Also checks the check script on a wheel with a right copy, a changed co
 Run by tools/gate.sh with: python3 -I tools/test_wheel_licences.py
 """
 
+import importlib.util
 import pathlib
 import sys
 import tempfile
@@ -15,9 +16,14 @@ import zipfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOOLS = ROOT / "tools" / "python"
 WORKFLOWS = ROOT / ".github" / "workflows"
-sys.path.insert(0, str(TOOLS))
 
-import check_wheel_licences
+_SPEC = importlib.util.spec_from_file_location(
+    "check_wheel_licences", TOOLS / "check_wheel_licences.py"
+)
+if _SPEC is None or _SPEC.loader is None:
+    sys.exit("test_wheel_licences: cannot load tools/python/check_wheel_licences.py")
+check_wheel_licences = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(check_wheel_licences)
 
 STAGE = "tools/python/stage_licences.sh"
 CHECK = "tools/python/check_wheel_licences.py"
@@ -64,10 +70,11 @@ def jobs_of(text: str) -> dict[str, str]:
 
 def find_problems(text: str) -> list[str]:
     """Return the problems of one workflow text; an empty list means it is right."""
-    problems = []
-    for step in steps_of(text):
-        if "maturin build" in step and STAGE not in step:
-            problems.append("a step runs maturin build without " + STAGE)
+    problems = [
+        "a step runs maturin build without " + STAGE
+        for step in steps_of(text)
+        if "maturin build" in step and STAGE not in step
+    ]
     for name, body in jobs_of(text).items():
         if "maturin build" not in body:
             continue
@@ -128,7 +135,7 @@ def test_check_script() -> None:
     root = check_wheel_licences.ROOT
     right = {name: (root / name).read_bytes() for name in LICENCES}
     crlf = {name: data.replace(b"\n", b"\r\n") for name, data in right.items()}
-    changed = dict(right)
+    changed = right.copy()
     changed["NOTICE"] = right["NOTICE"] + b"changed\n"
     with tempfile.TemporaryDirectory() as tmp:
         folder = pathlib.Path(tmp)
