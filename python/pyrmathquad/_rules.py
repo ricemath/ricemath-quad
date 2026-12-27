@@ -5,25 +5,16 @@ import ctypes as ct
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import IntEnum
 from functools import partial
 from inspect import Parameter, Signature
 from numbers import Real
 from typing import Any, cast
 
 from . import _native as native
+from ._enums import Pair, Status
 from ._errors import check
 
 _CALLBACK_ERROR = BaseException
-
-
-Status = IntEnum(
-    "Status",
-    "CONVERGED SUBDIVISION_LIMIT ROUNDOFF BAD_INTEGRAND "
-    "NO_CONVERGENCE DIVERGENT EVALUATION_LIMIT UNKNOWN",
-    start=0,
-)
-Pair = IntEnum("Pair", "GK15 GK21 GK31 GK41 GK51 GK61", start=1)
 
 
 @dataclass(frozen=True)
