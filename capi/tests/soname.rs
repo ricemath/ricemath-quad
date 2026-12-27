@@ -7,12 +7,21 @@ use std::process::Command;
 
 const SHORT_NAME: &str = "libricemath_quad_capi.so";
 
-/// Finds the built shared library in the profile folder (target/<profile>/) above this test binary.
+/// Builds the shared library with `cargo build --offline -p CRATE` (so an old file in target/ is
+/// never used), then returns its path in target/debug (CARGO_TARGET_DIR when it is set).
 fn built_library() -> Option<PathBuf> {
-    let exe = std::env::current_exe().ok()?;
-    exe.ancestors()
-        .map(|dir| dir.join(SHORT_NAME))
-        .find(|candidate| candidate.is_file())
+    let status = Command::new(env!("CARGO"))
+        .args(["build", "--offline", "-p", env!("CARGO_PKG_NAME")])
+        .status()
+        .ok()?;
+    if !status.success() {
+        return None;
+    }
+    let target = std::env::var_os("CARGO_TARGET_DIR").map(PathBuf::from).unwrap_or_else(|| {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("target")
+    });
+    let lib = target.join("debug").join(SHORT_NAME);
+    lib.is_file().then_some(lib)
 }
 
 /// Lists the `Library soname:` and `Shared library:` values of `readelf -d`.
@@ -42,7 +51,7 @@ fn shared_library_has_short_soname() {
     let lib = built_library();
     assert!(
         lib.is_some(),
-        "no {SHORT_NAME} above the test binary: build the cdylib with `cargo build -p ricemath-quad-capi` first"
+        "cargo build of ricemath-quad-capi did not produce {SHORT_NAME} in target/debug"
     );
     let Some(lib) = lib else {
         return;
@@ -61,7 +70,7 @@ fn program_linked_by_full_path_needs_only_short_name() {
     let lib = built_library();
     assert!(
         lib.is_some(),
-        "no {SHORT_NAME} above the test binary: build the cdylib with `cargo build -p ricemath-quad-capi` first"
+        "cargo build of ricemath-quad-capi did not produce {SHORT_NAME} in target/debug"
     );
     let Some(lib) = lib else {
         return;
