@@ -59,13 +59,10 @@ def test_member_and_plain_integer_give_equal_results(layer: str) -> None:
 def test_wrong_integer_gives_the_same_error_class_and_text(layer: str) -> None:
     """Check invalid integer inputs raise matching errors."""
     module = _layer(layer)
-    try:
+    with pytest.raises(InvalidInputError) as caught:
         module.qag(lambda x: x, 0.0, 1.0, pair=99)
-    except InvalidInputError as error:
-        assert type(error).__name__ == "InvalidInputError"
-        assert error.reason == "pair must be 1 to 6"
-    else:
-        pytest.fail("invalid pair did not raise InvalidInputError")
+    assert caught.type is InvalidInputError
+    assert caught.value.reason == "pair must be 1 to 6"
 
 
 @pytest.mark.parametrize("layer", LAYERS)
