@@ -459,9 +459,13 @@ test("Given ci.yml, when read, then both events run one pinned gate job", () => 
 
 const setup = readFileSync(new URL("gate-setup.sh", import.meta.url), "utf8");
 const toolInstalls =
-  /apt-get|apt |pip|npm|cpanm|cargo install|rustup|go install|\balr\b|\bsudo\b|\bgem\b|\bbrew\b|\bsnap\b/;
+  /\b(apt-get|apt|pip|pip3|npm|cpanm|rustup|alr|sudo|gem|brew|snap)\b|cargo install|go install/;
+const setupCommands = setup
+  .split("\n")
+  .filter((line) => !line.trim().startsWith("#"))
+  .join("\n");
 test("Given gate-setup.sh, when read, then it installs no tool", () => {
-  assert.doesNotMatch(setup, toolInstalls);
+  assert.doesNotMatch(setupCommands, toolInstalls);
   assert.match(setup, /cargo fetch --locked/);
 });
 test("Given a gate-setup.sh with an apt install, when checked, then it fails", () => {
