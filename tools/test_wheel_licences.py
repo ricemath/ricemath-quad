@@ -39,10 +39,8 @@ def steps_of(text: str) -> list[str]:
     """Split the text of a workflow into its steps: each step starts with `      - `."""
     chunks: list[str] = []
     for line in text.splitlines():
-        if (
-            line.startswith("      - ")
-            or line.startswith("  ")
-            and not line.startswith("   ")
+        if line.startswith("      - ") or (
+            line.startswith("  ") and not line.startswith("   ")
         ):
             chunks.append(line + "\n")
         elif chunks:
@@ -118,7 +116,9 @@ def test_changed_copy_is_refused() -> None:
     """Given a copy of wheels.yml with the stage or the check removed, the test refuses it."""
     text = (WORKFLOWS / "wheels.yml").read_text(encoding="utf-8")
     no_stage = text.replace(f"bash {STAGE}\n", "", 1)
-    no_check = "".join(line for line in text.splitlines(True) if CHECK not in line)
+    no_check = "".join(
+        line for line in text.splitlines(keepends=True) if CHECK not in line
+    )
     if not any(STAGE in step and "maturin build" in step for step in steps_of(text)):
         fail("the real workflow has no staging step")
     if not find_problems(no_stage):
@@ -131,7 +131,7 @@ def test_changed_copy_is_refused() -> None:
 
 
 def test_check_script() -> None:
-    """Given wheels with right, changed and missing licence files, the check accepts only right ones."""
+    """Given wheels with right, changed and missing licence files, the check accepts right ones."""
     root = check_wheel_licences.ROOT
     right = {name: (root / name).read_bytes() for name in LICENCES}
     crlf = {name: data.replace(b"\n", b"\r\n") for name, data in right.items()}

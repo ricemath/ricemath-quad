@@ -37,7 +37,7 @@ def licence_members(names: list[str], name: str) -> list[str]:
 
 
 def wheel_problems(path: pathlib.Path, root: pathlib.Path = ROOT) -> list[str]:
-    """Return the problems of one wheel; an empty list means each licence file is there and equal."""
+    """Return the problems of one wheel; an empty list means the licence files are equal."""
     problems = []
     with zipfile.ZipFile(path) as wheel:
         names = wheel.namelist()
@@ -47,11 +47,11 @@ def wheel_problems(path: pathlib.Path, root: pathlib.Path = ROOT) -> list[str]:
             if not members:
                 problems.append(f"{path.name}: no *.dist-info/licenses/{name}")
                 continue
-            for member in members:
-                if normal(wheel.read(member)) != expected:
-                    problems.append(
-                        f"{path.name}: {member} differs from {name} in the root"
-                    )
+            problems.extend(
+                f"{path.name}: {member} differs from {name} in the root"
+                for member in members
+                if normal(wheel.read(member)) != expected
+            )
     return problems
 
 
@@ -77,7 +77,8 @@ def main(argv: list[str]) -> int:
     if problems:
         return 1
     print(
-        f"check_wheel_licences: each wheel in {argv[1]} holds LICENSE-MIT, LICENSE-APACHE and NOTICE"
+        f"check_wheel_licences: each wheel in {argv[1]} holds "
+        "LICENSE-MIT, LICENSE-APACHE and NOTICE"
     )
     return 0
 
