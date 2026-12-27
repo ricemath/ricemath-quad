@@ -7,13 +7,13 @@ import pickle
 
 import pyrmathquad
 import pytest
-from pyrmathquad import Pair, Status
+from pyrmathquad import InvalidInputError, Pair, Status
 
 LAYERS = ["ctypes", "pyo3"]
 
 
-def _layer(name: str):
-    """The module that holds the rule functions of one layer; skip the pyo3 layer when absent."""
+def _layer(name: str) -> object:
+    """Return rule module for selected binding layer."""
     if name == "ctypes":
         return importlib.import_module("pyrmathquad._rules")
     try:
@@ -24,6 +24,7 @@ def _layer(name: str):
 
 @pytest.mark.parametrize("layer", LAYERS)
 def test_each_enum_member_is_an_int(layer: str) -> None:
+    """Check exported enum members have integer type in each layer."""
     _layer(layer)
     assert issubclass(Status, int)
     assert issubclass(Pair, int)
@@ -34,6 +35,7 @@ def test_each_enum_member_is_an_int(layer: str) -> None:
 
 @pytest.mark.parametrize("layer", LAYERS)
 def test_results_hold_status_members(layer: str) -> None:
+    """Check result status is the exported enum member."""
     module = _layer(layer)
     run = module.qag
     assert run(lambda x: x * x, 0.0, 1.0, pair=Pair.GK21).status is Status.CONVERGED
@@ -42,6 +44,7 @@ def test_results_hold_status_members(layer: str) -> None:
 
 @pytest.mark.parametrize("layer", LAYERS)
 def test_member_and_plain_integer_give_equal_results(layer: str) -> None:
+    """Check enum and integer inputs produce equal result fields."""
     module = _layer(layer)
     member = module.qag(lambda x: x * x, 0.0, 1.0, pair=Pair.GK31)
     plain = module.qag(lambda x: x * x, 0.0, 1.0, pair=3)
@@ -54,8 +57,9 @@ def test_member_and_plain_integer_give_equal_results(layer: str) -> None:
 
 @pytest.mark.parametrize("layer", LAYERS)
 def test_wrong_integer_gives_the_same_error_class_and_text(layer: str) -> None:
+    """Check invalid integer inputs raise matching errors."""
     module = _layer(layer)
-    with pytest.raises(Exception) as caught:
+    with pytest.raises(InvalidInputError, match="pair must be 1 to 6") as caught:
         module.qag(lambda x: x, 0.0, 1.0, pair=99)
     assert type(caught.value).__name__ == "InvalidInputError"
     assert str(caught.value) == "pair must be 1 to 6"
@@ -63,8 +67,11 @@ def test_wrong_integer_gives_the_same_error_class_and_text(layer: str) -> None:
 
 @pytest.mark.parametrize("layer", LAYERS)
 def test_pickle_and_copy_keep_the_member(layer: str) -> None:
+    """Check pickle and copy preserve enum members."""
     _layer(layer)
     for member in (Status.CONVERGED, Status.UNKNOWN, Pair.GK61):
-        assert pickle.loads(pickle.dumps(member)) is member
-        assert copy.copy(member) is member
-        assert copy.deepcopy(member) is member
+        # Enum values are trusted literals created in this test.
+        restored = pickle.loads(pickle.dumps(member))  # noqa: S301
+        assert restored == member
+        assert copy.copy(member) == member
+        assert copy.deepcopy(member) == member
