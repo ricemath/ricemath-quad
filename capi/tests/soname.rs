@@ -8,7 +8,7 @@ use std::process::Command;
 const SHORT_NAME: &str = "libricemath_quad_capi.so";
 
 /// Builds the shared library with `cargo build --offline -p CRATE` (so an old file in target/ is
-/// never used), then returns its path in target/debug (CARGO_TARGET_DIR when it is set).
+/// never used), then returns its path in target/debug (`CARGO_TARGET_DIR` when it is set).
 fn built_library() -> Option<PathBuf> {
     let status = Command::new(env!("CARGO"))
         .args(["build", "--offline", "-p", env!("CARGO_PKG_NAME")])
@@ -17,13 +17,10 @@ fn built_library() -> Option<PathBuf> {
     if !status.success() {
         return None;
     }
-    let target = std::env::var_os("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("..")
-                .join("target")
-        });
+    let target = std::env::var_os("CARGO_TARGET_DIR").map_or_else(
+        || Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("target"),
+        PathBuf::from,
+    );
     let lib = target.join("debug").join(SHORT_NAME);
     lib.is_file().then_some(lib)
 }
