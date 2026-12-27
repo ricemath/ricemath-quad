@@ -25,7 +25,9 @@ def _problems(stub_source: str, package) -> list[str]:
                 names: list[str] = []
                 if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef):
                     names = [item.name]
-                elif isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
+                elif isinstance(item, ast.AnnAssign) and isinstance(
+                    item.target, ast.Name
+                ):
                     names = [item.target.id]
                 elif isinstance(item, ast.Assign):
                     names = [t.id for t in item.targets if isinstance(t, ast.Name)]
@@ -33,9 +35,11 @@ def _problems(stub_source: str, package) -> list[str]:
                     if name.startswith("__") and name.endswith("__"):
                         continue
                     # Exception attributes are set per instance; only methods are class attributes.
-                    if isinstance(cls, type) and issubclass(cls, BaseException):
-                        if not isinstance(item, ast.FunctionDef):
-                            continue
+                    is_exception = isinstance(cls, type) and issubclass(
+                        cls, BaseException
+                    )
+                    if is_exception and not isinstance(item, ast.FunctionDef):
+                        continue
                     if not hasattr(cls, name):
                         found.append(f"missing field: {node.name}.{name}")
                 if bases == ["IntEnum"]:
@@ -57,7 +61,9 @@ def test_stub_matches_built_package(package) -> None:
 
 
 def test_stub_check_finds_a_missing_name(package, tmp_path: Path) -> None:
-    changed = STUB.read_text(encoding="utf-8") + "\ndef no_such_function() -> None: ...\n"
+    changed = (
+        STUB.read_text(encoding="utf-8") + "\ndef no_such_function() -> None: ...\n"
+    )
     assert "missing name: no_such_function" in _problems(changed, package)
 
 

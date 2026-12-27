@@ -31,7 +31,11 @@ pub(crate) enum Status {
 }
 /// The member of the Python enum `name` (`Status`) for `code`.
 pub(crate) fn member(py: Python<'_>, name: &str, code: u32) -> PyResult<Py<PyAny>> {
-    Ok(py.import("pyrmathquad._enums")?.getattr(name)?.call1((code,))?.unbind())
+    Ok(py
+        .import("pyrmathquad._enums")?
+        .getattr(name)?
+        .call1((code,))?
+        .unbind())
 }
 #[rustfmt::skip]
 macro_rules! record { ($name:ident, $($field:ident: $t:ty),+) => {
@@ -59,7 +63,13 @@ pub(crate) struct Integral {
 impl Integral {
     #[new]
     fn new(value: f64, abserr: f64, evaluations: u32, steps: u32, status: u32) -> Self {
-        Self { value, abserr, evaluations, steps, status_code: status }
+        Self {
+            value,
+            abserr,
+            evaluations,
+            steps,
+            status_code: status,
+        }
     }
     #[getter]
     fn status(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
