@@ -17,12 +17,7 @@ fn built_library() -> Option<PathBuf> {
 
 /// Lists the `Library soname:` and `Shared library:` values of `readelf -d`.
 fn dynamic_entries(path: &Path, key: &str) -> Vec<String> {
-    let Some(out) = Command::new("readelf")
-        .arg("-d")
-        .arg(path)
-        .output()
-        .ok()
-    else {
+    let Some(out) = Command::new("readelf").arg("-d").arg(path).output().ok() else {
         return Vec::new();
     };
     assert!(
