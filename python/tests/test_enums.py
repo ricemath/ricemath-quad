@@ -4,6 +4,7 @@
 import copy
 import importlib
 import pickle
+from types import ModuleType
 
 import pyrmathquad
 import pytest
@@ -12,7 +13,7 @@ from pyrmathquad import InvalidInputError, Pair, Status
 LAYERS = ["ctypes", "pyo3"]
 
 
-def _layer(name: str) -> object:
+def _layer(name: str) -> ModuleType:
     """Return rule module for selected binding layer."""
     if name == "ctypes":
         return importlib.import_module("pyrmathquad._rules")

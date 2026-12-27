@@ -46,10 +46,12 @@ def _member_problems(node: ast.ClassDef, cls: type) -> list[str]:
     if [ast.unparse(base) for base in node.bases] != ["IntEnum"]:
         return []
     found: list[str] = []
-    for item in node.body:
-        for name in _names(item):
-            if not _is_dunder(name) and not isinstance(getattr(cls, name, None), int):
-                found.extend([f"member not int: {node.name}.{name}"])
+    members = [name for item in node.body for name in _names(item) if not _is_dunder(name)]
+    found.extend(
+        f"member not int: {node.name}.{name}"
+        for name in members
+        if not isinstance(getattr(cls, name, None), int)
+    )
     return found
 
 
@@ -91,17 +93,12 @@ def test_stub_check_finds_a_missing_name(package: ModuleType) -> None:
     assert "missing name: no_such_function" in _problems(changed, package)
 
 
-def test_stub_check_finds_a_missing_field(package: ModuleType) -> None:
-    """Detect a missing class field."""
-    changed = STUB.read_text(encoding="utf-8").replace(
+def test_stub_check_finds_missing_field_and_noninteger_member(package: ModuleType) -> None:
+    """Detect both missing class fields and noninteger enum members."""
+    source = STUB.read_text(encoding="utf-8")
+    changed = source.replace(
         "class Integral:", "class Integral:\n    no_such_field: float", 1
-    )
-    assert "missing field: Integral.no_such_field" in _problems(changed, package)
-
-
-def test_stub_check_finds_a_member_that_is_not_an_int(package: ModuleType) -> None:
-    """Detect an enum member that is not an integer."""
-    changed = STUB.read_text(encoding="utf-8").replace(
-        "class Pair(IntEnum):", "class Pair(IntEnum):\n    BAD = 'x'", 1
-    )
-    assert "member not int: Pair.BAD" in _problems(changed, package)
+    ).replace("class Pair(IntEnum):", "class Pair(IntEnum):\n    BAD = 'x'", 1)
+    problems = _problems(changed, package)
+    assert "missing field: Integral.no_such_field" in problems
+    assert "member not int: Pair.BAD" in problems
