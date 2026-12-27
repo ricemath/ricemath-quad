@@ -9,7 +9,7 @@ description = "Calculate the area under a curve from a Python function or measur
 keywords = ["integration", "quadrature", "numerical", "scientific", "sampled-data", "quadpack"]
 readme = "README.md"
 license = "MIT OR Apache-2.0"
-license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+license-files = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
 requires-python = ">=3.11"
 dependencies = []
 classifiers = [
