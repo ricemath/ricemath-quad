@@ -37,6 +37,8 @@ The include line is:
 #include "ricemath_quad.h"
 ```
 
+A program finds the shared library through an rpath or a standard system folder, not through the build folder: the library names itself by its file name (`libricemath_quad_capi.so` on Linux, `@rpath/libricemath_quad_capi.dylib` on macOS). Link with `-L` and the library folder, and the program then runs from wherever the library is installed.
+
 ## Prebuilt archives
 
 Get the archives from [GitHub Releases](https://github.com/ricemath/ricemath-quad/releases).
