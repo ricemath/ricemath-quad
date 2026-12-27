@@ -21,14 +21,22 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 
 
 def fail(message: str) -> None:
+    """Stop the test with a message."""
     sys.exit(f"test_build_sdist: {message}")
 
 
-def run_script(out: pathlib.Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
-    # Fixed argv list, no shell; the only variable part is the temporary output folder.
-    return subprocess.run(
+def run_script(
+    out: pathlib.Path, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
+    """Run the build script with a fixed argv list and no shell."""
+    run_tool = subprocess.run  # fixed argv list, no shell; only the output folder varies
+    return run_tool(
         ["bash", str(SCRIPT), str(out)],
-        cwd=ROOT, capture_output=True, text=True, env=env, check=False,
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
     )
 
 
@@ -44,12 +52,14 @@ def add_copies() -> list[pathlib.Path]:
 
 
 def remove_copies(copies: list[pathlib.Path]) -> None:
+    """Delete the copies this test made."""
     for path in copies:
         if path.exists():
             path.unlink()
 
 
 def archive_root_counts(out: pathlib.Path) -> dict[str, int]:
+    """Count how often each licence file appears at the root of the one archive in out."""
     archives = sorted(out.glob("*.tar.gz"))
     if len(archives) != 1:
         fail(f"expected one archive, found {[str(a) for a in archives]}")
@@ -81,8 +91,10 @@ def test_copies_present_builds_and_restores() -> None:
             shutil.rmtree(out, ignore_errors=True)
     finally:
         remove_copies(copies)
-    print("test_build_sdist: copies present: exit 0, one copy of each licence file in the archive, "
-          "copies restored")
+    print(
+        "test_build_sdist: copies present: exit 0, one copy of each licence file in the "
+        "archive, copies restored"
+    )
 
 
 def test_copies_restored_after_failure() -> None:
@@ -128,7 +140,9 @@ def test_no_workflow_runs_maturin_sdist_directly() -> None:
         fail("the sdist job does not call tools/python/build_sdist.sh")
     if any(f"cp {name}" in body for name in LICENCES):
         fail("the sdist job copies a licence file into python/")
-    print("test_build_sdist: no workflow runs maturin sdist directly; the sdist job calls the script")
+    print(
+        "test_build_sdist: no workflow runs maturin sdist directly; the sdist job calls the script"
+    )
 
 
 if __name__ == "__main__":
