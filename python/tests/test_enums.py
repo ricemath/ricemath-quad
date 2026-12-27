@@ -61,8 +61,10 @@ def test_wrong_integer_gives_the_same_error_class_and_text(layer: str) -> None:
     module = _layer(layer)
     with pytest.raises(InvalidInputError) as caught:
         module.qag(lambda x: x, 0.0, 1.0, pair=99)
-    assert caught.type is InvalidInputError
-    assert caught.value.reason == "pair must be 1 to 6"
+    error_type = caught.type
+    error_reason = caught.value.reason
+    assert error_type is InvalidInputError
+    assert error_reason == "pair must be 1 to 6"
 
 
 @pytest.mark.parametrize("layer", LAYERS)
