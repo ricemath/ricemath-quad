@@ -16,7 +16,7 @@ RICEMATH_QUAD_INCLUDE=/path/to/capi/include RICEMATH_QUAD_LIBDIR=/path/to/librar
 
 - R 4.1 or later is required.
 - `RICEMATH_QUAD_INCLUDE` is the folder with `ricemath_quad.h`.
-- `RICEMATH_QUAD_LIBDIR` is the folder with `libricemath_quad_capi`.
+- `RICEMATH_QUAD_LIBDIR` is the folder with the static library `libricemath_quad_capi.a`. The package links it in, so the build folder is not needed after the install.
 - Load the package with `library(ricemathquad)`.
 
 ## Quick start
