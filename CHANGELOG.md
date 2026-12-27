@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Wheels carry the licence files: `tools/python/stage_licences.sh` copies `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` into `python/` before each `maturin build` in `wheels.yml` and in the gate; `tools/python/check_wheel_licences.py FOLDER` checks each wheel's `*.dist-info/licenses/` before the upload and in the gate. `tools/test_wheel_licences.py` checks the workflow steps and the check script.
 - Source package: `tools/python/build_sdist.sh` builds the Python source package in `python/`, moving `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` out of `python/` for the build and putting them back on exit (also after a failure). The gate and the `sdist` job of `wheels.yml` both use it; `tools/test_build_sdist.py` checks it and fails when a workflow runs `maturin sdist` directly. The `sdist` job no longer copies the licence files.
 - Package test: the gate and `release-ci.yml` run `cargo test` in the unpacked crate package; tests that read the repository (documents, lint, generators) are left out of `include` and still run in `tools/gate.sh`: `tests/php_gate_step.rs`, `tests/readme_for_users.rs`, `tests/validation_report_coverage.rs`, with the earlier `benchmarks_doc`, `doc_examples`, `generated_table_formatting`, `sverif` and `validation_pages`.
 - CI: the GitHub gate (`ci.yml`) runs for pushes to `main`, `dev-*` and `release/**` and for tags, not for each `task/...` branch; each branch has its gate on the local computer before the merge.

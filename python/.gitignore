@@ -1,6 +1,7 @@
 # Copies and outputs that setup.py makes at build time.
 /LICENSE-MIT
 /LICENSE-APACHE
+/NOTICE
 /build/
 /*.egg-info/
 /pyrmathquad/_lib/

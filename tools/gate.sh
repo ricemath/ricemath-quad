@@ -791,6 +791,7 @@ step "Python: wheel build, install and replay"
 if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
   python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheels", "target/wheel-venv", "target/wheel-run", "python/build", "python/pyrmathquad/__pycache__")]'
   # python/pyproject.toml builds with maturin: the pyo3 module pyrmathquad._native_pyo3 and the ctypes layer.
+  bash tools/python/stage_licences.sh
   (cd python && CARGO_TARGET_DIR="$PWD/../target/wheel-build" CARGO_BUILD_JOBS=2 maturin build --offline --locked --release -i python3 -o ../target/wheels)
   WHEELS=$(find target/wheels -name '*.whl')
   test "$(printf '%s\n' "$WHEELS" | wc -l)" -eq 1 || fail "expected exactly one wheel: $WHEELS"
@@ -798,6 +799,7 @@ if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
     target/wheels/pyrmathquad-0.1.2-cp311-abi3-*.whl) ;;
     *) fail "unexpected wheel name: $WHEELS" ;;
   esac
+  python3 -I tools/python/check_wheel_licences.py target/wheels
   python3 -I -m zipfile -l "$WHEELS" | grep -q 'pyrmathquad/_native_pyo3' || fail "wheel has no pyrmathquad/_native_pyo3 module"
   python3 -I -m zipfile -l "$WHEELS" | grep -q 'pyrmathquad/_native.py' || fail "wheel has no ctypes layer"
   python3 -m venv --system-site-packages target/wheel-venv
@@ -844,6 +846,7 @@ python3 -I tools/gen_keep.py --check
 python3 -I tools/test_gen_keep.py
 python3 -c 'import shutil; shutil.rmtree("target/sdist", ignore_errors=True)'
 python3 -I tools/test_build_sdist.py
+python3 -I tools/test_wheel_licences.py
 CARGO_TARGET_DIR="$PWD/target/sdist-build" bash tools/python/build_sdist.sh target/sdist
 python3 -I - <<'PYTHON'
 import glob
