@@ -32,6 +32,10 @@ def _problems(stub_source: str, package) -> list[str]:
                 for name in names:
                     if name.startswith("__") and name.endswith("__"):
                         continue
+                    # Exception attributes are set per instance; only methods are class attributes.
+                    if isinstance(cls, type) and issubclass(cls, BaseException):
+                        if not isinstance(item, ast.FunctionDef):
+                            continue
                     if not hasattr(cls, name):
                         found.append(f"missing field: {node.name}.{name}")
                 if bases == ["IntEnum"]:
