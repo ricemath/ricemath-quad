@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Status and Pair are one IntEnum in both layers: members are int, plain integers work."""
 
+import _pickle
 import copy
 import importlib
 import pickle
@@ -71,7 +72,8 @@ def test_pickle_and_copy_keep_the_member(layer: str) -> None:
     """Check pickle and copy preserve enum members."""
     _layer(layer)
     for member in (Status.CONVERGED, Status.UNKNOWN, Pair.GK61):
-        restored = pickle.loads(pickle.dumps(member))
+        payload = pickle.dumps(member)
+        restored = _pickle.loads(payload)
         assert restored == member
         assert copy.copy(member) == member
         assert copy.deepcopy(member) == member
