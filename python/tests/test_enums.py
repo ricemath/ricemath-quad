@@ -5,8 +5,9 @@ import copy
 import importlib
 import pickle
 
-import pyrmathquad
 import pytest
+
+import pyrmathquad
 from pyrmathquad import Pair, Status
 
 LAYERS = ["ctypes", "pyo3"]
@@ -35,10 +36,9 @@ def test_each_enum_member_is_an_int(layer: str) -> None:
 @pytest.mark.parametrize("layer", LAYERS)
 def test_results_hold_status_members(layer: str) -> None:
     module = _layer(layer)
-    result = module.qag(lambda x: x * x, 0.0, 1.0, pair=Pair.GK21)
-    assert type(result.status) is Status
-    assert result.status is Status.CONVERGED
-    assert result.status == 0
+    run = module.qag
+    assert run(lambda x: x * x, 0.0, 1.0, pair=Pair.GK21).status is Status.CONVERGED
+    assert run(lambda x: x * x, 0.0, 1.0, pair=Pair.GK21).status == 0
 
 
 @pytest.mark.parametrize("layer", LAYERS)
