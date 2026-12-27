@@ -2,6 +2,7 @@
 """Structured exceptions for native return codes."""
 
 import ctypes as ct
+from typing import Any
 
 from ._native import lib
 
@@ -20,7 +21,8 @@ class NonFiniteValueError(QuadError):
 
     def __init__(self, x: float, value: float) -> None:
         super().__init__(2)
-        self.x, self.value = x, value
+        self.x: float = x
+        self.value: float = value
 
 
 class InvalidInputError(QuadError):
@@ -29,7 +31,7 @@ class InvalidInputError(QuadError):
     def __init__(self, reason: str) -> None:
         super().__init__(3)
         self.reason = reason
-        self.args = (reason,)
+        self.args: tuple[Any, ...] = (reason,)
 
 
 def check(code: int, detail: ct.Structure) -> None:

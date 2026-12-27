@@ -775,6 +775,9 @@ test -z "$(git ls-files ada/obj build-tmp docs/gate-logs)" || fail "git tracks g
 
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python; ruff format --config tools/lint/ruff.toml --check python
+step "Python: every public name of pyrmathquad has a complete type (pyright --verifytypes)"
+command -v pyright >/dev/null 2>&1 || fail "required tool pyright is missing: install it to check python/ types (not skipped)"
+PYTHONPATH=python pyright --verifytypes pyrmathquad --ignoreexternal || fail "pyright --verifytypes pyrmathquad: completeness is below 100 percent"
 step "Python: package tests under pytest (ctypes over the C library)"
 cargo clippy --offline --locked $J -p ricemath-quad-capi --features catalog --all-targets -- -D warnings
 cargo build --offline --locked $J --release -p ricemath-quad-capi --features catalog --target-dir target/python
