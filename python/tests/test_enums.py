@@ -72,7 +72,7 @@ def test_pickle_and_copy_keep_the_member(layer: str) -> None:
     _layer(layer)
     for member in (Status.CONVERGED, Status.UNKNOWN, Pair.GK61):
         # Enum values are trusted literals created in this test.
-        restored = pickle.loads(pickle.dumps(member))
+        restored = pickle.loads(pickle.dumps(member))  # noqa: S301
         assert restored == member
         assert copy.copy(member) == member
         assert copy.deepcopy(member) == member
