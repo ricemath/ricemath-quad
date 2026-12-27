@@ -26,7 +26,11 @@ fn dynamic_entries(path: &Path, key: &str) -> Vec<String> {
         .arg(path)
         .output()
         .expect("readelf runs");
-    assert!(out.status.success(), "readelf -d failed on {}", path.display());
+    assert!(
+        out.status.success(),
+        "readelf -d failed on {}",
+        path.display()
+    );
     String::from_utf8_lossy(&out.stdout)
         .lines()
         .filter_map(|line| {
@@ -43,7 +47,12 @@ fn dynamic_entries(path: &Path, key: &str) -> Vec<String> {
 fn shared_library_has_short_soname() {
     let lib = built_library();
     let sonames = dynamic_entries(&lib, "Library soname:");
-    assert_eq!(sonames, vec![SHORT_NAME.to_string()], "SONAME of {}", lib.display());
+    assert_eq!(
+        sonames,
+        vec![SHORT_NAME.to_string()],
+        "SONAME of {}",
+        lib.display()
+    );
 }
 
 #[test]
