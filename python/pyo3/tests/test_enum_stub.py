@@ -47,11 +47,9 @@ def _member_problems(node: ast.ClassDef, cls: type) -> list[str]:
         return []
     found: list[str] = []
     members = [name for item in node.body for name in _names(item) if not _is_dunder(name)]
-    found.extend(
-        f"member not int: {node.name}.{name}"
-        for name in members
-        if not isinstance(getattr(cls, name, None), int)
-    )
+    for name in members:
+        if not isinstance(getattr(cls, name, None), int):
+            found.append(f"member not int: {node.name}.{name}")
     return found
 
 
