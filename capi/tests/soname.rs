@@ -17,9 +17,13 @@ fn built_library() -> Option<PathBuf> {
     if !status.success() {
         return None;
     }
-    let target = std::env::var_os("CARGO_TARGET_DIR").map(PathBuf::from).unwrap_or_else(|| {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("target")
-    });
+    let target = std::env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("..")
+                .join("target")
+        });
     let lib = target.join("debug").join(SHORT_NAME);
     lib.is_file().then_some(lib)
 }
