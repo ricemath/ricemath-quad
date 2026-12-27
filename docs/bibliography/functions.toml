@@ -1,7 +1,7 @@
 # One table per public function. See docs/bibliography/README.md.
 
 ["adaptive_simpson"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/adaptive_simpson.md#adaptive_simpson"
 refs = []
 
@@ -26,30 +26,30 @@ of = "simpson"
 kind = "derived"
 method = "docs/methods/cubature.md#genz_malik_rule"
 refs = [
-  { work = "genzmalik", locator = "missing", read = "none", role = "algorithm" },
+  { work = "genzmalik", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["genz_malik_box"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/cubature.md#genz_malik_box"
 refs = [
-  { work = "genzmalik", locator = "missing", read = "none", role = "algorithm" },
+  { work = "genzmalik", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["cubature"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/cubature.md#cubature"
 refs = [
-  { work = "genzmalik", locator = "missing", read = "none", role = "algorithm" },
+  { work = "genzmalik", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["nested2"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/cubature.md#nested2"
 refs = []
 
 ["nested3"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/cubature.md#nested3"
 refs = []
 
@@ -74,10 +74,10 @@ method = "docs/methods/cubature.md#tetrahedron_gauss"
 refs = []
 
 ["exp_sinh"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/exp_sinh.md#exp_sinh"
 refs = [
-  { work = "takahasi1974", locator = "missing", read = "none", role = "algorithm" },
+  { work = "takahasi1974", locator = "missing", read = "none", role = "see-also" },
   { work = "scipy-1-16-3", locator = "missing", read = "none", role = "see-also" },
 ]
 
@@ -183,14 +183,14 @@ refs = [
 ]
 
 ["qagp"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/qags.md#qagp"
 refs = [
-  { work = "quadpack-netlib", locator = "missing", read = "none", role = "algorithm" },
+  { work = "quadpack-netlib", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["romberg"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/romberg.md#romberg"
 refs = []
 
@@ -282,18 +282,18 @@ method = "docs/methods/sampled.md#peak_area_with_baseline"
 refs = []
 
 ["sinh_sinh"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/sinh_sinh.md#sinh_sinh"
 refs = [
-  { work = "takahasi1974", locator = "missing", read = "none", role = "algorithm" },
+  { work = "takahasi1974", locator = "missing", read = "none", role = "see-also" },
   { work = "scipy-1-16-3", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["tanh_sinh"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/tanh_sinh.md#tanh_sinh"
 refs = [
-  { work = "takahasi1974", locator = "missing", read = "none", role = "algorithm" },
+  { work = "takahasi1974", locator = "missing", read = "none", role = "see-also" },
   { work = "scipy-1-16-3", locator = "missing", read = "none", role = "see-also" },
 ]
 

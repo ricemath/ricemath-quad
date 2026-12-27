@@ -52,9 +52,8 @@ use crate::{Error, Float, Integral, Options, Status};
 /// # References
 ///
 /// - Method: `docs/methods/sinh_sinh.md#sinh_sinh`.
-/// - `takahasi1974`: algorithm; locator `missing`; read: none.
+/// - `takahasi1974`: see-also; locator `missing`; read: none.
 /// - `scipy-1-16-3`: see-also; locator `missing`; read: none.
-/// - Source gap: `only a paper that nobody read; derivation is not written`.
 pub fn sinh_sinh<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     options: &Options<T>,

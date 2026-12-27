@@ -106,9 +106,13 @@ Equations: for a pair of strips h0, h1: ((h0 + h1)/6) [(2 - h1/h0), (h0 + h1)^2/
 
 Steps: pairs of strips from the start; the last strip when the count of samples is even uses the last-interval formula. Two points use the trapezoid weights.
 
+Derivation: take three samples at t = 0, h0, h0 + h1 =: s (shift x so that the first is 0). The Lagrange parabola is p(t) = y0 L0(t) + y1 L1(t) + y2 L2(t) with L0 = (t - h0)(t - s)/(h0 s), L1 = t (t - s)/(h0 (-h1)) = t (s - t)/(h0 h1) and L2 = t (t - h0)/(s h1). The weight of a sample is the integral of its basis polynomial. For a pair of strips integrate over [0, s]: the integral of t^2 over [0, s] is s^3/3 and of t is s^2/2. For L1: the integral of t (s - t) is s^3/2 - s^3/3 = s^3/6, so w1 = s^3/(6 h0 h1) = ((h0 + h1)/6) (h0 + h1)^2/(h0 h1). For L0: the integral of (t - h0)(t - s) = t^2 - (h0 + s) t + h0 s is s^3/3 - (h0 + s) s^2/2 + h0 s^2 = -s^3/6 + h0 s^2/2 = (s^2/6)(3 h0 - s) = (s^2/6)(2 h0 - h1); divided by h0 s this is w0 = (s/6)(2 - h1/h0). By the mirror symmetry (swap h0 and h1) w2 = (s/6)(2 - h0/h1). The three add to s, as they must for the exactness of the constant. Last single interval (the number of samples is even): the parabola of the last three samples (h0, h1 the last two strips) is integrated over the last strip [h0, s] only. With L0, L1, L2 as above, the integral over [h0, s] gives (h1/6) [-h1^2/(h0 (h0 + h1)), (h1 + 3 h0)/h0, (2 h1 + 3 h0)/(h0 + h1)] (the three weights add to h1). The rule is exact for every polynomial of degree 2, because the parabola through three points of a degree 2 polynomial is the polynomial itself. For equal strips h0 = h1 = h the pair weights are h/3 [1, 4, 1]. The weights of the pairs are added into the samples they share, so an interior pair end gets the sum of two parts.
+
 ## simpson_x
 
 Calculates the integral of samples at given x with piecewise parabolas: the sum of the weights of `weights_simpson_x` times y; two points use the trapezoid rule.
+
+Derivation: the integral of the piecewise parabola through the samples is linear in y, so it is sum w_i y_i with the weights of `weights_simpson_x` (see its derivation: each pair of strips integrates its Lagrange parabola, and an even number of samples integrates the parabola of the last three samples over the last strip only). The sum is the integral of that curve over [x_0, x_{n-1}]; for a polynomial of degree 2 or less it is exact.
 
 ## cumulative_simpson_x
 
@@ -116,14 +120,20 @@ Gives the running integral with piecewise parabolas.
 
 Steps: the strip i >= 1 uses the parabola through x_{i-1}, x_i, x_{i+1}; the first strip uses x_0, x_1, x_2; n = 2 uses the trapezoid rule.
 
+Derivation: out[i] is the integral from x_0 to x_i of a piecewise parabola, built strip by strip: out[i + 1] = out[i] + the integral of one parabola over the strip [x_i, x_{i+1}]. For the first strip the parabola is the one through x_0, x_1, x_2, integrated over [x_0, x_1]: with h0 = x_1 - x_0 and h1 = x_2 - x_1 the weights are (h0/6) [(2 h0 + 3 h1)/(h0 + h1), (h0 + 3 h1)/h1, -h0^2/(h1 (h0 + h1))] (the mirror of the last-interval weights of `weights_simpson_x`). For a later strip the parabola is the one through x_{i-1}, x_i, x_{i+1}, integrated over its last strip [x_i, x_{i+1}]: the last-interval weights of `weights_simpson_x` with h0 = x_i - x_{i-1} and h1 = x_{i+1} - x_i. Each step is exact for a polynomial of degree 2.
+
 ## weights_between
 
 Gives weights for the integral of the piecewise-linear curve over `[a, b]` inside the sample range.
 
 Steps: per strip, the integral of the straight line over the part of the strip inside `[a, b]`; a cut point shares its weight between its two neighbours.
 
+Derivation: on the strip [x_i, x_{i+1}] of width h the piecewise-linear curve is y_i (1 - s) + y_{i+1} s with s = (x - x_i)/h. Take the part [lo, hi] of the strip inside [a, b], with s_lo = (lo - x_i)/h and s_hi = (hi - x_i)/h. The integral over x is h times the integral over s from s_lo to s_hi, which is (hi - lo) times the mean of the line, that is (hi - lo)/2 times its value at s_lo plus its value at s_hi (a line is its own trapezoid). So the part adds (hi - lo)/2 ((1 - s_lo) + (1 - s_hi)) to the weight of y_i and (hi - lo)/2 (s_lo + s_hi) to the weight of y_{i+1}. A strip outside [a, b] has lo >= hi and adds nothing. The weights are the sum over the strips; for a = x_0 and b = x_{n-1} they are the weights of `weights_trapezoid_x`. Example: x = (0, 1, 3), a = 0.5, b = 2 gives (0.125, 1.125, 0.25).
+
 ## peak_area_with_baseline
 
 Gives the peak area above a straight baseline and its uncertainty.
 
 Steps: the baseline passes through (mean x, mean y) of the n_base samples ending at i_start and of those starting at i_end; the area is the trapezoid integral of y - baseline from x[i_start] to x[i_end]; u^2 = sum w_i^2 u_i^2.
+
+Derivation: the baseline passes through (xa, ya) and (xb, yb), the means of the n_base samples that end at i_start and of the n_base samples that start at i_end. At the midpoint m of [x_s, x_e] (x_s = x[i_start], x_e = x[i_end]) the line has the value (1 - c) ya + c yb with c = (m - xa)/(xb - xa). The integral of a line over [x_s, x_e] is its value at the midpoint times the width W = x_e - x_s, so the baseline area is W (1 - c) ya + W c yb. This is linear in the samples: each sample of the first window has the weight W (1 - c)/n_base, each of the second window W c/n_base. The area of the samples is the trapezoid integral from x_s to x_e, in which the sample i has the weight (left strip + right strip)/2 for the strips inside [x_s, x_e]. The peak area is the difference, so the weight of the sample i is w_i = (trapezoid weight) - (baseline weight); a sample in both sets (i_start is in the first window, i_end in the second) has both parts. The value is sum w_i y_i. Because it is a linear form of independent samples, u^2 = sum w_i^2 u_i^2 (first-order propagation, see `trapezoid_x_u`).

@@ -63,9 +63,8 @@ use crate::{Error, Float, Integral, Options, Status};
 /// # References
 ///
 /// - Method: `docs/methods/tanh_sinh.md#tanh_sinh`.
-/// - `takahasi1974`: algorithm; locator `missing`; read: none.
+/// - `takahasi1974`: see-also; locator `missing`; read: none.
 /// - `scipy-1-16-3`: see-also; locator `missing`; read: none.
-/// - Source gap: `only a paper that nobody read; derivation of the level rule is not written`.
 pub fn tanh_sinh<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

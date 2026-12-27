@@ -51,7 +51,7 @@ const DEPTH: usize = 64;
 /// # References
 ///
 /// - Method: `docs/methods/filon.md#filon_sin`.
-/// - Source gap: `derivation of the panel rule and of the moments is not written in full`.
+/// - Source gap: `differs from the source: the task text gives the classical Filon rule (a parabola on each pair of strips, factors alpha, beta, gamma of theta = omega h), but the code uses degree 4 interpolation at five Chebyshev-Lobatto nodes per panel with moments of x^k sin and x^k cos; derivation of the panel rule and of the moments is not written in full`.
 pub fn filon_sin<T: Float, F: FnMut(T) -> T>(
     f: F,
     a: T,
@@ -93,7 +93,7 @@ pub fn filon_sin<T: Float, F: FnMut(T) -> T>(
 /// # References
 ///
 /// - Method: `docs/methods/filon.md#filon_cos`.
-/// - Source gap: `derivation of the panel rule and of the moments is not written in full`.
+/// - Source gap: `differs from the source: the task text gives the classical Filon rule (a parabola on each pair of strips, factors alpha, beta, gamma of theta = omega h), but the code uses degree 4 interpolation at five Chebyshev-Lobatto nodes per panel with moments of x^k sin and x^k cos; derivation of the panel rule and of the moments is not written in full`.
 pub fn filon_cos<T: Float, F: FnMut(T) -> T>(
     f: F,
     a: T,
