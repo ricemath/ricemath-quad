@@ -843,7 +843,8 @@ step "Python: source package (sdist) holds the Rust sources and no built library
 python3 -I tools/gen_keep.py --check
 python3 -I tools/test_gen_keep.py
 python3 -c 'import shutil; shutil.rmtree("target/sdist", ignore_errors=True)'
-(cd python && CARGO_TARGET_DIR="$PWD/../target/sdist-build" maturin sdist --out ../target/sdist)
+python3 -I tools/test_build_sdist.py
+CARGO_TARGET_DIR="$PWD/target/sdist-build" bash tools/python/build_sdist.sh target/sdist
 python3 -I - <<'PYTHON'
 import glob
 import sys
