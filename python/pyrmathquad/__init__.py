@@ -11,6 +11,7 @@ same public names, signatures and error classes.
 
 from pkgutil import extend_path
 
+from ._enums import Pair, Status
 from ._missing import LibraryNotFoundError
 
 # A source checkout on PYTHONPATH next to an unpacked pyo3 wheel: find the compiled module in
