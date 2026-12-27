@@ -5,9 +5,8 @@ import copy
 import importlib
 import pickle
 
-import pytest
-
 import pyrmathquad
+import pytest
 from pyrmathquad import Pair, Status
 
 LAYERS = ["ctypes", "pyo3"]
