@@ -17,7 +17,7 @@ TOOLS = ROOT / "tools" / "python"
 WORKFLOWS = ROOT / ".github" / "workflows"
 sys.path.insert(0, str(TOOLS))
 
-import check_wheel_licences  # noqa: E402
+import check_wheel_licences
 
 STAGE = "tools/python/stage_licences.sh"
 CHECK = "tools/python/check_wheel_licences.py"
@@ -33,7 +33,11 @@ def steps_of(text: str) -> list[str]:
     """Split the text of a workflow into its steps: each step starts with `      - `."""
     chunks: list[str] = []
     for line in text.splitlines():
-        if line.startswith("      - ") or line.startswith("  ") and not line.startswith("   "):
+        if (
+            line.startswith("      - ")
+            or line.startswith("  ")
+            and not line.startswith("   ")
+        ):
             chunks.append(line + "\n")
         elif chunks:
             chunks[-1] += line + "\n"
@@ -46,7 +50,11 @@ def jobs_of(text: str) -> dict[str, str]:
     jobs: dict[str, str] = {}
     current = None
     for line in rest.splitlines():
-        if line.startswith("  ") and not line.startswith("   ") and line.strip().endswith(":"):
+        if (
+            line.startswith("  ")
+            and not line.startswith("   ")
+            and line.strip().endswith(":")
+        ):
             current = line.strip()[:-1]
             jobs[current] = ""
         if current is not None:
@@ -66,7 +74,9 @@ def find_problems(text: str) -> list[str]:
         if CHECK not in body:
             problems.append(f"job {name} builds wheels without " + CHECK)
             continue
-        if "upload-artifact" in body and body.index(CHECK) > body.index("upload-artifact"):
+        if "upload-artifact" in body and body.index(CHECK) > body.index(
+            "upload-artifact"
+        ):
             problems.append(f"job {name} checks its wheels after the upload")
     return problems
 
@@ -101,14 +111,16 @@ def test_changed_copy_is_refused() -> None:
     """Given a copy of wheels.yml with the stage or the check removed, the test refuses it."""
     text = (WORKFLOWS / "wheels.yml").read_text(encoding="utf-8")
     no_stage = text.replace(f"bash {STAGE}\n", "", 1)
-    no_check = text.replace(f"python -I {CHECK} wheelhouse\n", "", 1)
+    no_check = "".join(line for line in text.splitlines(True) if CHECK not in line)
     if not any(STAGE in step and "maturin build" in step for step in steps_of(text)):
         fail("the real workflow has no staging step")
     if not find_problems(no_stage):
         fail("a step without the staging call was not refused")
     if not find_problems(no_check):
         fail("a job without the check call was not refused")
-    print("test_wheel_licences: a copy without the staging or the check call is refused")
+    print(
+        "test_wheel_licences: a copy without the staging or the check call is refused"
+    )
 
 
 def test_check_script() -> None:
@@ -137,7 +149,9 @@ def test_check_script() -> None:
         make_wheel(folder, {"LICENSE-MIT": right["LICENSE-MIT"]})
         if not check_wheel_licences.folder_problems(folder):
             fail("a wheel with missing licence files was not refused")
-    print("test_wheel_licences: the check accepts right copies and refuses changed or missing ones")
+    print(
+        "test_wheel_licences: the check accepts right copies and refuses changed or missing ones"
+    )
 
 
 if __name__ == "__main__":

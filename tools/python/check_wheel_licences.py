@@ -26,7 +26,12 @@ def licence_members(names: list[str], name: str) -> list[str]:
     found = []
     for member in names:
         parts = member.split("/")
-        if len(parts) == 3 and parts[0].endswith(".dist-info") and parts[1] == "licenses" and parts[2] == name:
+        if (
+            len(parts) == 3
+            and parts[0].endswith(".dist-info")
+            and parts[1] == "licenses"
+            and parts[2] == name
+        ):
             found.append(member)
     return found
 
@@ -44,7 +49,9 @@ def wheel_problems(path: pathlib.Path, root: pathlib.Path = ROOT) -> list[str]:
                 continue
             for member in members:
                 if normal(wheel.read(member)) != expected:
-                    problems.append(f"{path.name}: {member} differs from {name} in the root")
+                    problems.append(
+                        f"{path.name}: {member} differs from {name} in the root"
+                    )
     return problems
 
 
@@ -69,7 +76,9 @@ def main(argv: list[str]) -> int:
         print(f"check_wheel_licences: {problem}", file=sys.stderr)
     if problems:
         return 1
-    print(f"check_wheel_licences: each wheel in {argv[1]} holds LICENSE-MIT, LICENSE-APACHE and NOTICE")
+    print(
+        f"check_wheel_licences: each wheel in {argv[1]} holds LICENSE-MIT, LICENSE-APACHE and NOTICE"
+    )
     return 0
 
 
