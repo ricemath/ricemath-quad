@@ -356,6 +356,9 @@ python3 -I tools/check_fixtures.py
 step "each public function has a spec, each spec names a function module (standard-library check)"
 python3 -I tools/check_specs.py
 
+step "NOTICE carries the licence texts of the compiled crates (standard-library check)"
+python3 -I tools/third_party_notices.py --check
+
 step "sources and methods of every public function (standard-library check)"
 python3 -I tools/bibliography.py --check
 python3 -I -m unittest discover -s tests/bibliography -p "test_*.py"

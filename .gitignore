@@ -26,3 +26,6 @@ __pycache__/
 /octave-workspace
 swift/.build/
 .git-msg/
+python/NOTICE
+python/LICENSE-MIT
+python/LICENSE-APACHE
