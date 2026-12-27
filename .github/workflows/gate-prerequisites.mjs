@@ -449,58 +449,52 @@ test("Given ci.yml, when read, then both events run one pinned gate job", () => 
   assert.match(workflow, /runs-on: ubuntu-24\.04/);
   assert.match(
     workflow,
-    /toolchain: 1\.100\.1\n\s+components: clippy, rustfmt/,
-  );
-  assert.match(workflow, /node-version: 22/);
-  assert.match(workflow, /go-version: '1\.26\.11'\n\s+cache: false/);
-  assert.match(
-    workflow,
     /run: bash \.github\/workflows\/gate-setup\.sh[\s\S]*run: node --test \.github\/workflows\/gate-prerequisites\.mjs[\s\S]*run: nice -n 10 tools\/gate\.sh/,
   );
   const uses = workflow.split("\n").filter((line) => line.includes("uses:"));
-  assert.equal(uses.length, 4);
+  assert.equal(uses.length, 1);
   for (const line of uses)
     assert.match(line, /uses: [\w/-]+@[0-9a-f]{40} # \S+/);
 });
 
 const setup = readFileSync(new URL("gate-setup.sh", import.meta.url), "utf8");
-const fromImage = new Set(
-  "bash cargo cc c++ g++ gcc go node perl prove python3 rustup".split(" "),
-);
-const providers = {
-  "aarch64-linux-gnu-gcc": /gcc-aarch64-linux-gnu/,
-  gnat: /gnat/,
-  gnatcheck: /gnatcheck/,
-  gnatformat: /gnatformat/,
-  gnatprove: /gnatprove/,
-  gprbuild: /gprbuild/,
-  "clang-tidy": /clang-tidy/,
-  cobc: /gnucobol3/,
-  cppcheck: /cppcheck/,
-  fpm: /\bfpm\b/,
-  gfortran: /gfortran/,
-  gofumpt: /mvdan\.cc\/gofumpt@v\d/,
-  goimports: /x\/tools\/cmd\/goimports@v\d/,
-  "golangci-lint": /golangci-lint\/v2\/cmd\/golangci-lint@v\d/,
-  maturin: /maturin==\d/,
-  perlcritic: /libperl-critic-perl/,
-  perltidy: /Perl::Tidy@\d{8}/,
-  "qemu-aarch64": /qemu-user/,
-  R: /r-base/,
-  Rscript: /r-base/,
-  ruff: /ruff==\d/,
-  staticcheck: /honnef\.co\/go\/tools\/cmd\/staticcheck@v\d/,
-  tsc: /typescript@\d/,
-  eslint: /eslint@\d/,
-  prettier: /prettier@\d/,
-};
-test("the setup installs every tool that the gate uses", () => {
-  for (const name of tools) {
-    if (fromImage.has(name)) continue;
-    assert.ok(providers[name], `no setup rule for tool ${name}`);
-    assert.match(setup, providers[name], `setup does not install ${name}`);
-  }
-  assert.doesNotMatch(setup, /\bperltidy\b/, "perltidy needs a fixed version");
+const toolInstalls =
+  /\b(apt-get|apt|pip|pip3|npm|cpanm|rustup|alr|sudo|gem|brew|snap)\b|cargo install|go install/;
+const setupCommands = setup
+  .split("\n")
+  .filter((line) => !line.trim().startsWith("#"))
+  .join("\n");
+test("Given gate-setup.sh, when read, then it installs no tool", () => {
+  assert.doesNotMatch(setupCommands, toolInstalls);
+  assert.match(setup, /cargo fetch --locked/);
+});
+test("Given a gate-setup.sh with an apt install, when checked, then it fails", () => {
+  assert.match("sudo apt-get install -y clang-tidy\n", toolInstalls);
+});
+test("Given ci.yml, when read, then the gate job runs in the shared image by digest", () => {
+  const workflow = readFileSync(new URL("./ci.yml", import.meta.url), "utf8");
+  assert.match(
+    workflow,
+    /^    container:\n      image: ghcr\.io\/ricemath\/ricemath-gate@sha256:[0-9a-f]{64}$/m,
+  );
+  assert.match(
+    workflow,
+    /image: ghcr\.io\/ricemath\/ricemath-gate@sha256:a4e8213b5523a5cd964912e30b0a91e267bc463c813272a43bc2542c72945046\n/,
+  );
+});
+test("Given ci.yml, when read, then the checkout has fetch-depth 0", () => {
+  const workflow = readFileSync(new URL("./ci.yml", import.meta.url), "utf8");
+  assert.match(
+    workflow,
+    /uses: actions\/checkout@[0-9a-f]{40} # v[\d.]+\n\s+with:\n\s+fetch-depth: 0\n/,
+  );
+});
+test("Given ci.yml, when read, then safe.directory is set for the workspace", () => {
+  const workflow = readFileSync(new URL("./ci.yml", import.meta.url), "utf8");
+  assert.match(
+    workflow,
+    /run: git config --global --add safe\.directory "\$GITHUB_WORKSPACE"/,
+  );
 });
 
 const workflowNames = ["release-ci.yml", "wheels.yml", "c-release.yml"];
