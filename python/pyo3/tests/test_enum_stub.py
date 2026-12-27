@@ -4,6 +4,7 @@
 import ast
 import importlib
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -11,7 +12,7 @@ STUB = Path(__file__).resolve().parents[2] / "pyrmathquad" / "_native_pyo3.pyi"
 
 
 def _names(item: ast.stmt) -> list[str]:
-    """The names a stub class body item declares (method, annotated field or assignment)."""
+    """Return names declared by a stub class body item."""
     if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef):
         return [item.name]
     if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
@@ -48,7 +49,7 @@ def _member_problems(node: ast.ClassDef, cls: type) -> list[str]:
     for item in node.body:
         for name in _names(item):
             if not _is_dunder(name) and not isinstance(getattr(cls, name, None), int):
-                found.append(f"member not int: {node.name}.{name}")
+                found.extend([f"member not int: {node.name}.{name}"])
     return found
 
 
@@ -59,7 +60,7 @@ def _class_problems(node: ast.ClassDef, cls: type) -> list[str]:
     return found
 
 
-def _problems(stub_source: str, package) -> list[str]:
+def _problems(stub_source: str, package: ModuleType) -> list[str]:
     """Each way the stub and the package disagree; an empty list means they agree."""
     found: list[str] = []
     for node in ast.parse(stub_source).body:
@@ -74,29 +75,32 @@ def _problems(stub_source: str, package) -> list[str]:
 
 
 @pytest.fixture(scope="module")
-def package():
+def package() -> ModuleType:
+    """Load compiled package module."""
     return importlib.import_module("pyrmathquad._native_pyo3")
 
 
-def test_stub_matches_built_package(package) -> None:
+def test_stub_matches_built_package(package: ModuleType) -> None:
+    """Check the stub against the built package."""
     assert not _problems(STUB.read_text(encoding="utf-8"), package)
 
 
-def test_stub_check_finds_a_missing_name(package) -> None:
-    changed = (
-        STUB.read_text(encoding="utf-8") + "\ndef no_such_function() -> None: ...\n"
-    )
+def test_stub_check_finds_a_missing_name(package: ModuleType) -> None:
+    """Detect a missing public name."""
+    changed = STUB.read_text(encoding="utf-8") + "\ndef no_such_function() -> None: ...\n"
     assert "missing name: no_such_function" in _problems(changed, package)
 
 
-def test_stub_check_finds_a_missing_field(package) -> None:
+def test_stub_check_finds_a_missing_field(package: ModuleType) -> None:
+    """Detect a missing class field."""
     changed = STUB.read_text(encoding="utf-8").replace(
         "class Integral:", "class Integral:\n    no_such_field: float", 1
     )
     assert "missing field: Integral.no_such_field" in _problems(changed, package)
 
 
-def test_stub_check_finds_a_member_that_is_not_an_int(package) -> None:
+def test_stub_check_finds_a_member_that_is_not_an_int(package: ModuleType) -> None:
+    """Detect an enum member that is not an integer."""
     changed = STUB.read_text(encoding="utf-8").replace(
         "class Pair(IntEnum):", "class Pair(IntEnum):\n    BAD = 'x'", 1
     )
