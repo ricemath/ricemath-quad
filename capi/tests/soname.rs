@@ -7,20 +7,16 @@ use std::process::Command;
 
 const SHORT_NAME: &str = "libricemath_quad_capi.so";
 
-/// Finds the built shared library next to this test binary (target/<profile>/).
+/// Finds the built shared library in the profile folder (target/<profile>/) above this test binary.
 fn built_library() -> PathBuf {
     let exe = std::env::current_exe().expect("test binary path");
-    let profile_dir = exe
-        .parent()
-        .and_then(Path::parent)
-        .expect("target profile folder");
-    let lib = profile_dir.join(SHORT_NAME);
-    assert!(
-        lib.is_file(),
-        "missing {}: build the cdylib with `cargo build -p ricemath-quad-capi` first",
-        lib.display()
-    );
-    lib
+    let found = exe
+        .ancestors()
+        .map(|dir| dir.join(SHORT_NAME))
+        .find(|candidate| candidate.is_file());
+    found.unwrap_or_else(|| {
+        panic!("no {SHORT_NAME} above {}: build the cdylib with `cargo build -p ricemath-quad-capi` first", exe.display())
+    })
 }
 
 /// Lists the `Library soname:` and `Shared library:` values of `readelf -d`.
@@ -61,8 +57,8 @@ fn program_linked_by_full_path_needs_only_short_name() {
     let cc = std::env::var("CC").unwrap_or_else(|_| "cc".to_string());
     let status = Command::new(&cc)
         .arg(&src)
-        .arg(&lib)
         .arg("-Wl,--no-as-needed")
+        .arg(&lib)
         .arg("-o")
         .arg(&prog)
         .status()
