@@ -27,7 +27,7 @@ def test_each_enum_member_is_an_int(layer: str) -> None:
     _layer(layer)
     assert issubclass(Status, int)
     assert issubclass(Pair, int)
-    for member in [*Status, *Pair]:
+    for member in (*Status, *Pair):
         assert isinstance(member, int)
         assert isinstance(member, pyrmathquad.Status | pyrmathquad.Pair)
 

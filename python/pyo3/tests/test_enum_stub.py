@@ -10,42 +10,64 @@ import pytest
 STUB = Path(__file__).resolve().parents[2] / "pyrmathquad" / "_native_pyo3.pyi"
 
 
+def _names(item: ast.stmt) -> list[str]:
+    """The names a stub class body item declares (method, annotated field or assignment)."""
+    if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef):
+        return [item.name]
+    if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
+        return [item.target.id]
+    if isinstance(item, ast.Assign):
+        return [t.id for t in item.targets if isinstance(t, ast.Name)]
+    return []
+
+
+def _is_dunder(name: str) -> bool:
+    return name.startswith("__") and name.endswith("__")
+
+
+def _field_problems(node: ast.ClassDef, cls: type, item: ast.stmt) -> list[str]:
+    """Each declared name of one class body item that the class lacks."""
+    # Exception attributes are set per instance; only methods are class attributes.
+    is_exception = issubclass(cls, BaseException)
+    found: list[str] = []
+    for name in _names(item):
+        if _is_dunder(name):
+            continue
+        if is_exception and not isinstance(item, ast.FunctionDef):
+            continue
+        if not hasattr(cls, name):
+            found.append(f"missing field: {node.name}.{name}")
+    return found
+
+
+def _member_problems(node: ast.ClassDef, cls: type) -> list[str]:
+    """Each IntEnum member of the class that is not an int."""
+    if [ast.unparse(base) for base in node.bases] != ["IntEnum"]:
+        return []
+    found: list[str] = []
+    for item in node.body:
+        for name in _names(item):
+            if not _is_dunder(name) and not isinstance(getattr(cls, name, None), int):
+                found.append(f"member not int: {node.name}.{name}")
+    return found
+
+
+def _class_problems(node: ast.ClassDef, cls: type) -> list[str]:
+    found = _member_problems(node, cls)
+    for item in node.body:
+        found.extend(_field_problems(node, cls, item))
+    return found
+
+
 def _problems(stub_source: str, package) -> list[str]:
     """Each way the stub and the package disagree; an empty list means they agree."""
-    tree = ast.parse(stub_source)
     found: list[str] = []
-    for node in tree.body:
+    for node in ast.parse(stub_source).body:
         if isinstance(node, ast.ClassDef):
-            if not hasattr(package, node.name):
+            if hasattr(package, node.name):
+                found.extend(_class_problems(node, getattr(package, node.name)))
+            else:
                 found.append(f"missing name: {node.name}")
-                continue
-            cls = getattr(package, node.name)
-            bases = [ast.unparse(base) for base in node.bases]
-            for item in node.body:
-                names: list[str] = []
-                if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef):
-                    names = [item.name]
-                elif isinstance(item, ast.AnnAssign) and isinstance(
-                    item.target, ast.Name
-                ):
-                    names = [item.target.id]
-                elif isinstance(item, ast.Assign):
-                    names = [t.id for t in item.targets if isinstance(t, ast.Name)]
-                for name in names:
-                    if name.startswith("__") and name.endswith("__"):
-                        continue
-                    # Exception attributes are set per instance; only methods are class attributes.
-                    is_exception = isinstance(cls, type) and issubclass(
-                        cls, BaseException
-                    )
-                    if is_exception and not isinstance(item, ast.FunctionDef):
-                        continue
-                    if not hasattr(cls, name):
-                        found.append(f"missing field: {node.name}.{name}")
-                if bases == ["IntEnum"]:
-                    for name in names:
-                        if not isinstance(getattr(cls, name, None), int):
-                            found.append(f"member not int: {node.name}.{name}")
         elif isinstance(node, ast.FunctionDef) and not hasattr(package, node.name):
             found.append(f"missing name: {node.name}")
     return found
@@ -57,10 +79,10 @@ def package():
 
 
 def test_stub_matches_built_package(package) -> None:
-    assert _problems(STUB.read_text(encoding="utf-8"), package) == []
+    assert not _problems(STUB.read_text(encoding="utf-8"), package)
 
 
-def test_stub_check_finds_a_missing_name(package, tmp_path: Path) -> None:
+def test_stub_check_finds_a_missing_name(package) -> None:
     changed = (
         STUB.read_text(encoding="utf-8") + "\ndef no_such_function() -> None: ...\n"
     )
