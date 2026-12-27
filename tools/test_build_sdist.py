@@ -1,9 +1,11 @@
-# Copyright (c) 2026 Kevin J. Rice
-# Checks the source-package build: copies of the licence files in python/ must not stop maturin,
-# the archive must hold each licence file once at its root, the copies must be back afterwards,
-# and no workflow job may run `maturin sdist` directly (the job calls tools/python/build_sdist.sh).
-# Run by tools/gate.sh with: python3 -I tools/test_build_sdist.py
-import glob
+"""Checks the source-package build.
+
+Copies of the licence files in python/ must not stop maturin, the archive must hold each
+licence file once at its root, the copies must be back afterwards, and no workflow job may
+run `maturin sdist` directly (the job calls tools/python/build_sdist.sh).
+Run by tools/gate.sh with: python3 -I tools/test_build_sdist.py
+"""
+
 import os
 import pathlib
 import shutil
@@ -15,20 +17,22 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LICENCES = ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE")
 SCRIPT = ROOT / "tools" / "python" / "build_sdist.sh"
+WORKFLOWS = ROOT / ".github" / "workflows"
 
 
-def fail(message):
+def fail(message: str) -> None:
     sys.exit(f"test_build_sdist: {message}")
 
 
-def run_script(out, env=None):
+def run_script(out: pathlib.Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    # Fixed argv list, no shell; the only variable part is the temporary output folder.
     return subprocess.run(
         ["bash", str(SCRIPT), str(out)],
         cwd=ROOT, capture_output=True, text=True, env=env, check=False,
     )
 
 
-def add_copies():
+def add_copies() -> list[pathlib.Path]:
     """Copy the licence files into python/ where they are missing; return the new paths."""
     copies = []
     for name in LICENCES:
@@ -39,37 +43,34 @@ def add_copies():
     return copies
 
 
-def remove_copies(copies):
+def remove_copies(copies: list[pathlib.Path]) -> None:
     for path in copies:
         if path.exists():
             path.unlink()
 
 
-def archive_root_counts(out):
-    archives = glob.glob(str(out / "*.tar.gz"))
+def archive_root_counts(out: pathlib.Path) -> dict[str, int]:
+    archives = sorted(out.glob("*.tar.gz"))
     if len(archives) != 1:
-        fail(f"expected one archive, found {archives}")
+        fail(f"expected one archive, found {[str(a) for a in archives]}")
     with tarfile.open(archives[0]) as archive:
         names = [n.split("/", 1)[1] for n in archive.getnames() if "/" in n]
     return {name: names.count(name) for name in LICENCES}
 
 
-def test_copies_present_builds_and_restores():
-    # Given copies of the three licence files in python/
+def test_copies_present_builds_and_restores() -> None:
+    """Given copies of the three licence files in python/, the script builds and restores them."""
     copies = add_copies()
     try:
         before = {name: (ROOT / "python" / name).read_bytes() for name in LICENCES}
         out = pathlib.Path(tempfile.mkdtemp(prefix="sdist-test-"))
         try:
-            # When the source package is built with the script
             result = run_script(out)
             if result.returncode != 0:
                 fail(f"script exited {result.returncode}: {result.stderr[-2000:]}")
-            # Then the archive holds each licence file one time at its root
             for name, count in archive_root_counts(out).items():
                 if count != 1:
                     fail(f"{name} appears {count} times at the archive root")
-            # And the copies in python/ are back, with the same bytes
             for name in LICENCES:
                 path = ROOT / "python" / name
                 if not path.is_file():
@@ -80,11 +81,12 @@ def test_copies_present_builds_and_restores():
             shutil.rmtree(out, ignore_errors=True)
     finally:
         remove_copies(copies)
-    print("test_build_sdist: copies present: exit 0, one copy of each licence file in the archive, copies restored")
+    print("test_build_sdist: copies present: exit 0, one copy of each licence file in the archive, "
+          "copies restored")
 
 
-def test_copies_restored_after_failure():
-    # Given copies in python/ and a maturin that fails
+def test_copies_restored_after_failure() -> None:
+    """Given copies in python/ and a failing maturin, the copies are still restored."""
     copies = add_copies()
     try:
         fake = pathlib.Path(tempfile.mkdtemp(prefix="fake-maturin-"))
@@ -93,9 +95,7 @@ def test_copies_restored_after_failure():
         fake_bin.chmod(0o755)
         out = pathlib.Path(tempfile.mkdtemp(prefix="sdist-test-"))
         try:
-            # When the script runs and maturin fails
             result = run_script(out, env=os.environ | {"MATURIN": str(fake_bin)})
-            # Then the script exits non-zero and the copies are back in python/
             if result.returncode == 0:
                 fail("script exited 0 although maturin failed")
             for name in LICENCES:
@@ -109,20 +109,17 @@ def test_copies_restored_after_failure():
     print("test_build_sdist: maturin failure: exit non-zero and the copies are restored")
 
 
-def test_no_workflow_runs_maturin_sdist_directly():
-    # Given every workflow file
-    workflows = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+def test_no_workflow_runs_maturin_sdist_directly() -> None:
+    """Given every workflow file, no line runs maturin sdist and the sdist job calls the script."""
+    workflows = sorted(WORKFLOWS.glob("*.yml"))
     if not workflows:
         fail("no workflow files found")
-    # When a line runs maturin sdist
-    # Then it is an error: the job must call tools/python/build_sdist.sh
     for path in workflows:
         text = path.read_text(encoding="utf-8")
         for number, line in enumerate(text.splitlines(), 1):
             if "maturin" in line and " sdist" in line:
                 fail(f"{path.name}:{number} runs maturin sdist directly")
-    # And the sdist job calls the script and copies no licence file before it
-    wheels = (ROOT / ".github" / "workflows" / "wheels.yml").read_text(encoding="utf-8")
+    wheels = (WORKFLOWS / "wheels.yml").read_text(encoding="utf-8")
     _, marker, rest = wheels.partition("\n  sdist:")
     if not marker:
         fail("wheels.yml has no sdist job")
