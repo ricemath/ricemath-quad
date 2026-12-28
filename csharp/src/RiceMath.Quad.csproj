@@ -4,9 +4,10 @@
     <RootNamespace>RiceMath.Quad</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>RiceMath.Quad</PackageId>
-    <!-- The gate and nuget.yml pass -p:Version=<version of Cargo.toml>. -->
+    <!-- csharp/pack.sh checks that Version equals the version of Cargo.toml. -->
+    <Version>0.1.2</Version>
     <Description>Adaptive numerical integration (QUADPACK algorithms) for .NET. The package holds the C library for each platform.</Description>
-    <Authors>RiceMath</Authors>
+    <Authors>Kevin J. Rice</Authors>
     <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/ricemath/ricemath-quad</RepositoryUrl>
@@ -18,7 +19,10 @@
   <ItemGroup>
     <InternalsVisibleTo Include="RiceMath.Quad.Tests" />
     <None Include="../README.md" Pack="true" PackagePath="/" Visible="false" />
-    <!-- NativeRuntimes: a folder that holds runtimes/<rid>/native/<C library file>. -->
+    <!-- NativeDir: a folder that holds <rid>/native/<C library file> for each platform. -->
+    <None Include="$(NativeDir)/*/native/*" Pack="true" PackagePath="runtimes" Visible="false"
+          Condition="'$(NativeDir)' != ''" />
+    <!-- NativeRuntimes: a folder that holds runtimes/<rid>/native/<C library file> (used by tools/gate.sh). -->
     <None Include="$(NativeRuntimes)/runtimes/**" Pack="true" PackagePath="runtimes" Visible="false"
           Condition="'$(NativeRuntimes)' != ''" />
   </ItemGroup>

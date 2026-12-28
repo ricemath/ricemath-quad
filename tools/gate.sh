@@ -550,6 +550,7 @@ PYTHON
 dotnet restore csharp/package-test/RiceMath.Quad.PackageTests.csproj --configfile csharp/package-test/nuget.config --packages target/csharp/packages -p:PackageVersion="$cargo_version"
 dotnet build csharp/package-test/RiceMath.Quad.PackageTests.csproj -c Release --no-restore -warnaserror -p:PackageVersion="$cargo_version"
 env -u RICEMATH_QUAD_LIB dotnet target/csharp/bin/RiceMath.Quad.PackageTests/Release/net10.0/RiceMath.Quad.PackageTests.dll target/csharp/catalog_results.tsv "$PWD"
+bash csharp/pack.sh
 
 step "Java: replay from the packed jar with no library property and no library path; pom.xml"
 env -u RICEMATH_QUAD_LIB java --enable-native-access=ALL-UNNAMED -Djava.library.path=/nonexistent -cp target/java/packed-test.jar com.ricemath.quad.ReplayTest target/java/catalog_results.tsv

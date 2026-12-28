@@ -36,7 +36,7 @@
 - Rust: new functions `ooura_sin`, `ooura_cos` (integrals of f(x) sin(wx) and f(x) cos(wx) from 0 to infinity) and `filon_sin`, `filon_cos` (the same on a finite range). No other language has them yet.
 - The SIMD kernels now need the `simd` feature. A default build uses plain scalar code and has no unsafe code.
 - A C library (static and shared) with a header and 36 functions. It gives the same results as the Rust library, bit for bit. Build it from a checkout of this repository.
-- C# and .NET: the NuGet package `RiceMath.Quad` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. The workflow `nuget.yml` builds and tests it; a `v*` tag publishes it.
+- C# and .NET: the NuGet package `RiceMath.Quad` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. The workflow `nuget.yml` builds and tests it and keeps the artifact `nuget-package`; it publishes nothing.
 
 ## Rust: `ricemath-quad` and Python: `pyrmathquad` 0.1.2 (2026-12-14)
 
