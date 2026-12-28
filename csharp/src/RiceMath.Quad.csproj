@@ -20,7 +20,7 @@
     <InternalsVisibleTo Include="RiceMath.Quad.Tests" />
     <None Include="../README.md" Pack="true" PackagePath="/" Visible="false" />
     <!-- NativeDir: a folder that holds <rid>/native/<C library file> for each platform. -->
-    <None Include="$(NativeDir)/*/native/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)" Visible="false"
+    <None Include="$(NativeDir)/*/native/*" Pack="true" PackagePath="runtimes" Visible="false"
           Condition="'$(NativeDir)' != ''" />
   </ItemGroup>
 </Project>
