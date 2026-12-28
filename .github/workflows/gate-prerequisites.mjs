@@ -605,20 +605,19 @@ test("Given the Maven workflow, when started manually, then publishing is disabl
   assert.match(workflow, /path: java\/target\/stage\/native/);
 });
 
-test("Given the NuGet workflow, when read, then only a v tag publishes and every action has a full commit id", () => {
+test("Given the NuGet workflow, when read, then it uploads the package artifact, publishes nothing and every action has a full commit id", () => {
   const workflow = workflowText("nuget.yml");
-  const publish = workflow.slice(workflow.indexOf("\n  publish:"));
-  assert.match(publish, /if: github\.event_name == 'push' && github\.ref_type == 'tag' && startsWith\(github\.ref_name, 'v'\)/);
-  assert.match(publish, /environment: nuget/);
-  assert.match(publish, /NUGET_API_KEY/);
-  assert.equal(workflow.split("nuget push").length - 1, 1);
+  assert.doesNotMatch(workflow, /\n  publish:/);
+  assert.doesNotMatch(workflow, /nuget push|NUGET_API_KEY|secrets\./);
+  assert.match(workflow, /name: nuget-package/);
+  assert.match(workflow, /path: target\/csharp\/pkg\/\*\.nupkg/);
   assert.match(workflow, /tags: \['v\*'\]/);
   for (const line of workflow.split("\n").filter((line) => /\buses:/.test(line))) {
     assert.match(line, /uses: [\w.-]+\/[\w.-]+@[0-9a-f]{40} #/);
     assert.doesNotMatch(line, /ricemath\//);
     assert.doesNotMatch(line, /\/\.github\/workflows\//);
   }
-  const matrix = (text) => [...text.matchAll(/- target: (\S+)\n\s+os: (\S+)/g)].map((match) => match[2]);
-  const nuget = [...workflow.matchAll(/- rid: (\S+)\n\s+os: (\S+)/g)].map((match) => match[2]);
-  assert.deepEqual(nuget, shippedMatrix(workflowText("c-release.yml")).map((entry) => entry[1]));
+  const build = workflow.slice(workflow.indexOf("\n  build:"), workflow.indexOf("\n  package:"));
+  const oses = [...build.matchAll(/- target: (\S+)\n\s+os: (\S+)/g)].map((match) => match[2]);
+  assert.deepEqual(oses, shippedMatrix(workflowText("c-release.yml")).map((entry) => entry[1]));
 });
