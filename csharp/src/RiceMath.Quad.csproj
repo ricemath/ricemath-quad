@@ -22,5 +22,8 @@
     <!-- NativeDir: a folder that holds <rid>/native/<C library file> for each platform. -->
     <None Include="$(NativeDir)/*/native/*" Pack="true" PackagePath="runtimes" Visible="false"
           Condition="'$(NativeDir)' != ''" />
+    <!-- NativeRuntimes: a folder that holds runtimes/<rid>/native/<C library file> (used by tools/gate.sh). -->
+    <None Include="$(NativeRuntimes)/runtimes/**" Pack="true" PackagePath="runtimes" Visible="false"
+          Condition="'$(NativeRuntimes)' != ''" />
   </ItemGroup>
 </Project>
