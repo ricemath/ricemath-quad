@@ -479,7 +479,7 @@ test("Given ci.yml, when read, then the gate job runs in the shared image by dig
   );
   assert.match(
     workflow,
-    /image: ghcr\.io\/ricemath\/ricemath-gate@sha256:a4e8213b5523a5cd964912e30b0a91e267bc463c813272a43bc2542c72945046\n/,
+    /image: ghcr\.io\/ricemath\/ricemath-gate@sha256:ad930e5e98f76171649eafdd00cad7a1fdb547d96f7a3e5f65a85d20c2404bc9\n/,
   );
 });
 test("Given ci.yml, when read, then the checkout has fetch-depth 0", () => {
