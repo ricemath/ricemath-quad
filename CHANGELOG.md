@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- GitHub gate: run with the shared image that has corrected tool versions.
 - C library: the shared library names itself by its file name (`libricemath_quad_capi.so` on Linux, `@rpath/libricemath_quad_capi.dylib` on macOS), so a program that is linked with it on one Mac or Linux machine also starts on another, and no longer looks for the build folder of the build machine.
 - Python: `Status` and `Pair` are one integer enum (`enum.IntEnum`) in both the compiled and the ctypes layer, as the page and the type stub say; results hold its members, `isinstance(member, int)` is true, and a plain integer gives the same results as the member.
 - Wheels carry the licence files: `tools/python/stage_licences.sh` copies `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` into `python/` before each `maturin build` in `wheels.yml` and in the gate; `tools/python/check_wheel_licences.py FOLDER` checks each wheel's `*.dist-info/licenses/` before the upload and in the gate. `tools/test_wheel_licences.py` checks the workflow steps and the check script.
