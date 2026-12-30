@@ -404,7 +404,7 @@ function checkReleaseWorkflow(workflow) {
     /^run: cargo publish --locked\n        if: steps\.exists\.outputs\.found == 'false'\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}\n?$/,
   );
   const uses = workflow.split("\n").filter((line) => line.includes("uses:"));
-  assert.equal(uses.length, 5);
+  assert.equal(uses.length, 8); // adds the semver check and two build proofs
   for (const line of uses)
     assert.match(line, /uses: [\w/-]+@[0-9a-f]{40} # \S+/);
 }
