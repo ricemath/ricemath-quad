@@ -28,6 +28,7 @@ These task groups follow the [README](../../README.md#what-you-can-compute).
 | How do I integrate a table of equally spaced measurements? Composite Simpson, trapezoidal rule, area under samples | `simpson`, `trapezoid` | [Sampled data](integrate-sampled-data.md) |
 | How do I integrate uneven samples or explicit coordinates? Nonuniform spacing | `trapezoid_x` | [Sampled data](integrate-sampled-data.md) |
 | How do I accelerate partial sums or estimate a sequence limit? Wynn epsilon, Shanks transformation, QUADPACK dqelg | `EpsilonTable::push` | [Sequence extrapolation](extrapolate-sequence-limit.md) |
+| How do I get an area with its uncertainty from measured data? Standard deviation, error bar | `trapezoid_x_u`, `simpson_x_u` | [Numbers with an uncertainty](numbers-with-an-uncertainty.md) |
 
 ## Check inputs and results
 
