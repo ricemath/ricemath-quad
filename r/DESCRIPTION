@@ -1,7 +1,7 @@
 Package: ricemathquad
 Type: Package
 Title: Numerical Integration with the ricemath-quad C Library
-Version: 0.1.1
+Version: 0.1.2
 Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre"), email = "noreply@ricemath.com")
 Description: Finds integrals (areas under curves) of functions and of measured
     data. It calls the ricemath-quad C library: adaptive rules, Gauss rules,
