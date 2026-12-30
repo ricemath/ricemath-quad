@@ -184,11 +184,26 @@ class Tests(unittest.TestCase):
         self.fails(s, "needs a locator")
 
     def test_written_file_differs(self) -> None:
-        """Check: written file differs."""
+        """Check: a doc comment that differs from the output of --write fails."""
         s = self.sample()
         s.good()
-        (s.dir / "docs/bibliography/works.bib").write_text("changed\n", encoding="utf-8")
-        self.fails(s, "works.bib: differs from the output of --write")
+        src = s.dir / "src/a.rs"
+        text = src.read_text(encoding="utf-8").replace("/// # References", "/// # Refs")
+        src.write_text(text, encoding="utf-8")
+        self.fails(s, "a.rs: differs from the output of --write")
+
+    def test_made_files_are_written_not_compared(self) -> None:
+        """Check: works.bib and bibliography.md are written by --check, not compared."""
+        s = self.sample()
+        s.good()
+        bib = s.dir / "docs/bibliography/works.bib"
+        good = bib.read_text(encoding="utf-8")
+        bib.write_text("changed\n", encoding="utf-8")
+        assert s.run("--check")[0] == 0
+        assert bib.read_text(encoding="utf-8") == good
+        bib.unlink()
+        assert s.run("--check")[0] == 0
+        assert bib.is_file()
 
     def test_spec_read_above_register(self) -> None:
         """Check: spec read above register."""
