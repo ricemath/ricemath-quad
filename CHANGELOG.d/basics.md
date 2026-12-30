@@ -1,0 +1,1 @@
+- Repository basics: `tools/check_basics.py` checks files, versions, workflows, links and the crate file; releases write a parts list (SBOM) and a build proof; the C archives get a pkg-config file; wheels.yml has a `publish` job for tags `py-v*`.

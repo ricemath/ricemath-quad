@@ -3161,7 +3161,7 @@ See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-quad/blob/main/
 
 Report a problem or ask a question on the [issues page](https://github.com/ricemath/ricemath-quad/issues).
 
-The [bibliography](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/bibliography.md) names the source of each function.
+The [bibliography](https://github.com/ricemath/ricemath-quad/blob/main/docs/bibliography/README.md) names the source of each function.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
