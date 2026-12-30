@@ -12,9 +12,8 @@ fn guide_example_output_is_on_the_page() {
     let plain = trapezoid_x(&x, &y).unwrap();
     let (area, u) = trapezoid_x_u(&x, &y, &[0.1; 3]).unwrap();
     let (area0, u0) = trapezoid_x_u(&x, &y, &[0.0; 3]).unwrap();
-    let text = format!(
-        "plain: {plain}\nwith uncertainty: {area} +- {u}\nexact inputs: {area0} +- {u0}\n"
-    );
+    let text =
+        format!("plain: {plain}\nwith uncertainty: {area} +- {u}\nexact inputs: {area0} +- {u0}\n");
     assert!(GUIDE.contains(&text));
     assert!(GUIDE.contains(&format!("area: {area:.6} +- {u:.6}")));
 }
@@ -23,7 +22,9 @@ fn guide_example_output_is_on_the_page() {
 fn guide_explains_std_dev_after_the_plain_call() {
     // Given the guide, when read, then the plain call comes first and std_dev is explained.
     let plain = GUIDE.find("## A plain call").unwrap();
-    let second = GUIDE.find("## Without uncertainty nothing changes").unwrap();
+    let second = GUIDE
+        .find("## Without uncertainty nothing changes")
+        .unwrap();
     let term = GUIDE.find("## What std_dev means").unwrap();
     assert!(plain < second && second < term);
     assert!(GUIDE.contains("A `std_dev` of 0 means that the value is an exact number."));
