@@ -114,6 +114,7 @@ helps you find a function by task or by method name.
 - [Excel XLL](https://github.com/ricemath/ricemath-quad/blob/main/docs/excel-xll.md)
 - MATLAB/Octave functions: [docs/matlab.md](https://github.com/ricemath/ricemath-quad/blob/main/docs/matlab.md)
 - [Extrapolate a sequence limit](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/extrapolate-sequence-limit.md): Wynn's epsilon algorithm.
+- [Numbers with an uncertainty](https://github.com/ricemath/ricemath-quad/blob/main/docs/guide/numbers-with-an-uncertainty.md): an area with its standard uncertainty from measured data.
 
 The crate assigns no physical units. Let X mean coordinate units and Y mean integrand units.
 Then I = Y × X means integral units (for example, seconds, watts and joules).
