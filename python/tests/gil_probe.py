@@ -15,11 +15,16 @@ def compare(*, before: bool, after: bool, free_threaded: bool) -> str | None:
     return None
 
 
+def gil_enabled() -> bool:
+    """Return True when the GIL is on (always True when Python has no such query)."""
+    return bool(getattr(sys, "_is_gil_enabled", lambda: True)())
+
+
 def main() -> None:
     """Read the state, import the package, read the state again, and print both."""
-    before = sys._is_gil_enabled()
+    before = gil_enabled()
     importlib.import_module("pyrmathquad")
-    after = sys._is_gil_enabled()
+    after = gil_enabled()
     free = bool(sysconfig.get_config_var("Py_GIL_DISABLED"))
     print(json.dumps({"before": before, "after": after, "free_threaded": free}))
 

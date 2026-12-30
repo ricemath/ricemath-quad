@@ -1,10 +1,12 @@
 """Given a fresh process, when the package is imported, then the import does not turn the GIL on."""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
+import pyrmathquad
 import pytest
 from gil_probe import compare
 
@@ -13,9 +15,17 @@ PROBE = Path(__file__).with_name("gil_probe.py")
 
 def test_import_keeps_the_gil_state() -> None:
     """The two values are the same, and both are False in a free-threaded Python."""
+    package = str(Path(pyrmathquad.__file__).resolve().parent.parent)
+    path = os.pathsep.join([package, str(PROBE.parent)])
     done = subprocess.run(
-        [sys.executable, str(PROBE)], capture_output=True, text=True, check=True, timeout=60
+        [sys.executable, "-c", "import gil_probe; gil_probe.main()"],
+        env={**os.environ, "PYTHONPATH": path},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
     )
+    assert done.returncode == 0, done.stderr
     seen = json.loads(done.stdout.splitlines()[-1])
     assert (
         compare(before=seen["before"], after=seen["after"], free_threaded=seen["free_threaded"])
