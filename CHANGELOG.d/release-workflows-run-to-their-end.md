@@ -1,0 +1,1 @@
+- Release workflows: `cpan.yml` installs `cpanm` with PERL5LIB and PATH; `maven.yml` uses `actions/setup-java` (Temurin 25) in each Java job; `c-release.yml` defines `LIB_WASM_PACKAGE` and `LIB_REPLAY_EXAMPLE`. The other release workflows were read and had no further fault. `tests/workflow_programs.rs` checks all of this.
