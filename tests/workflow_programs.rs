@@ -76,7 +76,7 @@ fn problems(file: &str, text: &str) -> Vec<String> {
         bad.push(format!("{file}: {n} is used and not defined"));
     }
     for (job, body) in jobs(text) {
-        let pos = |pred: &dyn Fn(&str) -> bool| body.lines().position(|l| pred(l));
+        let pos = |pred: &dyn Fn(&str) -> bool| body.lines().position(pred);
         let step_pos = |needle: &str| pos(&|l: &str| l.contains(needle));
         let call = |w: &str| {
             body.lines()
