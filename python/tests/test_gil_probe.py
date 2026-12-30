@@ -19,7 +19,7 @@ def test_import_keeps_the_gil_state() -> None:
     path = os.pathsep.join([package, str(PROBE.parent)])
     done = subprocess.run(
         [sys.executable, "-c", "import gil_probe; gil_probe.main()"],
-        env={**os.environ, "PYTHONPATH": path},
+        env=os.environ | {"PYTHONPATH": path},
         capture_output=True,
         text=True,
         check=False,
