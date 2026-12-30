@@ -188,7 +188,8 @@ class Tests(unittest.TestCase):
         s = self.sample()
         s.good()
         src = s.dir / "src/a.rs"
-        src.write_text(src.read_text(encoding="utf-8").replace("/// # References", "/// # Refs"), encoding="utf-8")
+        text = src.read_text(encoding="utf-8").replace("/// # References", "/// # Refs")
+        src.write_text(text, encoding="utf-8")
         self.fails(s, "a.rs: differs from the output of --write")
 
     def test_made_files_are_written_not_compared(self) -> None:
