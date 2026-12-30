@@ -54,7 +54,10 @@ fn guide_is_linked() {
         (".", "README.md"),
     ] {
         if let Some(text) = read(dir, file) {
-            assert!(text.contains("numbers-with-an-uncertainty.md"), "{dir}/{file}");
+            assert!(
+                text.contains("numbers-with-an-uncertainty.md"),
+                "{dir}/{file}"
+            );
         }
     }
 }
