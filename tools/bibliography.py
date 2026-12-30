@@ -18,7 +18,7 @@ ROLES = {"formula", "algorithm", "constants", "range", "see-also"}
 SKIP_DIRS = ("generated", "simd")
 PUB = re.compile(r"^(\s*)pub (?:const )?(?:unsafe )?fn (\w+)")
 IMPL = re.compile(r"^impl(?:<[^>]*>)?\s+(\w+)")
-MARK = "<!-- bibliography-counts -->"
+MADE = ("docs/bibliography/works.bib", "docs/pages/bibliography.md")
 HEAD = "/// # References"
 
 
@@ -407,22 +407,6 @@ def expected(root: Path, fns: dict, reg: tuple) -> dict:
     fp = root / "docs/pages/functions.md"
     if fp.exists():
         out[fp] = page_sources(fp.read_text(encoding="utf-8"), root, (works, funcs, gaps))
-    rp = root / "README.md"
-    total = len(fns)
-    gap = len([g for g in gaps if g in fns])
-    line = (
-        f"{MARK}Sources and methods: {total - gap} of {total} public functions have a "
-        "complete source and method section; the others are listed with a reason in "
-        f"[docs/missing-citations.txt]({B}docs/missing-citations.txt). "
-        f"The works are in the [bibliography]({B}docs/pages/bibliography.md)."
-    )
-    t = rp.read_text(encoding="utf-8").split("\n")
-    k = [i for i, x in enumerate(t) if x.startswith(MARK)]
-    for i in reversed(k):
-        del t[i : i + 2]
-    k = next((i - 1 for i, x in enumerate(t) if x.startswith("**[justanyone.com]")), len(t))
-    t[k:k] = [line, ""]
-    out[rp] = "\n".join(t)
     return out
 
 
@@ -463,7 +447,7 @@ def run(root: Path, *, write: bool) -> int:
     bad = check_data(root, fns, (works, funcs, gaps, first))
     if not bad:
         for p, t in expected(root, fns, (works, funcs, gaps, first)).items():
-            if write:
+            if write or p.relative_to(root).as_posix() in MADE:
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_text(t if t.endswith("\n") else t + "\n", encoding="utf-8")
             elif not p.exists() or p.read_text(encoding="utf-8").rstrip("\n") != t.rstrip("\n"):
