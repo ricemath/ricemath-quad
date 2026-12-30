@@ -12,6 +12,7 @@ These task groups follow the [README](../../README.md#what-you-can-compute).
 - [Apply fixed Gauss quadrature rules](gauss-legendre-gauss-kronrod-quadrature.md): apply Gauss-Legendre or Gauss-Kronrod nodes on a single interval.
 - [Integrate sampled data](integrate-sampled-data.md): integrate measurements with composite trapezoid or Simpson rules, including explicit uneven coordinates for trapezoid.
 - [Extrapolate a sequence limit](extrapolate-sequence-limit.md): estimate a limit from successive approximations or partial sums with Wynn's epsilon algorithm.
+- [Numbers with an uncertainty](numbers-with-an-uncertainty.md): get an area and its standard uncertainty from measured data with a standard deviation for each value.
 
 ## Which function do I need?
 

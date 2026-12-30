@@ -1,0 +1,1 @@
+- Docs: new guide `docs/guide/numbers-with-an-uncertainty.md` (the array form of standard deviations, `std_dev` 0, a daily example in Rust and Python), linked from the README, the guide index and the function page; `tests/guide_uncertainty.rs` runs the example and compares its output with the page.

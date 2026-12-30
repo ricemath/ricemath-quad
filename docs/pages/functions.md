@@ -493,6 +493,8 @@ Functions for an integral over a box, over a region whose limits depend on the o
 ## Measured data
 
 Functions for a list of measured values, when you have no function.
+For an area with its uncertainty, see the [guide for numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md).
+
 
 ![A hump-shaped curve sampled at five points, with four straight-topped strips under the lines between the points](../images/trapezoid-strips.svg)
 
