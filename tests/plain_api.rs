@@ -95,7 +95,7 @@ fn oscillatory_calls() -> Vec<(&'static str, String)> {
         filon_cos(|x| 1.0 / (1.0 + x), 0.0, 3.7, 11.3, &o);
         ooura_sin(|x| 1.0 / x, 1.3, &o);
         ooura_cos(|x| exp(-0.2 * x) / (1.0 + x), 2.9, &o);
-        cauchy_pv(|x| exp(x), -1.0, 2.3, 0.37, &o, &mut Workspace::<f64, 50>::new());
+        cauchy_pv(exp, -1.0, 2.3, 0.37, &o, &mut Workspace::<f64, 50>::new());
         cauchy_pv_infinite(|x| 1.0 / (1.0 + x * x), 0.41, &o, &mut Workspace::<f64, 50>::new());
     }
     .to_vec()
