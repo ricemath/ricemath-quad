@@ -13,7 +13,7 @@ PROBE = Path(__file__).with_name("gil_probe.py")
 
 def test_import_keeps_the_gil_state() -> None:
     """The two values are the same, and both are False in a free-threaded Python."""
-    done = subprocess.run(  # noqa: S603
+    done = subprocess.run(
         [sys.executable, str(PROBE)], capture_output=True, text=True, check=True, timeout=60
     )
     seen = json.loads(done.stdout.splitlines()[-1])
