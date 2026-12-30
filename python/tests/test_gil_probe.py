@@ -17,7 +17,10 @@ def test_import_keeps_the_gil_state() -> None:
         [sys.executable, str(PROBE)], capture_output=True, text=True, check=True, timeout=60
     )
     seen = json.loads(done.stdout.splitlines()[-1])
-    assert compare(before=seen["before"], after=seen["after"], free_threaded=seen["free_threaded"]) is None
+    assert (
+        compare(before=seen["before"], after=seen["after"], free_threaded=seen["free_threaded"])
+        is None
+    )
     if seen["free_threaded"]:
         assert seen["before"] is False
         assert seen["after"] is False

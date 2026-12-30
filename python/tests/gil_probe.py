@@ -1,4 +1,4 @@
-"""Print the state of the GIL before and after the import of the package, as JSON, in a fresh process."""
+"""Print the GIL state before and after the import of the package, as JSON."""
 
 import importlib
 import json
