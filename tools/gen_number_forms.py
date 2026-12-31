@@ -359,8 +359,10 @@ def f32_form(f: Function) -> str:
     lines += [f"    number::narrow({p.name}_f64, {p.name})?;" for p in f.params if p.kind == "out"]
     lines.append("    Ok(())" if "<(), " in result else f"    {end}")
     docs = [
-        f"/// [`{f.name}`](super::{f.name}) with `f32` numbers. "
-        "It calculates in `f64` and rounds the result one time."
+        (
+            f"/// [`{f.name}`](super::{f.name}) with `f32` numbers. "
+            "It calculates in `f64` and rounds the result one time."
+        )
     ]
     if "f32" not in result and re.search(r"\b(?!Result|Option|Error)[A-Z]\w+", result):
         docs.append("/// The numbers in the result stay `f64`.")
