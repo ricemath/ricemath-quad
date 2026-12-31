@@ -37,6 +37,16 @@ const HELPERS: &[&str] = &[
     "version",
 ];
 
+fn repository_files_available() -> bool {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let available = root.join("docs/language-coverage.md").is_file();
+    assert!(
+        available || !root.join(".git").exists(),
+        "repository coverage table"
+    );
+    available
+}
+
 fn text(path: &str) -> String {
     fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(path)).expect("repository file")
 }
@@ -56,6 +66,9 @@ fn reason<'a>(table: &'a str, name: &str) -> &'a str {
 
 #[test]
 fn callback_exclusions_match_c_declarations_and_worksheet_policy() {
+    if !repository_files_available() {
+        return;
+    }
     // Given the callback-only C functions, when coverage is read, then each has the worksheet reason.
     let table = text("docs/language-coverage.md");
     let header = text("capi/include/ricemath_quad.h");
@@ -82,6 +95,9 @@ fn callback_exclusions_match_c_declarations_and_worksheet_policy() {
 
 #[test]
 fn helper_exclusions_preserve_the_existing_harness_reasons() {
+    if !repository_files_available() {
+        return;
+    }
     // Given the harness exclusions, when coverage is read, then every helper has the same reason.
     let table = text("docs/language-coverage.md");
     let harness = text("excel-xll/tests/harness.c");
@@ -92,6 +108,9 @@ fn helper_exclusions_preserve_the_existing_harness_reasons() {
 
 #[test]
 fn resolved_functions_are_absent_from_the_xll_gap_list() {
+    if !repository_files_available() {
+        return;
+    }
     // Given the generated gap list, when the task's functions are checked, then none remains unresolved.
     let gaps = text("tools/language_gaps/excel-xll.txt");
     for name in CALLBACKS.iter().chain(HELPERS) {
