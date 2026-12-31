@@ -73,3 +73,57 @@ else:
 "#,
     );
 }
+
+#[test]
+fn module_lists_explain_missing_forms_and_examples_run_in_both_precisions() {
+    // Given each listed function, when its complete example runs, then f64 and native f32 succeed.
+    python(
+        r#"
+import csv
+import re
+import runpy
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+g = runpy.run_path('tools/gen_number_forms.py')
+source = ['extern crate ricemath_quad as quad;', 'fn main() {']
+for module in ('cubature', 'sampled'):
+    path = Path(f'docs/number-forms/{module}.tsv')
+    if not path.parent.is_dir():
+        print('docs/number-forms/ is absent; list check skipped')
+        raise SystemExit(0)
+    rows = list(csv.DictReader(path.open(), delimiter='\t'))
+    functions = g['read_module'](module)
+    assert [row['function'] for row in rows] == [f.name for f in functions]
+    for row in rows:
+        assert '?' not in row.values(), row
+        assert row['formula'] == '', row
+        assert row['f64'] == 'yes' and row['f32'] == 'native', row
+        for form in ('uncertain', 'ratio', 'integer'):
+            if row[form] == '-':
+                assert f'{form}:' in row['reason'], row
+        assert row['example'], row
+        for precision in ('f64', 'f32'):
+            args = row['example'].replace('crate::', 'quad::').replace('f64', precision)
+            call = f"quad::{module}::{row['function']}({args})"
+            source += [f'let result: Result<_, quad::Error<{precision}>> = {call};',
+                       f'assert!(result.is_ok(), "{module}::{row["function"]} {precision}");']
+source.append('}')
+# Cargo's compiler wrapper can put libraries in build/*/out instead of deps/.
+artifacts = list(Path('target/debug').rglob('*.rlib'))
+library = max((p for p in artifacts if re.match(r'libricemath_quad-[^.]+\.rlib', p.name)),
+              key=lambda p: p.stat().st_mtime)
+with TemporaryDirectory() as directory:
+    program = Path(directory) / 'examples.rs'
+    binary = Path(directory) / 'examples'
+    program.write_text('\n'.join(source))
+    command = ['rustc', '--edition=2024', str(program), '--extern',
+               f'ricemath_quad={library}', '-o', str(binary)]
+    for directory in sorted({p.parent for p in artifacts}):
+        command += ['-L', f'dependency={directory}']
+    subprocess.run(command, check=True)
+    subprocess.run([str(binary)], check=True)
+"#,
+    );
+}
