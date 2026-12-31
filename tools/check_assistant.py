@@ -125,7 +125,13 @@ def run(function: Function, entry: Entry) -> object:
     special = {"f": "callback", "a": "endpoint", "b": "endpoint"}
     built = {k: build(special.get(k, kinds.get(k)), v) for k, v in arguments.items()}
     # The ctypes sampled wrappers expose a signature but accept positional arguments only.
-    bound = inspect.signature(function).bind(**built)
+    signature = inspect.signature(function)
+    positional = [
+        built.pop(p.name)
+        for p in signature.parameters.values()
+        if p.kind == inspect.Parameter.POSITIONAL_ONLY and p.name in built
+    ]
+    bound = signature.bind(*positional, **built)
     return simple(function(*bound.args, **bound.kwargs))
 
 
