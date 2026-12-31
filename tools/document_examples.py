@@ -18,9 +18,13 @@ def main() -> int:
     if len(examples) < 3:
         print("worked page needs at least three Python examples", file=sys.stderr)
         return 1
+    package = str(Path("python").resolve())
     for index, (code, expected) in enumerate(examples, 1):
         result = subprocess.run(
-            [sys.executable, "-c", code], capture_output=True, text=True, check=False
+            [sys.executable, "-c", f"import sys; sys.path.insert(0, {package!r})\n{code}"],
+            capture_output=True,
+            text=True,
+            check=False,
         )
         if result.returncode != 0:
             sys.stderr.write(result.stderr)

@@ -28,7 +28,7 @@ ricemath-quad = "0.1"
 
 For `no_std` use, set `default-features = false` in the dependency entry.
 
-See [worked examples](docs/pages/examples.md) for common integration tasks.
+See [worked examples](https://github.com/ricemath/ricemath-quad/blob/main/docs/pages/examples.md) for common integration tasks.
 
 Rust 1.85 or later is required. The crate uses Rust edition 2024.
 Use `use ricemath_quad::{Options, Workspace, qags};` to import the first example.
