@@ -13,6 +13,35 @@ Never join both sides: this brings back lines of finished functions.
 
 | Language | C function | Reason |
 |---|---|---|
+| excel-xll | adaptive_simpson | a cell cannot hold a function callback |
+| excel-xll | cauchy_pv | a cell cannot hold a function callback |
+| excel-xll | cauchy_pv_infinite | a cell cannot hold a function callback |
+| excel-xll | code_name | text lookup for callers of the C library; Excel shows its own error values |
+| excel-xll | cubature | a cell cannot hold a function callback |
+| excel-xll | epsilon_limit | takes a list of series terms, not a sample grid; no cell shape for its struct result |
+| excel-xll | exp_sinh | a cell cannot hold a function callback |
+| excel-xll | filon_cos | a cell cannot hold a function callback |
+| excel-xll | filon_sin | a cell cannot hold a function callback |
+| excel-xll | gauss_kronrod | a cell cannot hold a function callback |
+| excel-xll | gauss_legendre | a cell cannot hold a function callback |
+| excel-xll | gauss_legendre_order | table lookup for callers of the C library; no worksheet use |
+| excel-xll | gauss_legendre_order_count | table lookup for callers of the C library; no worksheet use |
+| excel-xll | ooura_cos | a cell cannot hold a function callback |
+| excel-xll | ooura_sin | a cell cannot hold a function callback |
+| excel-xll | options_default | setting helper for callers of the C library; a cell has no options struct |
+| excel-xll | pair_points | table lookup for callers of the C library; no worksheet use |
+| excel-xll | qag | a cell cannot hold a function callback |
+| excel-xll | qagi | a cell cannot hold a function callback |
+| excel-xll | qagp | a cell cannot hold a function callback |
+| excel-xll | qags | a cell cannot hold a function callback |
+| excel-xll | romberg | a cell cannot hold a function callback |
+| excel-xll | sinh_sinh | a cell cannot hold a function callback |
+| excel-xll | tanh_sinh | a cell cannot hold a function callback |
+| excel-xll | tetrahedron_gauss | a cell cannot hold a function callback |
+| excel-xll | tetrahedron_sym2 | a cell cannot hold a function callback |
+| excel-xll | triangle_gauss | a cell cannot hold a function callback |
+| excel-xll | triangle_sym2 | a cell cannot hold a function callback |
+| excel-xll | version | library version text; the add-in file has its own version |
 
 No Kotlin line is needed now: the Kotlin package calls each function of the header.
 
