@@ -66,7 +66,7 @@ class Function(NamedTuple):
     docs: str
 
     def reals(self) -> list[Param]:
-    """Return the reals result."""
+        """Return the reals result."""
         return [p for p in self.params if p.kind in ("real", "list")]
 
 
@@ -137,8 +137,9 @@ def read_module(module: str) -> list[Function]:
 
 def number(text: str) -> Fraction | None:
     """Return the number result."""
+
     def value(node: ast.expr) -> Fraction:
-    """Return the value result."""
+        """Return the value result."""
         if isinstance(node, ast.BinOp) and type(node.op) in EXACT:
             return EXACT[type(node.op)](value(node.left), value(node.right))
         return Fraction(ast.get_source_segment(plain, node) or "")
@@ -234,17 +235,17 @@ def row_of(f: Function, old: dict[str, str]) -> dict[str, str]:
 # use the same deterministic representation.
 class Formula:
     def __init__(self, f: Function) -> None:
-    """Return the   init   result."""
+        """Return the   init   result."""
         self.kinds = {p.name: p.kind for p in f.params}
         self.lines: list[str] = []
 
     def step(self, text: str) -> str:
-    """Return the step result."""
+        """Return the step result."""
         self.lines.append(f"        let t{len(self.lines)} = {text}?;")
         return f"t{len(self.lines) - 1}"
 
     def value(self, node: ast.expr) -> str:
-    """Return the value result."""
+        """Return the value result."""
         if isinstance(node, ast.Constant) and isinstance(node.value, int):
             return self.step(f"number::whole({node.value:_}_i64)")
         if isinstance(node, ast.Name) and self.kinds.get(node.id) == "whole":
@@ -265,7 +266,7 @@ class Formula:
         )
 
     def text(self, formula: str) -> list[str]:
-    """Return the text result."""
+        """Return the text result."""
         last = self.value(ast.parse(formula, mode="eval").body)
         return ["    let value = || {", *self.lines, f"        Some({last})", "    };"]
 
@@ -292,6 +293,9 @@ def files_of(module: str) -> dict[Path, str]:
     source = ROOT / f"src/{module}.rs"
     current = source.read_text(encoding="utf-8")
     link = f'#[rustfmt::skip]\n#[path = "generated/{source.name}"]\nmod forms;\npub use forms::*;\n'
+    if forms and link not in current:
+        before, mark, after = current.partition("#[cfg(test)]")
+        current = before.rstrip() + "\n\n" + link + (f"\n{mark}{after}" if mark else "")
     here = source.parent / f"generated/{source.name}"
     return {LISTS / f"{module}.tsv": text, here: forms, source: current}
 
