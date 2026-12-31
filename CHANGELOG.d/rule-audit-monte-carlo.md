@@ -1,0 +1,1 @@
+- Add fixed-seed Monte Carlo tests for independent sample, coordinate, covariance and common-offset uncertainty, including exact inputs and cancelling common offsets. The simulation integrates perturbed data independently of the uncertainty routines.
