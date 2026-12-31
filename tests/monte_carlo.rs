@@ -61,8 +61,7 @@ fn parabola(x: &[f64], y: &[f64], a: f64, b: f64) -> f64 {
         .map(|i| {
             let j = (i + 1) % 3;
             let k = (i + 2) % 3;
-            let integral = (b * b * b - a * a * a) / 3.0
-                - (x[j] + x[k]) * (b * b - a * a) / 2.0
+            let integral = (b * b * b - a * a * a) / 3.0 - (x[j] + x[k]) * (b * b - a * a) / 2.0
                 + x[j] * x[k] * (b - a);
             y[i] * integral / ((x[i] - x[j]) * (x[i] - x[k]))
         })
@@ -169,14 +168,18 @@ fn monte_carlo_correlated_and_common_uncertainties() {
     let loading = [0.2, -0.3, 0.1];
     for weights in [[0.5, -1.5, 2.0], [0.5, -1.5, 1.0]] {
         let predicted = integral_u_with_common(&weights, &y, &independent, common).unwrap();
-        monte_carlo("common offset (including zero weight sum)", predicted, |rng| {
-            let offset = common * rng.sign();
-            weights
-                .iter()
-                .zip(y.iter().zip(independent))
-                .map(|(w, (y, u))| w * (y + u * rng.sign() + offset))
-                .sum()
-        });
+        monte_carlo(
+            "common offset (including zero weight sum)",
+            predicted,
+            |rng| {
+                let offset = common * rng.sign();
+                weights
+                    .iter()
+                    .zip(y.iter().zip(independent))
+                    .map(|(w, (y, u))| w * (y + u * rng.sign() + offset))
+                    .sum()
+            },
+        );
         let mut covariance = [0.0; 9];
         for i in 0..3 {
             for j in 0..3 {
@@ -190,9 +193,7 @@ fn monte_carlo_correlated_and_common_uncertainties() {
         monte_carlo("positive and negative covariance", predicted, |rng| {
             let shared = rng.sign();
             (0..3)
-                .map(|i| {
-                    weights[i] * (y[i] + independent[i] * rng.sign() + loading[i] * shared)
-                })
+                .map(|i| weights[i] * (y[i] + independent[i] * rng.sign() + loading[i] * shared))
                 .sum()
         });
     }
@@ -202,7 +203,7 @@ fn monte_carlo_correlated_and_common_uncertainties() {
 fn monte_carlo_exact_inputs_have_zero_uncertainty() {
     // Given exact inputs, when the same data is simulated, then all five
     // uncertainty APIs return zero and the Monte Carlo spread is zero.
-    let x = [0.0, 1.0, 3.0];
+    let x = [0.0_f64, 1.0, 3.0];
     let y = [1.0, 2.0, 4.0];
     let weights = [0.5, 1.5, 1.0];
     let mut work = [0.0; 3];
