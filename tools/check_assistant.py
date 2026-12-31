@@ -97,7 +97,7 @@ def simple(value: object) -> object:
     if isinstance(value, dict):
         return {k: simple(v) for k, v in value.items()}
     if callable(as_record := getattr(value, "_asdict", None)):
-        return {k: simple(v) for k, v in as_record().items()}
+        return simple(as_record())
     if isinstance(value, list | tuple):
         return [simple(x) for x in value]
     for fields in RECORD_FIELDS:
