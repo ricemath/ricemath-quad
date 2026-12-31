@@ -1,6 +1,6 @@
 //! The Ada coverage exceptions must close the six native API naming gaps.
 
-use std::error::Error;
+use core::error::Error;
 use std::fs;
 use std::path::Path;
 
@@ -16,7 +16,10 @@ fn ada_native_api_coverage_has_reasons_and_no_gaps() -> Result<(), Box<dyn Error
     let expected = [
         ("code_name", "Types.Error"),
         ("epsilon_limit", "Generic_Qags"),
-        ("gauss_legendre_order", "Ricemath_Quad.Gauss_Legendre_Orders"),
+        (
+            "gauss_legendre_order",
+            "Ricemath_Quad.Gauss_Legendre_Orders",
+        ),
         (
             "gauss_legendre_order_count",
             "Ricemath_Quad.Gauss_Legendre_Orders'Length",
