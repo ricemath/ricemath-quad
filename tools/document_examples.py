@@ -17,8 +17,9 @@ def main() -> int:
         )
         return 0
     page = page_path.read_text(encoding="utf-8")
-    pattern = re.compile(r"```python\n(.*?)```\s*```text\n(.*?)```", re.DOTALL)
-    examples = pattern.findall(page)
+    examples = re.compile(
+        r"```python\n(.*?)```\s*```text\n(.*?)```", re.DOTALL
+    ).findall(page)
     if len(examples) < 3:
         print("worked page needs at least three Python examples", file=sys.stderr)
         return 1
