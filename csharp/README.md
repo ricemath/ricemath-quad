@@ -7,7 +7,11 @@ The package `RiceMath.Quad` targets .NET 10. It holds the C library, so you inst
 
 ## Install
 
-The package is not on NuGet yet. Until then, build it from the source. Build the C library, build the project, then add a reference to the project from your own project (run the last command in the folder of your project):
+```sh
+dotnet add package RiceMath.Quad --version 0.1.2
+```
+
+If the registry does not have this version, build it from the source:
 
 ```sh
 cargo build --release -p ricemath-quad-capi
@@ -15,13 +19,9 @@ dotnet build csharp/src/RiceMath.Quad.csproj -c Release
 dotnet add reference <path of the copy>/csharp/src/RiceMath.Quad.csproj
 ```
 
-Set the environment variable `RICEMATH_QUAD_LIB` to the full path of the C library file (see the file names below). The assembly loads the C library from that file first.
-
-When the package is on NuGet, this command installs it:
-
-```sh
-dotnet add package RiceMath.Quad
-```
+Run the last command in the folder of your project. Set the environment variable
+`RICEMATH_QUAD_LIB` to the full path of the C library file (see the file names below). The
+assembly loads the C library from that file first.
 
 The package holds the C library in `runtimes/<rid>/native/` for these platforms:
 linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. The package has no library for

@@ -1,7 +1,6 @@
 # Release 0.1.0 checklist for the owner
 
-Release preparation only: version 0.1.0 is not published, and `publish = false` remains set.
-The owner performs these steps for the first publish:
+Historical release preparation checklist for version 0.1.0. These are the recorded steps for the first publish:
 
 1. Remove `publish = false` from `Cargo.toml`.
 2. Run `nice -n 10 tools/gate.sh`; require exit 0 and the final line `GATE GREEN`.
@@ -146,7 +145,7 @@ Owner steps for trusted publishing, after the first publish by hand:
    `ricemath/ricemath-quad-rust`, workflow `release.yml`, environment `crates-io`.
 2. GitHub: repository settings, Environments: create `crates-io` with required reviewers.
 3. Later versions: push the tag `v<version>`; `.github/workflows/release.yml` checks the gate and
-   the tag, then publishes only a version that is not on crates.io.
+   the tag, then checks registry status before it publishes a version.
 
 Proof (run once, not a gate step):
 

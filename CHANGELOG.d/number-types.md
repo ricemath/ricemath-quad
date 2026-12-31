@@ -1,0 +1,1 @@
+- Add exact integer and ratio input types, with explicit conversion to `f64` and `f32` forms.

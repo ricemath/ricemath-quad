@@ -8,7 +8,11 @@ Ricemath Quad finds the area under a curve (a definite integral). You give it a 
 
 ## Install
 
-The crate is not in the Alire index yet. Until then, use a copy of this repository.
+```sh
+alr with ricemath_quad
+```
+
+If the registry does not have this version, build it from the source:
 
 With Alire, make a copy of the repository, then add the crate from the folder `ada` of the copy:
 
@@ -924,7 +928,7 @@ All functions of the C header have an Ada function, except the ones that Ada giv
 
 - New: `Triangle_Sym2`, `Tetrahedron_Sym2`, `Triangle_Gauss`, `Tetrahedron_Gauss` and `Qagp`. `Cubature` is new in `Generic_Cubature`.
 - Next: the 13 sampled-data functions with uncertainty (`Weights_Trapezoid_X` to `Peak_Area_With_Baseline`).
-- 0.1.1: the first Ada release. It has `Qag`, `Romberg`, `Tanh_Sinh`, `Adaptive_Simpson`, `Gauss_Legendre`, `Gauss_Kronrod`, `Exp_Sinh`, `Sinh_Sinh`, `Trapezoid`, `Trapezoid_X` and `Simpson`. `Qags`, `Qagi` and `Qagp` came later.
+- 0.1.1: the first Ada release. It has `Qag`, `Romberg`, `Tanh_Sinh`, `Adaptive_Simpson`, `Gauss_Legendre`, `Gauss_Kronrod`, `Exp_Sinh`, `Sinh_Sinh`, `Trapezoid`, `Trapezoid_X` and `Simpson`. The current package also has `Qags`, `Qagi` and `Qagp`.
 - Added: `Ooura_Sin`, `Ooura_Cos`, `Filon_Sin` and `Filon_Cos`.
 
 ## Technical notes
