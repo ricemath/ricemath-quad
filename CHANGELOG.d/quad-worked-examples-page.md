@@ -1,0 +1,1 @@
+- Add worked Rust and Python examples for integration, sampled data and sequence extrapolation.

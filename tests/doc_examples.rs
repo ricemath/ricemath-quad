@@ -44,8 +44,9 @@ fn readme_examples_run_with_printed_output() {
     for (i, block) in readme.split("```rust\n").skip(1).enumerate() {
         let (code, tail) = block.split_once("```").unwrap();
         let output = tail
-            .strip_prefix("\n\n```text\n")
+            .split_once("```text\n")
             .unwrap_or_else(|| panic!("example {i} needs a printed output block"))
+            .1
             .split_once("```")
             .unwrap()
             .0;
@@ -108,6 +109,101 @@ fn readme_examples_run_with_printed_output() {
         String::from_utf8_lossy(&result.stderr)
     );
     assert_eq!(String::from_utf8(result.stdout).unwrap(), expected);
+}
+
+fn compile_and_compare_page_examples(source: String, expected: &str) {
+    use std::{fs, process::Command};
+    let artifacts = readme_libraries();
+    let library = artifacts
+        .iter()
+        .filter(|p| {
+            p.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("libricemath_quad-")
+        })
+        .max_by_key(|p| fs::metadata(p).unwrap().modified().unwrap())
+        .unwrap();
+    let dir = std::env::temp_dir().join(format!("ricemath-worked-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("examples.rs");
+    let binary = dir.join("examples");
+    fs::write(&input, source).unwrap();
+    let mut compiler = Command::new("rustc");
+    compiler
+        .arg("--edition=2024")
+        .arg(&input)
+        .arg("--extern")
+        .arg(format!("ricemath_quad={}", library.display()));
+    let directories: std::collections::BTreeSet<_> =
+        artifacts.iter().map(|p| p.parent().unwrap()).collect();
+    for directory in directories {
+        compiler
+            .arg("-L")
+            .arg(format!("dependency={}", directory.display()));
+    }
+    let compilation = compiler.arg("-o").arg(&binary).output().unwrap();
+    assert!(
+        compilation.status.success(),
+        "{}",
+        String::from_utf8_lossy(&compilation.stderr)
+    );
+    let result = Command::new(&binary).output().unwrap();
+    fs::remove_dir_all(dir).unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert_eq!(String::from_utf8(result.stdout).unwrap(), expected);
+}
+
+#[test]
+fn worked_examples_run_with_printed_output() {
+    use core::fmt::Write;
+    use std::fs;
+    let page_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/pages/examples.md");
+    if !page_path.exists() {
+        eprintln!("docs/pages is not present in unpacked crate; worked page check skipped");
+        return;
+    }
+    if !tool_present::tool_present("rustc", "--version")
+        || !tool_present::tool_present("cc", "--version")
+    {
+        return;
+    }
+    let page = fs::read_to_string(page_path).unwrap();
+    let blocks: Vec<_> = page.split("```rust\n").skip(1).collect();
+    let mut source = String::new();
+    let mut expected = String::new();
+    for (i, block) in blocks.iter().enumerate() {
+        let (code, tail) = block.split_once("```").unwrap();
+        let output = tail
+            .split_once("```text\n")
+            .unwrap_or_else(|| panic!("example {i} needs a printed output block"))
+            .1
+            .split_once("```")
+            .unwrap()
+            .0;
+        assert!(code.contains("fn main()"), "example {i} must be complete");
+        writeln!(
+            source,
+            "mod example_{i} {{\n{}\n}}",
+            code.replacen("fn main()", "pub fn main()", 1)
+        )
+        .unwrap();
+        write!(expected, "example {i}\n{output}").unwrap();
+    }
+    assert!(
+        blocks.len() >= 3,
+        "worked page needs at least three examples"
+    );
+    source.push_str("fn main() {\n");
+    for i in 0..blocks.len() {
+        writeln!(source, "println!(\"example {i}\"); example_{i}::main();").unwrap();
+    }
+    source.push_str("}\n");
+    compile_and_compare_page_examples(source, &expected);
 }
 
 #[test]
