@@ -52,8 +52,16 @@ fn fixture(script: &Path, tag: &str) -> Option<Fixture> {
     // The linters of the two languages: `cc` and `c++` find something, `mh_lint` finds nothing.
     for (name, code) in [("cc", 1), ("c++", 1), ("mh_lint", 0)] {
         let f = bin.join(name);
-        fs::write(&f, format!("#!/bin/sh\necho 'finding of {name}' >&2\nexit {code}\n")).ok()?;
-        Command::new(find_tool("chmod")?).arg("+x").arg(&f).status().ok()?;
+        fs::write(
+            &f,
+            format!("#!/bin/sh\necho 'finding of {name}' >&2\nexit {code}\n"),
+        )
+        .ok()?;
+        Command::new(find_tool("chmod")?)
+            .arg("+x")
+            .arg(&f)
+            .status()
+            .ok()?;
     }
     git(&repo, &["init", "-q"]);
     git(&repo, &["add", "-A"]);
