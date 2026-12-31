@@ -1058,3 +1058,8 @@ pub fn peak_area_with_baseline<T: Float>(
     }
     Ok((value, var.sqrt()))
 }
+
+#[rustfmt::skip]
+#[path = "generated/sampled.rs"]
+mod forms;
+pub use forms::*;

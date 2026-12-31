@@ -1,0 +1,10 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+genz_malik_rule	yes	native	-	-	-			?
+genz_malik_box	yes	native	-	rounded	yes		|x: &[f64]| x[0] * x[1], &[0.0, 0.0], &[1.0, 2.0]	?
+cubature	yes	native	-	rounded	yes		|x: &[f64]| (x[0] + x[1]).exp(), &[0.0, 0.0], &[1.0, 1.0], &Options::default(), &mut boxes	?
+nested2	yes	native	-	rounded	yes		?	?
+nested3	yes	native	-	rounded	yes		?	?
+triangle_sym2	yes	native	-	-	-			?
+tetrahedron_sym2	yes	native	-	-	-			?
+triangle_gauss	yes	native	-	-	-			?
+tetrahedron_gauss	yes	native	-	-	-			?

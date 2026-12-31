@@ -40,7 +40,7 @@ COLUMNS = [
 HEAD = "\t".join(COLUMNS) + "\n"
 FORM = re.compile(r"_(u|propagate|budget|f32|ratio)$")
 FUNCTION = re.compile(
-    r"^pub (?:const )?fn (\w+)(<(?:[^ (]|\([^()]*\))*?>)?\(", re.MULTILINE
+    r"^pub (?:const )?fn (\w+)(<(?:[^(]|\([^()]*\))*?>)?\(", re.MULTILINE
 )
 WHOLE = {
     "u8",
@@ -136,8 +136,14 @@ def read_module(module: str) -> list[Function]:
     text = (
         (ROOT / f"src/{module}.rs").read_text(encoding="utf-8").split("#[cfg(test)]")[0]
     )
+    matches = list(FUNCTION.finditer(text))
+    expected = len(re.findall(r"^pub (?:const )?fn ", text, re.MULTILINE))
+    if len(matches) != expected:
+        raise SystemExit(
+            f"gen_number_forms: {module}: discovery found {len(matches)} of {expected} functions"
+        )
     found = []
-    for m in FUNCTION.finditer(text):
+    for m in matches:
         if FORM.search(m[1]) and "fn " + FORM.sub("", m[1]) in names:
             continue
         end = closing(text, m.end())
@@ -145,7 +151,7 @@ def read_module(module: str) -> list[Function]:
             r"\s*(?:->\s*(.*?))?\s*(?:where\b.*?)?\{", text[end:], re.DOTALL
         )
         number = re.search(
-            r"\b([A-Z]\w*)\s*:\s*[\w:]*(?:Float|Real|Scalar)\b", m[2] or ""
+            r"\b([A-Z]\w*)\s*:\s*[\w:]*(?:Float|Real|Scalar)\b", (m[2] or "") + (result[0] if result else "")
         )
         params = []
         for part in split_top(text[m.end() : end - 1]):
