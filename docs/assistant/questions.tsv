@@ -1,0 +1,30 @@
+How much area is under a bumpy curve between two points?	adaptive_simpson
+Can I choose the rule size when integrating a smooth curve?	qag
+How do I find the area when the curve has a rough end?	qags
+How can I integrate without evaluating the endpoints?	tanh_sinh
+How do I improve successively finer sums for a smooth curve?	romberg
+What area do I get with a fixed budget of interior samples?	gauss_legendre
+Can one fixed rule give both an area and an error estimate?	gauss_kronrod
+How do I integrate a decaying curve with infinite endpoints?	qagi
+What is the area of a tail extending to infinity on one side?	exp_sinh
+What is the total area of a bell curve over the whole real line?	sinh_sinh
+How can I cancel a simple pole inside a finite interval?	cauchy_pv
+How can I get a principal value with a pole over the whole line?	cauchy_pv_infinite
+What is the total energy from equally spaced power readings joined by straight lines?	trapezoid
+How much area lies under uneven time readings joined by straight lines?	trapezoid_x
+How do I integrate smooth equally spaced readings with curved panels?	simpson
+How do I find area under smooth readings at uneven positions?	simpson_x
+What is the running energy total for readings every second?	cumulative_trapezoid
+How much area has accumulated at each irregular time using straight lines?	cumulative_trapezoid_x
+How do I find the running curved area at uneven positions?	cumulative_simpson_x
+What reusable linear weights multiply my measured values to give area?	weights_trapezoid_x
+Can I reuse parabolic integration coefficients for smooth data?	weights_simpson_x
+How do I weight samples for a time window ending between measured positions?	weights_between
+How do I include a covariance matrix for linked measurement errors in an area?	integral_u_cov
+How do I include a shared calibration error in an integrated area?	integral_u_with_common
+What is the uncertainty in area when timestamps and values both have errors?	trapezoid_xy_u
+How do I subtract a baseline from a chromatogram peak and report its uncertainty?	peak_area_with_baseline
+What limit does a slowly converging sequence approach?	epsilon_limit
+What are the default integration tolerances and callback budget?	default_options
+What fixed integration sample counts are supported?	gauss_legendre_orders
+How many points does an embedded integration rule use?	pair_points
