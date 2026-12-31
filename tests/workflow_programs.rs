@@ -117,6 +117,21 @@ fn problems(file: &str, text: &str) -> Vec<String> {
                 ));
             }
         }
+        let offline_cargo = pos(&|l: &str| {
+            let t = l.trim_start();
+            !t.starts_with('#')
+                && !l.contains("name:")
+                && ((l.contains("cargo") && l.contains("--offline"))
+                    || l.contains("csharp/pack.sh"))
+        });
+        if let Some(c) = offline_cargo {
+            let ok = step_pos("cargo fetch").is_some_and(|p| p < c);
+            if !ok {
+                bad.push(format!(
+                    "{file}: job {job} runs offline cargo without an earlier cargo fetch"
+                ));
+            }
+        }
     }
     bad
 }
@@ -136,6 +151,13 @@ fn missing_installs_are_found() {
     let bad = problems("t.yml", text);
     assert!(bad.iter().any(|b| b.contains("cpanm")), "{bad:?}");
     assert!(bad.iter().any(|b| b.contains("javac")), "{bad:?}");
+}
+
+#[test]
+fn missing_cargo_fetch_is_found() {
+    let text = "jobs:\n  b:\n    steps:\n      - run: cargo build --offline --locked\n";
+    let bad = problems("t.yml", text);
+    assert!(bad.iter().any(|b| b.contains("cargo fetch")), "{bad:?}");
 }
 
 #[test]
