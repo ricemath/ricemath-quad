@@ -1,0 +1,70 @@
+# Functions of the C header that a language does not have yet. Write them; add no line.
+adaptive_simpson: excel excel-xll
+adaptive_simpson_f32: ada cobol excel excel-xll java matlab r
+cauchy_pv: excel excel-xll
+cauchy_pv_f32: ada cobol excel excel-xll go java matlab r
+cauchy_pv_infinite: excel excel-xll
+cauchy_pv_infinite_f32: ada cobol excel excel-xll go java matlab r
+code_name: ada csharp excel-xll perl r
+cubature: excel excel-xll
+cubature_f32: ada cobol excel excel-xll fortran go java matlab r
+cumulative_simpson_x_f32: ada cobol excel excel-xll go java matlab r
+cumulative_trapezoid_f32: ada cobol excel excel-xll go java matlab r
+cumulative_trapezoid_x_f32: ada cobol excel excel-xll go java matlab r
+epsilon_limit: ada excel-xll
+epsilon_limit_f32: ada cobol excel excel-xll java matlab r
+exp_sinh: excel excel-xll
+exp_sinh_f32: ada cobol excel excel-xll java matlab r
+filon_cos: excel excel-xll
+filon_cos_f32: ada cobol excel excel-xll fortran go java matlab r
+filon_sin: excel excel-xll
+filon_sin_f32: ada cobol excel excel-xll fortran go java matlab r
+gauss_kronrod: excel excel-xll
+gauss_kronrod_f32: ada cobol excel excel-xll java matlab r
+gauss_legendre: excel excel-xll
+gauss_legendre_f32: ada cobol excel excel-xll java matlab r
+gauss_legendre_order: ada excel excel-xll go perl
+gauss_legendre_order_count: ada excel excel-xll go perl wasm
+integral_u_cov_f32: ada cobol excel excel-xll go java matlab r
+integral_u_with_common_f32: ada cobol excel excel-xll go java matlab r
+ooura_cos: excel excel-xll
+ooura_cos_f32: ada cobol excel excel-xll fortran go java matlab r
+ooura_sin: excel excel-xll
+ooura_sin_f32: ada cobol excel excel-xll fortran go java matlab r
+options_default: ada excel excel-xll go
+options_default_f32: ada cobol excel excel-xll go perl r
+pair_points: ada excel excel-xll go perl r
+peak_area_with_baseline_f32: ada cobol excel excel-xll go java matlab r
+qag: excel excel-xll
+qag_f32: ada cobol excel excel-xll java matlab r
+qagi: excel excel-xll
+qagi_f32: ada cobol excel excel-xll java matlab r
+qagp: excel excel-xll wasm
+qagp_f32: ada cobol excel excel-xll go java matlab r wasm
+qags: excel excel-xll
+qags_f32: ada cobol excel excel-xll java matlab r
+romberg: excel excel-xll
+romberg_f32: ada cobol excel excel-xll java matlab r
+simpson_f32: ada cobol excel excel-xll java matlab r
+simpson_x_f32: ada excel excel-xll go java matlab r
+simpson_x_u_f32: ada cobol excel excel-xll go java matlab r
+sinh_sinh: excel excel-xll
+sinh_sinh_f32: ada cobol excel excel-xll java matlab r
+tanh_sinh: excel excel-xll
+tanh_sinh_f32: ada cobol excel excel-xll java matlab r
+tetrahedron_gauss: excel excel-xll
+tetrahedron_gauss_f32: ada cobol excel excel-xll fortran go java matlab r
+tetrahedron_sym2: excel excel-xll
+tetrahedron_sym2_f32: ada cobol excel excel-xll fortran go java matlab r
+trapezoid_f32: ada cobol excel excel-xll java matlab r
+trapezoid_x_f32: ada excel excel-xll java matlab r
+trapezoid_x_u_f32: ada cobol excel excel-xll go java matlab r
+trapezoid_xy_u_f32: ada cobol excel excel-xll go java matlab r
+triangle_gauss: excel excel-xll
+triangle_gauss_f32: ada cobol excel excel-xll fortran go java matlab r
+triangle_sym2: excel excel-xll
+triangle_sym2_f32: ada cobol excel excel-xll fortran go java matlab r
+version: excel-xll
+weights_between_f32: ada cobol excel excel-xll go java matlab r
+weights_simpson_x_f32: ada cobol excel excel-xll go java matlab r
+weights_trapezoid_x_f32: ada cobol excel excel-xll go java matlab r
