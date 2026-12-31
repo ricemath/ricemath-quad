@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! `tools/lint.sh` picks the languages of a change, fails on a finding and on a missing tool.
 //!
 //! The test builds a temporary git repository with a copy of the script and two language folders
