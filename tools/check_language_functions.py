@@ -9,7 +9,7 @@ This list only becomes shorter: --write takes lines away, and makes the file whe
 """
 
 import re
-import subprocess
+import struct
 import sys
 from collections import Counter
 from fnmatch import fnmatch
@@ -49,6 +49,7 @@ ENDINGS = {
 BAD_REASON = re.compile(
     r"not written|to ?do|tbd|later|missing|not done|under construction", re.IGNORECASE
 )
+SHT_DYNSYM = 11
 Row = tuple[str, str, str]
 
 
@@ -168,11 +169,30 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
     return out
 
 
+def dynamic_names(library: str) -> set[str]:
+    """Return the defined names of the dynamic symbol table of a 64-bit ELF file."""
+    data = Path(library).read_bytes()
+    (shoff,) = struct.unpack_from("<Q", data, 0x28)
+    shentsize, shnum = struct.unpack_from("<HH", data, 0x3A)
+    sections = [struct.unpack_from("<IIQQQQIIQQ", data, shoff + i * shentsize) for i in range(shnum)]
+    out: set[str] = set()
+    for _, kind, _, _, offset, size, link, _, _, entry in sections:
+        if kind != SHT_DYNSYM:
+            continue
+        strings = sections[link][4]
+        for at in range(offset, offset + size, entry):
+            (name,) = struct.unpack_from("<I", data, at)
+            (shndx,) = struct.unpack_from("<H", data, at + 6)
+            end = data.index(b"\0", strings + name)
+            text = data[strings + name : end].decode("ascii", "replace")
+            if shndx != 0 and text.startswith("rm_"):
+                out.add(text)
+    return out
+
+
 def exports(root: Path, library: str) -> list[str]:
     """Compare the names in the header with the names in the compiled library."""
-    command = ["nm", "--dynamic", "--defined-only", "--format=posix", library]
-    done = subprocess.check_output(command, text=True)  # noqa: S603, RUF100
-    there = {x.split()[0] for x in done.splitlines() if x.startswith("rm_")}
+    there = dynamic_names(library)
     want = c_names(root)
     out = [f"{n} is in the header and not in the library" for n in sorted(want - there)]
     return out + [f"{n} is in the library and not in the header" for n in sorted(there - want)]
