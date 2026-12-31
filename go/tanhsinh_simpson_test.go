@@ -158,6 +158,9 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		line = strings.Trim(line, "{}")
 		for _, part := range strings.Split(line, ",") {
 			name := strings.TrimSpace(part)
+			if name == "ExactNumber" || name == "Fraction" {
+				continue
+			}
 			if name != "" && name == strings.ToLower(name) {
 				got[name] = true
 			}
