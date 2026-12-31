@@ -24,8 +24,7 @@ def main() -> int:
         return 1
     sys.path.insert(0, str(Path("python").resolve()))
     for index, (code, expected) in enumerate(examples, 1):
-        output = io.StringIO()
-        errors = io.StringIO()
+        output = errors = io.StringIO()
         interpreter = code_module.InteractiveInterpreter({"__name__": "__main__"})
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
             interpreter.runcode(
