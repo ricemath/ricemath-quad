@@ -21,6 +21,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: build the C library
         run: cargo build --locked --release -p ricemath-quad-capi
+      - name: Install cpanm
+        run: |
+          sudo apt-get update && sudo apt-get install -y cpanminus
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: install the Perl prerequisites
         run: cpanm --notest FFI::Platypus Test2::V0
       - name: build the tarball
@@ -84,6 +89,11 @@ jobs:
             exit 1
           fi
           echo "MetaCPAN answered $code; the release is not on CPAN yet."
+      - name: Install cpanm
+        run: |
+          sudo apt-get update && sudo apt-get install -y cpanminus
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: install CPAN::Uploader
         run: cpanm --notest CPAN::Uploader
       - name: upload the tarball to CPAN
