@@ -844,6 +844,10 @@ awk '
 test -s target/python/example.expected
 diff -u target/python/example.expected target/python/example.actual
 
+step "Python: worked examples page output matches its examples"
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" \
+  python3 -I tools/document_examples.py
+
 step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
 (
   export CARGO_TARGET_DIR="$PWD/target/pyo3" CARGO_BUILD_JOBS=2
