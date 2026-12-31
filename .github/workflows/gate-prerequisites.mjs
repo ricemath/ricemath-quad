@@ -18,7 +18,7 @@ const gate = readFileSync(
   "utf8",
 );
 const tools =
-  "aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cobc cppcheck fpm g++ gcc gfortran gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild maturin node perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc eslint prettier".split(
+  "aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cobc cppcheck fpm g++ gcc gfortran gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild maturin node perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc eslint prettier dotnet kotlinc mh_lint mh_metric mh_style mkoctfile octave php pyright swift x86_64-w64-mingw32-gcc".split(
     " ",
   );
 const targets = [
@@ -67,6 +67,10 @@ echo 'unexpected cargo invocation' >&2; exit 73`;
       join(root, fault === "sysroot" ? "absent" : "sysroot"),
     );
     writeFileSync(join(root, "tools/gate.sh"), script);
+    writeFileSync(
+      join(root, "tools/gate_prereq.sh"),
+      readFileSync(new URL("../../tools/gate_prereq.sh", import.meta.url)),
+    );
     return spawnSync("/bin/bash", [join(root, "tools/gate.sh")], {
       env: {
         HOME: root,
@@ -92,7 +96,7 @@ function rejected(result, message) {
 }
 for (const missing of tools)
   test(`missing tool ${missing} fails before cargo`, () => {
-    rejected(runGate({ missing }), `required tool ${missing} is not installed`);
+    rejected(runGate({ missing }), `MISSING TOOL: ${missing}`);
   });
 for (const target of targets)
   test(`missing target ${target}`, () => {
@@ -168,14 +172,9 @@ test("pinned workflow action passes", () =>
   ));
 test("no workflow passes", () => assert.equal(pins(null).status, 0));
 
-test("only repository-file skip paths remain", () => {
-  const skips = gate.split("\n").filter((line) => line.includes("SKIPPED:"));
-  assert.equal(skips.length, 6);
-  for (const line of skips)
-    assert.match(
-      line,
-      /no C files|excel\/(?:tools\/addin\.mjs|manifest\.xml)|wasm target is not built|setuptools or wheel is not installed/,
-    );
+test("no SKIPPED line is about a missing tool", () => {
+  const skips = gate.split("\n").filter((line) => line.includes("SKIPPED"));
+  assert.equal(skips.length, 0);
   assert.doesNotMatch(gate, /have_go|have\(\)|CGO_ENABLED=0 go test/);
 });
 test("CI provisions prerequisites and runs the gate directly", () => {
