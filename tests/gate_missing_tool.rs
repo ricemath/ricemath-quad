@@ -2,10 +2,24 @@
 #![cfg(unix)]
 use std::process::Command;
 
+fn prerequisites_available() -> bool {
+    // The published crate omits tools/, but the repository gate must run these checks.
+    let available = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tools/gate_prereq.sh")
+        .is_file()
+        && std::path::Path::new("/bin/bash").is_file();
+    assert!(
+        available || std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
+        "the gate needs tools/gate_prereq.sh and /bin/bash"
+    );
+    available
+}
+
 fn run(path: &str, tools: &str) -> (Option<i32>, String) {
     let script = format!(". tools/gate_prereq.sh\ngate_check_tools {tools}\n");
     let out = Command::new("/bin/bash")
         .args(["-c", &script])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
         .env("PATH", path)
         .output()
         .expect("bash runs");
@@ -17,7 +31,7 @@ fn run(path: &str, tools: &str) -> (Option<i32>, String) {
 
 #[test]
 fn a_missing_tool_fails_and_is_named() {
-    if !std::path::Path::new("/bin/bash").exists() {
+    if !prerequisites_available() {
         return;
     }
     let (code, text) = run("/nonexistent", "tool-one tool-two");
@@ -28,7 +42,7 @@ fn a_missing_tool_fails_and_is_named() {
 
 #[test]
 fn present_tools_pass() {
-    if !std::path::Path::new("/bin/bash").exists() {
+    if !prerequisites_available() {
         return;
     }
     let (code, text) = run("/nonexistent", "echo");
