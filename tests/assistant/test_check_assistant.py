@@ -19,23 +19,25 @@ class AssistantTests(unittest.TestCase):
     def test_public_inventory(self) -> None:
         """Given backend exports, when enumerated, then helpers and forms are omitted."""
         package = ModuleType("example")
-        package.area = lambda: 1
-        package.area_f32 = lambda: 1
-        package.area_u = lambda: 1
-        package.area_u_f32 = lambda: 1
-        package.settings = partial(int, "2")
-        package.points = len
-        package.Record = type("Record", (), {})
-        package.imported = lambda: 0
-        package.__all__ = [
-            "area",
-            "area_f32",
-            "area_u",
-            "area_u_f32",
-            "settings",
-            "points",
-            "Record",
-        ]
+        vars(package).update(
+            area=lambda: 1,
+            area_f32=lambda: 1,
+            area_u=lambda: 1,
+            area_u_f32=lambda: 1,
+            settings=partial(int, "2"),
+            points=len,
+            Record=type("Record", (), {}),
+            imported=int,
+            __all__=[
+                "area",
+                "area_f32",
+                "area_u",
+                "area_u_f32",
+                "settings",
+                "points",
+                "Record",
+            ],
+        )
         assert set(CHECKER["public"](package)) == {"area", "settings", "points"}
 
     def test_native_records(self) -> None:

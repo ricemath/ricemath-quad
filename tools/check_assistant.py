@@ -97,7 +97,7 @@ def simple(value: object) -> object:
     if isinstance(value, dict):
         return {k: simple(v) for k, v in value.items()}
     if hasattr(value, "_asdict"):
-        return {k: simple(v) for k, v in value._asdict().items()}
+        return {k: simple(v) for k, v in getattr(value, "_asdict")().items()}
     if isinstance(value, list | tuple):
         return [simple(x) for x in value]
     for fields in RECORD_FIELDS:
