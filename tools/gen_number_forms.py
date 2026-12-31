@@ -234,6 +234,8 @@ def row_of(f: Function, old: dict[str, str]) -> dict[str, str]:
 # The remaining rendering routines intentionally live in one file so --write and --check
 # use the same deterministic representation.
 class Formula:
+    """Build the checked Rust operations for an exact formula."""
+
     def __init__(self, f: Function) -> None:
         """Return the   init   result."""
         self.kinds = {p.name: p.kind for p in f.params}
@@ -261,9 +263,10 @@ class Formula:
             for _ in range(power - 1):
                 out = self.step(f"{out}.checked_mul({base})")
             return out
-        raise SystemExit(
+        message = (
             f"gen_number_forms: a formula has only + - * / and whole powers: {ast.unparse(node)}"
         )
+        raise SystemExit(message)
 
     def text(self, formula: str) -> list[str]:
         """Return the text result."""
