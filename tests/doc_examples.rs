@@ -111,7 +111,7 @@ fn readme_examples_run_with_printed_output() {
     assert_eq!(String::from_utf8(result.stdout).unwrap(), expected);
 }
 
-fn compile_and_compare_page_examples(source: String, expected: String) {
+fn compile_and_compare_page_examples(source: String, expected: &str) {
     use std::{fs, process::Command};
     let artifacts = readme_libraries();
     let library = artifacts
@@ -203,7 +203,7 @@ fn worked_examples_run_with_printed_output() {
         writeln!(source, "println!(\"example {i}\"); example_{i}::main();").unwrap();
     }
     source.push_str("}\n");
-    compile_and_compare_page_examples(source, expected);
+    compile_and_compare_page_examples(source, &expected);
 }
 
 #[test]
