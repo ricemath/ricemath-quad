@@ -146,7 +146,10 @@ fn worked_examples_run_with_printed_output() {
         .unwrap();
         write!(expected, "example {i}\n{output}").unwrap();
     }
-    assert!(blocks.len() >= 3, "worked page needs at least three examples");
+    assert!(
+        blocks.len() >= 3,
+        "worked page needs at least three examples"
+    );
     source.push_str("fn main() {\n");
     for i in 0..blocks.len() {
         writeln!(source, "println!(\"example {i}\"); example_{i}::main();").unwrap();
