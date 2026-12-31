@@ -12,6 +12,7 @@
 //!
 //! The crate is `no_std` without the default feature `std`. It allocates nothing. All
 //! transcendental math goes through `libm`, so results are the same bits on every platform.
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
 //!
 //! # Units and arithmetic precision
 //!
@@ -67,6 +68,7 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 
 mod float;
+mod number;
 mod options;
 mod outcome;
 #[cfg(feature = "simd")]
@@ -102,6 +104,7 @@ pub mod sinh_sinh;
 pub mod tanh_sinh;
 
 pub use float::Float;
+pub use number::{ExactNumber, Fraction};
 pub use options::Options;
 pub use outcome::{Error, Integral, Status};
 pub use workspace::{Segment, Workspace};
