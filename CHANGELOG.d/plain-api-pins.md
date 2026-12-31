@@ -1,0 +1,1 @@
+- Plain calls pinned: `tests/plain_api.rs` and `tests/data/plain_api.tsv` fix the bits of each plain call (also on ARM64); libm is `=0.2.16` in each Cargo.toml.

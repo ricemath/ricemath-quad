@@ -12,6 +12,6 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 catalog = []
 [dependencies]
 ricemath-quad = { path = ".." }
-libm = "0.2"
+libm = "=0.2.16"
 [lints]
 workspace = true
