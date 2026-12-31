@@ -23,7 +23,7 @@ fn python(script: &str) {
 fn discovery_covers_every_module_function_and_where_bounds() {
     // Given the source modules, when discovered, then every top-level function is counted.
     python(
-        r#"
+        r"
 import runpy
 import re
 from pathlib import Path
@@ -49,7 +49,7 @@ where T: Float, F: FnMut(&[T]) -> T { f(x) }
     assert inline.generic and separate.generic
     assert inline.params == separate.params
     assert inline.result == separate.result == 'f64'
-"#,
+",
     );
 }
 
@@ -57,7 +57,7 @@ where T: Float, F: FnMut(&[T]) -> T { f(x) }
 fn check_rejects_empty_discovery_for_a_module_with_functions() {
     // Given a discovery failure, when checked, then an existing function cannot disappear silently.
     python(
-        r#"
+        r"
 import re
 import runpy
 
@@ -70,7 +70,7 @@ except SystemExit as error:
     assert 'discover' in str(error).lower(), error
 else:
     raise AssertionError('--check accepted empty discovery')
-"#,
+",
     );
 }
 
