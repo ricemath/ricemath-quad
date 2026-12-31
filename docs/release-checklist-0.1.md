@@ -1,6 +1,6 @@
 # Release 0.1.0 checklist for the owner
 
-Historical release preparation checklist for version 0.1.0. The owner performed these steps for the first publish:
+Historical release preparation checklist for version 0.1.0. These are the recorded steps for the first publish:
 
 1. Remove `publish = false` from `Cargo.toml`.
 2. Run `nice -n 10 tools/gate.sh`; require exit 0 and the final line `GATE GREEN`.
