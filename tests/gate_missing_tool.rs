@@ -9,7 +9,10 @@ fn run(path: &str, tools: &str) -> (Option<i32>, String) {
         .env("PATH", path)
         .output()
         .expect("bash runs");
-    (out.status.code(), String::from_utf8_lossy(&out.stderr).into_owned())
+    (
+        out.status.code(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
 }
 
 #[test]
