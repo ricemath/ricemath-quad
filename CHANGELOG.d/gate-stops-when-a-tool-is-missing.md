@@ -1,0 +1,2 @@
+- The gate stops in its first seconds with `MISSING TOOL: name` for every missing tool; no step prints SKIPPED for a missing tool.
+- Gate prerequisite tests allow standalone crate tests without the repository scripts and require those scripts when `RICEMATH_REPO_TESTS=1`.
