@@ -44,8 +44,9 @@ fn readme_examples_run_with_printed_output() {
     for (i, block) in readme.split("```rust\n").skip(1).enumerate() {
         let (code, tail) = block.split_once("```").unwrap();
         let output = tail
-            .strip_prefix("\n\n```text\n")
+            .split_once("```text\n")
             .unwrap_or_else(|| panic!("example {i} needs a printed output block"))
+            .1
             .split_once("```")
             .unwrap()
             .0;
