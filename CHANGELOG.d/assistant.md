@@ -1,0 +1,1 @@
+- Add assistant descriptions, examples and plain-language search questions for the Python API, with checked package data in the wheel.
