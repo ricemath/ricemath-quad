@@ -8,6 +8,11 @@ JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$PATH:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "$(dirname "$0")/.."
+# Missing tools stop the run in its first seconds, all named at one time.
+# shellcheck source=tools/gate_prereq.sh
+. tools/gate_prereq.sh
+gate_check_tools aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cobc cppcheck dotnet eslint fpm g++ gcc gfortran gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild kotlinc maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy php prettier prove pyright python3 qemu-aarch64 R Rscript ruff rustup staticcheck swift tsc x86_64-w64-mingw32-gcc || exit 1
+python3 -c 'import setuptools, wheel' >/dev/null 2>&1 || { echo "MISSING TOOL: python modules setuptools and wheel" >&2; exit 1; }
 # A review names the base commit of the change: the steps of the languages that the change does not
 # touch are left out first. When a step of this shorter gate fails, the whole gate decides.
 if [ "$#" -eq 0 ] && [ -n "${SKYBUILD_REVIEW_BASE:-}" ]; then
@@ -395,7 +400,7 @@ python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
 step "C lint v1"
 C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort)
-if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
+if [ -z "$C_FILES" ]; then echo "no C files in capi: nothing to lint"
 else
   W="-Wall -Wextra -Wpedantic -Werror"
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
@@ -829,7 +834,7 @@ if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
       ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --rootdir . "$OLDPWD/python/pyo3/tests/test_replay.py" "$OLDPWD/python/pyo3/tests/test_parity.py"
   )
 else
-  echo "SKIPPED: setuptools or wheel is not installed"
+  echo "MISSING TOOL: python modules setuptools and wheel"; exit 1
 fi
 
 step "Python: example of docs/python.md, output as in the document"
@@ -985,11 +990,7 @@ R_LIBS="$R_LIB_TMP" Rscript -e 'library(testthat); library(ricemathquad); test_d
 cat target/r-testthat.out
 
 step "Excel: functions.json matches the JSDoc"
-if [ -f excel/tools/addin.mjs ]; then
-  node excel/tools/addin.mjs functions-json --check
-else
-  echo "SKIPPED: excel/tools/addin.mjs does not exist yet"
-fi
+node excel/tools/addin.mjs functions-json --check
 
 step "Excel: tsc --strict --noEmit"
 tsc -p excel/tsconfig.json --noEmit
@@ -1007,25 +1008,17 @@ eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
 prettier --config excel/package.json --check excel
 
 step "Excel: manifest check"
-if [ -f excel/manifest.xml ]; then
-  node excel/tools/addin.mjs check-manifest
-else
-  echo "SKIPPED: excel/manifest.xml does not exist yet"
-fi
+node excel/tools/addin.mjs check-manifest
 
 step "Excel: custom functions under Node over the wasm module"
 if [ ! -f target/wasm/ricemath_quad_wasm.wasm ] || [ ! -f target/wasm/catalog_results.tsv ]; then
-  echo "SKIPPED: the wasm target is not built; Excel custom function tests"
+  fail "the wasm target is not built; Excel custom function tests cannot run"
 else
   RICEMATH_QUAD_WASM="$PWD/target/wasm/ricemath_quad_wasm.wasm" RICEMATH_QUAD_RESULTS="$PWD/target/wasm/catalog_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
 fi
 
 step "Excel: add-in build"
-if [ -f excel/tools/addin.mjs ]; then
-  node excel/tools/addin.mjs build target/excel/dist
-else
-  echo "SKIPPED: excel/tools/addin.mjs does not exist yet; add-in build"
-fi
+node excel/tools/addin.mjs build target/excel/dist
 
 XLL_CC=x86_64-w64-mingw32-gcc
 XLL_TARGET=x86_64-pc-windows-gnu
