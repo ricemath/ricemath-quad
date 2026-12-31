@@ -111,52 +111,8 @@ fn readme_examples_run_with_printed_output() {
     assert_eq!(String::from_utf8(result.stdout).unwrap(), expected);
 }
 
-#[test]
-fn worked_examples_run_with_printed_output() {
-    use core::fmt::Write;
+fn compile_and_compare_page_examples(source: String, expected: String) {
     use std::{fs, process::Command};
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let page_path = root.join("docs/pages/examples.md");
-    if !page_path.exists() {
-        eprintln!("docs/pages is not present in unpacked crate; worked page check skipped");
-        return;
-    }
-    if !tool_present::tool_present("rustc", "--version")
-        || !tool_present::tool_present("cc", "--version")
-    {
-        return;
-    }
-    let page = fs::read_to_string(page_path).unwrap();
-    let blocks: Vec<_> = page.split("```rust\n").skip(1).collect();
-    let mut source = String::new();
-    let mut expected = String::new();
-    for (i, block) in blocks.iter().enumerate() {
-        let (code, tail) = block.split_once("```").unwrap();
-        let output = tail
-            .split_once("```text\n")
-            .unwrap_or_else(|| panic!("example {i} needs a printed output block"))
-            .1
-            .split_once("```")
-            .unwrap()
-            .0;
-        assert!(code.contains("fn main()"), "example {i} must be complete");
-        writeln!(
-            source,
-            "mod example_{i} {{\n{}\n}}",
-            code.replacen("fn main()", "pub fn main()", 1)
-        )
-        .unwrap();
-        write!(expected, "example {i}\n{output}").unwrap();
-    }
-    assert!(
-        blocks.len() >= 3,
-        "worked page needs at least three examples"
-    );
-    source.push_str("fn main() {\n");
-    for i in 0..blocks.len() {
-        writeln!(source, "println!(\"example {i}\"); example_{i}::main();").unwrap();
-    }
-    source.push_str("}\n");
     let artifacts = readme_libraries();
     let library = artifacts
         .iter()
@@ -200,6 +156,54 @@ fn worked_examples_run_with_printed_output() {
         String::from_utf8_lossy(&result.stderr)
     );
     assert_eq!(String::from_utf8(result.stdout).unwrap(), expected);
+}
+
+#[test]
+fn worked_examples_run_with_printed_output() {
+    use core::fmt::Write;
+    use std::fs;
+    let page_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/pages/examples.md");
+    if !page_path.exists() {
+        eprintln!("docs/pages is not present in unpacked crate; worked page check skipped");
+        return;
+    }
+    if !tool_present::tool_present("rustc", "--version")
+        || !tool_present::tool_present("cc", "--version")
+    {
+        return;
+    }
+    let page = fs::read_to_string(page_path).unwrap();
+    let blocks: Vec<_> = page.split("```rust\n").skip(1).collect();
+    let mut source = String::new();
+    let mut expected = String::new();
+    for (i, block) in blocks.iter().enumerate() {
+        let (code, tail) = block.split_once("```").unwrap();
+        let output = tail
+            .split_once("```text\n")
+            .unwrap_or_else(|| panic!("example {i} needs a printed output block"))
+            .1
+            .split_once("```")
+            .unwrap()
+            .0;
+        assert!(code.contains("fn main()"), "example {i} must be complete");
+        writeln!(
+            source,
+            "mod example_{i} {{\n{}\n}}",
+            code.replacen("fn main()", "pub fn main()", 1)
+        )
+        .unwrap();
+        write!(expected, "example {i}\n{output}").unwrap();
+    }
+    assert!(
+        blocks.len() >= 3,
+        "worked page needs at least three examples"
+    );
+    source.push_str("fn main() {\n");
+    for i in 0..blocks.len() {
+        writeln!(source, "println!(\"example {i}\"); example_{i}::main();").unwrap();
+    }
+    source.push_str("}\n");
+    compile_and_compare_page_examples(source, expected);
 }
 
 #[test]
