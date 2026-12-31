@@ -7,6 +7,10 @@ use std::path::Path;
 #[test]
 fn ada_native_api_coverage_has_reasons_and_no_gaps() -> Result<(), Box<dyn Error>> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("ada").is_dir() {
+        assert!(!root.join(".git").exists(), "Ada sources are missing");
+        return Ok(());
+    }
     let coverage = fs::read_to_string(root.join("docs/language-coverage.md"))?;
     let gaps = fs::read_to_string(root.join("tools/language_gaps/ada.txt"))?;
     let expected = [
@@ -28,7 +32,9 @@ fn ada_native_api_coverage_has_reasons_and_no_gaps() -> Result<(), Box<dyn Error
             .collect();
         assert_eq!(rows.len(), 1, "expected one Ada reason for {function}");
         assert!(
-            rows[0][3].contains(native_api),
+            rows.first()
+                .and_then(|cells| cells.get(3))
+                .is_some_and(|reason| reason.contains(native_api)),
             "Ada reason for {function} must identify {native_api}"
         );
         assert!(
