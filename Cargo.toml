@@ -25,10 +25,10 @@ std = []
 # Opt-in SIMD kernels with unsafe std::arch code; off by default.
 simd = []
 
-# The only dependency (owner decision 2026-11-28: all transcendental math goes through libm, so
-# results are bit-identical on every platform). No dev-dependency.
+# Dependencies: libm for platform-independent math, and the shared exact number types.
 [dependencies]
 libm = "=0.2.16"
+num_core = { package = "ricemath-core", version = "0.1.3" }
 
 [lints]
 workspace = true
@@ -37,6 +37,9 @@ workspace = true
 exclude = ["python/pyo3"]
 members = ["capi", "wasm"]
 resolver = "3"
+
+[patch.crates-io]
+ricemath-core = { path = "vendor/generated/num-core" }
 
 [workspace.lints.rust]
 rust_2018_idioms = { level = "deny", priority = -1 }
