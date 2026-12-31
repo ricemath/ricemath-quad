@@ -1,10 +1,10 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-genz_malik_rule	yes	native	-	-	-			?
-genz_malik_box	yes	native	-	rounded	yes		|x: &[f64]| x[0] * x[1], &[0.0, 0.0], &[1.0, 2.0]	?
-cubature	yes	native	-	rounded	yes		|x: &[f64]| (x[0] + x[1]).exp(), &[0.0, 0.0], &[1.0, 1.0], &Options::default(), &mut boxes	?
-nested2	yes	native	-	rounded	yes		?	?
-nested3	yes	native	-	rounded	yes		?	?
-triangle_sym2	yes	native	-	-	-			?
-tetrahedron_sym2	yes	native	-	-	-			?
-triangle_gauss	yes	native	-	-	-			?
-tetrahedron_gauss	yes	native	-	-	-			?
+genz_malik_rule	yes	native	-	-	-		3	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: weights are dimensionless algorithm constants
+genz_malik_box	yes	native	-	-	-		|x: &[f64]| x[0] * x[1], &[0.0, 0.0], &[1.0, 2.0]	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; ratio: generator does not preserve callback and const generics; uncertain: to do
+cubature	yes	native	-	-	-		|x: &[f64]| x[0] + x[1], &[0.0, 0.0], &[1.0, 1.0], &crate::Options::default(), &mut [crate::cubature::CubBox::new(); 64]	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; ratio: generator does not preserve callback and const generics; uncertain: to do
+nested2	yes	native	-	-	-		|x: f64, y: f64| x * y, 0.0, 1.0, |_: f64| 0.0, |_: f64| 1.0, &crate::Options::default(), &mut crate::Workspace::<f64, 50>::new(), &mut crate::Workspace::<f64, 50>::new()	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; ratio: generator does not preserve callback and const generics; uncertain: to do
+nested3	yes	native	-	-	-		|x: f64, y: f64, z: f64| x * y * z, 0.0, 1.0, |_: f64| 0.0, |_: f64| 1.0, |_: f64, _: f64| 0.0, |_: f64, _: f64| 1.0, &crate::Options::default(), &mut crate::Workspace::<f64, 50>::new(), &mut crate::Workspace::<f64, 50>::new(), &mut crate::Workspace::<f64, 50>::new()	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; ratio: generator does not preserve callback and const generics; uncertain: to do
+triangle_sym2	yes	native	-	-	-		|x: f64, y: f64| x * y, [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; ratio: generator does not preserve callback and const generics; uncertain: to do
+tetrahedron_sym2	yes	native	-	-	-		|x: f64, y: f64, z: f64| x * y * z, [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; ratio: generator does not preserve callback and const generics; uncertain: to do
+triangle_gauss	yes	native	-	-	-		|x: f64, y: f64| x * y, [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]], 3	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; ratio: generator does not preserve callback and const generics; uncertain: to do
+tetrahedron_gauss	yes	native	-	-	-		|x: f64, y: f64, z: f64| x * y * z, [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], 3	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; ratio: generator does not preserve callback and const generics; uncertain: to do

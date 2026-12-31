@@ -1118,8 +1118,3 @@ pub fn tetrahedron_gauss<T: Float, F: FnMut(T, T, T) -> T>(
     }
     Ok(total? * det)
 }
-
-#[rustfmt::skip]
-#[path = "generated/cubature.rs"]
-mod forms;
-pub use forms::*;
