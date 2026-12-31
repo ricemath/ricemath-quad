@@ -4,10 +4,10 @@ import json
 import math
 import runpy
 import unittest
-from collections import namedtuple
 from functools import partial
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
+from typing import NamedTuple
 
 import pytest
 
@@ -45,8 +45,13 @@ class AssistantTests(unittest.TestCase):
         """Given native fields, when simplified, then JSON holds fields rather than a repr."""
         record = SimpleNamespace(value=4.0, abserr=0.0, evaluations=5, steps=1, status=0)
         assert CHECKER["simple"](record) == vars(record)
-        named_record = namedtuple("Integral", vars(record))(**vars(record))
-        assert CHECKER["simple"](named_record) == vars(record)
+
+        class ValueRecord(NamedTuple):
+            """A named tuple exercises its mapping serialization method."""
+
+            value: float
+
+        assert CHECKER["simple"](ValueRecord(4.0)) == {"value": 4.0}
         assert json.loads(json.dumps(CHECKER["simple"](record))) == vars(record)
 
     def test_build_callbacks_and_endpoints(self) -> None:
