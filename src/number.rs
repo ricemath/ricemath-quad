@@ -88,7 +88,10 @@ pub(crate) fn nearest(x: Fraction) -> f64 {
 
 /// The end of an exact formula.
 pub(crate) fn exact(x: Option<Fraction>) -> Result<Fraction, Error<f64>> {
-    x.ok_or(Error::NonFiniteValue { x: f64::NAN, value: f64::NAN })
+    x.ok_or(Error::NonFiniteValue {
+        x: f64::NAN,
+        value: f64::NAN,
+    })
 }
 
 #[expect(
@@ -104,7 +107,10 @@ pub(crate) fn single(x: f64) -> Result<f32, Error<f64>> {
     if y.is_finite() || !x.is_finite() {
         Ok(y)
     } else {
-        Err(Error::NonFiniteValue { x, value: f64::INFINITY })
+        Err(Error::NonFiniteValue {
+            x,
+            value: f64::INFINITY,
+        })
     }
 }
 
