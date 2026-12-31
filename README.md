@@ -4,7 +4,7 @@
 
 **Perl:** install the module with `cpanm Math::RiceMath::Quad`. See [docs/perl.md](https://github.com/ricemath/ricemath-quad/blob/main/docs/perl.md#install).
 
-**Ada:** the crate is not in the Alire index yet. Build from a copy of this repository: see the steps in [docs/ada.md](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md#install).
+**Ada:** install with `alr with ricemath_quad`. If the registry does not have this version, build it from a copy of this repository; see [the install steps](https://github.com/ricemath/ricemath-quad/blob/main/docs/ada.md#install).
 
 This library finds the area under a curve with a computer. You give it a function (or a list of measured values) and the two ends of a range, and it gives you the area and an <abbr title="A number that says how far the answer may be from the true value.">estimate of its error</abbr>.
 

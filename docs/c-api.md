@@ -8,7 +8,7 @@ The C library is a thin layer over the Rust library. It has no algorithm of its 
 
 ## Install
 
-The C library is in no package registry. Build it from a checkout:
+Build the C library from a checkout:
 
 ```sh
 cargo build --release -p ricemath-quad-capi
@@ -1693,7 +1693,7 @@ An integral `status` other than 0 is not an error. The call returns code 0 and t
 
 ## Release notes
 
-- **Not yet in a release:** a C library (static and shared) with a header. It gives the same results as the Rust library, bit for bit. Build it from a checkout of this repository.
+- A C library (static and shared) with a header. It gives the same results as the Rust library, bit for bit. Build it from a checkout of this repository.
 
 The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-quad/blob/main/CHANGELOG.md).
 
@@ -1726,7 +1726,7 @@ See `spec/*.yaml` and `PROVENANCE.md` for sources and reading status. Unread pap
 The C library in `capi/` is a thin layer over the Rust crate, with no algorithm of
 its own. Its results have the bits of the Rust crate: `capi/tests/replay.rs`
 replays every fixture row through the C boundary for both f64 and f32 and compares
-result fields with the core, bit for bit. The C library is not published.
+result fields with the core, bit for bit. Build the C library from the source steps above.
 The public header is [ricemath_quad.h](https://github.com/ricemath/ricemath-quad/blob/main/capi/include/ricemath_quad.h).
 
 ### Build and link on Linux
