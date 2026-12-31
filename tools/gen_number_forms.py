@@ -274,6 +274,175 @@ class Formula:
         return ["    let value = || {", *self.lines, f"        Some({last})", "    };"]
 
 
+def signature(f: Function, form: str, params: list[str], result: str) -> str:
+    """Return the declaration of a generated form."""
+    head = "" if result.startswith("Result") else "#[must_use]\n"
+    limit = ROOT / "tools/lint/clippy.toml"
+    found = (
+        re.search(r"too-many-arguments-threshold = (\d+)", limit.read_text(encoding="utf-8"))
+        if limit.is_file()
+        else None
+    )
+    if len(params) > (int(found[1]) if found else 7):
+        head += (
+            '#[expect(clippy::too_many_arguments, reason = "the plain form has the same inputs")]\n'
+        )
+    line = f"pub fn {f.name}_{form}({', '.join(params)}) -> {result} {{"
+    if len(line) <= WIDTH:
+        return head + line
+    return (
+        head
+        + f"pub fn {f.name}_{form}(\n"
+        + "".join(f"    {p},\n" for p in params)
+        + f") -> {result} {{"
+    )
+
+
+def single_result(f: Function, *, fallible: bool) -> tuple[str, str]:
+    """Return the f32 result type and conversion expression."""
+    inner = re.sub(r"^Result<(.*), Error>$", r"\1", f.result)
+    checked = fallible or inner != f.result
+    if inner == "f64":
+        return (
+            ("Result<f32, Error>", "number::single(value)")
+            if checked
+            else ("f32", "number::rounded(value)")
+        )
+    if inner == "Option<f64>":
+        end = "value.map(number::rounded)"
+        return ("Result<Option<f32>, Error>", f"Ok({end})") if checked else ("Option<f32>", end)
+    if parts := re.fullmatch(r"\((f64(?:, f64)+)\)", inner):
+        n = len(split_top(parts[1]))
+        cast = "single" if checked else "rounded"
+        end = "(" + ", ".join(f"number::{cast}(value.{i}){'?' * checked}" for i in range(n)) + ")"
+        kind = f"({', '.join(['f32'] * n)})"
+        return (f"Result<{kind}, Error>", f"Ok({end})") if checked else (kind, end)
+    return (f"Result<{inner}, Error>", "Ok(value)") if checked else (inner, "value")
+
+
+def body_of(f: Function, form: str) -> tuple[list[str], list[str], list[str]]:
+    """Return generated parameters, setup lines and call arguments."""
+    params, lines, args = [], [], []
+    single = form == "f32"
+    lists = [p for p in f.params if p.kind == "list" or (p.kind == "out" and single)]
+    work = "work_f64" if any(p.name == "work" for p in f.params) else "work"
+    for p in f.params:
+        if p in lists:
+            last = f"_{work}" if p is lists[-1] else work
+            call = f"widen({p.name}, {work})" if single else f'fill({p.name}, {work}, "{p.name}")'
+            lines.append(f"    let ({p.name}_f64, {last}) = number::{call}?;")
+            slot = "&mut " if p.kind == "out" else "&"
+            params.append(f"{p.name}: {slot}[{'f32' if single else 'impl ExactNumber'}]")
+            args.append(f"{p.name}_f64")
+        elif p.kind == "real":
+            params.append(f"{p.name}: {'f32' if single else 'impl ExactNumber'}")
+            exact = f'number::real({p.name}, "{p.name}")?'
+            args.append(f"f64::from({p.name})" if single else exact)
+        else:
+            params.append(f"{p.name}: {p.type}")
+            args.append(p.name)
+    if lists:
+        params.append(f"{work}: &mut [f64]")
+    return params, lines, args
+
+
+def f32_form(f: Function) -> str:
+    """Return the source of a function's f32 form."""
+    params, lines, args = body_of(f, "f32")
+    lists = bool(lines)
+    result, end = single_result(f, fallible=lists)
+    mark = "?" if f.result.startswith("Result") else ""
+    call = f"super::{f.name}({', '.join(args)}){mark}"
+    lines.append(
+        f"    {call};" if end == "Ok(value)" and "<(), " in result else f"    let value = {call};"
+    )
+    lines += [f"    number::narrow({p.name}_f64, {p.name})?;" for p in f.params if p.kind == "out"]
+    lines.append("    Ok(())" if "<(), " in result else f"    {end}")
+    docs = [
+        f"/// [`{f.name}`](super::{f.name}) with `f32` numbers. "
+        "It calculates in `f64` and rounds the result one time."
+    ]
+    if "f32" not in result and re.search(r"\b(?!Result|Option|Error)[A-Z]\w+", result):
+        docs.append("/// The numbers in the result stay `f64`.")
+    if any(p.kind == "other" for p in f.params):
+        docs.append("/// An array or a structure in the inputs keeps `f64`.")
+    if lists:
+        docs.append("/// `work` has a place for each number of the lists.")
+    if result.startswith("Result"):
+        docs += [
+            "///",
+            "/// # Errors",
+            "/// As the plain form, and `NoResult` when the result is outside the range of `f32`.",
+        ]
+    return "\n".join([*docs, signature(f, "f32", params, result), *lines, "}\n"])
+
+
+def ratio_form(f: Function, formula: str) -> str:
+    """Return the source of a function's ratio form."""
+    params, lines, args = body_of(f, "ratio")
+    inner = re.sub(r"^Result<(.*), Error>$", r"\1", f.result)
+    mark = "?" if inner != f.result else ""
+    if formula:
+        reals = [p.name for p in f.params if p.kind == "real"]
+        lines = [f'    let {n} = number::ratio({n}, "{n}")?;' for n in reals]
+        args = [f"number::nearest({p.name})" if p.kind == "real" else p.name for p in f.params]
+        lines += [
+            "    // The plain form checks the range of the inputs.",
+            f"    super::{f.name}({', '.join(args)}){mark};",
+            *Formula(f).text(formula),
+            "    number::exact(value())",
+        ]
+        inner = "Fraction"
+        text = "gives the exact ratio. No number is rounded"
+        error = "`NoResult` when an integer of the calculation does not fit in 128 bits"
+    else:
+        call = f"super::{f.name}({', '.join(args)})"
+        lines.append(f"    {call}" if mark else f"    Ok({call})")
+        text = "rounds each ratio one time to `f64` and gives the result of the plain form"
+        error = "`Invalid` for an integer that `f64` cannot hold (it is not rounded)"
+    docs = [
+        f"/// [`{f.name}`](super::{f.name}) with exact numbers: integers and ratios. It {text}."
+    ]
+    if any(p.kind == "list" for p in f.params):
+        docs.append("/// `work` has a place for each number of the lists.")
+    docs += [
+        "///",
+        "/// # Errors",
+        f"/// As the plain form, `Invalid` for a ratio with the denominator 0, and {error}.",
+    ]
+    return "\n".join(
+        [*docs, signature(f, "ratio", params, f"Result<{inner}, Error>"), *lines, "}\n"]
+    )
+
+
+def render(
+    module: str, functions: list[Function], rows: list[dict[str, str]], notes: list[str]
+) -> str:
+    """Return the generated Rust source for a module."""
+    forms = []
+    for f, row in zip(functions, rows, strict=True):
+        if row["f32"] == "rounded":
+            forms.append(f32_form(f))
+        if row["ratio"] != "-":
+            forms.append(ratio_form(f, row["formula"]))
+    if not forms:
+        return ""
+    text = "\n".join(forms)
+    code = re.sub(r"//[^\n]*", "", text)
+    names = {
+        n for n in ("Error", "ExactNumber", "Fraction", "number") if re.search(rf"\b{n}\b", code)
+    }
+    head = "// @generated by tools/gen_number_forms.py. Do not edit. "
+    head += (
+        f"Change docs/number-forms/{module}.tsv.\n"
+        f"//! The `_f32` and `_ratio` forms of the module `{module}`.\n\n"
+    )
+    for lint in (note.partition("expect:")[2].strip() for note in notes):
+        head += f'#![expect({lint}, reason = "the names are those of the plain forms")]\n'
+    head += f"use crate::{{{', '.join(sorted(names, key=lambda n: (n == 'number', n)))}}};\n\n"
+    return head + text
+
+
 def read_list(module: str) -> tuple[list[str], dict[str, dict[str, str]]]:
     """Return the read list result."""
     path = LISTS / f"{module}.tsv"
@@ -290,9 +459,7 @@ def files_of(module: str) -> dict[Path, str]:
     rows = [row_of(f, old.get(f.name, {})) for f in functions]
     text = HEAD + "".join(f"{x}\n" for x in notes)
     text += "".join("\t".join(r[c] for c in COLUMNS) + "\n" for r in rows)
-    # Empty lists are still valid: --check accepts modules that have no list, and --write
-    # is only called for modules that are intentionally being prepared.
-    forms = ""
+    forms = render(module, functions, rows, notes)
     source = ROOT / f"src/{module}.rs"
     current = source.read_text(encoding="utf-8")
     link = f'#[rustfmt::skip]\n#[path = "generated/{source.name}"]\nmod forms;\npub use forms::*;\n'
