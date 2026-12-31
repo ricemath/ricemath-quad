@@ -7,22 +7,6 @@ Java 22 or later is required. No Java dependency or JNI code is needed.
 
 ## Install
 
-The package is not on Maven Central yet. Until then, build it from the source. Build the C library, compile the classes and make the jar:
-
-```sh
-cargo build --release -p ricemath-quad-capi
-mkdir -p target/java
-javac --release 22 -d target/java java/src/main/java/com/ricemath/quad/*.java
-jar --create --file target/ricemath-quad.jar -C target/java com/ricemath/quad
-```
-
-The native file is `libricemath_quad_capi.so` on Linux,
-`libricemath_quad_capi.dylib` on macOS, or `ricemath_quad_capi.dll` on Windows.
-
-Put `target/ricemath-quad.jar` on your class path. Set the system property `ricemath.quad.lib` (`-Dricemath.quad.lib=<full path of the native file>`) to the C library; the loader tries it first. Enable native access with `--enable-native-access=ALL-UNNAMED` when running.
-
-When the package is on Maven Central, this command installs it:
-
 Maven:
 
 ```xml
@@ -38,6 +22,22 @@ Gradle (Kotlin or Groovy):
 ```kotlin
 implementation("com.ricemath:ricemath-quad:0.1.2")
 ```
+
+If the registry does not have this version, build it from the source:
+
+```sh
+cargo build --release -p ricemath-quad-capi
+mkdir -p target/java
+javac --release 22 -d target/java java/src/main/java/com/ricemath/quad/*.java
+jar --create --file target/ricemath-quad.jar -C target/java com/ricemath/quad
+```
+
+The native file is `libricemath_quad_capi.so` on Linux,
+`libricemath_quad_capi.dylib` on macOS, or `ricemath_quad_capi.dll` on Windows.
+
+Put `target/ricemath-quad.jar` on your class path. Set the system property `ricemath.quad.lib`
+(`-Dricemath.quad.lib=<full path of the native file>`) to the C library; the loader tries it first.
+Enable native access with `--enable-native-access=ALL-UNNAMED` when you run the program.
 
 The jar will hold the C library for each platform, so you install no C library. Platforms in the jar (folder `native/<os>-<arch>/` of the jar):
 
