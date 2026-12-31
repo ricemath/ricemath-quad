@@ -24,10 +24,10 @@ def stale_claims(pages: dict[str, str]) -> list[str]:
     return faults
 
 
-def install_faults(csharp: str, java: str, cargo: str) -> list[str]:
+def install_faults(csharp: str, java: str, cargo: str, csproj: str) -> list[str]:
     faults: list[str] = []
     cargo_version = re.search(r'(?m)^version\s*=\s*"([^"]+)"', cargo)
-    cs_version = re.search(r"(?m)^\s*<Version>([^<]+)</Version>", csharp)
+    cs_version = re.search(r"(?m)^\s*<Version>([^<]+)</Version>", csproj)
     java_version = re.search(r"(?m)^\s*<version>([^<]+)</version>", java)
     if not cargo_version:
         return ["Cargo.toml: package version is missing"]
@@ -59,6 +59,7 @@ def check() -> list[str]:
     faults.extend(install_faults(
         pages.get("csharp/README.md", ""), pages.get("java/README.md", ""),
         (ROOT / "Cargo.toml").read_text(encoding="utf-8"),
+        (ROOT / "csharp/src/RiceMath.Quad.csproj").read_text(encoding="utf-8"),
     ))
     return faults
 

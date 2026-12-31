@@ -145,7 +145,7 @@ Owner steps for trusted publishing, after the first publish by hand:
    `ricemath/ricemath-quad-rust`, workflow `release.yml`, environment `crates-io`.
 2. GitHub: repository settings, Environments: create `crates-io` with required reviewers.
 3. Later versions: push the tag `v<version>`; `.github/workflows/release.yml` checks the gate and
-   the tag, then publishes only a version that is not on crates.io.
+   the tag, then checks registry status before it publishes a version.
 
 Proof (run once, not a gate step):
 
