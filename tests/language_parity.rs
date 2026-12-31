@@ -4,13 +4,13 @@ use std::path::Path;
 use std::process::Command;
 
 /// Run a gap scenario against the repository tool, without changing repository data.
-fn scenario(body: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn scenario(body: &str) -> Result<(), Box<dyn core::error::Error>> {
     let tool = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/check_language_functions.py");
     if !tool.is_file() {
         assert!(!Path::new(env!("CARGO_MANIFEST_DIR")).join(".git").exists());
         return Ok(());
     }
-    let setup = r#"
+    let setup = r"
 import os
 import runpy
 import shutil
@@ -27,7 +27,7 @@ head = '# Functions of the C header that this language does not have yet. Write 
 temporary = tempfile.TemporaryDirectory()
 root = Path(temporary.name)
 path = root / 'tools/language_gaps'
-"#;
+";
     let output = Command::new("python3")
         .args(["-I", "-c", &format!("{setup}\n{body}")])
         .arg(tool)
@@ -42,24 +42,24 @@ path = root / 'tools/language_gaps'
 }
 
 #[test]
-fn same_function_has_separate_sorted_language_files() -> Result<(), Box<dyn std::error::Error>> {
+fn same_function_has_separate_sorted_language_files() -> Result<(), Box<dyn core::error::Error>> {
     scenario(
-        r#"
+        r"
 lost = {('java', 'zeta'), ('java', 'alpha'), ('go', 'alpha')}
 write(path, lost, [])
 assert read(path) == lost
 assert sorted(p.name for p in path.iterdir()) == ['go.txt', 'java.txt']
 assert (path / 'java.txt').read_text() == head + 'alpha\nzeta\n'
 assert (path / 'go.txt').read_text() == head + 'alpha\n'
-"#,
+",
     )
 }
 
 #[test]
 fn write_removes_completed_functions_only_from_their_language()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn core::error::Error>> {
     scenario(
-        r#"
+        r"
 write(path, {('java', 'alpha'), ('java', 'zeta'), ('go', 'alpha')}, [])
 other = path / 'go.txt'
 other.write_text(head + '# keep these bytes\nalpha\n')
@@ -74,15 +74,15 @@ write(path, {('go', 'alpha')}, [])
 assert not (path / 'java.txt').exists()
 assert other.read_bytes() == other_bytes
 assert not check({('go', 'alpha')}, [], read(path))
-"#,
+",
     )
 }
 
 #[test]
 fn existing_lists_never_gain_gaps_even_for_a_missing_language_file()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn core::error::Error>> {
     scenario(
-        r#"
+        r"
 write(path, {('java', 'alpha')}, [])
 write(path, {('java', 'alpha'), ('java', 'zeta'), ('go', 'alpha')}, [])
 assert read(path) == {('java', 'alpha')}
@@ -92,15 +92,15 @@ write(path, set(), [])
 assert list(path.iterdir()) == []
 write(path, {('java', 'alpha')}, [])
 assert list(path.iterdir()) == []
-"#,
+",
     )
 }
 
 #[test]
 fn wrong_filenames_and_legacy_file_are_errors_in_check_and_write()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn core::error::Error>> {
     scenario(
-        r#"
+        r"
 path.mkdir(parents=True)
 for name in ['unknown.txt', 'java.md', 'java.txt.bak']:
     bad = path / name
@@ -123,28 +123,28 @@ for operation in [lambda: read(path), lambda: write(path, set(), [])]:
         assert 'python3 -I tools/check_language_functions.py --write' in str(error)
     else:
         raise AssertionError('legacy file was accepted')
-"#,
+",
     )
 }
 
 #[test]
-fn exceptions_and_existing_check_messages_remain_strict() -> Result<(), Box<dyn std::error::Error>>
+fn exceptions_and_existing_check_messages_remain_strict() -> Result<(), Box<dyn core::error::Error>>
 {
     scenario(
-        r#"
+        r"
 lost = {('java', 'alpha'), ('java', 'zeta')}
 write(path, lost, [('java', 'z*', 'not applicable to this interface')])
 assert read(path) == {('java', 'alpha')}
 assert check(lost, [('java', 'z*', 'later')], read(path)) == ['java: z*: this is no reason: later']
 assert check(set(), [('java', 'z*', 'specific reason')], set()) == ['java: z*: the exception is not necessary']
-"#,
+",
     )
 }
 
 #[test]
-fn cli_reports_then_removes_a_completed_function() -> Result<(), Box<dyn std::error::Error>> {
+fn cli_reports_then_removes_a_completed_function() -> Result<(), Box<dyn core::error::Error>> {
     scenario(
-        r#"
+        r"
 (root / 'tools').mkdir()
 shutil.copyfile(sys.argv[1], root / 'tools/check_language_functions.py')
 (root / 'capi/include').mkdir(parents=True)
@@ -159,15 +159,15 @@ result = subprocess.run(command + ['--write'], capture_output=True, text=True, c
 assert result.returncode == 0, result.stderr
 assert not (path / 'java.txt').exists()
 assert subprocess.run(command, capture_output=True, check=False).returncode == 0
-"#,
+",
     )
 }
 
 #[test]
 fn different_languages_complete_the_same_function_and_merge()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn core::error::Error>> {
     scenario(
-        r#"
+        r"
 if shutil.which('git') is not None:
     environment = os.environ.copy()
     for key in list(environment):
@@ -198,6 +198,6 @@ if shutil.which('git') is not None:
     git('merge', '--no-edit', 'first')
     assert read(path) == set()
     assert not git('ls-files', '-u')
-"#,
+",
     )
 }
