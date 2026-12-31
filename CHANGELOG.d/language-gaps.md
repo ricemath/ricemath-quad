@@ -1,0 +1,1 @@
+- Store unfinished C-header functions in a separate gap file for each language, so independent language completions merge without a conflict; preserve strict coverage checks and document conflict recovery.

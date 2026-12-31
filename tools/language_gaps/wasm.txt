@@ -1,0 +1,4 @@
+# Functions of the C header that this language does not have yet. Write them; add no line.
+gauss_legendre_order_count
+qagp
+qagp_f32

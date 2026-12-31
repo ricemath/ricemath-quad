@@ -1,0 +1,10 @@
+# Functions of the C header that this language does not have yet. Write them; add no line.
+cubature_f32
+filon_cos_f32
+filon_sin_f32
+ooura_cos_f32
+ooura_sin_f32
+tetrahedron_gauss_f32
+tetrahedron_sym2_f32
+triangle_gauss_f32
+triangle_sym2_f32

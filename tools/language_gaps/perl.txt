@@ -1,0 +1,6 @@
+# Functions of the C header that this language does not have yet. Write them; add no line.
+code_name
+gauss_legendre_order
+gauss_legendre_order_count
+options_default_f32
+pair_points
