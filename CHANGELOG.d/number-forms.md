@@ -1,0 +1,1 @@
+- Rust: add a deterministic generator and gate check for the `f32` and exact ratio forms of public functions.
