@@ -136,9 +136,15 @@ public final class Quad {
         float apply(float[] x);
     }
 
-    private static final Linker LINKER = Linker.nativeLinker();
-    private static final ValueLayout SIZE = LINKER.canonicalLayouts().get("size_t") instanceof ValueLayout v ? v : JAVA_LONG;
     private static final SymbolLookup LIB = load();
+    private static final Linker LINKER = linker();
+    private static final ValueLayout SIZE = LINKER.canonicalLayouts().get("size_t") instanceof ValueLayout v ? v : JAVA_LONG;
+    private static Linker linker() {
+        try { return Linker.nativeLinker(); }
+        catch (UnsupportedOperationException e) {
+            throw new UnsatisfiedLinkError("No native linker for platform " + platform() + "; set -Dricemath.quad.lib=/path/ or RICEMATH_QUAD_LIB: " + e.getMessage());
+        }
+    }
     /** Names the platform as the jar folder names it: os-arch, for example linux-x86_64. */
     static String platform() {
         String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
