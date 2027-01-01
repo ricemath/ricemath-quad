@@ -7,11 +7,23 @@ use ricemath_quad::{
     tanh_sinh, trapezoid, trapezoid_x,
 };
 type TestResult<T = ()> = Result<T, Box<dyn core::error::Error>>;
+fn fresh_table() -> String {
+    std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/sverif/generated/fresh_points.tsv"),
+    )
+    .expect("fresh verification table")
+}
+fn repository_text(path: &str, folder: &str) -> Option<String> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join(folder).is_dir() {
+        println!("SKIPPED: repository folder {folder} is absent");
+        return None;
+    }
+    Some(std::fs::read_to_string(root.join(path)).expect("repository verification input"))
+}
 fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
-    for line in include_str!("sverif/generated/fresh_points.tsv")
-        .lines()
-        .skip(3)
-    {
+    for line in fresh_table().lines().skip(3) {
         let fields: Vec<_> = line.split('\t').collect();
         let [ty, name, a, b, p, n, oracle, upstream, mp, tol] = fields.as_slice() else {
             return Err("invalid fresh row".into());
@@ -78,7 +90,7 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
 #[test]
 fn every_fresh_row_has_mpmath_oracle() {
     // Given the fresh table, when read, then each row carries a route O mpmath value.
-    let table = include_str!("sverif/generated/fresh_points.tsv");
+    let table = fresh_table();
     assert!(
         table
             .lines()
@@ -112,6 +124,7 @@ fn integrate<T: Float + 'static>(
             }
         }
         "sqrt" => T::ONE / (x - a).sqrt(),
+        "peak" => T::ONE / (T::from_f64(1.0 / 64.0) + (x - p) * (x - p)),
         _ => x + p,
     };
     let mut w = Workspace::<T, 50>::new();
@@ -199,10 +212,7 @@ fn scalar<T: Float + 'static>(
 // mpmath 60-digit weighted sum at the actual typed float nodes, within the generator tolerance.
 fn node_sums<T: Float + 'static>(kind: &str) -> TestResult<(usize, usize)> {
     let (mut legendre, mut kronrod) = (0, 0);
-    for line in include_str!("sverif/generated/fresh_points.tsv")
-        .lines()
-        .skip(3)
-    {
+    for line in fresh_table().lines().skip(3) {
         let fields: Vec<_> = line.split('\t').collect();
         let [ty, name, a, b, p, n, oracle, _, _, tol] = fields.as_slice() else {
             return Err("invalid fresh row".into());
@@ -312,10 +322,7 @@ fn epsilon_boundary<T: Float>(regime: &str, point: (T, T, T, u32)) -> TestResult
 /// Runs only the `epsilon_table` rows whose regime starts with `prefix`, through `fresh` checks.
 fn epsilon_rows<T: Float + 'static>(kind: &str, prefix: &str) -> TestResult {
     let mut count = 0;
-    for line in include_str!("sverif/generated/fresh_points.tsv")
-        .lines()
-        .skip(3)
-    {
+    for line in fresh_table().lines().skip(3) {
         let f: Vec<_> = line.split('\t').collect();
         let Some(regime) = f[1].strip_prefix("epsilon_table:") else {
             continue;
@@ -414,7 +421,9 @@ fn later_nonfinite_callback_payload() {
 #[test]
 fn documented_current_inventory() {
     // Given Scope, when compared with specs and stubs, then present surfaces are classified.
-    let plan = include_str!("../PLAN.md");
+    let Some(plan) = repository_text("PLAN.md", "python") else {
+        return;
+    };
     let scope = plan
         .split("## Scope of release 0.1")
         .nth(1)
@@ -427,12 +436,14 @@ fn documented_current_inventory() {
         assert!(present.contains(name), "present surface: {name}");
         assert!(!later.contains(name), "incorrectly deferred: {name}");
     }
-    let spec = include_str!("../spec/qagp.yaml");
+    let Some(spec) = repository_text("spec/qagp.yaml", "spec") else {
+        return;
+    };
     assert!(spec.contains("status: implemented"));
     assert!(present.contains("qags::qagp"));
     for stub in [
-        include_str!("../python/pyrmathquad/__init__.pyi"),
-        include_str!("../python/pyrmathquad/_native_pyo3.pyi"),
+        repository_text("python/pyrmathquad/__init__.pyi", "python").unwrap(),
+        repository_text("python/pyrmathquad/_native_pyo3.pyi", "python").unwrap(),
     ] {
         assert!(stub.contains("def qags("));
         assert!(!stub.contains("def qagp("));
@@ -517,7 +528,7 @@ fn adjacent_tolerance_floor() {
 
 #[test]
 fn every_finite_routine_has_scipy_evidence() {
-    let table = include_str!("sverif/generated/fresh_points.tsv");
+    let table = fresh_table();
     assert!(
         table
             .lines()
@@ -544,15 +555,12 @@ fn every_finite_routine_has_scipy_evidence() {
 }
 
 /// One `source_gk` row: (array, 1-based DATA index, Kronrod points, value, tolerance).
-type SourceRow<'a> = (&'a str, usize, u32, f64, f64);
+type SourceRow = (String, usize, u32, f64, f64);
 
 /// The pinned-source rows of `fresh_points.py --upstream-src` for one float type.
-fn source_gk_rows(kind: &str) -> TestResult<Vec<SourceRow<'static>>> {
+fn source_gk_rows(kind: &str) -> TestResult<Vec<SourceRow>> {
     let mut rows = Vec::new();
-    for line in include_str!("sverif/generated/fresh_points.tsv")
-        .lines()
-        .skip(3)
-    {
+    for line in fresh_table().lines().skip(3) {
         let f: Vec<_> = line.split('\t').collect();
         let [ty, name, a, _, _, n, oracle, _, _, tol] = f.as_slice() else {
             return Err("invalid fresh row".into());
@@ -560,14 +568,20 @@ fn source_gk_rows(kind: &str) -> TestResult<Vec<SourceRow<'static>>> {
         if let Some(array) = name.strip_prefix("source_gk:")
             && *ty == kind
         {
-            rows.push((array, a.parse()?, n.parse()?, oracle.parse()?, tol.parse()?));
+            rows.push((
+                array.to_owned(),
+                a.parse()?,
+                n.parse()?,
+                oracle.parse()?,
+                tol.parse()?,
+            ));
         }
     }
     Ok(rows)
 }
 
 fn upstream_pinned() -> bool {
-    include_str!("sverif/generated/fresh_points.tsv")
+    fresh_table()
         .lines()
         .next()
         .is_some_and(|l| !l.ends_with("upstream none"))
@@ -749,7 +763,8 @@ fn transition_matrix<T: Adjacent>(kind: &str) -> TestResult {
         (1e-5, 1e-4)
     };
     let mut seen = Vec::new();
-    for line in include_str!("sverif/generated/fresh_points.tsv").lines() {
+    let table = fresh_table();
+    for line in table.lines() {
         let f: Vec<_> = line.split('\t').collect();
         if f[0] != format!("trans_{kind}") {
             continue;
@@ -915,8 +930,10 @@ fn source_rule_tables_f32() -> TestResult {
 /// internal dqpsrt); without pinned sources the report keeps D1.10 and D1.11 SKIPPED.
 #[test]
 fn source_declarations_map_or_skipped() {
-    let table = include_str!("sverif/generated/fresh_points.tsv");
-    let report = include_str!("../docs/sverif/report.md");
+    let table = fresh_table();
+    let Some(report) = repository_text("docs/sverif/report.md", "docs/sverif") else {
+        return;
+    };
     if !upstream_pinned() {
         let line = report.lines().find(|l| l.starts_with("| D1.10, D1.11 |"));
         assert!(
@@ -1194,4 +1211,151 @@ fn deep_payloads_f64() {
 #[test]
 fn deep_payloads_f32() {
     deep_payload_matrix::<f32>();
+}
+
+#[test]
+fn fresh_route_coverage_is_complete() {
+    // Given fresh inputs, both independent routes must be present for each routine regime.
+    let table = fresh_table();
+    let mut pairs = std::collections::BTreeSet::new();
+    let mut long_sequence = false;
+    for line in table.lines().skip(3) {
+        let f: Vec<_> = line.split('\t').collect();
+        if !matches!(f[0], "f32" | "f64") || f[1].contains(":nodesum:") {
+            continue;
+        }
+        let (name, regime) = f[1].split_once(':').unwrap_or((f[1], "linear"));
+        if matches!(
+            name,
+            "qag"
+                | "qags"
+                | "qagp"
+                | "qagi"
+                | "tanh_sinh"
+                | "exp_sinh"
+                | "sinh_sinh"
+                | "trapezoid"
+                | "trapezoid_x"
+                | "simpson"
+                | "epsilon_table"
+        ) {
+            assert!(
+                f[7].parse::<f64>().is_ok_and(f64::is_finite),
+                "missing X: {line}"
+            );
+        }
+        if name == "qag" {
+            pairs.insert((f[0], regime, f[5]));
+        }
+        long_sequence |= name == "epsilon_table" && f[5].parse::<u32>().unwrap() > 50;
+    }
+    for kind in ["f32", "f64"] {
+        for regime in ["peak", "cusp", "exp"] {
+            for pair in ["15", "21", "31", "41", "51", "61"] {
+                assert!(
+                    pairs.contains(&(kind, regime, pair)),
+                    "{kind} {regime} {pair}"
+                );
+            }
+        }
+    }
+    assert!(long_sequence, "missing fresh table-compaction sequence");
+}
+
+fn qag_largest_error_trace<T: Float + 'static>() -> TestResult {
+    // Given a peak and a budget for one more split, callback blocks must bisect
+    // the previous partition's first largest-error segment, in both precisions.
+    for pair in Pair::ALL {
+        let points = pair.kronrod_points();
+        let mut o = Options::<T>::default();
+        o.epsabs = T::from_f64(1e-20);
+        o.epsrel = T::ZERO;
+        let mut previous = Vec::new();
+        let mut prefix = Vec::new();
+        let mut splits = 0;
+        for split in 0..8 {
+            o.max_evaluations = points * (2 * split + 1);
+            let mut trace = Vec::new();
+            let mut w = Workspace::<T, 50>::new();
+            let result = qag(
+                |x: T| {
+                    trace.push(x);
+                    T::ONE / (T::from_f64(1.0 / 64.0) + (x - T::ONE) * (x - T::ONE))
+                },
+                T::from_f64(0.40625),
+                T::from_f64(1.78125),
+                pair,
+                &o,
+                &mut w,
+            )?;
+            assert_eq!(result.evaluations as usize, trace.len());
+            if split > 0 {
+                assert_eq!(&trace[..prefix.len()], prefix.as_slice());
+                let mut best = 0;
+                for i in 1..previous.len() {
+                    let a: &ricemath_quad::Segment<T> = &previous[i];
+                    if a.abserr > previous[best].abserr {
+                        best = i;
+                    }
+                }
+                let parent = previous[best];
+                let mid = (parent.a + parent.b) * T::HALF;
+                let next = &trace[prefix.len()..];
+                assert_eq!(next.len(), 2 * points as usize);
+                for &x in &next[..points as usize] {
+                    assert!(parent.a < x && x < mid, "{pair:?} left {x:?}");
+                }
+                for &x in &next[points as usize..] {
+                    assert!(mid < x && x < parent.b, "{pair:?} right {x:?}");
+                }
+                splits += 1;
+            }
+            if result.status != Status::EvaluationLimit {
+                break;
+            }
+            previous = w.segments().to_vec();
+            prefix = trace;
+        }
+        assert!(splits > 0, "{pair:?}: no bisection observed");
+    }
+    Ok(())
+}
+#[test]
+fn qag_largest_error_trace_f64() -> TestResult {
+    qag_largest_error_trace::<f64>()
+}
+#[test]
+fn qag_largest_error_trace_f32() -> TestResult {
+    qag_largest_error_trace::<f32>()
+}
+
+#[test]
+fn open_findings_have_dispositions() {
+    // Given the findings, each follow-up must record proof or its offline blocker.
+    let Some(text) = repository_text("docs/sverif/followups.md", "docs/sverif") else {
+        return;
+    };
+    for key in ["R4-1", "R4-2", "R4-3", "R4-4", "R4-5"] {
+        let section = text
+            .split(&format!("KEY_TAIL: SVERIF-FIX-{key}-"))
+            .nth(1)
+            .expect("missing follow-up")
+            .split("KEY_TAIL:")
+            .next()
+            .unwrap();
+        assert!(
+            section.contains("DISPOSITION: repaired"),
+            "{key}: no disposition"
+        );
+        assert!(
+            section.contains("PROOF:") || section.contains("BLOCKER:"),
+            "{key}: no proof or reason"
+        );
+    }
+    for finding in ["F1", "F2", "F3", "F4"] {
+        assert!(
+            text.contains(&format!("{finding}: repaired")),
+            "{finding}: no disposition"
+        );
+    }
 }
