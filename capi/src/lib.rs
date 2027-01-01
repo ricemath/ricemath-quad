@@ -346,7 +346,6 @@ macro_rules! exports {
 }
 exports!(
     f64, rm_quad_options_default, rm_quad_gauss_legendre, rm_quad_gauss_kronrod;
-    f32, rm_quad_options_default_f32, rm_quad_gauss_legendre_f32, rm_quad_gauss_kronrod_f32;
 );
 // Select a stack workspace once for every adaptive QUADPACK boundary.
 macro_rules! with_workspace {
@@ -433,17 +432,6 @@ adaptive_exports!(
     rm_quad_romberg,
     rm_quad_adaptive_simpson
 );
-adaptive_exports!(
-    f32,
-    rm_quad_qag_f32,
-    rm_quad_qags_f32,
-    rm_quad_qagi_f32,
-    rm_quad_tanh_sinh_f32,
-    rm_quad_exp_sinh_f32,
-    rm_quad_sinh_sinh_f32,
-    rm_quad_romberg_f32,
-    rm_quad_adaptive_simpson_f32
-);
 macro_rules! principal_value_exports {
     ($t:ty, $cpv:ident, $cpvi:ident) => {
         adaptive_export!($t, $cpv, (a: $t, b: $t, c: $t, limit: u32), |f, o|
@@ -453,7 +441,6 @@ macro_rules! principal_value_exports {
     };
 }
 principal_value_exports!(f64, rm_quad_cauchy_pv, rm_quad_cauchy_pv_infinite);
-principal_value_exports!(f32, rm_quad_cauchy_pv_f32, rm_quad_cauchy_pv_infinite_f32);
 macro_rules! oscillating_exports {
     ($t:ty, $osin:ident, $ocos:ident, $fsin:ident, $fcos:ident) => {
         adaptive_export!($t, $osin, (omega: $t), |f, o| ricemath_quad::ooura::ooura_sin(f, omega, &o));
@@ -468,13 +455,6 @@ oscillating_exports!(
     rm_quad_ooura_cos,
     rm_quad_filon_sin,
     rm_quad_filon_cos
-);
-oscillating_exports!(
-    f32,
-    rm_quad_ooura_sin_f32,
-    rm_quad_ooura_cos_f32,
-    rm_quad_filon_sin_f32,
-    rm_quad_filon_cos_f32
 );
 /// Callback of the multidimensional exports: the point, its length and the context.
 pub type RmQuadFnN<T> = Option<unsafe extern "C" fn(x: *const T, n: usize, ctx: *mut c_void) -> T>;
@@ -565,14 +545,6 @@ cubature_exports!(
     rm_quad_triangle_gauss,
     rm_quad_tetrahedron_gauss
 );
-cubature_exports!(
-    f32,
-    rm_quad_cubature_f32,
-    rm_quad_triangle_sym2_f32,
-    rm_quad_tetrahedron_sym2_f32,
-    rm_quad_triangle_gauss_f32,
-    rm_quad_tetrahedron_gauss_f32
-);
 macro_rules! qagp_exports {
     ($($t:ty, $name:ident);* $(;)?) => { $(
         /// Applies QAGP with interior break points and a stack workspace.
@@ -621,7 +593,7 @@ macro_rules! qagp_exports {
         }
     )* };
 }
-qagp_exports!(f64, rm_quad_qagp; f32, rm_quad_qagp_f32);
+qagp_exports!(f64, rm_quad_qagp);
 // SAFETY contract: for n > 0, data spans n aligned, initialized, readable values
 // in one allocation, with total size at most isize::MAX; it stays valid for 'a.
 unsafe fn array_slice<'a, T>(data: *const T, n: usize) -> &'a [T] {
@@ -685,13 +657,6 @@ array_exports!(
     rm_quad_trapezoid_x,
     rm_quad_simpson,
     rm_quad_epsilon_limit
-);
-array_exports!(
-    f32,
-    rm_quad_trapezoid_f32,
-    rm_quad_trapezoid_x_f32,
-    rm_quad_simpson_f32,
-    rm_quad_epsilon_limit_f32
 );
 // SAFETY contract: for n > 0, data spans n aligned, writable values in one allocation,
 // exclusive for the call, at most isize::MAX bytes.
@@ -875,22 +840,8 @@ sampled_exports!(
     rm_quad_trapezoid_xy_u,
     rm_quad_peak_area_with_baseline
 );
-sampled_exports!(
-    f32,
-    rm_quad_weights_trapezoid_x_f32,
-    rm_quad_cumulative_trapezoid_x_f32,
-    rm_quad_cumulative_trapezoid_f32,
-    rm_quad_weights_simpson_x_f32,
-    rm_quad_simpson_x_f32,
-    rm_quad_cumulative_simpson_x_f32,
-    rm_quad_weights_between_f32,
-    rm_quad_trapezoid_x_u_f32,
-    rm_quad_integral_u_with_common_f32,
-    rm_quad_trapezoid_xy_u_f32,
-    rm_quad_peak_area_with_baseline_f32
-);
 sampled_extra_exports!(f64, rm_quad_simpson_x_u, rm_quad_integral_u_cov);
-sampled_extra_exports!(f32, rm_quad_simpson_x_u_f32, rm_quad_integral_u_cov_f32);
+include!("number_forms.rs");
 /// Returns the number of supported Gauss-Legendre orders.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_quad_gauss_legendre_order_count() -> u32 {
