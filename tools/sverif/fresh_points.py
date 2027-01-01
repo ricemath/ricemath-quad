@@ -164,7 +164,7 @@ def rule_sum(routine: str, xs: list, ys: list) -> _mpf:
         raise ValueError(msg)
     n = len(ys)
     if routine != "simpson" or n == 2:
-        return mpmath.fsum((xs[i+1]-xs[i])*(ys[i]+ys[i+1])/2 for i in range(n-1))
+        return mpmath.mpf(mpmath.fsum((xs[i+1]-xs[i])*(ys[i]+ys[i+1])/2 for i in range(n-1)))
     h = xs[1] - xs[0]
     stop = n-1 if n % 2 else n-2
     value = h/3 * mpmath.fsum(ys[i]+4*ys[i+1]+ys[i+2] for i in range(0, stop, 2))
