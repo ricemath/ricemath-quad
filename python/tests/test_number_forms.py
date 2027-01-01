@@ -1,5 +1,6 @@
 """Given numeric types, when dispatched, then native precision and safety agree."""
 
+import inspect
 import subprocess
 import sys
 from fractions import Fraction
@@ -58,3 +59,26 @@ def test_f32_overflow() -> None:
     """Given a finite value beyond f32 range, when f32 is requested, then conversion fails."""
     with pytest.raises(OverflowError, match="f32"):
         quad.trapezoid_f32([0.0, 1.0], 1e40)
+
+
+def _as_single(value: object) -> object:
+    """Keep callbacks and counts, converting numeric entries to float32."""
+    if isinstance(value, list):
+        return [_as_single(v) for v in value]
+    return np.float32(value) if isinstance(value, float) else value
+
+
+def _check_example(name: str, arguments: dict) -> None:
+    """Compare public dispatch and explicit f32 with the original backend functions."""
+    plain, single = getattr(quad, name), getattr(quad, name + "_f32")
+    reference = plain.__wrapped__
+    bound = inspect.signature(reference).bind(**arguments)
+    bound.apply_defaults()
+    expect(plain(**arguments) == reference(*bound.arguments.values()))
+    bound_single = inspect.signature(single.__wrapped__).bind(**arguments)
+    bound_single.apply_defaults()
+    expected = single.__wrapped__(*bound_single.arguments.values())
+    expect(single(**arguments) == expected)
+    converted = {k: _as_single(v) for k, v in arguments.items()}
+    # Counts and callbacks are ignored by dispatch; all example real literals are floats.
+    expect(plain(**converted) == expected)
