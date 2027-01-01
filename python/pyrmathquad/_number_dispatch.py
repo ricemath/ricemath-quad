@@ -6,7 +6,7 @@ import math
 import sys
 from collections.abc import Callable, Iterator, Sequence
 from functools import wraps
-from typing import Any, SupportsFloat, cast
+from typing import Any, cast
 
 
 def _leaves(value: object) -> Iterator[Any]:
@@ -15,7 +15,7 @@ def _leaves(value: object) -> Iterator[Any]:
         for item in value:
             yield from _leaves(item)
     elif hasattr(value, "flat"):
-        yield from value.flat
+        yield from getattr(value, "flat")
     else:
         yield value
 
@@ -52,7 +52,7 @@ def _bind(
         use_single = single or (bool(values) and all(_float32(v) for v in values))
         if use_single:
             for value in values:
-                number = float(cast("SupportsFloat", value))
+                number = float(cast("float", value))
                 if math.isfinite(number) and not math.isfinite(ct.c_float(number).value):
                     msg = "real-number argument is outside the f32 range"
                     raise OverflowError(msg)

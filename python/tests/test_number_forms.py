@@ -46,7 +46,7 @@ def test_no_exact_form() -> None:
     """Given no ratio binding, when fractions arrive, then existing float behavior remains."""
     expect(quad.trapezoid([Fraction(0), Fraction(2)], Fraction(1, 2)) == 0.5)
     arguments = (lambda _: 1.0, 2**53 + 1, 2**53 + 3, 3)
-    expect(quad.gauss_legendre(*arguments) == quad.gauss_legendre.__wrapped__(*arguments))
+    expect(quad.gauss_legendre(*arguments) == inspect.unwrap(quad.gauss_legendre)(*arguments))
     rows = csv.DictReader((ROOT / "docs/number-forms.tsv").open(), delimiter="\t")
     rounded = {row["function"] for row in rows if row["ratio"] == "rounded"}
     expect(rounded == {"trapezoid_batch", "simpson_batch"})
@@ -57,10 +57,13 @@ def test_no_exact_form() -> None:
 
 
 @pytest.mark.parametrize("value", [True, [True, 1.0]])
-def test_boolean_refused(value: object) -> None:
+def test_boolean_refused(value: bool | list[float]) -> None:
     """Given a boolean real input, when converted, then it is refused."""
     with pytest.raises(TypeError, match="bool"):
-        quad.trapezoid([0.0, 1.0], value) if value is True else quad.trapezoid(value, 1.0)
+        if isinstance(value, list):
+            quad.trapezoid(value, 1.0)
+        else:
+            quad.trapezoid([0.0, 1.0], value)
 
 
 def test_f32_overflow() -> None:
@@ -79,13 +82,13 @@ def _as_single(value: object) -> object:
 def _check_example(name: str, arguments: dict) -> None:
     """Compare public dispatch and explicit f32 with the original backend functions."""
     plain, single = getattr(quad, name), getattr(quad, name + "_f32")
-    reference = plain.__wrapped__
+    reference = inspect.unwrap(plain)
     bound = inspect.signature(reference).bind(**arguments)
     bound.apply_defaults()
     expect(plain(**arguments) == reference(*bound.arguments.values()))
-    bound_single = inspect.signature(single.__wrapped__).bind(**arguments)
+    bound_single = inspect.signature(inspect.unwrap(single)).bind(**arguments)
     bound_single.apply_defaults()
-    expected = single.__wrapped__(*bound_single.arguments.values())
+    expected = inspect.unwrap(single)(*bound_single.arguments.values())
     expect(single(**arguments) == expected)
     converted = {k: _as_single(v) for k, v in arguments.items()}
     # Counts and callbacks are ignored by dispatch; all example real literals are floats.
@@ -117,7 +120,7 @@ def test_mixed_types_use_f64() -> None:
     arguments = [np.float32(1), 3.0, 4]
     expect(
         quad.simpson(arguments, np.float32(0.1))
-        == quad.simpson.__wrapped__(arguments, np.float32(0.1))
+        == inspect.unwrap(quad.simpson)(arguments, np.float32(0.1))
     )
     with pytest.raises(TypeError, match="bool"):
         quad.trapezoid(np.array([False, True]), 1.0)
