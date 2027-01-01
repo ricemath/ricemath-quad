@@ -1,5 +1,25 @@
 # ricemath_quad for Ada
 
+## Native helper names
+
+Ada uses records, enumerations and arrays for the C helpers below. `Types` is an
+instance of `Ricemath_Quad.Generic_Types`; `Generic_Kronrod` names an instance of
+`Ricemath_Quad.Generic_Kronrod`.
+
+| C helper (without `rm_quad_`) | Ada API or technical reason |
+|---|---|
+| `code_name` | Results contain typed `Types.Error` values instead of C integer return codes. Use `Types.Message` to format an error. |
+| `epsilon_limit` | The epsilon table and its operations are private to the body of `Generic_Qags`. Ada has no public sequence-extrapolation API. `Qags` and `Qagi` use this table internally. |
+| `gauss_legendre_order` | `Ricemath_Quad.Gauss_Legendre_Orders (Index)` gives the order. Indices start at 1; iterate over the array's `'Range` to stay within bounds. |
+| `gauss_legendre_order_count` | `Ricemath_Quad.Gauss_Legendre_Orders'Length` gives the number of supported orders. |
+| `options_default` | `Types.Default_Options` gives the default tolerances and evaluation budget for the instance's real type. |
+| `pair_points` | `Generic_Kronrod.Kronrod_Points (P)` gives the Kronrod point count for a `Pair_Id`. |
+
+`tests/ricemath_tests.adb` checks default options, order counts and error text.
+`tests/tables_tests.adb` replays the node tables and checks their shapes.
+`tests/quad_tests.adb` replays the Kronrod rules and the extrapolating integrators.
+The shared reasons are in `docs/language-coverage.md`.
+
 ## New: `Qags` and `Qagi`
 
 Both are in the generic package `Ricemath_Quad.Generic_Qags`. Instantiate it with `Real`, `Types`, `Floats`, `Gauss` and `Kronrod` as in `tests/quad_tests.adb`.

@@ -1,0 +1,1 @@
+- Record the 29 existing Excel XLL worksheet exclusions in the language coverage table, remove their generated gap entries, and test agreement with the C declarations and XLL coverage harness.

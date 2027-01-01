@@ -7,15 +7,11 @@ cumulative_trapezoid_f32
 cumulative_trapezoid_x_f32
 filon_cos_f32
 filon_sin_f32
-gauss_legendre_order
-gauss_legendre_order_count
 integral_u_cov_f32
 integral_u_with_common_f32
 ooura_cos_f32
 ooura_sin_f32
-options_default
 options_default_f32
-pair_points
 peak_area_with_baseline_f32
 qagp_f32
 simpson_x_f32
