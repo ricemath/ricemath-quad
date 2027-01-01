@@ -2,8 +2,8 @@ module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
 adaptive_simpson	adaptive_simpson	yes	native	-	-	-		|x: f64| x * x * x, 0.0, 2.0, &Options::default()	ratio: the closure or const parameter is generic, which the generator cannot write; integer: requires the unavailable ratio form; uncertain: to do
 batch	batch_kernel	-	-	-	-	-			no real number
 batch	gauss_legendre_batch	yes	-	-	-	-			ratio: the closure takes slices of numbers, which the generator cannot write; f32: same closure; uncertain: to do
-batch	trapezoid_batch	yes	native	-	rounded	yes		&[0.0, 2.0], 1, &[1.0], &mut out	uncertain: to do
-batch	simpson_batch	yes	native	-	rounded	yes		&[1.0, 1.0, 1.0], 1, &[1.0], &mut out	uncertain: to do
+batch	trapezoid_batch	yes	native	-	rounded	yes		&[0.0, 2.0], 1, &[1.0], &mut [Ok(0.0); 2]	uncertain: to do
+batch	simpson_batch	yes	native	-	rounded	yes		&[1.0, 1.0, 1.0], 1, &[1.0], &mut [Ok(0.0); 2]	uncertain: to do
 cubature	genz_malik_rule	yes	native	-	-	-		3	ratio: no real parameter; integer: n is already a dimension count; uncertain: weights are dimensionless algorithm constants
 cubature	genz_malik_box	yes	native	-	-	-		|x: &[f64]| x[0] * x[1], &[0.0, 0.0], &[1.0, 2.0]	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; ratio: generator does not preserve callback generics; uncertain: to do
 cubature	cubature	yes	native	-	-	-		|x: &[f64]| x[0] + x[1], &[0.0, 0.0], &[1.0, 1.0], &crate::Options::default(), &mut [crate::cubature::CubBox::new(); 64]	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; ratio: generator does not preserve callback generics; uncertain: to do
