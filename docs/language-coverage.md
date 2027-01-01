@@ -13,6 +13,12 @@ Never join both sides: this brings back lines of finished functions.
 
 | Language | C function | Reason |
 |---|---|---|
+| ada | code_name | Ada returns typed `Types.Error` values instead of C integer return codes; `Types.Message` formats the error. |
+| ada | epsilon_limit | The epsilon table and its operations are private to the body of `Generic_Qags`; there is no public sequence-extrapolation API. |
+| ada | gauss_legendre_order | the name is `Ricemath_Quad.Gauss_Legendre_Orders (Index)` (Ada indices start at 1). |
+| ada | gauss_legendre_order_count | the name is `Ricemath_Quad.Gauss_Legendre_Orders'Length`. |
+| ada | options_default | the name is `Types.Default_Options`. |
+| ada | pair_points | the name is `Generic_Kronrod.Kronrod_Points (P)`. |
 | csharp | code_name | return codes are not exposed as numbers, so no code needs a name |
 | go | gauss_legendre_order | the name is GaussLegendreOrders, which returns the whole list |
 | go | gauss_legendre_order_count | the name is GaussLegendreOrders, whose slice length is the count |
