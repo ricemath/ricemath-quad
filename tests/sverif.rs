@@ -1261,3 +1261,70 @@ fn fresh_route_coverage_is_complete() {
     }
     assert!(long_sequence, "missing fresh table-compaction sequence");
 }
+
+fn qag_largest_error_trace<T: Float>() -> TestResult {
+    // Given a peak and a budget for one more split, callback blocks must bisect
+    // the previous partition's first largest-error segment, in both precisions.
+    for pair in Pair::ALL {
+        let points = pair.kronrod_points();
+        let mut o = Options::<T>::default();
+        o.epsabs = T::from_f64(1e-20);
+        o.epsrel = T::ZERO;
+        let mut previous = Vec::new();
+        let mut prefix = Vec::new();
+        let mut splits = 0;
+        for split in 0..8 {
+            o.max_evaluations = points * (2 * split + 1);
+            let mut trace = Vec::new();
+            let mut w = Workspace::<T, 50>::new();
+            let result = qag(
+                |x: T| {
+                    trace.push(x);
+                    T::ONE / (T::from_f64(1.0 / 64.0) + (x - T::ONE) * (x - T::ONE))
+                },
+                T::from_f64(0.40625),
+                T::from_f64(1.78125),
+                pair,
+                &o,
+                &mut w,
+            )?;
+            assert_eq!(result.evaluations as usize, trace.len());
+            if split > 0 {
+                assert_eq!(&trace[..prefix.len()], prefix.as_slice());
+                let mut best = 0;
+                for i in 1..previous.len() {
+                    let a: &ricemath_quad::Segment<T> = &previous[i];
+                    if a.abserr > previous[best].abserr {
+                        best = i;
+                    }
+                }
+                let parent = previous[best];
+                let mid = (parent.a + parent.b) * T::HALF;
+                let next = &trace[prefix.len()..];
+                assert_eq!(next.len(), 2 * points as usize);
+                for &x in &next[..points as usize] {
+                    assert!(parent.a < x && x < mid, "{pair:?} left {x:?}");
+                }
+                for &x in &next[points as usize..] {
+                    assert!(mid < x && x < parent.b, "{pair:?} right {x:?}");
+                }
+                splits += 1;
+            }
+            if result.status != Status::EvaluationLimit {
+                break;
+            }
+            previous = w.segments().to_vec();
+            prefix = trace;
+        }
+        assert!(splits > 0, "{pair:?}: no bisection observed");
+    }
+    Ok(())
+}
+#[test]
+fn qag_largest_error_trace_f64() -> TestResult {
+    qag_largest_error_trace::<f64>()
+}
+#[test]
+fn qag_largest_error_trace_f32() -> TestResult {
+    qag_largest_error_trace::<f32>()
+}
