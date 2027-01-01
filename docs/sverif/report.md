@@ -53,10 +53,10 @@ that return without source rows do not close a source-comparison requirement.
 | D5.13 | yes | Recheck 2: python/tests/test_library_missing.py::test_missing_library_raises (run by tools/gate.sh) raises LibraryNotFoundError for a missing library. |
 | D5.16 | yes | F4 closed in recheck 2: python/pyo3/tests/test_forced.py (run by tools/gate.sh) forces all six nonconverged statuses through computing calls in both precisions. |
 | D5.17 | yes | Revision 1: cgo TestAgreement asserts independent fixture O weighted sums for rules, O/X for samples and O/mpmath-shanks X for sequences, in addition to Go parity, with unchanged f64 route tolerances. Fixed-rule fixtures contain O only; no extra upstream X comparison is claimed. |
-| D6.1, D6.3 | yes | F2 closed in recheck 1 (fix row QUAD-SVERIF-FIX-2-PRECISION-DOCS merged; documented_current_inventory passes). Earlier finding: check_fn_docs.py passes structural sections, but qagp Usage lacks units and gauss_legendre docs only say f32/f64 accepted, not caller-type arithmetic. |
+| D6.1, D6.3 | yes | documented_current_inventory, check_fn_docs.py and the public-item examples pass. The former missing-units and arithmetic-convention finding F2 is closed. |
 | D6.2 | yes | Focused tests/doc_examples.rs passes, including one_example_per_public_item_and_precision and both item_examples modules. |
 | D6.4 | yes | Routine Usage/Errors docs state domain, reversal, options, workspace and status obligations; documented_current_inventory verifies qagp units. |
-| D6.5 | yes | F2 closed in recheck 1 (documented_current_inventory passes). Earlier finding: PLAN.md Scope still puts implemented qagp and the present Python package in Later, not in 0.1. |
+| D6.5 | yes | documented_current_inventory passes against the current PLAN.md scope; the former later/implemented classification gap is closed. |
 | D7.1 | yes | tools/check_fixtures.py passes; generator sources imported conditionally, never modified; new TSV comes only from fresh_points.py. |
 | D7.2 | yes | Spec-named tests call shared replay O/X/P assertions; qagp uses its independent tests/data route checks; generator-level table comparison is not an extra runtime X call. |
 | D7.3 | yes | Rechecked: the five test files in the allowance audit use route formulas in place of the flagged literals; all five focused targets pass. The exhausted Simpson budget uses R6 honesty. See the superseding audit below. |
@@ -132,7 +132,7 @@ they define the release comparison, not a new implementation obligation.
 
 ## Validation commands
 
-- `mw-test --full tests/sverif.rs tests/tanh_sinh.rs tests/qag.rs tests/mutants_tanh_sinh.rs tests/mutants_6_tanh_sinh_src_mod.rs tests/mutants_other_rules.rs tests/doc_examples.rs`: exit 0 before the report regression was added; all seven focused targets passed.
+- `mw-test --full tests/sverif.rs tests/tanh_sinh.rs tests/qag.rs tests/mutants_tanh_sinh.rs tests/mutants_6_tanh_sinh_src_mod.rs tests/mutants_other_rules.rs tests/doc_examples.rs`: exit 0 after the report update; all seven focused targets passed. The verification target has 56 passed, 0 failed, 0 ignored (1.14s), including recheck_grade_matches_open_findings and open_findings_have_dispositions.
 - `python3 -I tools/sverif/fresh_points.py --require-oracles`: exit 0; 836 generated rows, all with route O, zero source rows, header `upstream none`.
 - `python3 -I tools/check_fixtures.py`: 20 files match tests/fixtures/MANIFEST.
 - `nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-quad-capi -p ricemath-quad-wasm`: exit 0.
@@ -140,5 +140,10 @@ they define the release comparison, not a new implementation obligation.
 - `node tools/wasm-replay/forced.mjs target/wasm32-unknown-unknown/release/ricemath_quad_wasm.wasm`: exit 0, 12 cases covering six nonconverged statuses in f64 and f32.
 - From go/: `nice -n 10 env GOTOOLCHAIN=local GOPROXY=off GOWORK=off CGO_ENABLED=1 go test -tags ricemath_capi -count=1 -run '^(TestForcedStatuses|TestTypedCallbackPayloads|TestAgreement)$' ./cgo`: exit 0, 1.644s.
 - `PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider python/tests/test_library_missing.py`: 1 passed, 0.34s.
+
+- `PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_QUAD_LIB="$PWD/target/release/libricemath_quad_capi.so" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests/test_forced.py`: 2 passed in 1.10s after the offline wheel build.
+- `python3 -I tools/check_basics.py` and `python3 -I tools/lint/check_fn_docs.py`: exit 0.
+
+- `nice -n 10 cargo clippy --offline --locked -j 2 -p ricemath-quad --test sverif -- -D warnings` and `nice -n 10 cargo fmt --all --check`: exit 0.
 
 SVERIF: B 2027-01-01 0d5b2c68d7e2888b4af56eae91793a07bef00af1
