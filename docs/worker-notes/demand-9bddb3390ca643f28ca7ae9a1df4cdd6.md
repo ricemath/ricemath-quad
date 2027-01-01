@@ -1,0 +1,2 @@
+- Plan: fix the compile errors in src/generated/batch.rs (undefined 'out', Result mismatch in generated test asserts) at their source, then run focused tests and lint for changed files.
+- Run scope: only focused checks, no whole gate.
