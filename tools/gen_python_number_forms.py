@@ -35,9 +35,7 @@ EXCLUDED = {
 COUNTS = {"f", "n", "pair", "limit", "options", "i_start", "i_end", "n_base"}
 
 
-def _validate_forms(
-    row: dict[str, str], functions: dict[str, ast.FunctionDef], page: str
-) -> None:
+def _validate_forms(row: dict[str, str], functions: dict[str, ast.FunctionDef], page: str) -> None:
     """Refuse every requested numeric form that the declared surface cannot carry."""
     name = row["function"]
     for form in ("ratio", "integer"):

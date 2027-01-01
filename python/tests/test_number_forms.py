@@ -92,7 +92,9 @@ def _check_example(name: str, arguments: dict) -> None:
     expect(plain(**converted) == expected)
 
 
-@pytest.mark.parametrize("broken", ["f32", "page", "uncertainty", "uncertainty_page", "uniform_page"])
+@pytest.mark.parametrize(
+    "broken", ["f32", "page", "uncertainty", "uncertainty_page", "uniform_page"]
+)
 def test_coverage_rejects_missing_forms(
     broken: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
