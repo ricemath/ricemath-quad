@@ -1,3 +1,5 @@
+import { numberForms } from './number-forms.js';
+
 /** @typedef {{epsabs?: number, epsrel?: number, maxEvaluations?: number, pair?: number, limit?: number}} Options */
 /** @typedef {{value: number, abserr: number, evaluations: number, steps: number, status: string}} Integral */
 /** @typedef {{result: number, abserr: number, resabs: number, resasc: number, evaluations: number}} RuleEstimate */
@@ -93,7 +95,7 @@ export async function load(source) {
     }
     return value;
   }
-  /** @param {boolean} single @returns {Integrators} */
+  /** @param {boolean} single @returns {import('./quad.js').PlainIntegrators} */
   function precision(single) {
     const suffix = single ? '_f32' : '';
     const Floats = single ? Float32Array : Float64Array;
@@ -352,6 +354,8 @@ export async function load(source) {
   }
   const gaussLegendreOrders = [];
   for (let i = 0, n; (n = exports.rm_quad_wasm_gauss_legendre_order(i)) !== 0; i++) gaussLegendreOrders.push(n);
+  const f64 = precision(false), f32 = precision(true);
   return { version: string(exports.rm_quad_wasm_version()), exports,
-    gaussLegendreOrders: Object.freeze(gaussLegendreOrders), f64: precision(false), f32: precision(true) };
+    gaussLegendreOrders: Object.freeze(gaussLegendreOrders),
+    f64: Object.assign(f64, numberForms(f32)), f32: Object.assign(f32, numberForms(f32)) };
 }
