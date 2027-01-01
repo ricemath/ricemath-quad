@@ -112,6 +112,7 @@ fn integrate<T: Float + 'static>(
             }
         }
         "sqrt" => T::ONE / (x - a).sqrt(),
+        "peak" => T::ONE / (T::from_f64(1.0 / 64.0) + (x - p) * (x - p)),
         _ => x + p,
     };
     let mut w = Workspace::<T, 50>::new();
