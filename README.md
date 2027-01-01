@@ -1924,13 +1924,14 @@ pub fn trapezoid_u<T: Float>(y: &[T], u_y: &[T], dx: T) -> Result<(T, T), Error<
 ```rust
 use ricemath_quad::sampled::trapezoid_u;
 fn main() {
-    let (i, u) = trapezoid_u(&[1.0_f64, 2.0, 4.0], &[0.1; 3], 1.0).unwrap();
+    let y = [1.0_f64, 2.0, 4.0];
+    let (i, u) = trapezoid_u(&y, &[0.1; 3], 1.0).unwrap();
     println!("{i} {u:.6}");
 }
 ```
 
 ```text
-5 0.158114
+4.5 0.122474
 ```
 
 **Method:** The area is a weighted sum of the values, so the uncertainty follows exactly from the weights.
@@ -1960,7 +1961,8 @@ pub fn simpson_u<T: Float>(y: &[T], u_y: &[T], dx: T) -> Result<(T, T), Error<T>
 ```rust
 use ricemath_quad::sampled::simpson_u;
 fn main() {
-    let (i, u) = simpson_u(&[0.0_f64, 1.0, 4.0], &[0.1; 3], 1.0).unwrap();
+    let y = [0.0_f64, 1.0, 4.0];
+    let (i, u) = simpson_u(&y, &[0.1; 3], 1.0).unwrap();
     println!("{i} {u:.6}");
 }
 ```

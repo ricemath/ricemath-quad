@@ -918,8 +918,8 @@ pub fn integral_u_with_common<T: Float>(
 /// ```
 /// use ricemath_quad::sampled::trapezoid_u;
 /// let (i, u) = trapezoid_u(&[1.0_f64, 2.0, 4.0], &[0.1; 3], 1.0).unwrap();
-/// assert_eq!(i, 5.0);
-/// assert!((u - 0.1 * 2.5_f64.sqrt()).abs() < 1e-15);
+/// assert_eq!(i, 4.5);
+/// assert!((u - 0.1 * 1.5_f64.sqrt()).abs() < 1e-15);
 /// ```
 ///
 /// # Usage

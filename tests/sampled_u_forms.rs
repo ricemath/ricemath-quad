@@ -8,7 +8,7 @@ type Form = fn(&[f64], &[f64], f64) -> Result<(f64, f64), ricemath_quad::Error<f
 
 fn check(plain: Plain, form: Form) {
     for n in 2..=9_usize {
-        let y: Vec<f64> = (0..n).map(|i| 0.5 + (i * i) as f64 * 0.25 - i as f64).collect();
+        let y: Vec<f64> = (0..n).map(|i| 0.5 + f64::from(u32::try_from(i * i).unwrap()) * 0.25 - f64::from(u32::try_from(i).unwrap())).collect();
         for dx in [0.5_f64, -2.0] {
             let base = plain(&y, dx).unwrap();
             for i in 0..n {
