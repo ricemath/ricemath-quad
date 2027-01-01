@@ -33,6 +33,18 @@ EXCLUDED = {
 COUNTS = {"f", "n", "pair", "limit", "options", "i_start", "i_end", "n_base"}
 
 
+def _validate_forms(row: dict[str, str], functions: dict[str, ast.FunctionDef]) -> None:
+    """Refuse every requested numeric form that the declared surface cannot carry."""
+    name = row["function"]
+    for form in ("ratio", "integer"):
+        if row[form] != "-":
+            sys.exit(f"{name}: requested {form} form needs a binding or exclusion")
+    if row["f32"] != "-" and name + "_f32" not in functions:
+        sys.exit(f"{name}: missing f32 form")
+    if row["uncertain"] != "-" and name + "_u" not in functions:
+        sys.exit(f"{name}: missing uncertainty form")
+
+
 def generate() -> str:
     """Require a binding or an explicit page reason for every requested form."""
     index = ROOT / "docs/number-forms.tsv"
@@ -49,13 +61,7 @@ def generate() -> str:
             if name not in EXCLUDED or f"`{name}`: {EXCLUDED[name]}" not in page:
                 sys.exit(f"{name}: missing binding or Number types explanation")
             continue
-        for form in ("ratio", "integer"):
-            if row[form] != "-":
-                sys.exit(f"{name}: requested {form} form needs a binding or exclusion")
-        if row["f32"] != "-" and name + "_f32" not in functions:
-            sys.exit(f"{name}: missing f32 form")
-        if row["uncertain"] != "-" and name + "_u" not in functions:
-            sys.exit(f"{name}: missing uncertainty form")
+        _validate_forms(row, functions)
         params = tuple(a.arg for a in functions[name].args.args)
         real = tuple(p for p in params if p not in COUNTS)
         # Preserve older explicit f32 names even if the index has no finite example.

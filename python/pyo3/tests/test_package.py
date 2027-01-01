@@ -22,7 +22,8 @@ def test_public_stubs() -> None:
     for name in (n for n in dir(quad) if not n.startswith("_")):
         expect(name in nodes or name in annotated)
         value = getattr(quad, name)
-        if inspect.isbuiltin(value):
+        if isinstance(nodes.get(name), ast.FunctionDef):
+            expect(callable(value), name)
             args = [a.arg for a in nodes[name].args.args]
             expect(list(inspect.signature(value).parameters) == args)
     expect("__version__" in annotated)
