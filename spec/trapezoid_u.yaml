@@ -1,0 +1,27 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: trapezoid_u
+module: sampled
+status: implemented
+row: QUAD-UNCERTAIN-REST-1
+signature: "pub fn trapezoid_u<T: Float>(y: &[T], u_y: &[T], dx: T) -> Result<(T, T), Error<T>>"
+summary: "Uniform-grid trapezoid integral and its standard uncertainty for independent sample uncertainties."
+method: "I = dx sum w_i y_i; u = |dx| sqrt(sum w_i^2 u_i^2)"
+quadpack: "none"
+fixture: samples/all
+citations:
+  - source: "the text that asked for this function (first-order propagation of a linear sum, derived here)"
+    locator: "missing"
+    read: via
+    via: "the text that asked for this function; the source was not read"
+validation:
+  - route: O
+    what: "the exact slope of the plain rule (the rule is linear in y), |u - 0.01 |slope|| <= 1e-12"
+    test: tests/sampled_u_forms.rs
+  - route: X
+    what: "the value is the plain result bit for bit"
+    test: tests/sampled_u_forms.rs
+  - route: P
+    what: "a negative uncertainty or a wrong length gives InvalidInput"
+    test: tests/sampled_u_forms.rs
+evaluations: "none (sampled data)"
+types: [f32, f64]
