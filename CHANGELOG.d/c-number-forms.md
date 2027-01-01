@@ -1,0 +1,1 @@
+- Generate the existing C single precision binding groups from their double precision counterparts, check them against the shared number-form list, replay 35 listed examples through C, and document the forms outside the current C ABI.
