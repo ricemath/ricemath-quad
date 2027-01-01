@@ -7,8 +7,20 @@ use ricemath_quad::{
     tanh_sinh, trapezoid, trapezoid_x,
 };
 type TestResult<T = ()> = Result<T, Box<dyn core::error::Error>>;
+fn fresh_table() -> String {
+    std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/sverif/generated/fresh_points.tsv")).expect("fresh verification table")
+}
+fn repository_text(path: &str, folder: &str) -> Option<String> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join(folder).is_dir() {
+        println!("SKIPPED: repository folder {folder} is absent");
+        return None;
+    }
+    Some(std::fs::read_to_string(root.join(path)).expect("repository verification input"))
+}
 fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
-    for line in include_str!("sverif/generated/fresh_points.tsv")
+    for line in fresh_table()
         .lines()
         .skip(3)
     {
@@ -78,7 +90,7 @@ fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
 #[test]
 fn every_fresh_row_has_mpmath_oracle() {
     // Given the fresh table, when read, then each row carries a route O mpmath value.
-    let table = include_str!("sverif/generated/fresh_points.tsv");
+    let table = fresh_table();
     assert!(
         table
             .lines()
@@ -200,7 +212,7 @@ fn scalar<T: Float + 'static>(
 // mpmath 60-digit weighted sum at the actual typed float nodes, within the generator tolerance.
 fn node_sums<T: Float + 'static>(kind: &str) -> TestResult<(usize, usize)> {
     let (mut legendre, mut kronrod) = (0, 0);
-    for line in include_str!("sverif/generated/fresh_points.tsv")
+    for line in fresh_table()
         .lines()
         .skip(3)
     {
@@ -313,7 +325,7 @@ fn epsilon_boundary<T: Float>(regime: &str, point: (T, T, T, u32)) -> TestResult
 /// Runs only the `epsilon_table` rows whose regime starts with `prefix`, through `fresh` checks.
 fn epsilon_rows<T: Float + 'static>(kind: &str, prefix: &str) -> TestResult {
     let mut count = 0;
-    for line in include_str!("sverif/generated/fresh_points.tsv")
+    for line in fresh_table()
         .lines()
         .skip(3)
     {
@@ -415,7 +427,7 @@ fn later_nonfinite_callback_payload() {
 #[test]
 fn documented_current_inventory() {
     // Given Scope, when compared with specs and stubs, then present surfaces are classified.
-    let plan = include_str!("../PLAN.md");
+    let Some(plan) = repository_text("PLAN.md", "python") else { return; };
     let scope = plan
         .split("## Scope of release 0.1")
         .nth(1)
@@ -428,12 +440,12 @@ fn documented_current_inventory() {
         assert!(present.contains(name), "present surface: {name}");
         assert!(!later.contains(name), "incorrectly deferred: {name}");
     }
-    let spec = include_str!("../spec/qagp.yaml");
+    let Some(spec) = repository_text("spec/qagp.yaml", "spec") else { return; };
     assert!(spec.contains("status: implemented"));
     assert!(present.contains("qags::qagp"));
     for stub in [
-        include_str!("../python/pyrmathquad/__init__.pyi"),
-        include_str!("../python/pyrmathquad/_native_pyo3.pyi"),
+        repository_text("python/pyrmathquad/__init__.pyi", "python").unwrap(),
+        repository_text("python/pyrmathquad/_native_pyo3.pyi", "python").unwrap(),
     ] {
         assert!(stub.contains("def qags("));
         assert!(!stub.contains("def qagp("));
@@ -518,7 +530,7 @@ fn adjacent_tolerance_floor() {
 
 #[test]
 fn every_finite_routine_has_scipy_evidence() {
-    let table = include_str!("sverif/generated/fresh_points.tsv");
+    let table = fresh_table();
     assert!(
         table
             .lines()
@@ -550,7 +562,7 @@ type SourceRow<'a> = (&'a str, usize, u32, f64, f64);
 /// The pinned-source rows of `fresh_points.py --upstream-src` for one float type.
 fn source_gk_rows(kind: &str) -> TestResult<Vec<SourceRow<'static>>> {
     let mut rows = Vec::new();
-    for line in include_str!("sverif/generated/fresh_points.tsv")
+    for line in fresh_table()
         .lines()
         .skip(3)
     {
@@ -568,7 +580,7 @@ fn source_gk_rows(kind: &str) -> TestResult<Vec<SourceRow<'static>>> {
 }
 
 fn upstream_pinned() -> bool {
-    include_str!("sverif/generated/fresh_points.tsv")
+    fresh_table()
         .lines()
         .next()
         .is_some_and(|l| !l.ends_with("upstream none"))
@@ -750,7 +762,7 @@ fn transition_matrix<T: Adjacent>(kind: &str) -> TestResult {
         (1e-5, 1e-4)
     };
     let mut seen = Vec::new();
-    for line in include_str!("sverif/generated/fresh_points.tsv").lines() {
+    for line in fresh_table().lines() {
         let f: Vec<_> = line.split('\t').collect();
         if f[0] != format!("trans_{kind}") {
             continue;
@@ -916,8 +928,8 @@ fn source_rule_tables_f32() -> TestResult {
 /// internal dqpsrt); without pinned sources the report keeps D1.10 and D1.11 SKIPPED.
 #[test]
 fn source_declarations_map_or_skipped() {
-    let table = include_str!("sverif/generated/fresh_points.tsv");
-    let report = include_str!("../docs/sverif/report.md");
+    let table = fresh_table();
+    let Some(report) = repository_text("docs/sverif/report.md", "docs/sverif") else { return; };
     if !upstream_pinned() {
         let line = report.lines().find(|l| l.starts_with("| D1.10, D1.11 |"));
         assert!(
@@ -1200,7 +1212,7 @@ fn deep_payloads_f32() {
 #[test]
 fn fresh_route_coverage_is_complete() {
     // Given fresh inputs, both independent routes must be present for each routine regime.
-    let table = include_str!("sverif/generated/fresh_points.tsv");
+    let table = fresh_table();
     let mut pairs = std::collections::BTreeSet::new();
     let mut long_sequence = false;
     for line in table.lines().skip(3) {

@@ -132,11 +132,12 @@ def scipy_value(
                 return {"exp": np.exp, "cusp": lambda t: np.abs(t - p),
                         "sqrt": lambda t: 1.0 / np.sqrt(t - a)}.get(
                             regime, lambda t: t + p)(x)
-        result = integrate.tanhsinh(vector_f, a, b)
-        if not result.success:
+        spans = [(a, p), (p, b)] if regime == "cusp" else [(a, b)]
+        results = [integrate.tanhsinh(vector_f, lo, hi) for lo, hi in spans]
+        if not all(result.success for result in results):
             msg = f"SciPy tanhsinh did not converge: {routine}:{regime}"
             raise ValueError(msg)
-        return format(float(result.integral), ".17g")
+        return format(math.fsum(float(result.integral) for result in results), ".17g")
     pts = [p] if regime in ("cusp", "jump") else None
     return format(float(integrate.quad(f, a, b, points=pts, limit=50)[0]), ".17g")
 
@@ -201,7 +202,12 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
                      "cusp": ((p-a)**2 + (b-p)**2) / 2,
                      "jump": (p-a) + 3*(b-p),
                      "sqrt": 2*(b-a).sqrt(),
-                     "peak": Decimal(mpmath_value(routine, regime, (a, b, p), 21)) if regime == "peak" else Decimal(0)}[regime]
+                     "peak": Decimal(0)}[regime]
+            if regime == "peak":
+                with mpmath.workdps(60):
+                    A, B, P = (mpmath.mpf(str(x)) for x in (a, b, p))
+                    value = Decimal(mpmath.nstr(8*(mpmath.atan(8*(B-P))
+                                                  - mpmath.atan(8*(A-P))), 60))
             tol = 4*max(ea, er*abs(float(value))) + 64*eps*max(abs(float(value)), 1)
             for selector in ([15, 21, 31, 41, 51, 61] if routine == "qag" else [21]):
                 rows.append("	".join(map(str, (kind, f"{routine}:{regime}", a, b, p, selector,
