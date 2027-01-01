@@ -84,6 +84,7 @@ def point(routine: str, i: int, pi: Decimal) -> tuple[float, float, float, int, 
 
 
 try:
+    import numpy as np
     from scipy import integrate
 except ImportError:
     integrate = None
@@ -110,36 +111,42 @@ def scipy_value(
         return format(float(fn(ys, x=xs)), ".17g")
     if routine == "epsilon_table" or routine in ("gauss_legendre", "gauss_kronrod"):
         return "-"
-    if routine in ("qagi", "exp_sinh"):
-        bound = a if math.isfinite(a) else b
-        f = lambda x: 1.0 / (1.0 + abs(x - bound))**2
-    elif routine == "sinh_sinh":
-        f = lambda x: 1.0 / (1.0 + (x - p)**2)
-    else:
-        f = {"exp": math.exp, "cusp": lambda x: abs(x - p),
+    if routine in ("tanh_sinh", "exp_sinh", "sinh_sinh"):
+        return scipy_double_exponential(routine, regime, span)
+    bound = a if math.isfinite(a) else b
+    f = {"exp": math.exp, "cusp": lambda x: abs(x - p),
          "jump": lambda x: 1.0 if x < p else 3.0,
          "peak": lambda x: 1.0 / (1.0 / 64 + (x - p)**2),
          "sqrt": lambda x: 1.0 / math.sqrt(x - a)}.get(regime, lambda x: x + p)
-    if routine in ("tanh_sinh", "exp_sinh", "sinh_sinh"):
-        # SciPy's vectorized transform also samples its extreme tails.
-        import numpy as np
-        def vector_f(x):
-            with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
-                if routine == "exp_sinh":
-                    return 1.0 / (1.0 + np.abs(x - bound))**2
-                if routine == "sinh_sinh":
-                    return 1.0 / (1.0 + (x - p)**2)
-                return {"exp": np.exp, "cusp": lambda t: np.abs(t - p),
-                        "sqrt": lambda t: 1.0 / np.sqrt(t - a)}.get(
-                            regime, lambda t: t + p)(x)
-        spans = [(a, p), (p, b)] if regime == "cusp" else [(a, b)]
-        results = [integrate.tanhsinh(vector_f, lo, hi) for lo, hi in spans]
-        if not all(result.success for result in results):
-            msg = f"SciPy tanhsinh did not converge: {routine}:{regime}"
-            raise ValueError(msg)
-        return format(math.fsum(float(result.integral) for result in results), ".17g")
+    if routine == "qagi":
+        def f(x: float) -> float:
+            return 1.0 / (1.0 + abs(x - bound))**2
     pts = [p] if regime in ("cusp", "jump") else None
     return format(float(integrate.quad(f, a, b, points=pts, limit=50)[0]), ".17g")
+
+
+def scipy_double_exponential(routine: str, regime: str, span: tuple[float, float, float]) -> str:
+    """SciPy tanhsinh X, splitting cusps and shifting endpoint distances before rounding."""
+    a, b, p = span
+    bound = a if math.isfinite(a) else b
+    def vector_f(x: Any) -> Any:
+        with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+            if routine == "exp_sinh":
+                return 1.0 / (1.0 + np.abs(x - bound))**2
+            if routine == "sinh_sinh":
+                return 1.0 / (1.0 + (x - p)**2)
+            return {"exp": np.exp, "cusp": lambda t: np.abs(t - p),
+                    "sqrt": lambda t: 1.0 / np.sqrt(t)}.get(
+                        regime, lambda t: t + p)(x)
+    # Use u=x-a for the singular family, avoiding rounded x-a == 0 near a.
+    spans = [(0.0, b-a)] if regime == "sqrt" else [(a, b)]
+    if regime == "cusp":
+        spans = [(a, p), (p, b)]
+    results = [integrate.tanhsinh(vector_f, lo, hi) for lo, hi in spans]
+    if not all(result.success for result in results):
+        msg = f"SciPy tanhsinh did not converge: {routine}:{regime}"
+        raise ValueError(msg)
+    return format(math.fsum(float(result.integral) for result in results), ".17g")
 
 
 def rule_sum(routine: str, xs: list, ys: list) -> _mpf:
@@ -185,6 +192,16 @@ def mpmath_value(routine: str, regime: str, span: tuple, n: int,
         return format(Decimal(mpmath.nstr(value, 40)), ".17g")
 
 
+def finite_closed_form(regime: str, a: Decimal, b: Decimal, p: Decimal) -> Decimal:
+    """Elementary antiderivatives at exact dyadic bounds, independent of quadrature."""
+    if regime == "peak":
+        with mpmath.workdps(60):
+            A, B, P = (mpmath.mpf(str(x)) for x in (a, b, p))
+            return Decimal(mpmath.nstr(8*(mpmath.atan(8*(B-P)) - mpmath.atan(8*(A-P))), 60))
+    return {"exp": b.exp() - a.exp(), "cusp": ((p-a)**2 + (b-p)**2) / 2,
+            "jump": (p-a) + 3*(b-p), "sqrt": 2*(b-a).sqrt()}[regime]
+
+
 def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
     """Use elementary antiderivatives and exact sums on fresh typed dyadic data."""
     rows = []
@@ -194,28 +211,18 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
         regimes = ("exp", "cusp") if routine != "qagp" else ("exp", "cusp", "jump")
         if routine in {"qags", "qagp", "tanh_sinh"}:
             regimes += ("sqrt",)
-        if routine == "qag":
-            regimes += ("peak",)
+        regimes = {"qag": ("exp", "cusp", "peak")}.get(routine, regimes)
         for regime in regimes:
             a, b, p = Decimal("0.21875"), Decimal("1.59375"), Decimal("0.6875")
-            value = {"exp": b.exp() - a.exp(),
-                     "cusp": ((p-a)**2 + (b-p)**2) / 2,
-                     "jump": (p-a) + 3*(b-p),
-                     "sqrt": 2*(b-a).sqrt(),
-                     "peak": Decimal(0)}[regime]
-            if regime == "peak":
-                with mpmath.workdps(60):
-                    A, B, P = (mpmath.mpf(str(x)) for x in (a, b, p))
-                    value = Decimal(mpmath.nstr(8*(mpmath.atan(8*(B-P))
-                                                  - mpmath.atan(8*(A-P))), 60))
+            value = finite_closed_form(regime, a, b, p)
             tol = 4*max(ea, er*abs(float(value))) + 64*eps*max(abs(float(value)), 1)
-            for selector in ([15, 21, 31, 41, 51, 61] if routine == "qag" else [21]):
-                rows.append("	".join(map(str, (kind, f"{routine}:{regime}", a, b, p, selector,
+            selectors = [15, 21, 31, 41, 51, 61] if routine == "qag" else [21]
+            rows.extend("	".join(map(str, (kind, f"{routine}:{regime}", a, b, p, selector,
                                            format(value, ".17g"),
                                            scipy_value(routine, regime,
                                                        (float(a), float(b), float(p))),
                                            mpmath_value(routine, regime, (a, b, p), 21),
-                                           tol))))
+                                           tol))) for selector in selectors)
     for routine in ("trapezoid", "trapezoid_x", "simpson"):
         for n in (2, 3, 4, 5, 6):
             p = Decimal("-0.34375")
