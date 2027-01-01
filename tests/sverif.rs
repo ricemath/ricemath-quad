@@ -8,8 +8,11 @@ use ricemath_quad::{
 };
 type TestResult<T = ()> = Result<T, Box<dyn core::error::Error>>;
 fn fresh_table() -> String {
-    std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/sverif/generated/fresh_points.tsv")).expect("fresh verification table")
+    std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/sverif/generated/fresh_points.tsv"),
+    )
+    .expect("fresh verification table")
 }
 fn repository_text(path: &str, folder: &str) -> Option<String> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -20,10 +23,7 @@ fn repository_text(path: &str, folder: &str) -> Option<String> {
     Some(std::fs::read_to_string(root.join(path)).expect("repository verification input"))
 }
 fn fresh<T: Float + 'static>(kind: &str) -> TestResult {
-    for line in fresh_table()
-        .lines()
-        .skip(3)
-    {
+    for line in fresh_table().lines().skip(3) {
         let fields: Vec<_> = line.split('\t').collect();
         let [ty, name, a, b, p, n, oracle, upstream, mp, tol] = fields.as_slice() else {
             return Err("invalid fresh row".into());
@@ -212,10 +212,7 @@ fn scalar<T: Float + 'static>(
 // mpmath 60-digit weighted sum at the actual typed float nodes, within the generator tolerance.
 fn node_sums<T: Float + 'static>(kind: &str) -> TestResult<(usize, usize)> {
     let (mut legendre, mut kronrod) = (0, 0);
-    for line in fresh_table()
-        .lines()
-        .skip(3)
-    {
+    for line in fresh_table().lines().skip(3) {
         let fields: Vec<_> = line.split('\t').collect();
         let [ty, name, a, b, p, n, oracle, _, _, tol] = fields.as_slice() else {
             return Err("invalid fresh row".into());
@@ -325,10 +322,7 @@ fn epsilon_boundary<T: Float>(regime: &str, point: (T, T, T, u32)) -> TestResult
 /// Runs only the `epsilon_table` rows whose regime starts with `prefix`, through `fresh` checks.
 fn epsilon_rows<T: Float + 'static>(kind: &str, prefix: &str) -> TestResult {
     let mut count = 0;
-    for line in fresh_table()
-        .lines()
-        .skip(3)
-    {
+    for line in fresh_table().lines().skip(3) {
         let f: Vec<_> = line.split('\t').collect();
         let Some(regime) = f[1].strip_prefix("epsilon_table:") else {
             continue;
@@ -427,7 +421,9 @@ fn later_nonfinite_callback_payload() {
 #[test]
 fn documented_current_inventory() {
     // Given Scope, when compared with specs and stubs, then present surfaces are classified.
-    let Some(plan) = repository_text("PLAN.md", "python") else { return; };
+    let Some(plan) = repository_text("PLAN.md", "python") else {
+        return;
+    };
     let scope = plan
         .split("## Scope of release 0.1")
         .nth(1)
@@ -440,7 +436,9 @@ fn documented_current_inventory() {
         assert!(present.contains(name), "present surface: {name}");
         assert!(!later.contains(name), "incorrectly deferred: {name}");
     }
-    let Some(spec) = repository_text("spec/qagp.yaml", "spec") else { return; };
+    let Some(spec) = repository_text("spec/qagp.yaml", "spec") else {
+        return;
+    };
     assert!(spec.contains("status: implemented"));
     assert!(present.contains("qags::qagp"));
     for stub in [
@@ -562,10 +560,7 @@ type SourceRow<'a> = (&'a str, usize, u32, f64, f64);
 /// The pinned-source rows of `fresh_points.py --upstream-src` for one float type.
 fn source_gk_rows(kind: &str) -> TestResult<Vec<SourceRow<'static>>> {
     let mut rows = Vec::new();
-    for line in fresh_table()
-        .lines()
-        .skip(3)
-    {
+    for line in fresh_table().lines().skip(3) {
         let f: Vec<_> = line.split('\t').collect();
         let [ty, name, a, _, _, n, oracle, _, _, tol] = f.as_slice() else {
             return Err("invalid fresh row".into());
@@ -929,7 +924,9 @@ fn source_rule_tables_f32() -> TestResult {
 #[test]
 fn source_declarations_map_or_skipped() {
     let table = fresh_table();
-    let Some(report) = repository_text("docs/sverif/report.md", "docs/sverif") else { return; };
+    let Some(report) = repository_text("docs/sverif/report.md", "docs/sverif") else {
+        return;
+    };
     if !upstream_pinned() {
         let line = report.lines().find(|l| l.starts_with("| D1.10, D1.11 |"));
         assert!(
@@ -1221,9 +1218,24 @@ fn fresh_route_coverage_is_complete() {
             continue;
         }
         let (name, regime) = f[1].split_once(':').unwrap_or((f[1], "linear"));
-        if matches!(name, "qag" | "qags" | "qagp" | "qagi" | "tanh_sinh" | "exp_sinh"
-            | "sinh_sinh" | "trapezoid" | "trapezoid_x" | "simpson" | "epsilon_table") {
-            assert!(f[7].parse::<f64>().is_ok_and(f64::is_finite), "missing X: {line}");
+        if matches!(
+            name,
+            "qag"
+                | "qags"
+                | "qagp"
+                | "qagi"
+                | "tanh_sinh"
+                | "exp_sinh"
+                | "sinh_sinh"
+                | "trapezoid"
+                | "trapezoid_x"
+                | "simpson"
+                | "epsilon_table"
+        ) {
+            assert!(
+                f[7].parse::<f64>().is_ok_and(f64::is_finite),
+                "missing X: {line}"
+            );
         }
         if name == "qag" {
             pairs.insert((f[0], regime, f[5]));
@@ -1233,7 +1245,10 @@ fn fresh_route_coverage_is_complete() {
     for kind in ["f32", "f64"] {
         for regime in ["peak", "cusp", "exp"] {
             for pair in ["15", "21", "31", "41", "51", "61"] {
-                assert!(pairs.contains(&(kind, regime, pair)), "{kind} {regime} {pair}");
+                assert!(
+                    pairs.contains(&(kind, regime, pair)),
+                    "{kind} {regime} {pair}"
+                );
             }
         }
     }
