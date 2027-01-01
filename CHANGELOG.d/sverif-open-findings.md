@@ -1,1 +1,2 @@
 - Complete fresh SciPy and Shanks comparisons, difficult qag pair coverage and largest-error callback traces; replace verification tolerance literals with route bounds and document remaining pinned-source blockers. Read verification documents at runtime for packaged-crate compatibility.
+- Check optional oracle imports inside fresh-point helpers and retain stable callback bindings; the generator passes Pyright without suppressions and preserves its numerical formulas.

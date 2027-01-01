@@ -75,3 +75,11 @@ F3: repaired for R4-1 through R4-4; R4-5 remains open for the supplied-source re
 F4: repaired on the base; the report names cgo TestForcedStatuses/TestTypedCallbackPayloads, tools/wasm-replay/forced.mjs, python/tests/test_library_missing.py and python/pyo3/tests/test_forced.py. Binding implementations were not changed by this repair.
 
 Regression proof: `tests/sverif.rs::open_findings_have_dispositions` rejects a follow-up without a repaired disposition and proof or a blocker. Repository-document checks read at runtime and print one SKIPPED line if their containing folder is absent from a packaged crate. The fresh TSV is read at runtime as well.
+
+Author post-check: repaired optional-import typing in `tools/sverif/fresh_points.py`.
+Proof: `pyright tools/sverif/fresh_points.py` reports zero errors and warnings;
+`ruff check --no-cache --config tools/lint/ruff.toml tools/sverif/fresh_points.py`
+passes, and `mw-test --full tests/sverif.rs` passes all 55 tests with none ignored.
+The helpers check unavailable NumPy/SciPy and mpmath dependencies locally, and
+callbacks retain checked module bindings. No oracle formula or tolerance changes.
+The full gate remains for the factory, as required by this attempt's session rules.
