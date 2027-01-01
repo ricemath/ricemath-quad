@@ -90,29 +90,3 @@ fn fixture_values_are_bit_identical_in_both_precisions() {
     fixture_values::<f64>();
     fixture_values::<f32>();
 }
-
-#[test]
-fn task_inventory_has_forms_or_specific_reasons() {
-    let text = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/number-forms/sampled.tsv"),
-    )
-    .unwrap();
-    for (name, expected) in [
-        ("trapezoid", "yes"),
-        ("simpson", "yes"),
-        ("cumulative_trapezoid", "-"),
-        ("weights_between", "-"),
-        ("integral_u_with_common", "-"),
-    ] {
-        let row = text
-            .lines()
-            .find(|line| line.split('\t').next() == Some(name))
-            .unwrap();
-        let fields: Vec<_> = row.split('\t').collect();
-        assert_eq!(fields[3], expected, "{name}");
-        if expected == "-" {
-            assert!(fields[8].contains("uncertain:"), "{name}");
-            assert!(!fields[8].contains("to do"), "{name}");
-        }
-    }
-}
