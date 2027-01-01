@@ -555,10 +555,10 @@ fn every_finite_routine_has_scipy_evidence() {
 }
 
 /// One `source_gk` row: (array, 1-based DATA index, Kronrod points, value, tolerance).
-type SourceRow<'a> = (&'a str, usize, u32, f64, f64);
+type SourceRow = (String, usize, u32, f64, f64);
 
 /// The pinned-source rows of `fresh_points.py --upstream-src` for one float type.
-fn source_gk_rows(kind: &str) -> TestResult<Vec<SourceRow<'static>>> {
+fn source_gk_rows(kind: &str) -> TestResult<Vec<SourceRow>> {
     let mut rows = Vec::new();
     for line in fresh_table().lines().skip(3) {
         let f: Vec<_> = line.split('\t').collect();
@@ -568,7 +568,13 @@ fn source_gk_rows(kind: &str) -> TestResult<Vec<SourceRow<'static>>> {
         if let Some(array) = name.strip_prefix("source_gk:")
             && *ty == kind
         {
-            rows.push((array, a.parse()?, n.parse()?, oracle.parse()?, tol.parse()?));
+            rows.push((
+                array.to_owned(),
+                a.parse()?,
+                n.parse()?,
+                oracle.parse()?,
+                tol.parse()?,
+            ));
         }
     }
     Ok(rows)
@@ -757,7 +763,8 @@ fn transition_matrix<T: Adjacent>(kind: &str) -> TestResult {
         (1e-5, 1e-4)
     };
     let mut seen = Vec::new();
-    for line in fresh_table().lines() {
+    let table = fresh_table();
+    for line in table.lines() {
         let f: Vec<_> = line.split('\t').collect();
         if f[0] != format!("trans_{kind}") {
             continue;

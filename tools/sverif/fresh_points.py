@@ -129,7 +129,7 @@ def scipy_double_exponential(routine: str, regime: str, span: tuple[float, float
     """SciPy tanhsinh X, splitting cusps and shifting endpoint distances before rounding."""
     a, b, p = span
     bound = a if math.isfinite(a) else b
-    def vector_f(x: Any) -> Any:
+    def vector_f(x: np.ndarray) -> np.ndarray:
         with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
             if routine == "exp_sinh":
                 return 1.0 / (1.0 + np.abs(x - bound))**2
