@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from mpmath.ctx_mp_python import _mpf
+    from numpy import ndarray
 
 ROOT = Path(__file__).resolve().parents[2]
 FINITE = ("gauss_legendre", "gauss_kronrod", "qag", "qags", "qagp",
@@ -85,6 +86,10 @@ def point(routine: str, i: int, pi: Decimal) -> tuple[float, float, float, int, 
 
 try:
     import numpy as np
+except ImportError:
+    np = None
+
+try:
     from scipy import integrate
 except ImportError:
     integrate = None
@@ -127,16 +132,19 @@ def scipy_value(
 
 def scipy_double_exponential(routine: str, regime: str, span: tuple[float, float, float]) -> str:
     """SciPy tanhsinh X, splitting cusps and shifting endpoint distances before rounding."""
+    if np is None or integrate is None:
+        return "-"
+    numpy = np
     a, b, p = span
     bound = a if math.isfinite(a) else b
-    def vector_f(x: np.ndarray) -> np.ndarray:
-        with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+    def vector_f(x: ndarray) -> ndarray:
+        with numpy.errstate(over="ignore", divide="ignore", invalid="ignore"):
             if routine == "exp_sinh":
-                return 1.0 / (1.0 + np.abs(x - bound))**2
+                return 1.0 / (1.0 + numpy.abs(x - bound))**2
             if routine == "sinh_sinh":
                 return 1.0 / (1.0 + (x - p)**2)
-            return {"exp": np.exp, "cusp": lambda t: np.abs(t - p),
-                    "sqrt": lambda t: 1.0 / np.sqrt(t)}.get(
+            return {"exp": numpy.exp, "cusp": lambda t: numpy.abs(t - p),
+                    "sqrt": lambda t: 1.0 / numpy.sqrt(t)}.get(
                         regime, lambda t: t + p)(x)
     # Use u=x-a for the singular family, avoiding rounded x-a == 0 near a.
     spans = [(0.0, b-a)] if regime == "sqrt" else [(a, b)]
@@ -151,6 +159,9 @@ def scipy_double_exponential(routine: str, regime: str, span: tuple[float, float
 
 def rule_sum(routine: str, xs: list, ys: list) -> _mpf:
     """Exact sampled-rule value in mpmath arithmetic (trapezoid, or composite Simpson)."""
+    if mpmath is None:
+        msg = "mpmath is required for sampled-rule sums (route O)"
+        raise ValueError(msg)
     n = len(ys)
     if routine != "simpson" or n == 2:
         return mpmath.fsum((xs[i+1]-xs[i])*(ys[i]+ys[i+1])/2 for i in range(n-1))
@@ -167,37 +178,45 @@ def mpmath_value(routine: str, regime: str, span: tuple, n: int,
     """Route O: mpmath 60-digit quadrature of the integrand, or "-" without mpmath."""
     if mpmath is None:
         return "-"
-    with mpmath.workdps(60):
-        a, b, p = (mpmath.mpf(x if isinstance(x, float) else str(x)) for x in span)
+    mp = mpmath
+    with mp.workdps(60):
+        a, b, p = (mp.mpf(x if isinstance(x, float) else str(x)) for x in span)
         if routine == "epsilon_table":
             value = p
         elif routine in ("trapezoid", "trapezoid_x", "simpson"):
             if samples is None:
-                ys = [mpmath.mpf(i + 1) for i in range(n)]
+                ys = [mp.mpf(i + 1) for i in range(n)]
                 xs = [i * p for i in range(n)]
             else:
-                xs, ys = ([mpmath.mpf(str(v)) for v in s] for s in samples)
+                xs, ys = ([mp.mpf(str(v)) for v in s] for s in samples)
             value = rule_sum(routine, xs, ys)
         elif routine in ("qagi", "exp_sinh"):
-            bound = a if mpmath.isfinite(a) else b
-            value = mpmath.quad(lambda x: 1 / (1 + abs(x - bound))**2, [a, b])
+            bound = a if mp.isfinite(a) else b
+            value = mp.quad(lambda x: 1 / (1 + abs(x - bound))**2, [a, b])
         elif routine == "sinh_sinh":
-            value = mpmath.quad(lambda x: 1 / (1 + (x - p)**2), [-mpmath.inf, mpmath.inf])
+            value = mp.quad(lambda x: 1 / (1 + (x - p)**2), [-mp.inf, mp.inf])
         else:
-            f = {"exp": mpmath.exp, "cusp": lambda x: abs(x - p),
+            f = {"exp": mp.exp, "cusp": lambda x: abs(x - p),
                  "jump": lambda x: 1 if x < p else 3,
-                 "peak": lambda x: 1 / (mpmath.mpf(1)/64 + (x - p)**2),
-                 "sqrt": lambda x: 1 / mpmath.sqrt(x - a)}.get(regime, lambda x: x + p)
-            value = mpmath.quad(f, [a, p, b] if regime in ("cusp", "jump") else [a, b])
-        return format(Decimal(mpmath.nstr(value, 40)), ".17g")
+                 "peak": lambda x: 1 / (mp.mpf(1)/64 + (x - p)**2),
+                 "sqrt": lambda x: 1 / mp.sqrt(x - a)}.get(regime, lambda x: x + p)
+            value = mp.quad(f, [a, p, b] if regime in ("cusp", "jump") else [a, b])
+        text = mp.nstr(value, 40)
+        assert text is not None
+        return format(Decimal(text), ".17g")
 
 
 def finite_closed_form(regime: str, a: Decimal, b: Decimal, p: Decimal) -> Decimal:
     """Elementary antiderivatives at exact dyadic bounds, independent of quadrature."""
     if regime == "peak":
+        if mpmath is None:
+            msg = "mpmath is required for the peak antiderivative"
+            raise ValueError(msg)
         with mpmath.workdps(60):
             A, B, P = (mpmath.mpf(str(x)) for x in (a, b, p))
-            return Decimal(mpmath.nstr(8*(mpmath.atan(8*(B-P)) - mpmath.atan(8*(A-P))), 60))
+            text = mpmath.nstr(8*(mpmath.atan(8*(B-P)) - mpmath.atan(8*(A-P))), 60)
+            assert text is not None
+            return Decimal(text)
     return {"exp": b.exp() - a.exp(), "cusp": ((p-a)**2 + (b-p)**2) / 2,
             "jump": (p-a) + 3*(b-p), "sqrt": 2*(b-a).sqrt()}[regime]
 
