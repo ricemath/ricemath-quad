@@ -181,8 +181,3 @@ fn check_one_infinite<T: Float>(a: T, b: T) -> Result<(), Error<T>> {
     }
     Ok(())
 }
-
-#[rustfmt::skip]
-#[path = "generated/exp_sinh.rs"]
-mod forms;
-pub use forms::*;
