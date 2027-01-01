@@ -176,6 +176,19 @@ def example_test(row: dict[str, str], parameters: list[str], generator: dict) ->
     )
 
 
+def validate_requested_forms(row: dict[str, str], have: bool, header: dict) -> None:
+    """Fail instead of silently omitting a requested binding form."""
+    name = "rm_quad_" + row["function"]
+    for form in ("ratio", "integer"):
+        if row[form] != "-" and have:
+            sys.exit(f"{name}: requested {form} form needs a generated C implementation")
+    if row["f32"] != "-" and have:
+        if name + "_f32" not in header:
+            sys.exit(f"{name}: missing f32 declaration")
+        if not row["example"] and row["function"] != "sinh_sinh":
+            sys.exit(f"{name}: missing index example")
+
+
 def outputs() -> dict[str, str]:
     """Require each requested form to exist or have a concrete binding explanation."""
     if not (ROOT / INDEX).is_file():
@@ -198,16 +211,9 @@ def outputs() -> dict[str, str]:
             if row["function"] not in EXCLUSIONS:
                 sys.exit(f"{name}: missing plain C binding without a documented exclusion")
             reason = EXCLUSIONS[row["function"]]
-        for form in ("ratio", "integer"):
-            if row[form] != "-" and have:
-                sys.exit(f"{name}: requested {form} form needs a generated C implementation")
-        if row["f32"] != "-" and have:
-            if name + "_f32" not in header:
-                sys.exit(f"{name}: missing f32 declaration")
-            if not row["example"] and row["function"] != "sinh_sinh":
-                sys.exit(f"{name}: missing index example")
-            if row["example"]:
-                tests += example_test(row, header[name + "_f32"], gen)
+        validate_requested_forms(row, have, header)
+        if row["f32"] != "-" and have and row["example"]:
+            tests += example_test(row, header[name + "_f32"], gen)
         report += (
             "\t".join(
                 [

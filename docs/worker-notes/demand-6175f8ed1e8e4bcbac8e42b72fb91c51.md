@@ -3,3 +3,4 @@ I will repair generated bindings and coverage checks only where this task requir
 I will run focused tests and lint checks; the factory owns the full gate run.
 The index has rounded ratio forms only for batch routines, which have no C binding; all current C f32 forms already exist. The new generation check fails as expected before its generator exists.
 Generated all existing single-precision boundary groups and 34 index-based C calls. Initial compilation exposed documentation and qualification lints in generated tests; fixed those in the generator and reran.
+All 35 generated C index examples pass. Tightened coverage to reject removed plain/f32 declarations and newly requested ratio forms. Added explicit C omissions and executable double/float examples to both user pages.
