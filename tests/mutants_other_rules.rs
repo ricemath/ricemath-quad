@@ -25,7 +25,11 @@ fn minimum_budgets_and_partial_simpson_partition() {
         let r = adaptive_simpson(|x: f64| x.powi(4), 0.0, 1.0, &options(budget)).unwrap();
         assert_eq!(r.status, Status::EvaluationLimit);
         assert_eq!(r.evaluations, budget);
-        assert!((r.value - 0.2).abs() < 0.01, "{r:?}");
+        assert!(
+            // R6: an exhausted budget must still give an honest error estimate.
+            (r.value - 0.2).abs() <= 4.0 * r.abserr + 64.0 * f64::EPSILON,
+            "{r:?}"
+        );
     }
 }
 #[test]
@@ -38,7 +42,7 @@ fn simpson_refinement_and_error_are_additive() {
     let right = adaptive_simpson(|x: f64| x.powi(4), 0.5, 1.0, &o).unwrap();
     assert_eq!(full.steps, left.steps + right.steps);
     assert_eq!(full.abserr, left.abserr + right.abserr);
-    assert!((full.value - 0.2).abs() < 1e-15);
+    assert!((full.value - 0.2).abs() <= 16.0 * f64::EPSILON * 0.2);
     assert!(full.is_converged());
     assert!(full.abserr > 0.0 && full.abserr <= 2.0 * o.epsabs);
 }
@@ -47,7 +51,10 @@ fn even_sample_correction_preserves_quadratics() {
     for n in [4, 6, 8] {
         let y: Vec<f64> = (0..n).map(|i| f64::from(i).powi(2)).collect();
         let end = f64::from(n - 1);
-        assert!((simpson(&y, 1.0).unwrap() - end.powi(3) / 3.0).abs() < 1e-12);
+        let exact = end.powi(3) / 3.0;
+        // R5: exact positive sampled quadratic, k = pow2ceil(2*(n+4)).
+        let k = (2_u32 * (u32::try_from(n).unwrap() + 4)).next_power_of_two();
+        assert!((simpson(&y, 1.0).unwrap() - exact).abs() <= f64::from(k) * f64::EPSILON * exact);
     }
 }
 #[test]
@@ -82,10 +89,16 @@ fn epsilon_known_limits_and_error_history() {
             let e = t.push(2.0 + term);
             assert!(!t.is_empty());
             if k >= 2 {
-                assert!((e.value - 2.0).abs() < 1e-13, "{ratio} {k}: {e:?}");
+                assert!(
+                    (e.value - 2.0).abs() <= 64.0 * f64::EPSILON * 2.0 / (1.0 - ratio.abs()),
+                    "{ratio} {k}: {e:?}"
+                );
             }
             if k >= 6 {
-                assert!(e.abserr < 1e-12, "{ratio} {k}: {e:?}");
+                assert!(
+                    e.abserr <= 64.0 * f64::EPSILON * 2.0 / (1.0 - ratio.abs()),
+                    "{ratio} {k}: {e:?}"
+                );
             }
             term *= ratio;
         }
@@ -219,7 +232,10 @@ fn simpson_quartic_one_panel_error() {
         (r.steps, r.evaluations, r.status),
         (1, 5, Status::Converged)
     );
-    assert!((r.abserr - 1.0 / 1920.0).abs() < 1e-16);
+    assert!(
+        // R7: subtraction and division of the one-panel Simpson estimates.
+        (r.abserr - 1.0 / 1920.0).abs() <= 64.0 * f64::EPSILON / 1920.0
+    );
 }
 #[test]
 fn epsilon_linear_sequences_discard_irregular_diagonals() {

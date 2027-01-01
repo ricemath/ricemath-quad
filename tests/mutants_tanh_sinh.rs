@@ -118,7 +118,7 @@ fn singular_tails_reverse_without_changing_error_or_work() {
             let reverse = tanh_sinh(f, 2.0, 1.0, &options).unwrap();
             assert_eq!(forward.evaluations, 51);
             assert_eq!(forward.steps, 4);
-            assert!((forward.value - 2.0).abs() < 1e-10);
+            assert!((forward.value - 2.0).abs() <= options.tolerance(1.0));
             assert!(forward.abserr <= options.tolerance(forward.value));
             assert_eq!(reverse.value.to_bits(), (-forward.value).to_bits());
             assert_eq!(reverse.abserr.to_bits(), forward.abserr.to_bits());

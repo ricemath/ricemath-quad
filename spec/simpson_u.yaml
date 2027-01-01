@@ -1,0 +1,28 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: simpson_u
+module: sampled
+status: implemented
+row: QUAD-UNCERTAIN-REST-1
+signature: "pub fn simpson_u<T: Float>(y: &[T], u_y: &[T], dx: T) -> Result<(T, T), Error<T>>"
+summary: "Uniform-grid simpson integral and its standard uncertainty for independent sample uncertainties."
+method: "I = dx sum w_i y_i; u = |dx| sqrt(sum w_i^2 u_i^2)"
+quadpack: "none"
+fixture: samples/simpson
+citations:
+  - source: "the text that asked for this function (first-order propagation of a linear sum, derived here)"
+    locator: "missing"
+    read: via
+    via: "the text that asked for this function; the source was not read"
+validation:
+  - route: O
+    what: "the exact slope of the plain rule (the rule is linear in y), |u - 0.01 |slope|| <= 1e-12"
+    test: tests/sampled_u_forms.rs
+  - route: X
+    what: "the value is the plain result bit for bit"
+    test: tests/sampled_u_forms.rs
+  - route: P
+    what: "a negative uncertainty or a wrong length gives InvalidInput"
+    test: tests/sampled_u_forms.rs
+evaluations: "none (sampled data)"
+types: [f32, f64]
+known_limits: "The fixture table measures the plain value, which this form returns bit for bit. Analytic derivative tests in tests/sampled_u_forms.rs check uncertainty propagation separately. The spacing is exact; only sample values have independent uncertainties."

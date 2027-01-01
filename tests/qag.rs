@@ -159,7 +159,11 @@ fn evaluation_budgets_and_pairs() {
         .unwrap();
         assert_eq!(r.status, Status::Converged);
         assert_eq!(r.evaluations, points);
-        assert!((r.value - 1.0 / 3.0).abs() < 1e-14);
+        assert!(
+            // R1: positive x^2 has resabs = 1/3; k = pow2ceil(2(points+4)).
+            (r.value - 1.0 / 3.0).abs()
+                <= f64::from((2_u32 * (points + 4)).next_power_of_two()) * f64::EPSILON / 3.0
+        );
     }
 }
 

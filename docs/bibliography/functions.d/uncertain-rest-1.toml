@@ -1,0 +1,9 @@
+["trapezoid_u"]
+kind = "derived"
+method = "docs/methods/sampled.md#trapezoid_u"
+refs = []
+
+["simpson_u"]
+kind = "derived"
+method = "docs/methods/sampled.md#simpson_u"
+refs = []

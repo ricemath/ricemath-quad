@@ -67,7 +67,7 @@ fn input_rules() {
     )
     .unwrap();
     assert_eq!(result.status, Status::Converged);
-    assert!((result.value - 2.0).abs() < 1e-7);
+    assert!((result.value - 2.0).abs() <= options.tolerance(2.0));
 }
 
 #[test]
@@ -128,7 +128,7 @@ fn shifted_endpoint_singularities() {
                 assert_eq!(result.status, Status::Converged);
                 assert_eq!(result.evaluations, calls);
                 let exact = 1.0 / (power + 1.0);
-                assert!((result.value - exact).abs() < 4.0 * options.tolerance(exact));
+                assert!((result.value - exact).abs() < options.tolerance(exact));
             }
         }
     }
