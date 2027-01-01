@@ -6,7 +6,7 @@ import json
 from ._number_dispatch import _bind
 
 _FORMS = json.loads(
-    """
+    '''
 {
     "adaptive_simpson": [
         [
@@ -373,7 +373,7 @@ _FORMS = json.loads(
         true
     ]
 }
-""",
+''',
 )
 
 
@@ -385,9 +385,5 @@ def _install(namespace: dict) -> None:
         namespace[name] = _bind(plain, f32, tuple(params), tuple(real), single=False)
         if f32 is not None:
             namespace[name + "_f32"] = _bind(
-                f32,
-                f32,
-                tuple(params),
-                tuple(real),
-                single=True,
+                f32, f32, tuple(params), tuple(real), single=True,
             )
