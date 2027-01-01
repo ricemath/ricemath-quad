@@ -7,3 +7,4 @@ Added both validation pages using existing plain-rule measurements and explicit 
 Expanded propagation tests to f32, combined inputs, singleton/zero-spacing edges, all existing sampled fixture values, and all five inventory decisions.
 Focused discovery, propagation, and validation-page tests pass. Generator check found missing C exclusions for the two Rust-only forms; fixing documentation next.
 All focused core tests pass; C generator now records explicit Rust-only exclusions, and page/Ada checks pass. Running C coverage and user-page regressions.
+The test wrapper requires an explicit C package selector; the requested capi/tests/user_page.rs does not exist. Retrying existing C number-form tests with -p ricemath-quad-capi.

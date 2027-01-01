@@ -1691,7 +1691,6 @@ when a form is absent. A `-` in the shared list does not request a new C form.
 Existing C names remain available, including the single precision infinite-range
 routines whose shared list has no finite example.
 
-
 `trapezoid_u` and `simpson_u`: not exported. These Rust uniform-grid uncertainty
 forms require a separate C binding task. The plain C `trapezoid` and `simpson`
 functions remain available.
