@@ -118,8 +118,3 @@ pub fn romberg<T: Float, F: FnMut(T) -> T>(
     result.status = Status::NoConvergence;
     Ok(result)
 }
-
-#[rustfmt::skip]
-#[path = "generated/romberg.rs"]
-mod forms;
-pub use forms::*;

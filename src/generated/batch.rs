@@ -15,7 +15,7 @@ pub fn trapezoid_batch_ratio(
     dx: &[impl ExactNumber],
     out: &mut [Result<f64, Error<f64>>],
     work: &mut [f64],
-) -> Result<Result<(), BatchError>, Error> {
+) -> Result<Result<(), BatchError>, Error<f64>> {
     let (y_f64, work) = number::fill(y, work, "y")?;
     let (dx_f64, _work) = number::fill(dx, work, "dx")?;
     Ok(super::trapezoid_batch(y_f64, series, dx_f64, out))
@@ -32,7 +32,7 @@ pub fn simpson_batch_ratio(
     dx: &[impl ExactNumber],
     out: &mut [Result<f64, Error<f64>>],
     work: &mut [f64],
-) -> Result<Result<(), BatchError>, Error> {
+) -> Result<Result<(), BatchError>, Error<f64>> {
     let (y_f64, work) = number::fill(y, work, "y")?;
     let (dx_f64, _work) = number::fill(dx, work, "dx")?;
     Ok(super::simpson_batch(y_f64, series, dx_f64, out))

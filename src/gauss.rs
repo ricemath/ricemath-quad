@@ -109,11 +109,6 @@ pub(crate) fn midpoint<T: Float>(a: T, b: T) -> T {
     }
 }
 
-#[rustfmt::skip]
-#[path = "generated/gauss.rs"]
-mod forms;
-pub use forms::*;
-
 #[cfg(test)]
 mod tests {
     use super::{GAUSS_LEGENDRE_ORDERS, gauss_legendre};

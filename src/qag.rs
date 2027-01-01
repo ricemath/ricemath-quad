@@ -278,8 +278,3 @@ fn roundoff_counts<T: Float>(
     }
     counts
 }
-
-#[rustfmt::skip]
-#[path = "generated/qag.rs"]
-mod forms;
-pub use forms::*;

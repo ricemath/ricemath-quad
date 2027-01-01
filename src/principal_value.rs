@@ -225,8 +225,3 @@ pub fn cauchy_pv_infinite<T: Float, F: FnMut(T) -> T, const N: usize>(
     r.evaluations = 2 * r.evaluations + 1;
     Ok(r)
 }
-
-#[rustfmt::skip]
-#[path = "generated/principal_value.rs"]
-mod forms;
-pub use forms::*;

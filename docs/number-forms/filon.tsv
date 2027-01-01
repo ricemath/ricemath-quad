@@ -1,3 +1,3 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-filon_sin	yes	native	-	rounded	yes		|x: f64| x, 0.0, 1.0, 10.0, &Options::default()	uncertain: to do
-filon_cos	yes	native	-	rounded	yes		|_| 1.0_f64, 0.0, 1.0, 100.0, &Options::default()	uncertain: to do
+filon_sin	yes	native	-	-	-		|x: f64| x, 0.0, 1.0, 10.0, &Options::default()	ratio: the closure or const parameter is generic, which the generator cannot write; integer: requires the unavailable ratio form; uncertain: to do
+filon_cos	yes	native	-	-	-		|_| 1.0_f64, 0.0, 1.0, 100.0, &Options::default()	ratio: the closure or const parameter is generic, which the generator cannot write; integer: requires the unavailable ratio form; uncertain: to do

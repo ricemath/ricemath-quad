@@ -325,11 +325,6 @@ pub(crate) fn apply<T: Float, F: FnMut(T) -> T>(
     })
 }
 
-#[rustfmt::skip]
-#[path = "generated/kronrod.rs"]
-mod forms;
-pub use forms::*;
-
 #[cfg(test)]
 mod tests {
     use super::{Pair, gauss_kronrod};

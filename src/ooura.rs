@@ -223,8 +223,3 @@ fn level<T: Float, F: FnMut(T) -> T>(
     }
     Ok((sum, used, false))
 }
-
-#[rustfmt::skip]
-#[path = "generated/ooura.rs"]
-mod forms;
-pub use forms::*;

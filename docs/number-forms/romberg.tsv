@@ -1,2 +1,2 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-romberg	yes	native	-	rounded	yes		|x: f64| x * x, 0.0, 1.0, &Options::default()	uncertain: to do
+romberg	yes	native	-	-	-		|x: f64| x * x, 0.0, 1.0, &Options::default()	ratio: the closure or const parameter is generic, which the generator cannot write; integer: requires the unavailable ratio form; uncertain: to do

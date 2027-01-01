@@ -6,3 +6,5 @@
 - Wrote lists for 14 modules; now filling ? reason cells.
 - Lists written, check --complete passes; joined. Next: gate step, tests/number_forms.rs, docs.
 - Build broken: generated code has Error without generics (E0107) and E0425; investigating generator.
+- Fixed generator Error<f64> (line 483). Setting ratio '-' for generic-closure/const functions that the generator cannot write.
+- Build green now; running tests/number_forms.rs and number_forms_discovery.
