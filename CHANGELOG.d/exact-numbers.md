@@ -1,0 +1,1 @@
+- The gate checks that new exact numbers in the files of tools/exact_scope.txt are fractions, not rounded decimal text (`tools/check_exact_numbers.py`).
