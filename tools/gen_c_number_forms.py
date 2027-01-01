@@ -8,6 +8,7 @@ invocations, retaining historical names even when the index has no finite exampl
 import csv
 import re
 import runpy
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -37,133 +38,146 @@ def bindings(source: str) -> str:
 
 def single(text: str) -> str:
     """Use the caller precision in an example taken from the shared list."""
-    return text.replace("f64", "f32").replace("crate::", "ricemath_quad::")
+    return (
+        text.replace("f64", "f32")
+        .replace("crate::", "ricemath_quad::")
+        .replace("ricemath_quad::Options", "Options")
+        .replace("ricemath_quad::Workspace", "Workspace")
+    )
+
+
+def callback(name: str, module: str, arg: str) -> str:
+    """Adapt an index closure to a C callback without capturing state."""
+    if module != "cubature":
+        return f'unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {{\n({arg})(x)\n}}'
+    arguments = "x"
+    if name.startswith(("triangle", "tetrahedron")):
+        dim = 2 if name.startswith("triangle") else 3
+        arguments = ", ".join(f"x[{i}]" for i in range(dim))
+    return (
+        'unsafe extern "C" fn callback(x: *const f32, n: usize, _: *mut c_void) -> f32 {\n'
+        "// SAFETY: the C routine passes a readable point of n values.\n"
+        "let x = unsafe { std::slice::from_raw_parts(x, n) };\n"
+        f"({arg})({arguments})\n}}"
+    )
+
+
+def core_arguments(f: object, values: dict, module: str, setup: list[str]) -> list[str]:
+    """Declare local arrays and return the arguments for the Rust reference call."""
+    core = []
+    for p in f.params:
+        arg = values[p.name]
+        if p.kind in ("list", "out") or p.name == "v":
+            mutable = "mut " if p.kind == "out" else ""
+            literal = arg.removeprefix("&mut ").removeprefix("&")
+            setup.append(f"let {mutable}{p.name} = {literal};")
+            prefix = {"out": "&mut ", "list": "&"}.get(p.kind, "")
+            core.append(prefix + p.name)
+        else:
+            if p.name == "f":
+                setup.append(callback(f.name, module, arg))
+            core.append(arg)
+    return core
+
+
+def output_argument(declaration: str, setup: list[str]) -> str:
+    """Declare the C output object with the type specified by the header."""
+    ty = declaration.replace("*", "").split()[0]
+    rust = {
+        "float": "f32",
+        "rm_quad_integral_f32": "RmQuadIntegral<f32>",
+        "rm_quad_rule_f32": "RmQuadRule<f32>",
+        "rm_quad_uncertain_f32": "RmQuadUncertain<f32>",
+    }[ty]
+    setup.append(f"let mut result = <{rust}>::default();")
+    return "&mut result"
+
+
+def c_argument(declaration: str, f: object, values: dict, setup: list[str]) -> str:
+    """Translate one C ABI argument, rejecting unrecognized parameters."""
+    name = re.search(r"(\w+)$", declaration.strip())[1]
+    fixed = {
+        "f": "Some(callback)",
+        "ctx": "std::ptr::null_mut()",
+        "detail": "std::ptr::null_mut()",
+        "limit": "50",
+        "pair": "2",
+        "dimension": "lower.len().try_into().unwrap()",
+        "vertices": "v.as_flattened().as_ptr()",
+    }
+    if name in fixed:
+        return fixed[name]
+    if name == "options":
+        setup.append("let o = Options::<f32>::default();")
+        setup.append(
+            "let options = RmQuadOptions { epsabs: o.epsabs, "
+            "epsrel: o.epsrel, max_evaluations: o.max_evaluations };"
+        )
+        return "&options"
+    if name in ("n", "npoints") and name not in values:
+        array = (
+            "points" if name == "npoints" else next(p.name for p in f.params if p.kind == "list")
+        )
+        return f"{array}.len()"
+    if name == "buf":
+        setup.append("let mut buf = out;")
+        return "buf.as_mut_ptr()"
+    if name == "out":
+        return output_argument(declaration, setup)
+    p = next(p for p in f.params if p.name == name.removesuffix("_"))
+    suffix = {"out": ".as_mut_ptr()", "list": ".as_ptr()"}.get(p.kind)
+    return p.name + suffix if suffix else values[p.name]
+
+
+def result_check(result: str) -> str:
+    """Compare every returned numerical field, including caller-owned output buffers."""
+    if "Integral<" in result:
+        return "assert_eq!(result, RmQuadIntegral::from(expected));"
+    if "RuleEstimate<" in result:
+        fields = ["result", "abserr", "resabs", "resasc", "evaluations"]
+        return "\n".join(f"assert_eq!(result.{n}, expected.{n});" for n in fields)
+    if "(f64, f64)" in result:
+        return "assert_eq!((result.value, result.uncertainty), expected);"
+    if result.startswith("Result<(),"):
+        return "assert_eq!(buf, out);"
+    return "assert_eq!(result, expected);"
 
 
 def example_test(row: dict[str, str], parameters: list[str], generator: dict) -> str:
     """Adapt the index example to the C ABI and compare every output with Rust."""
     name, module = row["function"], row["module"]
     f = next(f for f in generator["read_module"](module) if f.name == name)
-    example = re.sub(r"(\|[^|]*\|[^,]*(?:,[^|]*\|)?)", r"\1", single(row["example"]))
-    example = re.sub(r"\|([^|]*)\|", lambda m: "|" + m[1].replace(",", "@COMMA@") + "|", example)
+    example = re.sub(
+        r"\|([^|]*)\|", lambda m: "|" + m[1].replace(",", "@COMMA@") + "|", single(row["example"])
+    )
     args = [a.replace("@COMMA@", ",") for a in generator["split_top"](example)]
     values = dict(zip((p.name for p in f.params), args, strict=True))
-    setup, call = [], []
-    core = []
-    for p in f.params:
-        arg = values[p.name]
-        if p.kind in ("list", "out") or p.name == "v":
-            setup.append(
-                f"let {'mut ' if p.kind == 'out' else ''}{p.name} = {arg.removeprefix('&mut ').removeprefix('&')};"
-            )
-            core.append(
-                f"&mut {p.name}"
-                if p.kind == "out"
-                else f"&{p.name}"
-                if p.kind == "list"
-                else p.name
-            )
-        elif p.name == "f":
-            if name.startswith(("triangle", "tetrahedron")):
-                dim = 2 if name.startswith("triangle") else 3
-                names = ", ".join(f"x[{i}]" for i in range(dim))
-                setup.append(
-                    'unsafe extern "C" fn callback(x: *const f32, n: usize, _: *mut c_void) -> f32 {\n// SAFETY: the C routine passes a readable point of n values.\nlet x = unsafe { std::slice::from_raw_parts(x, n) };\n'
-                    + f"({arg})({names})"
-                    + "\n}"
-                )
-            elif module == "cubature":
-                setup.append(
-                    'unsafe extern "C" fn callback(x: *const f32, n: usize, _: *mut c_void) -> f32 {\n// SAFETY: the C routine passes a readable point of n values.\nlet x = unsafe { std::slice::from_raw_parts(x, n) };\n'
-                    + f"({arg})(x)"
-                    + "\n}"
-                )
-            else:
-                setup.append(
-                    'unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {\n'
-                    + f"({arg})(x)"
-                    + "\n}"
-                )
-            core.append(arg)
-        else:
-            core.append(arg)
-    for declaration in parameters:
-        c_name = re.search(r"(\w+)$", declaration.strip())[1]
-        if c_name == "f":
-            call.append("Some(callback)")
-        elif c_name in ("ctx", "detail"):
-            call.append("std::ptr::null_mut()")
-        elif c_name == "options":
-            setup.append(
-                "let options = RmQuadOptions { epsabs: Options::<f32>::default().epsabs, epsrel: Options::<f32>::default().epsrel, max_evaluations: Options::<f32>::default().max_evaluations };"
-            )
-            call.append("&options")
-        elif c_name == "limit":
-            call.append("50")
-        elif c_name == "pair":
-            call.append("2")
-        elif c_name == "dimension":
-            call.append("lower.len().try_into().unwrap()")
-        elif c_name in ("n", "npoints") and c_name not in values:
-            array = (
-                "points"
-                if c_name == "npoints"
-                else next(p.name for p in f.params if p.kind == "list")
-            )
-            call.append(f"{array}.len()")
-        elif c_name == "vertices":
-            call.append("v.as_flattened().as_ptr()")
-        elif c_name == "buf":
-            setup.append("let mut buf = out;")
-            call.append("buf.as_mut_ptr()")
-        elif c_name == "out":
-            ty = declaration.replace("*", "").split()[0]
-            ty = {
-                "float": "f32",
-                "rm_quad_integral_f32": "RmQuadIntegral<f32>",
-                "rm_quad_rule_f32": "RmQuadRule<f32>",
-                "rm_quad_uncertain_f32": "RmQuadUncertain<f32>",
-            }[ty]
-            setup.append(f"let mut result = <{ty}>::default();")
-            call.append("&mut result")
-        else:
-            p = next(p for p in f.params if p.name == c_name.removesuffix("_"))
-            call.append(
-                f"{p.name}.as_mut_ptr()"
-                if p.kind == "out"
-                else f"{p.name}.as_ptr()"
-                if p.kind == "list"
-                else values[p.name]
-            )
+    setup = []
+    core = core_arguments(f, values, module, setup)
+    call = [c_argument(d, f, values, setup) for d in parameters]
     expected = f"ricemath_quad::{module}::{name}({', '.join(core)}).unwrap()"
-    if "Integral<" in f.result:
-        check = "assert_eq!(result, RmQuadIntegral::from(expected));"
-    elif "RuleEstimate<" in f.result:
-        check = "assert_eq!((result.result, result.abserr, result.resabs, result.resasc, result.evaluations), (expected.result, expected.abserr, expected.resabs, expected.resasc, expected.evaluations));"
-    elif "(f64, f64)" in f.result:
-        check = "assert_eq!((result.value, result.uncertainty), expected);"
-    elif f.result.startswith("Result<(),"):
-        check = "assert_eq!(buf, out);"
-    else:
-        check = "assert_eq!(result, expected);"
+    binding = "let ()" if f.result.startswith("Result<(),") else "let expected"
     return (
         f"\n#[test]\nfn {name}_index_example_f32() {{\n"
         + "\n".join(setup)
         + "\n// SAFETY: all arrays and outputs are live and disjoint; callbacks do not unwind.\n"
-        + f"let code = unsafe {{ rm_quad_{name}_f32({', '.join(call)}) }};\nassert_eq!(code, 0);\nlet expected = {expected};\n{check}\n}}\n"
+        + f"let code = unsafe {{ rm_quad_{name}_f32({', '.join(call)}) }};\n"
+        + f"assert_eq!(code, 0);\n{binding} = {expected};\n{result_check(f.result)}\n}}\n"
     )
 
 
 def outputs() -> dict[str, str]:
     """Require each requested form to exist or have a concrete binding explanation."""
     if not (ROOT / INDEX).is_file():
-        raise SystemExit("docs/number-forms.tsv is missing; ask the owner")
+        sys.exit("docs/number-forms.tsv is missing; ask the owner")
     rows = list(csv.DictReader((ROOT / INDEX).open(), delimiter="\t"))
     header = declarations()
     gen = runpy.run_path(str(ROOT / "tools/gen_number_forms.py"))
     tests = (
         BANNER
-        + "use ricemath_quad_capi::*;\nuse ricemath_quad::{Options, Pair, Workspace};\nuse core::ffi::c_void;\n"
+        + "//! Index examples through the C single-precision boundary.\n"
+        + "use ricemath_quad_capi::*;\n"
+        "use ricemath_quad::{Options, Pair, Workspace};\nuse core::ffi::c_void;\n"
     )
     report = "module\tfunction\tf32\tratio\tinteger\treason\n"
     for row in rows:
@@ -171,15 +185,16 @@ def outputs() -> dict[str, str]:
         have = name in header
         reason = ""
         if not have:
-            reason = "No existing C binding; its callback, structured result or batch workspace is not exposed by this ABI."
+            reason = (
+                "No existing C binding; its callback, structured result or batch "
+                "workspace is not exposed by this ABI."
+            )
         for form in ("ratio", "integer"):
             if row[form] != "-" and have:
-                raise SystemExit(
-                    f"{name}: requested {form} form needs a generated C implementation"
-                )
+                sys.exit(f"{name}: requested {form} form needs a generated C implementation")
         if row["f32"] != "-" and have:
             if name + "_f32" not in header:
-                raise SystemExit(f"{name}: missing f32 declaration")
+                sys.exit(f"{name}: missing f32 declaration")
             if row["example"]:
                 tests += example_test(row, header[name + "_f32"], gen)
         report += (
@@ -205,11 +220,18 @@ def outputs() -> dict[str, str]:
 def main() -> None:
     """Write generated bindings, examples and the coverage report, or check their freshness."""
     if sys.argv[1:] not in ([], ["--check"]):
-        raise SystemExit("usage: gen_c_number_forms.py [--check]")
-    for name, text in outputs().items():
+        sys.exit("usage: gen_c_number_forms.py [--check]")
+    for name, raw in outputs().items():
+        text = raw
         if name.endswith(".rs"):
-            text = subprocess.run(
-                ["rustfmt", "--edition", "2024", "--emit", "stdout"],
+            text = subprocess.run(  # noqa: S603 -- only the installed rustfmt receives generated Rust on stdin
+                [
+                    shutil.which("rustfmt") or sys.exit("rustfmt is missing"),
+                    "--edition",
+                    "2024",
+                    "--emit",
+                    "stdout",
+                ],
                 input=text,
                 text=True,
                 capture_output=True,
@@ -218,7 +240,7 @@ def main() -> None:
         path = ROOT / name
         if sys.argv[1:] == ["--check"]:
             if not path.is_file() or path.read_text() != text:
-                raise SystemExit(f"{name}: stale; run tools/gen_c_number_forms.py")
+                sys.exit(f"{name}: stale; run tools/gen_c_number_forms.py")
         else:
             path.write_text(text)
     print("C number forms: generated bindings, index examples and coverage are current")
