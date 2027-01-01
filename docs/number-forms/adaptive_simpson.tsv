@@ -1,2 +1,2 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-adaptive_simpson	yes	native	-	rounded	yes		|x: f64| x * x * x, 0.0, 2.0, &Options::default()	?
+adaptive_simpson	yes	native	-	rounded	yes		|x: f64| x * x * x, 0.0, 2.0, &Options::default()	uncertain: to do

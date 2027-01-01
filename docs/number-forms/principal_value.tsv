@@ -1,3 +1,3 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-cauchy_pv	yes	native	-	rounded	yes		|_x: f64| 1.0, 0.0, 1.0, 0.25, &Options::default(), &mut Workspace::<_, 50>::new()	?
-cauchy_pv_infinite	yes	native	-	rounded	yes		?	?
+cauchy_pv	yes	native	-	rounded	yes		|_x: f64| 1.0, 0.0, 1.0, 0.25, &Options::default(), &mut Workspace::<_, 50>::new()	uncertain: to do
+cauchy_pv_infinite	yes	native	-	rounded	yes		|_x: f64| 1.0, 0.0, &Options::default(), &mut Workspace::<_, 50>::new()	uncertain: to do

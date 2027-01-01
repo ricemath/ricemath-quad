@@ -42,4 +42,11 @@ mod tests {
         let big = cauchy_pv_ratio(|_x: f64| 1.0, 9_007_199_254_740_993_i64, 1_i64, (1, 4), &Options::default(), &mut Workspace::<_, 50>::new());
         assert_eq!(big.err(), Some(number::refused("a")));
     }
+
+    #[test]
+    fn cauchy_pv_infinite_forms() {
+        assert_eq!(cauchy_pv_infinite_ratio(|_x: f64| 1.0, 0_i64, &Options::default(), &mut Workspace::<_, 50>::new()), super::super::cauchy_pv_infinite(|_x: f64| 1.0, 0.0, &Options::default(), &mut Workspace::<_, 50>::new()));
+        let big = cauchy_pv_infinite_ratio(|_x: f64| 1.0, 9_007_199_254_740_993_i64, &Options::default(), &mut Workspace::<_, 50>::new());
+        assert_eq!(big.err(), Some(number::refused("c")));
+    }
 }

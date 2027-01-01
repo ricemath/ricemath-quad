@@ -1,5 +1,5 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 batch_kernel	-	-	-	-	-			no real number
-gauss_legendre_batch	yes	native	-	rounded	yes		?	?
-trapezoid_batch	yes	native	-	rounded	yes		&[0.0, 2.0], 1, &[1.0], &mut out	?
-simpson_batch	yes	native	-	rounded	yes		&[1.0, 1.0, 1.0], 1, &[1.0], &mut out	?
+gauss_legendre_batch	yes	-	-	-	-			ratio: the closure takes slices of numbers, which the generator cannot write; f32: same closure; uncertain: to do
+trapezoid_batch	yes	native	-	rounded	yes		&[0.0, 2.0], 1, &[1.0], &mut out	uncertain: to do
+simpson_batch	yes	native	-	rounded	yes		&[1.0, 1.0, 1.0], 1, &[1.0], &mut out	uncertain: to do

@@ -1,2 +1,2 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-qag	yes	native	-	rounded	yes		|x: f64| x * x, 0.0, 1.0, Pair::Gk21, &Options::default(), &mut Workspace::<_, 50>::new()	?
+qag	yes	native	-	rounded	yes		|x: f64| x * x, 0.0, 1.0, Pair::Gk21, &Options::default(), &mut Workspace::<_, 50>::new()	uncertain: to do

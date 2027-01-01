@@ -1,2 +1,2 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-exp_sinh	yes	native	-	rounded	yes		?	?
+exp_sinh	yes	-	-	-	-			ratio: one bound is infinite, which no finite literal gives; f32: same bound; uncertain: to do

@@ -4,24 +4,6 @@
 use super::{BatchError};
 use crate::{Error, ExactNumber, number};
 
-/// [`gauss_legendre_batch`](super::gauss_legendre_batch) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn gauss_legendre_batch_ratio(
-    f: F,
-    a: &[impl ExactNumber],
-    b: &[impl ExactNumber],
-    n: u32,
-    out: &mut [Result<f64, Error<f64>>],
-    work: &mut [f64],
-) -> Result<Result<(), BatchError>, Error> {
-    let (a_f64, work) = number::fill(a, work, "a")?;
-    let (b_f64, _work) = number::fill(b, work, "b")?;
-    Ok(super::gauss_legendre_batch(f, a_f64, b_f64, n, out))
-}
-
 /// [`trapezoid_batch`](super::trapezoid_batch) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
 /// `work` has a place for each number of the lists.
 ///

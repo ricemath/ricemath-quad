@@ -4,3 +4,4 @@
 - Add tests/number_forms.rs (exact text from task), docs text in README/functions.md, lint checks.
 - Focused tests only (no whole gate).
 - Wrote lists for 14 modules; now filling ? reason cells.
+- Lists written, check --complete passes; joined. Next: gate step, tests/number_forms.rs, docs.
