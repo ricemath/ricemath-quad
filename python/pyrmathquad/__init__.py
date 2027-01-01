@@ -134,4 +134,5 @@ from ._number_forms import _install
 _install(globals())
 if _backend is not None:
     for _name in __all__:
-        setattr(_backend, _name, globals()[_name])
+        if hasattr(_backend, _name):
+            setattr(_backend, _name, globals()[_name])

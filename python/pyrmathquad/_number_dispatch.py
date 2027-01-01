@@ -42,7 +42,11 @@ def _bind(
         bound = signature.bind(*args, **kwargs)
         bound.apply_defaults()
         values = [v for p in real if p in bound.arguments for v in _leaves(bound.arguments[p])]
-        if any(isinstance(v, bool) or type(v).__name__ == "bool_" for v in values):
+        numpy = sys.modules.get("numpy")
+        if any(
+            isinstance(v, bool) or (numpy is not None and isinstance(v, numpy.bool_))
+            for v in values
+        ):
             msg = "bool is not a real-number argument"
             raise TypeError(msg)
         use_single = single or (bool(values) and all(_float32(v) for v in values))

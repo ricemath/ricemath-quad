@@ -1804,17 +1804,18 @@ print(quad.trapezoid([Fraction(0), Fraction(2)], Fraction(1, 2)))
 
 These bindings have no exact ratio or integer form: callbacks calculate floating
 values, and the sampled-data C entry points also return floating values. Fractions
-and integers retain their existing floating conversion; a result is a Python
-`float`, never a `Fraction`. There is no rounded ratio binding to which the
+and integers retain their existing floating conversion; numeric result fields are Python
+`float` values, never `Fraction` values. There is no rounded ratio binding to which the
 2**53 + 1 rejection rule applies. Constructing `Fraction(1, 0)` raises
 `ZeroDivisionError` before a call. Boolean real arguments are refused. Explicit
 `_f32` calls reject finite inputs beyond the f32 range. Python callback arithmetic
 still uses Python floats; native f32 calls round callback returns.
 
-The following functions from the shared number-form list have no binding here
-(and thus no additional forms). The batch ratio and integer forms cannot be
-carried by the C ABI used by this package. The pyo3 module's separate batch API
-keeps its existing buffer-based forms.
+The following entries from the shared list need binding-specific explanations.
+The batch ratio and integer forms cannot be carried by the C ABI used by the
+ctypes package. The pyo3 module keeps its existing buffer-based f64 and f32 batch
+forms; they require matching floating buffers, with no ratio or integer buffer
+conversion. Other listed functions have no Python binding, and thus no forms.
 
 - `batch_kernel`: This is a Rust dispatch selector with no numeric input.
 - `gauss_legendre_batch`: The ctypes package has no slice callback or batch workspace ABI.
