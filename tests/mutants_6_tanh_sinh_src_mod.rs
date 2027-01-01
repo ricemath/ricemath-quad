@@ -90,6 +90,7 @@ fn tanh_sinh_budget_boundary_and_mirror() {
     let down = run_tanh(&mut |x| x * x * x, 3.0, 1.0, &o);
     assert_eq!(up.value.to_bits(), (-down.value).to_bits());
     assert_eq!((up.evaluations, up.steps), (down.evaluations, down.steps));
+    // R7: a roundoff-only cubic check, below the requested route tolerance.
     assert!((up.value - 20.0).abs() <= 32.0 * f64::EPSILON * 20.0);
 }
 
@@ -144,9 +145,13 @@ fn exp_sinh_budget_boundary_and_direction() {
     let up = run_exp(&mut |x| exp_neg(x), 0.0, f64::INFINITY, &o);
     let down = run_exp(&mut |x| exp_neg(x), f64::INFINITY, 0.0, &o);
     assert_eq!(up.value.to_bits(), (-down.value).to_bits());
-    assert!((up.value - 1.0).abs() <= 256.0 * f64::EPSILON);
+    // R7: pow2ceil(2*(evaluations+4))*eps*l1 accounts for the weighted sum.
+    let roundoff = |r: &Integral<f64>, l1: f64| {
+        f64::from((2 * (r.evaluations + 4)).next_power_of_two()) * f64::EPSILON * l1
+    };
+    assert!((up.value - 1.0).abs() <= roundoff(&up, 1.0));
     let left = run_exp(&mut |x| exp_pos(x), f64::NEG_INFINITY, 0.0, &o);
-    assert!((left.value - 1.0).abs() <= 256.0 * f64::EPSILON);
+    assert!((left.value - 1.0).abs() <= roundoff(&left, 1.0));
 }
 
 #[test]
@@ -155,9 +160,14 @@ fn sinh_sinh_budget_boundary_and_odd_symmetry() {
     let o = Options::default();
     let root_pi = libm::sqrt(core::f64::consts::PI);
     let r = run_sinh(&mut |x| gauss(x), f64::NEG_INFINITY, f64::INFINITY, &o);
-    assert!((r.value - root_pi).abs() <= 256.0 * f64::EPSILON * root_pi);
+    assert!(
+        // R7 weighted-sum roundoff bound, using l1 = sqrt(pi) for this positive function.
+        (r.value - root_pi).abs()
+            <= f64::from((2 * (r.evaluations + 4)).next_power_of_two()) * f64::EPSILON * root_pi
+    );
     // An odd integrand integrates to zero; the sign of each side matters.
     let odd = run_sinh(&mut |x| x * gauss(x), f64::NEG_INFINITY, f64::INFINITY, &o);
+    // R7: an absolute ulp bound for the exactly cancelling odd pair sum.
     assert!(odd.value.abs() <= 32.0 * f64::EPSILON);
     let reflected = sinh_sinh(|x: f64| gauss(-x), &o).unwrap();
     assert_eq!(reflected, r);

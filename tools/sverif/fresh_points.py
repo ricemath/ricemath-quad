@@ -35,7 +35,7 @@ def packages(upstream_src: Path | None) -> dict[str, str]:
     if upstream_src:
         sys.path.insert(0, str(upstream_src))
     versions = {}
-    for name in ("mpmath", "scipy", "gen_fixtures", "gen_qagp", "problems", "rules"):
+    for name in ("mpmath", "scipy", "numpy", "gen_fixtures", "gen_qagp", "problems", "rules"):
         versions[name] = "unavailable"
         with suppress(Exception):
             module = importlib.import_module(name)
@@ -570,12 +570,12 @@ def generate(upstream_src: Path | None) -> str:
     date = dt.datetime.now(dt.UTC).date()
     rows = [(f"# generator: tools/sverif/fresh_points.py {date} "
              f"python {sys.version.split()[0]} mpmath {versions['mpmath']} "
-             f"scipy {versions['scipy']} upstream {pinned}"),
+             f"scipy {versions['scipy']} numpy {versions['numpy']} upstream {pinned}"),
             ("# precision: 60 decimal digits; Decimal closed forms; "
-             "route X SciPy 1.16.3 quad/trapezoid/simpson in upstream column; "
+             "route X SciPy 1.16.3 quad/tanhsinh/trapezoid/simpson in upstream column; "
              "route O mpmath 60-digit quad or exact rule sum in mpmath column; "
              "nodesum rows: mpmath 90-digit GL/Kronrod nodes, 60-digit sums at float nodes; "
-             "epsilon_table zero_/precision_ rows: X mpmath.shanks on the same float terms"),
+             "all epsilon_table rows: X mpmath.shanks on the same float terms"),
             "kind\troutine\ta\tb\tparameter\tn\toracle\tupstream\tmpmath\ttol"]
     selectors = {"gauss_legendre": [*range(1, 21), 24, 32, 40, 48, 64, 96, 128],
                  "gauss_kronrod": [15, 21, 31, 41, 51, 61], "qag": [15, 21, 31, 41, 51, 61]}
