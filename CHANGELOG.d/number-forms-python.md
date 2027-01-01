@@ -1,0 +1,1 @@
+- Generate Python number-form dispatch and index examples; select f32 for float32 inputs without importing NumPy, reject boolean inputs and f32 overflow, and document unavailable exact forms.

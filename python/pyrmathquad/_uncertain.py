@@ -4,16 +4,12 @@
 
 import ctypes as ct
 import inspect
+import sys
 from collections.abc import Sequence
 from typing import Any
 
 from . import _native as native
 from ._errors import InvalidInputError, check
-
-try:  # NumPy is optional: its arrays are passed without a copy.
-    import numpy as np
-except ImportError:  # pragma: no cover
-    np = None  # type: ignore[assignment]
 
 _Dyn = Any  # ctypes types are built at run time
 
@@ -50,6 +46,7 @@ def _pair_type(suffix: str, scalar: _Dyn) -> _Dyn:
 
 def _pointer_to(values: Sequence[float], scalar: _Dyn, keep: list[object]) -> _Dyn:
     """Return a pointer to the values; a matching NumPy array is not copied."""
+    np = sys.modules.get("numpy")
     wanted = "float32" if scalar is ct.c_float else "float64"
     if np is not None and isinstance(values, np.ndarray):
         array = np.ascontiguousarray(values, dtype=wanted)
@@ -106,6 +103,7 @@ def _make(name: str, suffix: str) -> object:
             call_args.append(ct.byref(result))
         check(function(*call_args, ct.byref(detail)), detail)
         if kind == "fill":
+            np = sys.modules.get("numpy")
             return np.array(result) if np is not None and _is_numpy(args) else list(result)
         return result.value if kind == "one" else (result.value, result.uncertainty)
 
@@ -118,6 +116,7 @@ def _make(name: str, suffix: str) -> object:
 
 
 def _is_numpy(args: tuple[_Dyn, ...]) -> bool:
+    np = sys.modules.get("numpy")
     return np is not None and any(isinstance(a, np.ndarray) for a in args)
 
 
