@@ -10,3 +10,5 @@ All focused core tests pass; C generator now records explicit Rust-only exclusio
 The test wrapper requires an explicit C package selector; the requested capi/tests/user_page.rs does not exist. Retrying existing C number-form tests with -p ricemath-quad-capi.
 C number-form regressions pass (3 tests); README, documentation examples, sverif, and Ada coverage regressions pass. Core clippy with warnings denied and formatting pass.
 Implementation complete: repaired validation-page coverage and generated C exclusion report; all task-focused tests/checks pass. Full gate intentionally left for factory per session instructions.
+Final combined test invocation included a nonexistent bibliography Rust target; removed it and reran the four existing targets. Bibliography is verified by tools/bibliography.py --check.
+Final combined mw-test run passes: sampled_u_forms, number_forms_discovery, validation_pages, and parts. Generator, bibliography, language, page, exact-number, format, and clippy checks are green.
