@@ -20,12 +20,12 @@ fn adaptive_simpson_index_example_f32() {
     let code = unsafe {
         rm_quad_adaptive_simpson_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             0.0,
             2.0,
-            &options,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw const options,
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -43,8 +43,9 @@ fn adaptive_simpson_index_example_f32() {
 fn cubature_index_example_f32() {
     unsafe extern "C" fn callback(x: *const f32, n: usize, _: *mut c_void) -> f32 {
         // SAFETY: the C routine passes a readable point of n values.
-        let x = unsafe { std::slice::from_raw_parts(x, n) };
-        (|x: &[f32]| x[0] + x[1])(x)
+        let x = unsafe { core::slice::from_raw_parts(x, n) };
+        let sample = |x: &[f32]| x[0] + x[1];
+        sample(x)
     }
     let lower = [0.0, 0.0];
     let upper = [1.0, 1.0];
@@ -59,14 +60,14 @@ fn cubature_index_example_f32() {
     let code = unsafe {
         rm_quad_cubature_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             lower.len().try_into().unwrap(),
             lower.as_ptr(),
             upper.as_ptr(),
             50,
-            &options,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw const options,
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -85,8 +86,9 @@ fn cubature_index_example_f32() {
 fn triangle_sym2_index_example_f32() {
     unsafe extern "C" fn callback(x: *const f32, n: usize, _: *mut c_void) -> f32 {
         // SAFETY: the C routine passes a readable point of n values.
-        let x = unsafe { std::slice::from_raw_parts(x, n) };
-        (|x: f32, y: f32| x * y)(x[0], x[1])
+        let x = unsafe { core::slice::from_raw_parts(x, n) };
+        let sample = |x: f32, y: f32| x * y;
+        sample(x[0], x[1])
     }
     let v = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]];
     let mut result = <f32>::default();
@@ -94,10 +96,10 @@ fn triangle_sym2_index_example_f32() {
     let code = unsafe {
         rm_quad_triangle_sym2_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             v.as_flattened().as_ptr(),
-            &mut result,
-            std::ptr::null_mut(),
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -109,8 +111,9 @@ fn triangle_sym2_index_example_f32() {
 fn tetrahedron_sym2_index_example_f32() {
     unsafe extern "C" fn callback(x: *const f32, n: usize, _: *mut c_void) -> f32 {
         // SAFETY: the C routine passes a readable point of n values.
-        let x = unsafe { std::slice::from_raw_parts(x, n) };
-        (|x: f32, y: f32, z: f32| x * y * z)(x[0], x[1], x[2])
+        let x = unsafe { core::slice::from_raw_parts(x, n) };
+        let sample = |x: f32, y: f32, z: f32| x * y * z;
+        sample(x[0], x[1], x[2])
     }
     let v = [
         [0.0, 0.0, 0.0],
@@ -123,10 +126,10 @@ fn tetrahedron_sym2_index_example_f32() {
     let code = unsafe {
         rm_quad_tetrahedron_sym2_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             v.as_flattened().as_ptr(),
-            &mut result,
-            std::ptr::null_mut(),
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -139,8 +142,9 @@ fn tetrahedron_sym2_index_example_f32() {
 fn triangle_gauss_index_example_f32() {
     unsafe extern "C" fn callback(x: *const f32, n: usize, _: *mut c_void) -> f32 {
         // SAFETY: the C routine passes a readable point of n values.
-        let x = unsafe { std::slice::from_raw_parts(x, n) };
-        (|x: f32, y: f32| x * y)(x[0], x[1])
+        let x = unsafe { core::slice::from_raw_parts(x, n) };
+        let sample = |x: f32, y: f32| x * y;
+        sample(x[0], x[1])
     }
     let v = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]];
     let mut result = <f32>::default();
@@ -148,11 +152,11 @@ fn triangle_gauss_index_example_f32() {
     let code = unsafe {
         rm_quad_triangle_gauss_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             v.as_flattened().as_ptr(),
             3,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -164,8 +168,9 @@ fn triangle_gauss_index_example_f32() {
 fn tetrahedron_gauss_index_example_f32() {
     unsafe extern "C" fn callback(x: *const f32, n: usize, _: *mut c_void) -> f32 {
         // SAFETY: the C routine passes a readable point of n values.
-        let x = unsafe { std::slice::from_raw_parts(x, n) };
-        (|x: f32, y: f32, z: f32| x * y * z)(x[0], x[1], x[2])
+        let x = unsafe { core::slice::from_raw_parts(x, n) };
+        let sample = |x: f32, y: f32, z: f32| x * y * z;
+        sample(x[0], x[1], x[2])
     }
     let v = [
         [0.0, 0.0, 0.0],
@@ -178,11 +183,11 @@ fn tetrahedron_gauss_index_example_f32() {
     let code = unsafe {
         rm_quad_tetrahedron_gauss_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             v.as_flattened().as_ptr(),
             3,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -208,13 +213,13 @@ fn filon_sin_index_example_f32() {
     let code = unsafe {
         rm_quad_filon_sin_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             0.0,
             1.0,
             10.0,
-            &options,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw const options,
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -239,13 +244,13 @@ fn filon_cos_index_example_f32() {
     let code = unsafe {
         rm_quad_filon_cos_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             0.0,
             1.0,
             100.0,
-            &options,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw const options,
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -264,12 +269,12 @@ fn gauss_legendre_index_example_f32() {
     let code = unsafe {
         rm_quad_gauss_legendre_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             0.0,
             1.0,
             3,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -288,12 +293,12 @@ fn gauss_kronrod_index_example_f32() {
     let code = unsafe {
         rm_quad_gauss_kronrod_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             0.0,
             1.0,
             2,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -322,11 +327,11 @@ fn ooura_sin_index_example_f32() {
     let code = unsafe {
         rm_quad_ooura_sin_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             1.0,
-            &options,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw const options,
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -351,11 +356,11 @@ fn ooura_cos_index_example_f32() {
     let code = unsafe {
         rm_quad_ooura_cos_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             1.0,
-            &options,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw const options,
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -381,14 +386,14 @@ fn cauchy_pv_index_example_f32() {
     let code = unsafe {
         rm_quad_cauchy_pv_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             0.0,
             1.0,
             0.25,
             50,
-            &options,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw const options,
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -420,12 +425,12 @@ fn cauchy_pv_infinite_index_example_f32() {
     let code = unsafe {
         rm_quad_cauchy_pv_infinite_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             0.0,
             50,
-            &options,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw const options,
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -455,14 +460,14 @@ fn qag_index_example_f32() {
     let code = unsafe {
         rm_quad_qag_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             0.0,
             1.0,
             2,
             50,
-            &options,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw const options,
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -494,13 +499,13 @@ fn qags_index_example_f32() {
     let code = unsafe {
         rm_quad_qags_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             0.0,
             1.0,
             50,
-            &options,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw const options,
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -532,15 +537,15 @@ fn qagp_index_example_f32() {
     let code = unsafe {
         rm_quad_qagp_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             0.0,
             1.0,
             points.as_ptr(),
             points.len(),
             50,
-            &options,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw const options,
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -572,12 +577,12 @@ fn romberg_index_example_f32() {
     let code = unsafe {
         rm_quad_romberg_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             0.0,
             1.0,
-            &options,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw const options,
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -592,7 +597,13 @@ fn trapezoid_index_example_f32() {
     let mut result = <f32>::default();
     // SAFETY: all arrays and outputs are live and disjoint; callbacks do not unwind.
     let code = unsafe {
-        rm_quad_trapezoid_f32(y.as_ptr(), y.len(), 1.0, &mut result, std::ptr::null_mut())
+        rm_quad_trapezoid_f32(
+            y.as_ptr(),
+            y.len(),
+            1.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
     };
     assert_eq!(code, 0);
     let expected = ricemath_quad::sampled::trapezoid(&y, 1.0).unwrap();
@@ -610,8 +621,8 @@ fn trapezoid_x_index_example_f32() {
             x.as_ptr(),
             y.as_ptr(),
             x.len(),
-            &mut result,
-            std::ptr::null_mut(),
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -624,8 +635,15 @@ fn simpson_index_example_f32() {
     let y = [0.0_f32, 1.0, 4.0];
     let mut result = <f32>::default();
     // SAFETY: all arrays and outputs are live and disjoint; callbacks do not unwind.
-    let code =
-        unsafe { rm_quad_simpson_f32(y.as_ptr(), y.len(), 1.0, &mut result, std::ptr::null_mut()) };
+    let code = unsafe {
+        rm_quad_simpson_f32(
+            y.as_ptr(),
+            y.len(),
+            1.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
     assert_eq!(code, 0);
     let expected = ricemath_quad::sampled::simpson(&y, 1.0).unwrap();
     assert_eq!(result, expected);
@@ -638,7 +656,12 @@ fn weights_trapezoid_x_index_example_f32() {
     let mut buf = out;
     // SAFETY: all arrays and outputs are live and disjoint; callbacks do not unwind.
     let code = unsafe {
-        rm_quad_weights_trapezoid_x_f32(x.as_ptr(), x.len(), buf.as_mut_ptr(), std::ptr::null_mut())
+        rm_quad_weights_trapezoid_x_f32(
+            x.as_ptr(),
+            x.len(),
+            buf.as_mut_ptr(),
+            core::ptr::null_mut(),
+        )
     };
     assert_eq!(code, 0);
     let () = ricemath_quad::sampled::weights_trapezoid_x(&x, &mut out).unwrap();
@@ -658,7 +681,7 @@ fn cumulative_trapezoid_x_index_example_f32() {
             y.as_ptr(),
             x.len(),
             buf.as_mut_ptr(),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -678,7 +701,7 @@ fn cumulative_trapezoid_index_example_f32() {
             y.len(),
             1.0,
             buf.as_mut_ptr(),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -693,7 +716,7 @@ fn weights_simpson_x_index_example_f32() {
     let mut buf = out;
     // SAFETY: all arrays and outputs are live and disjoint; callbacks do not unwind.
     let code = unsafe {
-        rm_quad_weights_simpson_x_f32(x.as_ptr(), x.len(), buf.as_mut_ptr(), std::ptr::null_mut())
+        rm_quad_weights_simpson_x_f32(x.as_ptr(), x.len(), buf.as_mut_ptr(), core::ptr::null_mut())
     };
     assert_eq!(code, 0);
     let () = ricemath_quad::sampled::weights_simpson_x(&x, &mut out).unwrap();
@@ -711,8 +734,8 @@ fn simpson_x_index_example_f32() {
             x.as_ptr(),
             y.as_ptr(),
             x.len(),
-            &mut result,
-            std::ptr::null_mut(),
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -733,7 +756,7 @@ fn cumulative_simpson_x_index_example_f32() {
             y.as_ptr(),
             x.len(),
             buf.as_mut_ptr(),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -754,7 +777,7 @@ fn weights_between_index_example_f32() {
             0.5,
             2.0,
             buf.as_mut_ptr(),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -775,8 +798,8 @@ fn trapezoid_x_u_index_example_f32() {
             y.as_ptr(),
             u_y.as_ptr(),
             x.len(),
-            &mut result,
-            std::ptr::null_mut(),
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -799,8 +822,8 @@ fn simpson_x_u_index_example_f32() {
             u_y.as_ptr(),
             x.len(),
             work.as_mut_ptr(),
-            &mut result,
-            std::ptr::null_mut(),
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -821,8 +844,8 @@ fn integral_u_cov_index_example_f32() {
             y.as_ptr(),
             cov.as_ptr(),
             weights.len(),
-            &mut result,
-            std::ptr::null_mut(),
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -844,8 +867,8 @@ fn integral_u_with_common_index_example_f32() {
             u_y.as_ptr(),
             weights.len(),
             0.1,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -868,8 +891,8 @@ fn trapezoid_xy_u_index_example_f32() {
             y.as_ptr(),
             u_y.as_ptr(),
             x.len(),
-            &mut result,
-            std::ptr::null_mut(),
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -893,8 +916,8 @@ fn peak_area_with_baseline_index_example_f32() {
             1,
             3,
             1,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -918,12 +941,12 @@ fn tanh_sinh_index_example_f32() {
     let code = unsafe {
         rm_quad_tanh_sinh_f32(
             Some(callback),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
             0.0,
             1.0,
-            &options,
-            &mut result,
-            std::ptr::null_mut(),
+            &raw const options,
+            &raw mut result,
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
