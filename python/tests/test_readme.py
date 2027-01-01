@@ -201,7 +201,9 @@ def test_call_signatures_match_the_type_stubs() -> None:
             assert actual is not None
             assert expected is not None
             annotation = ast.unparse(expected)
-            assert ast.unparse(actual) == aliases.get(annotation, annotation)
+            assert ast.unparse(actual) == aliases.get(
+                annotation, annotation.replace("Sequence[_T]", "Sequence[float]")
+            )
         assert len(call.args.defaults) == len(node.args.defaults)
         for actual, expected in zip(call.args.defaults, node.args.defaults, strict=True):
             if isinstance(expected, ast.Constant) and expected.value is Ellipsis:

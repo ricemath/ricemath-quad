@@ -1783,16 +1783,22 @@ f64. Counts, callback functions and options do not select precision. For a funct
 without real arguments, use the explicit `_f32` name to choose f32.
 
 ```python
->>> import pyrmathquad as quad
->>> quad.trapezoid([0.0, 2.0], 0.5)
+import pyrmathquad as quad
+
+print(quad.trapezoid([0.0, 2.0], 0.5))
+import numpy as np
+
+print(quad.trapezoid([np.float32(0), np.float32(2)], np.float32(0.5)))
+print(quad.trapezoid_f32([0.0, 2.0], 0.5))
+from fractions import Fraction
+
+print(quad.trapezoid([Fraction(0), Fraction(2)], Fraction(1, 2)))
+```
+
+```text
 0.5
->>> import numpy as np
->>> quad.trapezoid([np.float32(0), np.float32(2)], np.float32(0.5))
 0.5
->>> quad.trapezoid_f32([0.0, 2.0], 0.5)
 0.5
->>> from fractions import Fraction
->>> quad.trapezoid([Fraction(0), Fraction(2)], Fraction(1, 2))
 0.5
 ```
 
