@@ -1,0 +1,1 @@
+- Record Ada's native names for default options, Gauss-Legendre order lookup and count, and Kronrod point counts. Document typed errors and the private epsilon table as the reasons for the other two C helpers, and check that all six entries leave the Ada gap list.
