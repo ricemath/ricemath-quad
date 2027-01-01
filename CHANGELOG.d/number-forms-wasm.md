@@ -1,0 +1,1 @@
+- Generate the JavaScript `F32` forms from the shared number-form list, retaining native single-precision arithmetic and existing names. Include table-example coverage and document unavailable batch, structured-rule and nested-callback forms.

@@ -40,3 +40,25 @@ test('Given no rounded ratio binding, when unsafe integers or fractions arrive, 
 test('Given an f32 overflow, when a form is called, then it reports invalid input', () => {
   assert.throws(() => quad.f64.trapezoidF32([0, 1], Number.MAX_VALUE), { code: 3 });
 });
+
+test('Given suffix forms, when selected, then they use native f32 defaults and arithmetic', () => {
+  for (const row of rows.filter(row => row.f32 !== '-')) {
+    const base = camel(row.function);
+    if (typeof quad.f64[base + 'F32'] !== 'function') continue;
+    assert.equal(quad.f64[base + 'F32'], quad.f32[base], base);
+  }
+  const y = [1 + 2 ** -24, 2 + 2 ** -23, 3 + 2 ** -22];
+  const saved = [...y];
+  const dx = 1 + 2 ** -24;
+  const rounded = y.map(Math.fround);
+  const expected = Math.fround(Math.fround(Math.fround(rounded[0] + rounded[2]) / 2) + rounded[1]);
+  assert.equal(quad.f64.trapezoidF32(y, dx), expected);
+  assert.deepEqual(y, saved);
+  const weights = quad.f64.weightsTrapezoidXF32([0, 1, 3]);
+  assert.ok(weights instanceof Float32Array);
+  const integrated = quad.f64.qagF32(x => x * x, 0, 1);
+  assert.equal(integrated.value, Math.fround(integrated.value));
+  assert.equal(integrated.abserr, Math.fround(integrated.abserr));
+  assert.throws(() => quad.f64.gaussLegendreF32(() => Number.MAX_VALUE, 0, 1, 3), { code: 2 });
+  assert.throws(() => quad.f64.trapezoidF32([0, Number.MAX_VALUE], 1), { code: 3 });
+});
