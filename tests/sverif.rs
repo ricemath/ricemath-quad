@@ -1359,3 +1359,32 @@ fn open_findings_have_dispositions() {
         );
     }
 }
+
+#[test]
+fn recheck_grade_matches_open_findings() {
+    // Given the recheck report, its final grade must match its explicitly open findings.
+    let Some(report) = repository_text("docs/sverif/report.md", "docs/sverif") else {
+        return;
+    };
+    let Some(followups) = repository_text("docs/sverif/followups.md", "docs/sverif") else {
+        return;
+    };
+    let mut grade = "A";
+    for line in report.lines().filter(|line| line.starts_with("| F")) {
+        let fields: Vec<_> = line.split('|').map(str::trim).collect();
+        if fields[2] == "OPEN" {
+            assert!(["A", "B", "C", "D", "F"].contains(&fields[3]));
+            grade = grade.max(fields[3]);
+            assert!(followups.contains(fields[1]), "open finding needs a follow-up");
+        } else {
+            assert_eq!(fields[2], "CLOSED");
+            assert!(line.contains("`"), "closed finding needs executable evidence");
+        }
+    }
+    let last = report.lines().last().expect("report final line");
+    let fields: Vec<_> = last.split_whitespace().collect();
+    assert_eq!(fields.len(), 4);
+    assert_eq!(fields[0], "SVERIF:");
+    assert_eq!(fields[1], grade);
+    assert_eq!(fields[3], "0d5b2c68d7e2888b4af56eae91793a07bef00af1");
+}
