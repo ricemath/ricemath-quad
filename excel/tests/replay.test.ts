@@ -81,7 +81,15 @@ function checkBindings(members: string[], available: Record<string, unknown>): v
       (m) => m[1],
     ),
   );
+  const singleForms = new Set(
+    Array.from(declarations.matchAll(/  (\w+F32)\(/g), (m) => m[1]),
+  );
   for (const member of members) {
+    // Worksheets use double precision; each declared F32 alias shares its base binding.
+    if (singleForms.has(member)) {
+      assert.ok(members.includes(member.slice(0, -3)), `missing base for: ${member}`);
+      continue;
+    }
     if (callbacks.has(member)) continue;
     const name = member.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
     assert.equal(typeof available[name], "function", `missing custom function: ${member}`);

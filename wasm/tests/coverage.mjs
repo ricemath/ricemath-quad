@@ -19,9 +19,14 @@ const exceptions = {
   code_name: 'the module maps the C code to QuadError itself',
   version: 'the package.json holds the version',
   qagp: 'not offered in this language; the page names it',
+  qagp_f32: 'no break-point workspace interface; the Number types page names it',
+  options_default_f32: 'quad.f32.defaults() gives the native single-precision settings',
+  qagi_f32: 'quad.f32.qagi remains available; the shared list requests no F32 suffix',
+  exp_sinh_f32: 'quad.f32.expSinh remains available; the shared list requests no F32 suffix',
+  epsilon_limit_f32: 'quad.f32.epsilonLimit remains available; not a suffix form in the shared list',
 };
 const camel = n => n.split('_').map((p, i) => (i ? p[0].toUpperCase() + p.slice(1) : p)).join('');
-const names = [...new Set([...header.matchAll(/\brm_quad_(\w+?)\(/g)].map(m => m[1]))].filter(n => !n.endsWith('_f32'));
+const names = [...new Set([...header.matchAll(/\brm_quad_(\w+?)\(/g)].map(m => m[1]))];
 const missing = names.filter(n => !(n in exceptions) && !new RegExp(`\\b${camel(n)}\\(`).test(types));
 assert.deepEqual(missing, [], `functions of the C header that wasm/js/quad.d.ts lacks: ${missing.join(', ')}`);
 console.log(`wasm coverage: ${names.length} C functions checked`);

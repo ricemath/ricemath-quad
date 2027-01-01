@@ -12,7 +12,7 @@ test('adaptiveSimpsonF32 uses the index example with native f32 arithmetic', () 
   assert.deepEqual(quad.f32.adaptiveSimpsonF32(...args), expected);
 });
 test('cubatureF32 uses the index example with native f32 arithmetic', () => {
-  const args = [p => ((x) => x[0] + x[1])(...p), [0.0, 0.0], [1.0, 1.0], {}];
+  const args = [(x) => x[0] + x[1], [0.0, 0.0], [1.0, 1.0], {}];
   const expected = quad.f32.cubature(...args);
   assert.deepEqual(quad.f64.cubatureF32(...args), expected);
   assert.deepEqual(quad.f32.cubatureF32(...args), expected);
