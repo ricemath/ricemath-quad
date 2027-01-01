@@ -1815,8 +1815,12 @@ The following entries from the shared list need binding-specific explanations.
 The batch ratio and integer forms cannot be carried by the C ABI used by the
 ctypes package. The pyo3 module keeps its existing buffer-based f64 and f32 batch
 forms; they require matching floating buffers, with no ratio or integer buffer
-conversion. Other listed functions have no Python binding, and thus no forms.
+conversion. Uniform-grid uncertainty is available only in Rust; Python retains
+its existing coordinate-based uncertainty functions. Other listed functions have
+no Python binding, and thus no forms.
 
+- `trapezoid_u`: The C ABI and Python package have no uniform-grid uncertainty binding.
+- `simpson_u`: The C ABI and Python package have no uniform-grid uncertainty binding.
 - `batch_kernel`: This is a Rust dispatch selector with no numeric input.
 - `gauss_legendre_batch`: The ctypes package has no slice callback or batch workspace ABI.
 - `trapezoid_batch`: The C ABI has no batch result/status arrays or conversion workspace.

@@ -11,6 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "python/pyrmathquad/_number_forms.py"
 EXCLUDED = {
+    "trapezoid_u": "The C ABI and Python package have no uniform-grid uncertainty binding.",
+    "simpson_u": "The C ABI and Python package have no uniform-grid uncertainty binding.",
     "batch_kernel": "This is a Rust dispatch selector with no numeric input.",
     "gauss_legendre_batch": "The ctypes package has no slice callback or batch workspace ABI.",
     "trapezoid_batch": "The C ABI has no batch result/status arrays or conversion workspace.",
@@ -33,7 +35,9 @@ EXCLUDED = {
 COUNTS = {"f", "n", "pair", "limit", "options", "i_start", "i_end", "n_base"}
 
 
-def _validate_forms(row: dict[str, str], functions: dict[str, ast.FunctionDef]) -> None:
+def _validate_forms(
+    row: dict[str, str], functions: dict[str, ast.FunctionDef], page: str
+) -> None:
     """Refuse every requested numeric form that the declared surface cannot carry."""
     name = row["function"]
     for form in ("ratio", "integer"):
@@ -42,7 +46,9 @@ def _validate_forms(row: dict[str, str], functions: dict[str, ast.FunctionDef]) 
     if row["f32"] != "-" and name + "_f32" not in functions:
         sys.exit(f"{name}: missing f32 form")
     if row["uncertain"] != "-" and name + "_u" not in functions:
-        sys.exit(f"{name}: missing uncertainty form")
+        uncertain = name + "_u"
+        if uncertain not in EXCLUDED or f"`{uncertain}`: {EXCLUDED[uncertain]}" not in page:
+            sys.exit(f"{name}: missing uncertainty form or Number types explanation")
 
 
 def generate() -> str:
@@ -61,7 +67,7 @@ def generate() -> str:
             if name not in EXCLUDED or f"`{name}`: {EXCLUDED[name]}" not in page:
                 sys.exit(f"{name}: missing binding or Number types explanation")
             continue
-        _validate_forms(row, functions)
+        _validate_forms(row, functions, page)
         params = tuple(a.arg for a in functions[name].args.args)
         real = tuple(p for p in params if p not in COUNTS)
         # Preserve older explicit f32 names even if the index has no finite example.
