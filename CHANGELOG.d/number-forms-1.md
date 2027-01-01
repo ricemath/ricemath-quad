@@ -1,0 +1,1 @@
+- Discover generic signatures with spaces and `where` bounds in the number-form generator; reject incomplete discovery. Inventory all cubature and sampled functions with native f32 examples and explicit reasons for unavailable ratio, integer and uncertainty forms.
