@@ -93,6 +93,8 @@ Functions that find the area under a curve on a closed interval.
 
 The adaptive functions work like this picture. They split the piece with the largest error, so most of the work goes where the curve is hard.
 
+Exact inputs: `trapezoid_batch_ratio` and `simpson_batch_ratio` take integers and exact ratios such as `(1, 3)`. A ratio is rounded to `f64` one time, and an integer that `f64` cannot hold is an error, not a rounded value: `(1, 3).to_f64()` gives `Some(0.3333333333333333)`, and `9_007_199_254_740_993_i64.to_f64()` gives `None`. The list of the number forms is in `docs/number-forms.tsv`.
+
 ### qag
 **In plain words:** Adds up the area under a curve between two points, and tells you how sure it is of the answer. Use it when the curve is smooth and you want to pick the size of the rule yourself.  
 **Inputs:**

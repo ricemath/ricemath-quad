@@ -8,3 +8,4 @@
 - Build broken: generated code has Error without generics (E0107) and E0425; investigating generator.
 - Fixed generator Error<f64> (line 483). Setting ratio '-' for generic-closure/const functions that the generator cannot write.
 - Build green now; running tests/number_forms.rs and number_forms_discovery.
+- Docs paragraph added; focused tests pass. Committing; stopping at time limit. Not complete: _f32 forms mostly not generated (generator cannot write generic closure/const fns).
