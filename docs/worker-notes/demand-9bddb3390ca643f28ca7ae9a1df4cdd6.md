@@ -1,2 +1,4 @@
 - Plan: fix the compile errors in src/generated/batch.rs (undefined 'out', Result mismatch in generated test asserts) at their source, then run focused tests and lint for changed files.
 - Run scope: only focused checks, no whole gate.
+- Found: generator emits '&mut out' in batch tests; batch.tsv example uses 'out' and kind_of misclassifies Result slice. Regen gives no diff, so fix generator + row, then regen.
+- Fixed: ratio_test wrap rule + batch example to '&mut [Ok(0.0); 2]'; regenerated batch. Now running focused tests.

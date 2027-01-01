@@ -44,15 +44,15 @@ mod tests {
 
     #[test]
     fn trapezoid_batch_forms() {
-        assert_eq!(trapezoid_batch_ratio(&[0_i64, 2_i64], 1, &[1_i64], &mut out, &mut [0.0; 64]), super::super::trapezoid_batch(&[0.0, 2.0], 1, &[1.0], &mut out));
-        let big = trapezoid_batch_ratio(&[9_007_199_254_740_993_i64, 2_i64], 1, &[1_i64], &mut out, &mut [0.0; 64]);
+        assert_eq!(trapezoid_batch_ratio(&[0_i64, 2_i64], 1, &[1_i64], &mut [Ok(0.0); 2], &mut [0.0; 64]), Ok(super::super::trapezoid_batch(&[0.0, 2.0], 1, &[1.0], &mut [Ok(0.0); 2])));
+        let big = trapezoid_batch_ratio(&[9_007_199_254_740_993_i64, 2_i64], 1, &[1_i64], &mut [Ok(0.0); 2], &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("y")));
     }
 
     #[test]
     fn simpson_batch_forms() {
-        assert_eq!(simpson_batch_ratio(&[1_i64, 1_i64, 1_i64], 1, &[1_i64], &mut out, &mut [0.0; 64]), super::super::simpson_batch(&[1.0, 1.0, 1.0], 1, &[1.0], &mut out));
-        let big = simpson_batch_ratio(&[9_007_199_254_740_993_i64, 1_i64, 1_i64], 1, &[1_i64], &mut out, &mut [0.0; 64]);
+        assert_eq!(simpson_batch_ratio(&[1_i64, 1_i64, 1_i64], 1, &[1_i64], &mut [Ok(0.0); 2], &mut [0.0; 64]), Ok(super::super::simpson_batch(&[1.0, 1.0, 1.0], 1, &[1.0], &mut [Ok(0.0); 2])));
+        let big = simpson_batch_ratio(&[9_007_199_254_740_993_i64, 1_i64, 1_i64], 1, &[1_i64], &mut [Ok(0.0); 2], &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("y")));
     }
 }
