@@ -6,3 +6,4 @@ Validation pages will reuse existing plain-rule fixture measurements; analytic p
 Added both validation pages using existing plain-rule measurements and explicit analytic-test routes; restored bibliography frame and moved entries to task part.
 Expanded propagation tests to f32, combined inputs, singleton/zero-spacing edges, all existing sampled fixture values, and all five inventory decisions.
 Focused discovery, propagation, and validation-page tests pass. Generator check found missing C exclusions for the two Rust-only forms; fixing documentation next.
+All focused core tests pass; C generator now records explicit Rust-only exclusions, and page/Ada checks pass. Running C coverage and user-page regressions.
