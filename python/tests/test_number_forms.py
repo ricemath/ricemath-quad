@@ -92,7 +92,7 @@ def _check_example(name: str, arguments: dict) -> None:
     expect(plain(**converted) == expected)
 
 
-@pytest.mark.parametrize("broken", ["f32", "page"])
+@pytest.mark.parametrize("broken", ["f32", "page", "uncertainty", "uncertainty_page", "uniform_page"])
 def test_coverage_rejects_missing_forms(
     broken: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -104,6 +104,12 @@ def test_coverage_rejects_missing_forms(
         text = (ROOT / name).read_text()
         if broken == "f32" and name.endswith(".pyi"):
             text = text.replace("def trapezoid_f32(", "def missing_trapezoid_f32(")
+        if broken == "uncertainty" and name.endswith(".pyi"):
+            text = text.replace("def trapezoid_x_u(", "def missing_trapezoid_x_u(")
+        if broken == "uncertainty_page" and name.endswith("README.md"):
+            text = text.replace("`trapezoid_u`:", "`missing_trapezoid_u`:")
+        if broken == "uniform_page" and name.endswith("README.md"):
+            text = text.replace("`simpson_u`:", "`missing_simpson_u`:")
         if broken == "page" and name.endswith("README.md"):
             text = text.replace("`qagp`:", "`missing_qagp`:")
         target.write_text(text)
