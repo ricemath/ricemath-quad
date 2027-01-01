@@ -66,7 +66,7 @@ def example(row: dict[str, str], generator: dict) -> str:
     args = [a.replace("@", ",") for a in generator["split_top"](text)]
     result = []
     for param, value in zip(function.params, args, strict=True):
-        if param.kind == "out" or "Workspace" in value:
+        if param.kind == "out" or value.startswith("&mut "):
             continue
         if row["function"] == "qag" and value.startswith("Pair::"):
             continue  # The default options select the example's GK21 pair.

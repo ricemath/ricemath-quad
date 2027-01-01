@@ -10,7 +10,7 @@
   "main": "./quad.js",
   "types": "./quad.d.ts",
   "exports": { ".": { "types": "./quad.d.ts", "default": "./quad.js" } },
-  "files": ["quad.js", "quad.d.ts", "quad.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
+  "files": ["quad.js", "quad.d.ts", "number-forms.js", "quad.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
   "publishConfig": { "access": "public" },
   "repository": {
     "type": "git",
