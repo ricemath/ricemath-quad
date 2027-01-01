@@ -24,7 +24,7 @@ fn missing_forms_and_new_ratio_requests_are_rejected() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap();
-    let script = r#"
+    let script = r"
 import runpy
 
 g = runpy.run_path('tools/gen_c_number_forms.py')
@@ -52,7 +52,7 @@ except SystemExit as error:
     assert 'requested ratio' in str(error), error
 else:
     raise AssertionError('coverage silently omitted a requested rounded ratio form')
-"#;
+";
     let output = Command::new("python3")
         .args(["-I", "-c", script])
         .current_dir(root)
@@ -74,26 +74,27 @@ fn single_precision_range_errors_preserve_the_output() {
     let mut double = 0.0;
     let mut single = 7.0_f32;
     // SAFETY: arrays and outputs are initialized, disjoint and valid for each call.
-    unsafe {
-        assert_eq!(
-            rm_quad_trapezoid(
-                [1.0, 1.0].as_ptr(),
-                2,
-                1e39,
-                &raw mut double,
-                core::ptr::null_mut()
-            ),
-            0
-        );
-        assert_eq!(double, 1e39);
-        let code = rm_quad_trapezoid_f32(
+    let double_code = unsafe {
+        rm_quad_trapezoid(
+            [1.0, 1.0].as_ptr(),
+            2,
+            1e39,
+            &raw mut double,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(double_code, 0);
+    assert_eq!(double, 1e39);
+    // SAFETY: the array and output are live and disjoint.
+    let code = unsafe {
+        rm_quad_trapezoid_f32(
             [1.0, 1.0].as_ptr(),
             2,
             f32::INFINITY,
             &raw mut single,
             core::ptr::null_mut(),
-        );
-        assert_eq!(rm_quad_error_kind(code), RM_QUAD_INVALID_INPUT);
-    }
+        )
+    };
+    assert_eq!(rm_quad_error_kind(code), RM_QUAD_INVALID_INPUT);
     assert_eq!(single, 7.0);
 }

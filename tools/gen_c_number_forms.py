@@ -176,7 +176,7 @@ def example_test(row: dict[str, str], parameters: list[str], generator: dict) ->
     )
 
 
-def validate_requested_forms(row: dict[str, str], have: bool, header: dict) -> None:
+def validate_requested_forms(row: dict[str, str], header: dict, *, have: bool) -> None:
     """Fail instead of silently omitting a requested binding form."""
     name = "rm_quad_" + row["function"]
     for form in ("ratio", "integer"):
@@ -211,7 +211,7 @@ def outputs() -> dict[str, str]:
             if row["function"] not in EXCLUSIONS:
                 sys.exit(f"{name}: missing plain C binding without a documented exclusion")
             reason = EXCLUSIONS[row["function"]]
-        validate_requested_forms(row, have, header)
+        validate_requested_forms(row, header, have=have)
         if row["f32"] != "-" and have and row["example"]:
             tests += example_test(row, header[name + "_f32"], gen)
         report += (
