@@ -5,3 +5,4 @@
 - Focused tests only (no whole gate).
 - Wrote lists for 14 modules; now filling ? reason cells.
 - Lists written, check --complete passes; joined. Next: gate step, tests/number_forms.rs, docs.
+- Build broken: generated code has Error without generics (E0107) and E0425; investigating generator.
