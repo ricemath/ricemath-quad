@@ -24,7 +24,7 @@ public final class LoaderTest {
         String output = new String(child.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
         if (success ? child.exitValue() != 0 : child.exitValue() == 0)
             throw new AssertionError("loader result " + cmd + " " + output);
-        if (!success && (!output.contains("ricemath.quad.lib") || (arch != null && !output.contains("riscv64")) || !output.contains(System.mapLibraryName("ricemath_quad_capi"))))
+        if (!success && (!output.contains("ricemath.quad.lib") || (arch != null && !output.contains(arch)) || !output.contains(System.mapLibraryName("ricemath_quad_capi")) || output.contains("ExceptionInInitializerError")))
             throw new AssertionError("missing loader guidance " + output);
     }
     /** Runs isolated loader tests.
@@ -48,6 +48,8 @@ public final class LoaderTest {
         run(args[0], null, null, missing, true); // The test jar contains the native resource.
         // A platform that the jar does not hold: the error names the platform and the property.
         arch = "riscv64";
+        run(args[0], null, null, missing, false);
+        arch = "sparcv9"; // No native linker on any system.
         run(args[0], null, null, missing, false);
         arch = null;
         System.out.println("Java loader OK: property, environment, jar, system path and missing library");
