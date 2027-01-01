@@ -15,7 +15,7 @@ def _leaves(value: object) -> Iterator[Any]:
         for item in value:
             yield from _leaves(item)
     elif hasattr(value, "flat"):
-        yield from getattr(value, "flat")
+        yield from cast("Any", value).flat
     else:
         yield value
 

@@ -57,13 +57,10 @@ def test_no_exact_form() -> None:
 
 
 @pytest.mark.parametrize("value", [True, [True, 1.0]])
-def test_boolean_refused(value: bool | list[float]) -> None:
+def test_boolean_refused(value: float | list[float]) -> None:
     """Given a boolean real input, when converted, then it is refused."""
     with pytest.raises(TypeError, match="bool"):
-        if isinstance(value, list):
-            quad.trapezoid(value, 1.0)
-        else:
-            quad.trapezoid([0.0, 1.0], value)
+        quad.trapezoid(value, 1.0) if isinstance(value, list) else quad.trapezoid([0.0, 1.0], value)
 
 
 def test_f32_overflow() -> None:
