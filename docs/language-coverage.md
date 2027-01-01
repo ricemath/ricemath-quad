@@ -20,6 +20,32 @@ Never join both sides: this brings back lines of finished functions.
 | ada | options_default | the name is `Types.Default_Options`. |
 | ada | pair_points | the name is `Generic_Kronrod.Kronrod_Points (P)`. |
 | csharp | code_name | return codes are not exposed as numbers, so no code needs a name |
+| excel | adaptive_simpson | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | cauchy_pv | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | cauchy_pv_infinite | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | cubature | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | exp_sinh | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | filon_cos | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | filon_sin | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | gauss_kronrod | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument; the result is also a record of value, error and rule data |
+| excel | gauss_legendre | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | gauss_legendre_order | the function reads an index of the rule table compiled into the module; it is a helper of the callback rules, which a cell cannot call |
+| excel | gauss_legendre_order_count | the function counts the rule table compiled into the module; it is a helper of the callback rules, which a cell cannot call |
+| excel | ooura_cos | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | ooura_sin | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | options_default | the name is DEFAULTS |
+| excel | pair_points | the function gives the point count of a Gauss-Kronrod pair for the callback rule gauss_kronrod, which a cell cannot call |
+| excel | qag | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | qagi | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | qagp | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | qags | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | romberg | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | sinh_sinh | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | tanh_sinh | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | tetrahedron_gauss | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | tetrahedron_sym2 | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | triangle_gauss | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| excel | triangle_sym2 | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
 | go | gauss_legendre_order | the name is GaussLegendreOrders, which returns the whole list |
 | go | gauss_legendre_order_count | the name is GaussLegendreOrders, whose slice length is the count |
 | go | options_default | the name is DefaultOptions |
