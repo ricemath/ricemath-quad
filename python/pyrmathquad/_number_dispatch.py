@@ -52,7 +52,7 @@ def _bind(
         use_single = single or (bool(values) and all(_float32(v) for v in values))
         if use_single:
             for value in values:
-                number = float(cast("float", value))
+                number = float(cast("Any", value))
                 if math.isfinite(number) and not math.isfinite(ct.c_float(number).value):
                     msg = "real-number argument is outside the f32 range"
                     raise OverflowError(msg)
