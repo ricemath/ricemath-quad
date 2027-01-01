@@ -1262,7 +1262,7 @@ fn fresh_route_coverage_is_complete() {
     assert!(long_sequence, "missing fresh table-compaction sequence");
 }
 
-fn qag_largest_error_trace<T: Float>() -> TestResult {
+fn qag_largest_error_trace<T: Float + 'static>() -> TestResult {
     // Given a peak and a budget for one more split, callback blocks must bisect
     // the previous partition's first largest-error segment, in both precisions.
     for pair in Pair::ALL {
