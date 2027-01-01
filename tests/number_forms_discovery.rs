@@ -33,7 +33,7 @@ from tempfile import TemporaryDirectory
 
 g = runpy.run_path('tools/gen_number_forms.py')
 read = g['read_module']
-for module, count in [('cubature', 9), ('sampled', 16)]:
+for module, count in [('cubature', 9), ('sampled', 18)]:
     text = Path(f'src/{module}.rs').read_text()
     expected = len(re.findall(r'^pub (?:const )?fn ', text, re.MULTILINE))
     assert len(read(module)) == expected == count, module

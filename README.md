@@ -1899,6 +1899,80 @@ fn main() {
 
 **Method:** The area is a weighted sum of the values, so the uncertainty follows exactly from the weights.
 
+### sampled::trapezoid_u
+
+**In plain words:** Gives the trapezoid area of values on an even grid and its uncertainty when each value has an independent uncertainty.
+
+**Call:**
+
+```text
+pub fn trapezoid_u<T: Float>(y: &[T], u_y: &[T], dx: T) -> Result<(T, T), Error<T>>;
+```
+
+**Inputs:**
+
+- `y`: type `&[T]`; unit Y. Measured values; finite.
+- `u_y`: type `&[T]`; unit Y. Standard uncertainty of each value. Same length; finite; not negative.
+- `dx`: type `T`; unit X. Distance between values; finite.
+
+**Result:** `Result<(T, T), Error<T>>`: the same area as `trapezoid` and its standard uncertainty.
+
+**Errors:** `InvalidInput`: supply equal-length slices, finite values and non-negative uncertainties.
+
+**Example:**
+
+```rust
+use ricemath_quad::sampled::trapezoid_u;
+fn main() {
+    let y = [1.0_f64, 2.0, 4.0];
+    let (i, u) = trapezoid_u(&y, &[0.1; 3], 1.0).unwrap();
+    println!("{i} {u:.6}");
+}
+```
+
+```text
+4.5 0.122474
+```
+
+**Method:** The area is a weighted sum of the values, so the uncertainty follows exactly from the weights.
+
+### sampled::simpson_u
+
+**In plain words:** Gives the Simpson area of values on an even grid and its uncertainty when each value has an independent uncertainty.
+
+**Call:**
+
+```text
+pub fn simpson_u<T: Float>(y: &[T], u_y: &[T], dx: T) -> Result<(T, T), Error<T>>;
+```
+
+**Inputs:**
+
+- `y`: type `&[T]`; unit Y. Measured values; finite.
+- `u_y`: type `&[T]`; unit Y. Standard uncertainty of each value. Same length; finite; not negative.
+- `dx`: type `T`; unit X. Distance between values; finite.
+
+**Result:** `Result<(T, T), Error<T>>`: the same area as `simpson` and its standard uncertainty.
+
+**Errors:** `InvalidInput`: supply equal-length slices, finite values and non-negative uncertainties.
+
+**Example:**
+
+```rust
+use ricemath_quad::sampled::simpson_u;
+fn main() {
+    let y = [0.0_f64, 1.0, 4.0];
+    let (i, u) = simpson_u(&y, &[0.1; 3], 1.0).unwrap();
+    println!("{i} {u:.6}");
+}
+```
+
+```text
+2.6666666666666665 0.141421
+```
+
+**Method:** The area is a weighted sum of the values, so the uncertainty follows exactly from the weights.
+
 ### sampled::simpson_x_u
 
 **In plain words:** Gives the Simpson area at uneven positions and its uncertainty for independent value uncertainties. Use it for smooth data when you must report the error.

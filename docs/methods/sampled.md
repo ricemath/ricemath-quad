@@ -137,3 +137,19 @@ Gives the peak area above a straight baseline and its uncertainty.
 Steps: the baseline passes through (mean x, mean y) of the n_base samples ending at i_start and of those starting at i_end; the area is the trapezoid integral of y - baseline from x[i_start] to x[i_end]; u^2 = sum w_i^2 u_i^2.
 
 Derivation: the baseline passes through (xa, ya) and (xb, yb), the means of the n_base samples that end at i_start and of the n_base samples that start at i_end. At the midpoint m of [x_s, x_e] (x_s = x[i_start], x_e = x[i_end]) the line has the value (1 - c) ya + c yb with c = (m - xa)/(xb - xa). The integral of a line over [x_s, x_e] is its value at the midpoint times the width W = x_e - x_s, so the baseline area is W (1 - c) ya + W c yb. This is linear in the samples: each sample of the first window has the weight W (1 - c)/n_base, each of the second window W c/n_base. The area of the samples is the trapezoid integral from x_s to x_e, in which the sample i has the weight (left strip + right strip)/2 for the strips inside [x_s, x_e]. The peak area is the difference, so the weight of the sample i is w_i = (trapezoid weight) - (baseline weight); a sample in both sets (i_start is in the first window, i_end in the second) has both parts. The value is sum w_i y_i. Because it is a linear form of independent samples, u^2 = sum w_i^2 u_i^2 (first-order propagation, see `trapezoid_x_u`).
+
+## trapezoid_u
+
+Gives the uniform-grid trapezoid integral and its standard uncertainty from the uncertainties of the y values.
+
+Equations: I = dx sum w_i y_i as in `trapezoid`; u = |dx| sqrt(sum w_i^2 u_i^2).
+
+Derivation: start from the first-order propagation of the uncertainty of a linear sum (the standard rule u^2 = sum (dI/dy_i)^2 u_i^2 for uncorrelated inputs). Here dI/dy_i = dx w_i because I is linear in y. So u^2 = dx^2 sum w_i^2 u_i^2. The value is the result of `trapezoid` bit for bit.
+
+## simpson_u
+
+Gives the uniform-grid simpson integral and its standard uncertainty from the uncertainties of the y values.
+
+Equations: I = dx sum w_i y_i as in `simpson`; u = |dx| sqrt(sum w_i^2 u_i^2).
+
+Derivation: start from the first-order propagation of the uncertainty of a linear sum (the standard rule u^2 = sum (dI/dy_i)^2 u_i^2 for uncorrelated inputs). Here dI/dy_i = dx w_i because I is linear in y. So u^2 = dx^2 sum w_i^2 u_i^2. The value is the result of `simpson` bit for bit.
