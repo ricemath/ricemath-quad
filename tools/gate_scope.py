@@ -64,6 +64,13 @@ SETUP = re.compile(r"\s*(#.*|(export\s+)?[A-Za-z_]\w*=.*|export( \w+)+)?$")
 END = re.compile(r"^(# A step of a task|for \w+ in tools/gate\.d/|printf '\\nGATE GREEN)")
 
 
+def part_owner(name: str) -> str | None:
+    """Return the language that the name of a gate part, gap list or lint file holds."""
+    words = set(re.split(r"[^a-z0-9]+", Path(name).stem.lower()))
+    found = [k for k, (_, _, stems) in LANGUAGES.items() if words & set(stems)]
+    return found[0] if len(found) == 1 else None
+
+
 def owner(name: str) -> str | None:
     """Return the language of a changed file, "" for a neutral file and None for each other file."""
     if name.startswith(NEUTRAL):
@@ -76,15 +83,10 @@ def owner(name: str) -> str | None:
             if re.fullmatch(own, name):
                 return lang
     if name.startswith(PARTS):
-        # A gate part, a gap list or a lint file belongs to the language that its name holds.
-        words = set(re.split(r"[^a-z0-9]+", Path(name).stem.lower()))
-        found = [k for k, (_, _, stems) in LANGUAGES.items() if words & set(stems)]
-        return found[0] if len(found) == 1 else None
+        return part_owner(name)
     if name in PAGES or name.startswith("docs/"):
         return ""
-    if name.startswith("tests/"):
-        return CORE_ONLY
-    return None
+    return CORE_ONLY if name.startswith("tests/") else None
 
 
 def kept(changed: list[str]) -> set[str] | None:
