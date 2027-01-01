@@ -1370,10 +1370,16 @@ fn recheck_grade_matches_open_findings() {
         if fields[2] == "OPEN" {
             assert!(["A", "B", "C", "D", "F"].contains(&fields[3]));
             grade = grade.max(fields[3]);
-            assert!(followups.contains(fields[1]), "open finding needs a follow-up");
+            assert!(
+                followups.contains(fields[1]),
+                "open finding needs a follow-up"
+            );
         } else {
             assert_eq!(fields[2], "CLOSED");
-            assert!(line.contains("`"), "closed finding needs executable evidence");
+            assert!(
+                line.contains("`"),
+                "closed finding needs executable evidence"
+            );
         }
     }
     assert_eq!(findings, 4);
