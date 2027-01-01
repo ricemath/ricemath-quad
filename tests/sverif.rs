@@ -1195,3 +1195,34 @@ fn deep_payloads_f64() {
 fn deep_payloads_f32() {
     deep_payload_matrix::<f32>();
 }
+
+#[test]
+fn fresh_route_coverage_is_complete() {
+    // Given fresh inputs, both independent routes must be present for each routine regime.
+    let table = include_str!("sverif/generated/fresh_points.tsv");
+    let mut pairs = std::collections::BTreeSet::new();
+    let mut long_sequence = false;
+    for line in table.lines().skip(3) {
+        let f: Vec<_> = line.split('\t').collect();
+        if !matches!(f[0], "f32" | "f64") || f[1].contains(":nodesum:") {
+            continue;
+        }
+        let (name, regime) = f[1].split_once(':').unwrap_or((f[1], "linear"));
+        if matches!(name, "qag" | "qags" | "qagp" | "qagi" | "tanh_sinh" | "exp_sinh"
+            | "sinh_sinh" | "trapezoid" | "trapezoid_x" | "simpson" | "epsilon_table") {
+            assert!(f[7].parse::<f64>().is_ok_and(f64::is_finite), "missing X: {line}");
+        }
+        if name == "qag" {
+            pairs.insert((f[0], regime, f[5]));
+        }
+        long_sequence |= name == "epsilon_table" && f[5].parse::<u32>().unwrap() > 50;
+    }
+    for kind in ["f32", "f64"] {
+        for regime in ["peak", "cusp", "exp"] {
+            for pair in ["15", "21", "31", "41", "51", "61"] {
+                assert!(pairs.contains(&(kind, regime, pair)), "{kind} {regime} {pair}");
+            }
+        }
+    }
+    assert!(long_sequence, "missing fresh table-compaction sequence");
+}
