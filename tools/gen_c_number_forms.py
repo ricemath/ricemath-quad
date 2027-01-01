@@ -192,6 +192,16 @@ def validate_requested_forms(row: dict[str, str], header: dict, *, have: bool) -
             sys.exit(f"{name}: missing index example")
 
 
+def binding_exclusion(name: str) -> str:
+    """Require absent bindings to have an explicit reason and be named on both user pages."""
+    if name not in EXCLUSIONS:
+        sys.exit(f"rm_quad_{name}: missing plain C binding without a documented exclusion")
+    for page in ("docs/c-api.md", "capi/README.md"):
+        if f"`{name}`" not in (ROOT / page).read_text():
+            sys.exit(f"{page}: missing explanation for {name}")
+    return EXCLUSIONS[name]
+
+
 def outputs() -> dict[str, str]:
     """Require each requested form to exist or have a concrete binding explanation."""
     if not (ROOT / INDEX).is_file():
@@ -211,9 +221,7 @@ def outputs() -> dict[str, str]:
         have = name in header
         reason = ""
         if not have:
-            if row["function"] not in EXCLUSIONS:
-                sys.exit(f"{name}: missing plain C binding without a documented exclusion")
-            reason = EXCLUSIONS[row["function"]]
+            reason = binding_exclusion(row["function"])
         validate_requested_forms(row, header, have=have)
         if row["f32"] != "-" and have and row["example"]:
             tests += example_test(row, header[name + "_f32"], gen)
