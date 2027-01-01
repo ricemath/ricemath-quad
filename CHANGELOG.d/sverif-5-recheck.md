@@ -1,0 +1,1 @@
+- Independently rechecked the repaired verification findings, recorded the SciPy export inventory and retained grade B for the unavailable pinned QUADPACK source comparison; added a regression for the report's final grade and open follow-up.

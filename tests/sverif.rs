@@ -927,7 +927,7 @@ fn source_rule_tables_f32() -> TestResult {
 }
 
 /// D1.10: every subroutine declared in the pinned files maps to a crate routine (or is the
-/// internal dqpsrt); without pinned sources the report keeps D1.10 and D1.11 SKIPPED.
+/// internal dqpsrt); without pinned sources the report keeps D1.10 SKIPPED.
 #[test]
 fn source_declarations_map_or_skipped() {
     let table = fresh_table();
@@ -935,10 +935,10 @@ fn source_declarations_map_or_skipped() {
         return;
     };
     if !upstream_pinned() {
-        let line = report.lines().find(|l| l.starts_with("| D1.10, D1.11 |"));
+        let line = report.lines().find(|l| l.starts_with("| D1.10 |"));
         assert!(
             line.is_some_and(|l| l.contains("SKIPPED") && l.contains("pinned")),
-            "D1.10, D1.11 must be SKIPPED with the no-pinned-source reason"
+            "D1.10 must be SKIPPED with the no-pinned-source reason"
         );
         return;
     }
@@ -1331,33 +1331,25 @@ fn qag_largest_error_trace_f32() -> TestResult {
 
 #[test]
 fn open_findings_have_dispositions() {
-    // Given the findings, each follow-up must record proof or its offline blocker.
+    // Given the findings, closures need proof and the source limit must remain open.
     let Some(text) = repository_text("docs/sverif/followups.md", "docs/sverif") else {
         return;
     };
-    for key in ["R4-1", "R4-2", "R4-3", "R4-4", "R4-5"] {
-        let section = text
-            .split(&format!("KEY_TAIL: SVERIF-FIX-{key}-"))
-            .nth(1)
-            .expect("missing follow-up")
-            .split("KEY_TAIL:")
-            .next()
-            .unwrap();
-        assert!(
-            section.contains("DISPOSITION: repaired"),
-            "{key}: no disposition"
-        );
-        assert!(
-            section.contains("PROOF:") || section.contains("BLOCKER:"),
-            "{key}: no proof or reason"
-        );
+    let Some(report) = repository_text("docs/sverif/report.md", "docs/sverif") else {
+        return;
+    };
+    for finding in ["F1", "F2", "F4"] {
+        let line = report
+            .lines()
+            .find(|line| line.starts_with(&format!("| {finding} |")))
+            .expect("missing finding");
+        assert!(line.contains("CLOSED") && line.contains('`'));
+        assert!(!text.contains(&format!("| {finding} | OPEN")));
     }
-    for finding in ["F1", "F2", "F3", "F4"] {
-        assert!(
-            text.contains(&format!("{finding}: repaired")),
-            "{finding}: no disposition"
-        );
-    }
+    assert!(text.contains("KEY_TAIL: SVERIF-FIX-R4-5-PINNED-SOURCE-RUN"));
+    assert!(text.contains("DISPOSITION: OPEN"));
+    assert!(text.contains("BLOCKER:") && text.contains("PROOF:"));
+    assert!(text.contains("F3") && text.contains("D1.10"));
 }
 
 #[test]
@@ -1370,8 +1362,11 @@ fn recheck_grade_matches_open_findings() {
         return;
     };
     let mut grade = "A";
+    let mut findings = 0;
     for line in report.lines().filter(|line| line.starts_with("| F")) {
         let fields: Vec<_> = line.split('|').map(str::trim).collect();
+        assert_eq!(fields.len(), 6);
+        findings += 1;
         if fields[2] == "OPEN" {
             assert!(["A", "B", "C", "D", "F"].contains(&fields[3]));
             grade = grade.max(fields[3]);
@@ -1381,6 +1376,7 @@ fn recheck_grade_matches_open_findings() {
             assert!(line.contains("`"), "closed finding needs executable evidence");
         }
     }
+    assert_eq!(findings, 4);
     let last = report.lines().last().expect("report final line");
     let fields: Vec<_> = last.split_whitespace().collect();
     assert_eq!(fields.len(), 4);
