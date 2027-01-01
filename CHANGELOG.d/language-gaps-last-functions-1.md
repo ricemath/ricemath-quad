@@ -1,0 +1,1 @@
+- Language coverage: 11 more functions of the C header have a row in `docs/language-coverage.md` (csharp, go, perl, r); their names left the gap lists.

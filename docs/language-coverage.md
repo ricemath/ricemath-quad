@@ -19,6 +19,7 @@ Never join both sides: this brings back lines of finished functions.
 | ada | gauss_legendre_order_count | the name is `Ricemath_Quad.Gauss_Legendre_Orders'Length`. |
 | ada | options_default | the name is `Types.Default_Options`. |
 | ada | pair_points | the name is `Generic_Kronrod.Kronrod_Points (P)`. |
+| csharp | code_name | return codes are not exposed as numbers, so no code needs a name |
 | excel-xll | adaptive_simpson | a cell cannot hold a function callback |
 | excel-xll | cauchy_pv | a cell cannot hold a function callback |
 | excel-xll | cauchy_pv_infinite | a cell cannot hold a function callback |
@@ -74,6 +75,16 @@ Never join both sides: this brings back lines of finished functions.
 | excel | tetrahedron_sym2 | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
 | excel | triangle_gauss | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
 | excel | triangle_sym2 | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
+| go | gauss_legendre_order | the name is GaussLegendreOrders, which returns the whole list |
+| go | gauss_legendre_order_count | the name is GaussLegendreOrders, whose slice length is the count |
+| go | options_default | the name is DefaultOptions |
+| go | pair_points | the name is Pair.GaussPoints and Pair.KronrodPoints |
+| perl | code_name | C helper for message text; Perl throws error classes |
+| perl | gauss_legendre_order | C table helper; the order list is in the documentation |
+| perl | gauss_legendre_order_count | C table helper; the order list is in the documentation |
+| perl | pair_points | C table helper; the pair sizes are in the documentation |
+| r | code_name | R builds its error text from the C code itself |
+| r | pair_points | the pair argument takes the number of points itself |
 
 No Kotlin line is needed now: the Kotlin package calls each function of the header.
 
