@@ -6,6 +6,7 @@ from fractions import Fraction
 from pathlib import Path
 from unittest import TestCase
 
+import numpy as np
 import pyrmathquad as quad
 import pytest
 
@@ -15,30 +16,33 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_generation_and_coverage() -> None:
     """Given the shared list, when checked, then every form has a binding or page reason."""
-    subprocess.run([sys.executable, "-I", "tools/gen_python_number_forms.py", "--check"],
-                   cwd=ROOT, check=True)
+    subprocess.run(
+        [sys.executable, "-I", "tools/gen_python_number_forms.py", "--check"], cwd=ROOT, check=True
+    )
 
 
 def test_numpy_dispatch() -> None:
     """Given only float32 inputs, when called, then all native result fields match f32."""
-    import numpy as np
-
     result = quad.qag(lambda x: x * x, np.float32(0), np.float32(1))
     expect(result == quad.qag_f32(lambda x: x * x, 0.0, 1.0))
-    expect(quad.simpson(np.array([0, 1, 4], dtype=np.float32), np.float32(1))
-           == quad.simpson_f32([0.0, 1.0, 4.0], 1.0))
+    expect(
+        quad.simpson(np.array([0, 1, 4], dtype=np.float32), np.float32(1))
+        == quad.simpson_f32([0.0, 1.0, 4.0], 1.0)
+    )
 
 
 def test_no_numpy_import() -> None:
     """Given no NumPy import, when the package loads, then it does not import NumPy."""
-    subprocess.run([sys.executable, "-c", "import sys; import pyrmathquad; "
-                    "assert 'numpy' not in sys.modules"], check=True)
+    subprocess.run(
+        [sys.executable, "-c", "import sys; import pyrmathquad; assert 'numpy' not in sys.modules"],
+        check=True,
+    )
 
 
 def test_no_exact_form() -> None:
     """Given no ratio binding, when fractions arrive, then existing float behavior remains."""
     expect(quad.trapezoid([Fraction(0), Fraction(2)], Fraction(1, 2)) == 0.5)
-    expect(quad.gauss_legendre(lambda x: 1.0, 2**53 + 1, 2**53 + 1, 3) == 0.0)
+    expect(quad.gauss_legendre(lambda _: 1.0, 2**53 + 1, 2**53 + 1, 3) == 0.0)
     with pytest.raises(ZeroDivisionError):
         Fraction(1, 0)
 

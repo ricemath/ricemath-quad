@@ -128,3 +128,10 @@ __all__ = [
     "weights_trapezoid_x",
     "weights_trapezoid_x_f32",
 ]
+
+from ._number_forms import _install
+
+_install(globals())
+if _backend is not None:
+    for _name in __all__:
+        setattr(_backend, _name, globals()[_name])

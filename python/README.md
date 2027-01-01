@@ -1774,12 +1774,60 @@ dx 1 0
 
 ## Number types
 
-Limits, samples and results are Python `float` values.
-Normal functions calculate with 64-bit floating-point numbers (f64).
-The `_f32` forms use 32-bit numbers (f32), including intermediate sums and error estimates.
-They round arguments, samples and callback returns to f32.
-Python arithmetic inside your callback still uses Python floats.
-The `_f32` forms have less precision and a smaller range.
+The existing names also select precision from their real arguments. Python `float`
+arguments keep the original f64 calculation and result bits. When every supplied
+real argument (including samples in arrays) is `numpy.float32`, the same name uses
+f32 arithmetic, including intermediate sums and error estimates. NumPy is optional
+and is never imported by this package. A mixture of float32 and Python floats uses
+f64. Counts, callback functions and options do not select precision. For a function
+without real arguments, use the explicit `_f32` name to choose f32.
+
+```python
+>>> import pyrmathquad as quad
+>>> quad.trapezoid([0.0, 2.0], 0.5)
+0.5
+>>> import numpy as np
+>>> quad.trapezoid([np.float32(0), np.float32(2)], np.float32(0.5))
+0.5
+>>> quad.trapezoid_f32([0.0, 2.0], 0.5)
+0.5
+>>> from fractions import Fraction
+>>> quad.trapezoid([Fraction(0), Fraction(2)], Fraction(1, 2))
+0.5
+```
+
+These bindings have no exact ratio or integer form: callbacks calculate floating
+values, and the sampled-data C entry points also return floating values. Fractions
+and integers retain their existing floating conversion; a result is a Python
+`float`, never a `Fraction`. There is no rounded ratio binding to which the
+2**53 + 1 rejection rule applies. Constructing `Fraction(1, 0)` raises
+`ZeroDivisionError` before a call. Boolean real arguments are refused. Explicit
+`_f32` calls reject finite inputs beyond the f32 range. Python callback arithmetic
+still uses Python floats; native f32 calls round callback returns.
+
+The following functions from the shared number-form list have no binding here
+(and thus no additional forms). The batch ratio and integer forms cannot be
+carried by the C ABI used by this package. The pyo3 module's separate batch API
+keeps its existing buffer-based forms.
+
+- `batch_kernel`: This is a Rust dispatch selector with no numeric input.
+- `gauss_legendre_batch`: The ctypes package has no slice callback or batch workspace ABI.
+- `trapezoid_batch`: The C ABI has no batch result/status arrays or conversion workspace.
+- `simpson_batch`: The C ABI has no batch result/status arrays or conversion workspace.
+- `genz_malik_rule`: The structured Rust rule has no Python binding or C layout.
+- `genz_malik_box`: The structured Rust estimate has no Python binding or C layout.
+- `cubature`: The package has no multidimensional callback or cubature workspace binding.
+- `nested2`: The package has no nested callbacks or two-workspace binding.
+- `nested3`: The package has no nested callbacks or three-workspace binding.
+- `triangle_sym2`: The package has no vertex-array and multidimensional callback binding.
+- `tetrahedron_sym2`: The package has no vertex-array and multidimensional callback binding.
+- `triangle_gauss`: The package has no vertex-array and multidimensional callback binding.
+- `tetrahedron_gauss`: The package has no vertex-array and multidimensional callback binding.
+- `filon_sin`: The package has no oscillatory-rule binding.
+- `filon_cos`: The package has no oscillatory-rule binding.
+- `ooura_sin`: The package has no half-line Fourier-rule binding.
+- `ooura_cos`: The package has no half-line Fourier-rule binding.
+- `qagp`: The package has no interior-breakpoint array binding.
 
 ## Accuracy
 
