@@ -44,6 +44,8 @@ assert_eq!(r.evaluations, 5);
 
 The library is written in [Rust](https://en.wikipedia.org/wiki/Rust_(programming_language)) and it has pages for other languages (see the list at the top).
 
+Each function `name` takes `f64`. The form `name_f32` takes `f32` and rounds one time, at the end. The form `name_u` takes measured numbers that you give as `f64`. The form `name_ratio` takes integers and exact ratios such as `(1, 3)`. When every input is exact, the ratio result is exact up to one final rounding to `f64`. A 64-bit integer that `f64` cannot hold is an error, not a rounded value. The list of the number forms is in `docs/number-forms.tsv`.
+
 ## Words to know
 
 - **[Integral](https://en.wikipedia.org/wiki/Integral)**: the area under a curve between two points.
