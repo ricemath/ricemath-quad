@@ -1,58 +1,25 @@
-KEY_TAIL: SVERIF-FIX-R4-1-INFINITE-RANGE-SCIPY-ROUTES
-TITLE: Add SciPy X values for qagi, exp_sinh and sinh_sinh fresh rows
-SIZE: m
-DEPENDS_ON: none
-TEXT:
-Resolve the D2.5, D2.7 and D2.8 part of F3, and the D2.6 tanhsinh part. No ignored test is turned on; the row adds checks. Write a SciPy X value (integrate.quad on the infinite range, and integrate.tanhsinh where SciPy has it) for the fresh qagi, exp_sinh and sinh_sinh rows, and a tanhsinh X value for the tanh_sinh rows; add asymmetric whole-line and left and right half-line rows with nonzero bounds. Files it may change: tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, tests/sverif.rs, docs/sverif/report.md. Limits: tests only.
-Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
-CRITERIA:
-1. Given mpmath and SciPy in the permitted interpreter, when `fresh_points.py --require-oracles` runs, then it exits 0 and no qagi, exp_sinh, sinh_sinh or tanh_sinh row has upstream `-`.
-2. Given the new rows, when `cargo test --offline --test sverif` runs, then each f32 and f64 result is within the unchanged route tolerance of the O and X values.
-3. Given D2.5 to D2.8, when docs/sverif/report.md is read, then each is yes with the test name, or SKIPPED with a reason.
-KEY_TAIL: SVERIF-FIX-R4-2-QAG-QAGS-PAIR-REGIMES
-TITLE: Run difficult fresh regimes through qag with every pair
-SIZE: m
-DEPENDS_ON: none
-TEXT:
-Resolve the D2.3 and D2.4 part of F3. No ignored test is turned on; the row adds checks. Run the fresh peak, cusp and exp regimes through qag with each of the six pairs, add a qags endpoint-singular row family with mpmath O and SciPy quad X, and record the bisection order (the largest-error interval is split first) by a callback trace. Files it may change: tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, tests/sverif.rs, docs/sverif/report.md. Limits: tests only.
-Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
-CRITERIA:
-1. Given fresh peak, cusp and exp inputs, when `cargo test --offline --test sverif` runs, then qag with each of the six pairs meets the O and X route tolerances in f32 and f64.
-2. Given a qag callback trace, when the test runs, then each new pair of evaluations lies in the interval with the largest error before the split.
-3. Given fresh endpoint-singular inputs, when the test runs, then qags meets the O and X route tolerances.
-4. Given D2.3 and D2.4, when docs/sverif/report.md is read, then each is yes with the test name, or SKIPPED with a reason.
-KEY_TAIL: SVERIF-FIX-R4-3-SAMPLED-EPSILON-QAGP-X
-TITLE: Complete route X for sampled, epsilon table and qagp rows
-SIZE: m
-DEPENDS_ON: none
-TEXT:
-Resolve the D2.11 to D2.14 part of F3. No ignored test is turned on; the row adds checks. Write SciPy trapezoid and simpson X values for the linear sampled rows, mpmath.shanks X values for the linear epsilon_table rows, a fresh sequence longer than 50 terms that makes the table compact, and SciPy quad X with points and limit=50 for the qagp rows. Files it may change: tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, tests/sverif.rs, docs/sverif/report.md. Limits: tests only.
-Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
-CRITERIA:
-1. Given mpmath and SciPy, when `fresh_points.py --require-oracles` runs, then no trapezoid, trapezoid_x, simpson, epsilon_table or qagp row has upstream `-`.
-2. Given a fresh sequence of more than 50 terms, when `cargo test --offline --test sverif` runs, then the epsilon table result is within the sequence O and X tolerances in f32 and f64.
-3. Given the qagp rows, when the test runs, then each result is within the route tolerance of SciPy quad with limit=50.
-4. Given D2.11 to D2.14, when docs/sverif/report.md is read, then each is yes with the test name, or SKIPPED with a reason.
-KEY_TAIL: SVERIF-FIX-R4-4-LITERAL-TOLERANCE-ALLOWANCES
-TITLE: Replace literal test allowances with route formula bounds
-SIZE: m
-DEPENDS_ON: none
-TEXT:
-Resolve the D7.3 part of F3. No ignored test is turned on. Replace the 16 literal or wider allowances of the D7.3 audit table with the bound of their route formula (R1 to R7 of docs/sverif/report.md). Files it may change: tests/tanh_sinh.rs, tests/qag.rs, tests/mutants_tanh_sinh.rs, tests/mutants_6_tanh_sinh_src_mod.rs, tests/mutants_other_rules.rs, docs/sverif/report.md. Limits: tests only.
-Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
-CRITERIA:
-1. Given each allowance marked follow-up in the D7.3 audit table, when the test file is read, then the allowance is computed from its route formula and is not wider.
-2. Given the changed tests, when `cargo test --offline` runs for each changed test target, then all pass.
-3. Given D7.3, when docs/sverif/report.md is read, then it is yes with the audit table, or SKIPPED with a reason.
+# Open follow-up after independent recheck, 2027-01-01
+
 KEY_TAIL: SVERIF-FIX-R4-5-PINNED-SOURCE-RUN
-TITLE: Run the pinned QUADPACK source comparison with supplied sources
-SIZE: m
-DEPENDS_ON: none
-TEXT:
-Resolve the D1.10 and D1.11 part of F3. No ignored test is turned on. The owner supplies the pinned QUADPACK files named in NOTICE; no download in the row. Run `fresh_points.py --upstream-src <dir> --require-oracles`, commit the source rows, and for D1.11 enumerate the public names of the installed SciPy integrate module against the D1.11 mapping. Files it may change: tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, tests/sverif.rs, docs/sverif/report.md. Limits: tests only.
-Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
-CRITERIA:
-1. Given the pinned sources, when `fresh_points.py --upstream-src <dir> --require-oracles` runs, then it exits 0 and the TSV has source_decl and source_gk rows.
-2. Given the source rows, when `cargo test --offline --test sverif` runs, then source_rule_tables_f64/f32 and source_declarations_map_or_skipped pass with rows compared.
-3. Given the installed SciPy, when the export check runs, then each D1.11 name is mapped or listed as excluded.
-4. Given D1.10 and D1.11, when docs/sverif/report.md is read, then each is yes with the test name, or SKIPPED with a reason.
+DISPOSITION: OPEN
+FINDING: F3, grade B, D1.10
+TITLE: Compare declarations and rule order with the permitted pinned QUADPACK sources
+BLOCKER: The NOTICE-pinned QUADPACK files are not supplied in this offline checkout.
+The source is permitted public-domain material; the limit is missing input, not a licence prohibition.
+No prohibited substitute source was consulted. D1.11 is closed separately by the installed
+SciPy 1.16.3 export inventory in report.md.
+PROOF: `python3 -I tools/sverif/fresh_points.py --require-oracles` succeeds, but its header
+says `upstream none` and the generated table contains zero source_decl/source_gk rows.
+`source_rule_tables_f64`, `source_rule_tables_f32` and `source_declarations_map_or_skipped`
+return successfully without source comparison. These outcomes are not verification of D1.10.
+
+Given the permitted files pinned by NOTICE, when the generator runs with
+`--upstream-src <supplied-directory> --require-oracles`, then it must verify their hashes
+and generate source_decl and source_gk rows. Given those rows, when
+`mw-test --full tests/sverif.rs` runs, then source declarations, weights, nodes and callback
+order must be compared in both precisions. Record actual comparison counts before closing F3.
+No library repair is requested by this follow-up.
+
+The numerical routes, allowance repairs and bindings were rechecked; F1, F2 and F4 are closed
+with commands and results in report.md. The full gate remains a factory validation step,
+not a claimed local pass.

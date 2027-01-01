@@ -24,6 +24,12 @@ INDEX = "docs/number-forms.tsv"
 SOURCE = "capi/src/lib.rs"
 # These are absent from the existing C ABI, independently of numeric precision.
 EXCLUSIONS = {
+    "trapezoid_u": (
+        "Rust-only uniform-grid uncertainty form; the C form requires a separate binding task."
+    ),
+    "simpson_u": (
+        "Rust-only uniform-grid uncertainty form; the C form requires a separate binding task."
+    ),
     "batch_kernel": "Internal batch dispatch selector; no real-number input.",
     "gauss_legendre_batch": "C has no slice-valued batch callback or batch workspace interface.",
     "trapezoid_batch": "C has no batch output/status array or conversion workspace interface.",

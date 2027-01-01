@@ -27,20 +27,22 @@ qagi	qagi	rm_quad_qagi_f32	-	-	ratio: one bound is infinite, which no finite lit
 qags	qags	rm_quad_qags_f32	-	-	ratio: the closure or const parameter is generic, which the generator cannot write; integer: requires the unavailable ratio form; uncertain: to do
 qags	qagp	rm_quad_qagp_f32	-	-	ratio: the closure or const parameter is generic, which the generator cannot write; integer: requires the unavailable ratio form; uncertain: to do
 romberg	romberg	rm_quad_romberg_f32	-	-	ratio: the closure or const parameter is generic, which the generator cannot write; integer: requires the unavailable ratio form; uncertain: to do
-sampled	trapezoid	rm_quad_trapezoid_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: to do
+sampled	trapezoid	rm_quad_trapezoid_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form
 sampled	trapezoid_x	rm_quad_trapezoid_x_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form
-sampled	simpson	rm_quad_simpson_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: to do
+sampled	simpson	rm_quad_simpson_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form
 sampled	weights_trapezoid_x	rm_quad_weights_trapezoid_x_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: to do
 sampled	cumulative_trapezoid_x	rm_quad_cumulative_trapezoid_x_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: to do
-sampled	cumulative_trapezoid	rm_quad_cumulative_trapezoid_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: to do
+sampled	cumulative_trapezoid	rm_quad_cumulative_trapezoid_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: running integral, one number for each element without the correlations is misleading
 sampled	weights_simpson_x	rm_quad_weights_simpson_x_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: to do
 sampled	simpson_x	rm_quad_simpson_x_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form
 sampled	cumulative_simpson_x	rm_quad_cumulative_simpson_x_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: to do
-sampled	weights_between	rm_quad_weights_between_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: to do
+sampled	weights_between	rm_quad_weights_between_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: list of weights that depend on the coordinates, one number for each element without the correlations is misleading
 sampled	trapezoid_x_u	rm_quad_trapezoid_x_u_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: result already includes uncertainty
 sampled	simpson_x_u	rm_quad_simpson_x_u_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: result already includes uncertainty
 sampled	integral_u_cov	rm_quad_integral_u_cov_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: result already includes uncertainty
 sampled	integral_u_with_common	rm_quad_integral_u_with_common_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: result already includes uncertainty
+sampled	trapezoid_u	-	-	-	Rust-only uniform-grid uncertainty form; the C form requires a separate binding task.
+sampled	simpson_u	-	-	-	Rust-only uniform-grid uncertainty form; the C form requires a separate binding task.
 sampled	trapezoid_xy_u	rm_quad_trapezoid_xy_u_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: result already includes uncertainty
 sampled	peak_area_with_baseline	rm_quad_peak_area_with_baseline_f32	-	-	ratio: generator cannot render the generic Error<T> return type; integer: requires the unavailable ratio form; uncertain: result already includes uncertainty
 sinh_sinh	sinh_sinh	rm_quad_sinh_sinh_f32	-	-	ratio: no real parameter; integer: requires the unavailable ratio form; uncertain: to do

@@ -906,3 +906,30 @@ fn one_example_per_public_item_and_precision() {
         assert!(source.contains(&format!("item_examples!(item_examples_{ty}, {ty});")));
     }
 }
+
+#[test]
+fn task_inventory_has_forms_or_specific_reasons() {
+    // Given the source-checkout inventory, when checked, then each task function has a form or a reason.
+    let text = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/number-forms/sampled.tsv"),
+    )
+    .unwrap();
+    for (name, expected) in [
+        ("trapezoid", "yes"),
+        ("simpson", "yes"),
+        ("cumulative_trapezoid", "-"),
+        ("weights_between", "-"),
+        ("integral_u_with_common", "-"),
+    ] {
+        let row = text
+            .lines()
+            .find(|line| line.split('\t').next() == Some(name))
+            .unwrap();
+        let fields: Vec<_> = row.split('\t').collect();
+        assert_eq!(fields[3], expected, "{name}");
+        if expected == "-" {
+            assert!(fields[8].contains("uncertain:"), "{name}");
+            assert!(!fields[8].contains("to do"), "{name}");
+        }
+    }
+}

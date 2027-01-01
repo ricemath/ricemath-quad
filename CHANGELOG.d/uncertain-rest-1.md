@@ -1,0 +1,1 @@
+- Rust: new functions `trapezoid_u` and `simpson_u` in `sampled`: the uniform-grid integral with its standard uncertainty. They are not in the other languages yet.

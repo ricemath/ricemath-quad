@@ -905,6 +905,116 @@ pub fn integral_u_with_common<T: Float>(
     Ok((value, (u_ind * u_ind + c * c).sqrt()))
 }
 
+/// Uniform-grid trapezoid integral and its standard uncertainty for independent sample
+/// uncertainties: `u(I) = |dx| * sqrt(sum w_i^2 u_i^2)` with `w = 1/2` at the ends and `1` inside.
+/// Returns `(I, u)`; `I` is the result of [`crate::trapezoid()`] bit for bit.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for a bad `y`, `dx`, `u_y` or a length that differs.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_quad::sampled::trapezoid_u;
+/// let (i, u) = trapezoid_u(&[1.0_f64, 2.0, 4.0], &[0.1; 3], 1.0).unwrap();
+/// assert_eq!(i, 4.5);
+/// assert!((u - 0.1 * 1.5_f64.sqrt()).abs() < 1e-15);
+/// ```
+///
+/// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`). Units: `u_y` has the unit of `y`; the uncertainty has the unit of the integral.
+/// See `spec/trapezoid_u.yaml` for source/read status.
+///
+/// # See also
+/// [`trapezoid_x_u`], [`simpson_u`].
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#trapezoid_u`.
+pub fn trapezoid_u<T: Float>(y: &[T], u_y: &[T], dx: T) -> Result<(T, T), Error<T>> {
+    let value = trapezoid(y, dx)?;
+    check_len(y.len(), u_y.len())?;
+    check_unc(u_y)?;
+    let last = y.len().saturating_sub(1);
+    let mut var = T::ZERO;
+    if last > 0 {
+        for (i, ui) in u_y.iter().enumerate() {
+            let w = if i == 0 || i == last { T::HALF } else { T::ONE };
+            let t = w * *ui;
+            var += t * t;
+        }
+    }
+    Ok((value, dx.abs() * var.sqrt()))
+}
+
+/// Uniform-grid Simpson integral and its standard uncertainty for independent sample
+/// uncertainties: `u(I) = |dx| * sqrt(sum w_i^2 u_i^2)` with the weights of [`crate::simpson()`].
+/// Returns `(I, u)`; `I` is the result of [`crate::simpson()`] bit for bit.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for a bad `y`, `dx`, `u_y` or a length that differs.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_quad::sampled::simpson_u;
+/// let (i, u) = simpson_u(&[0.0_f64, 1.0, 4.0], &[0.3; 3], 1.0).unwrap();
+/// assert_eq!(i, 2.0 + 2.0 / 3.0);
+/// assert!((u - 0.3 * (1.0_f64 + 16.0 + 1.0).sqrt() / 3.0).abs() < 1e-15);
+/// ```
+///
+/// # Usage
+/// Arithmetic uses the caller type `T` (`f32` or `f64`). Units: `u_y` has the unit of `y`; the uncertainty has the unit of the integral.
+/// See `spec/simpson_u.yaml` for source/read status.
+///
+/// # See also
+/// [`simpson_x_u`], [`trapezoid_u`].
+///
+/// # References
+///
+/// - Method: `docs/methods/sampled.md#simpson_u`.
+pub fn simpson_u<T: Float>(y: &[T], u_y: &[T], dx: T) -> Result<(T, T), Error<T>> {
+    let value = simpson(y, dx)?;
+    check_len(y.len(), u_y.len())?;
+    check_unc(u_y)?;
+    let n = y.len();
+    if n < 3 {
+        return trapezoid_u(y, u_y, dx).map(|(_, u)| (value, u));
+    }
+    let (one, two, four) = (T::ONE, T::from_u32(2), T::from_u32(4));
+    let three = T::from_u32(3);
+    let twelve = T::from_u32(12);
+    // Weights in units of `dx`. Odd `n`: 1,4,2,...,4,1 over 3. Even `n`: the same pattern on
+    // the first `n - 1` points, then the tail terms of `simpson`.
+    let m = if n % 2 == 0 { n - 1 } else { n };
+    let mut var = T::ZERO;
+    for (i, ui) in u_y.iter().enumerate() {
+        let mut w = if i >= m {
+            T::ZERO
+        } else if i == 0 || i == m - 1 {
+            one / three
+        } else if i % 2 == 1 {
+            four / three
+        } else {
+            two / three
+        };
+        if n % 2 == 0 {
+            if i == n - 1 {
+                w += T::from_u32(5) / twelve;
+            } else if i == n - 2 {
+                w += two / three;
+            } else if i == n - 3 {
+                w -= one / twelve;
+            }
+        }
+        let t = w * *ui;
+        var += t * t;
+    }
+    Ok((value, dx.abs() * var.sqrt()))
+}
+
 /// Trapezoid integral with uncertain coordinates and samples (all independent). Returns
 /// `(I, u)` with `u^2 = sum w_i^2 u_y_i^2 + sum (dI/dx_i)^2 u_x_i^2`, where
 /// `dI/dx_0 = -(y_0 + y_1)/2`, `dI/dx_i = (y_{i-1} - y_{i+1})/2` and
