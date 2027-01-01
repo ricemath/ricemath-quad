@@ -1363,7 +1363,10 @@ fn recheck_grade_matches_open_findings() {
     };
     let mut grade = "A";
     let mut findings = 0;
-    for line in report.lines().filter(|line| line.starts_with("| F")) {
+    for line in report
+        .lines()
+        .filter(|line| line.starts_with("| F") && !line.starts_with("| Finding |"))
+    {
         let fields: Vec<_> = line.split('|').map(str::trim).collect();
         assert_eq!(fields.len(), 6);
         findings += 1;
@@ -1377,7 +1380,7 @@ fn recheck_grade_matches_open_findings() {
         } else {
             assert_eq!(fields[2], "CLOSED");
             assert!(
-                line.contains("`"),
+                line.contains('`'),
                 "closed finding needs executable evidence"
             );
         }
