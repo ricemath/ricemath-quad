@@ -178,6 +178,11 @@ fn rule15i<T: Float, F: FnMut(T) -> T>(
     })
 }
 
+#[rustfmt::skip]
+#[path = "generated/qagi.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod mutation_tests {
     use super::rule15i;

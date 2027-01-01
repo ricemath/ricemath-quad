@@ -329,6 +329,11 @@ impl<T: Float> Tail<T> {
     }
 }
 
+#[rustfmt::skip]
+#[path = "generated/tanh_sinh.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod mutation_tests {
     use super::{Tail, anchor_usable, node};

@@ -1,0 +1,6 @@
+# Worker notes QUAD-NUMBER-FORMS-INDEX
+- Plan: read AGENTS.md, gen_number_forms.py, gate.sh number step.
+- Run --check --complete and --join; add list for modules without one.
+- Add tests/number_forms.rs (exact text from task), docs text in README/functions.md, lint checks.
+- Focused tests only (no whole gate).
+- Wrote lists for 14 modules; now filling ? reason cells.

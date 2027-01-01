@@ -221,3 +221,8 @@ fn blank<T: Float>() -> Integral<T> {
         status: Status::Converged,
     }
 }
+
+#[rustfmt::skip]
+#[path = "generated/adaptive_simpson.rs"]
+mod forms;
+pub use forms::*;

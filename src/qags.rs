@@ -660,6 +660,11 @@ impl<T: Float, const N: usize> Adaptive<T, N> {
     }
 }
 
+#[rustfmt::skip]
+#[path = "generated/qags.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::*;

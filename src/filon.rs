@@ -310,3 +310,8 @@ fn filon<T: Float, F: FnMut(T) -> T>(
     result.abserr = done_err;
     Ok(result)
 }
+
+#[rustfmt::skip]
+#[path = "generated/filon.rs"]
+mod forms;
+pub use forms::*;
