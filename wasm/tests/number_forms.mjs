@@ -1,0 +1,42 @@
+// Number-form contract: node --test wasm/tests/number_forms.mjs <module.wasm>.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { load } from '../js/quad.js';
+
+const root = new URL('../../', import.meta.url);
+const table = readFileSync(new URL('docs/number-forms.tsv', root), 'utf8').trimEnd().split('\n');
+const columns = table.shift().split('\t');
+const rows = table.map(line => Object.fromEntries(line.split('\t').map((value, i) => [columns[i], value])));
+const page = readFileSync(new URL('wasm/js/README.md', root), 'utf8');
+const types = readFileSync(new URL('wasm/js/quad.d.ts', root), 'utf8');
+const quad = await load(readFileSync(process.argv[2] ?? new URL('../../target/wasm/ricemath_quad_wasm.wasm', import.meta.url)));
+const camel = name => name.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+
+test('Given table forms, when coverage runs, then each has a binding or a page reason', () => {
+  for (const row of rows) {
+    for (const [form, ending] of [['f32', 'F32'], ['ratio', 'Ratio'], ['integer', 'Integer']]) {
+      if (row[form] === '-') continue;
+      const name = camel(row.function) + ending;
+      if (typeof quad.f64[name] === 'function') {
+        assert.match(types, new RegExp(`\\b${name}\\(`), name);
+        assert.equal(typeof quad.f32[name], 'function', name);
+      } else {
+        assert.match(page, new RegExp(`\\| ${row.function} \\| [^|]*\\b${form}\\b[^|]* \\| [^|]+\\|`), name);
+      }
+    }
+  }
+});
+
+test('Given no rounded ratio binding, when unsafe integers or fractions arrive, then no exactness is claimed', () => {
+  assert.equal(rows.filter(row => row.ratio !== '-').every(row => row.module === 'batch'), true);
+  assert.equal(Object.keys(quad.f64).some(name => name.endsWith('Ratio')), false);
+  for (const input of [9007199254740993n, 1n << 63n, { num: 1n, den: 0n }]) {
+    assert.throws(() => quad.f64.trapezoid([0, 1], input), TypeError);
+    assert.throws(() => quad.f64.trapezoidF32([0, 1], input), TypeError);
+  }
+});
+
+test('Given an f32 overflow, when a form is called, then it reports invalid input', () => {
+  assert.throws(() => quad.f64.trapezoidF32([0, 1], Number.MAX_VALUE), { code: 3 });
+});
