@@ -1,0 +1,2 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+sinh_sinh	yes	native	-	-	-			ratio: no real parameter; integer: requires the unavailable ratio form; uncertain: to do

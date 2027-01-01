@@ -3112,6 +3112,8 @@ Tables start as `f64` constants and convert once to the caller type.
 The double exponential pi constants also convert before use.
 Your closure has its own rounding error. Attainable accuracy depends on the number type.
 
+Exact inputs: `trapezoid_batch_ratio` and `simpson_batch_ratio` take integers and exact ratios such as `(1, 3)`. A ratio is rounded to `f64` one time, and an integer that `f64` cannot hold is an error, not a rounded value: `(1, 3).to_f64()` gives `Some(0.3333333333333333)`, and `9_007_199_254_740_993_i64.to_f64()` gives `None`. The list of the number forms is in `docs/number-forms.tsv`.
+
 ## Accuracy
 
 - The high-precision comparison uses mpmath at 60 digits. For adaptive routines it gives a high-precision reference for the integral. For fixed and sampled rules it gives a high-precision value of the rule at the float nodes or samples. Thus it does not guarantee the error of a fixed rule against the integral.

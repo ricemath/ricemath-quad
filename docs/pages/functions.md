@@ -44,6 +44,8 @@ assert_eq!(r.evaluations, 5);
 
 The library is written in [Rust](https://en.wikipedia.org/wiki/Rust_(programming_language)) and it has pages for other languages (see the list at the top).
 
+Each function `name` takes `f64`. The form `name_f32` takes `f32` and rounds one time, at the end. The form `name_u` takes measured numbers that you give as `f64`. The form `name_ratio` takes integers and exact ratios such as `(1, 3)`. When every input is exact, the ratio result is exact up to one final rounding to `f64`. A 64-bit integer that `f64` cannot hold is an error, not a rounded value. The list of the number forms is in `docs/number-forms.tsv`.
+
 ## Words to know
 
 - **[Integral](https://en.wikipedia.org/wiki/Integral)**: the area under a curve between two points.
@@ -92,6 +94,8 @@ Functions that find the area under a curve on a closed interval.
 ![A curve that is steep at x = 0 and an interval that is split in half again and again at the left end](../images/adaptive-splitting.svg)
 
 The adaptive functions work like this picture. They split the piece with the largest error, so most of the work goes where the curve is hard.
+
+Exact inputs: `trapezoid_batch_ratio` and `simpson_batch_ratio` take integers and exact ratios such as `(1, 3)`. A ratio is rounded to `f64` one time, and an integer that `f64` cannot hold is an error, not a rounded value: `(1, 3).to_f64()` gives `Some(0.3333333333333333)`, and `9_007_199_254_740_993_i64.to_f64()` gives `None`. The list of the number forms is in `docs/number-forms.tsv`.
 
 ### qag
 **In plain words:** Adds up the area under a curve between two points, and tells you how sure it is of the answer. Use it when the curve is smooth and you want to pick the size of the rule yourself.  

@@ -480,7 +480,7 @@ def ratio_form(f: Function, formula: str) -> str:
         f"/// As the plain form, `Invalid` for a ratio with the denominator 0, and {error}.",
     ]
     return "\n".join(
-        [*docs, signature(f, "ratio", params, f"Result<{inner}, Error>"), *lines, "}\n"]
+        [*docs, signature(f, "ratio", params, f"Result<{inner}, Error<f64>>"), *lines, "}\n"]
     )
 
 
@@ -573,7 +573,7 @@ def ratio_test(f: Function, args: list[str], formula: str) -> list[str]:
     """Return the generated test lines for a ratio form."""
     call = f"{f.name}_ratio({call_args(f, args, 'ratio', '')})"
     plain = f"super::super::{f.name}({call_args(f, args, 'f64', '')})"
-    checked = f.result.startswith("Result")
+    checked = re.fullmatch(r"Result<.*, Error>", f.result) is not None
     if formula:
         plain += ".unwrap()" * checked
         return [f"        number::agrees({call}, {plain});"]
