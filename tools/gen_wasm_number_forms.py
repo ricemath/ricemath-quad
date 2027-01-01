@@ -70,7 +70,8 @@ def example(row: dict[str, str], generator: dict) -> str:
             continue
         if row["function"] == "qag" and value.startswith("Pair::"):
             continue  # The default options select the example's GK21 pair.
-        result.append(argument(value, point=row["function"].startswith(("triangle", "tetrahedron"))))
+        point = row["function"].startswith(("triangle", "tetrahedron"))
+        result.append(argument(value, point=point))
     return ", ".join(result)
 
 
@@ -93,7 +94,7 @@ def requested(rows: list[dict[str, str]], template: str) -> list[tuple[dict[str,
             continue
         if any(form != "f32" for form in forms):
             sys.exit(f"{name}: requested ratio/integer form needs an implementation")
-        found.append((row, f"  {name}F32({signature[1]};".replace("Float64Array | Float32Array", "Float32Array")))
+        found.append((row, f"  {name}F32({signature[1]};"))
     return found
 
 
