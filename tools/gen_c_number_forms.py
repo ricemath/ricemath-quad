@@ -59,7 +59,7 @@ def single(text: str) -> str:
 def callback(name: str, module: str, arg: str) -> str:
     """Adapt an index closure to a C callback without capturing state."""
     if module != "cubature":
-        return f'unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {{\n({arg})(x)\n}}'
+        return f'unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {{\nlet sample = {arg}; sample(x)\n}}'
     arguments = "x"
     if name.startswith(("triangle", "tetrahedron")):
         dim = 2 if name.startswith("triangle") else 3

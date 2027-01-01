@@ -7,7 +7,8 @@ use ricemath_quad_capi::*;
 #[test]
 fn adaptive_simpson_index_example_f32() {
     unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {
-        (|x: f32| x * x * x)(x)
+        let sample = |x: f32| x * x * x;
+        sample(x)
     }
     let o = Options::<f32>::default();
     let options = RmQuadOptions {
@@ -200,7 +201,8 @@ fn tetrahedron_gauss_index_example_f32() {
 #[test]
 fn filon_sin_index_example_f32() {
     unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {
-        (|x: f32| x)(x)
+        let sample = |x: f32| x;
+        sample(x)
     }
     let o = Options::<f32>::default();
     let options = RmQuadOptions {
@@ -231,7 +233,8 @@ fn filon_sin_index_example_f32() {
 #[test]
 fn filon_cos_index_example_f32() {
     unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {
-        (|_| 1.0_f32)(x)
+        let sample = |_| 1.0_f32;
+        sample(x)
     }
     let o = Options::<f32>::default();
     let options = RmQuadOptions {
@@ -262,7 +265,8 @@ fn filon_cos_index_example_f32() {
 #[test]
 fn gauss_legendre_index_example_f32() {
     unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {
-        (|x: f32| x * x * x * x * x)(x)
+        let sample = |x: f32| x * x * x * x * x;
+        sample(x)
     }
     let mut result = <f32>::default();
     // SAFETY: all arrays and outputs are live and disjoint; callbacks do not unwind.
@@ -286,7 +290,8 @@ fn gauss_legendre_index_example_f32() {
 #[test]
 fn gauss_kronrod_index_example_f32() {
     unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {
-        (|x: f32| x.cos())(x)
+        let sample = |x: f32| x.cos();
+        sample(x)
     }
     let mut result = <RmQuadRule<f32>>::default();
     // SAFETY: all arrays and outputs are live and disjoint; callbacks do not unwind.
@@ -314,7 +319,8 @@ fn gauss_kronrod_index_example_f32() {
 #[test]
 fn ooura_sin_index_example_f32() {
     unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {
-        (|x: f32| 1.0 / x)(x)
+        let sample = |x: f32| 1.0 / x;
+        sample(x)
     }
     let o = Options::<f32>::default();
     let options = RmQuadOptions {
@@ -343,7 +349,8 @@ fn ooura_sin_index_example_f32() {
 #[test]
 fn ooura_cos_index_example_f32() {
     unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {
-        (|x: f32| 1.0 / (1.0 + x * x))(x)
+        let sample = |x: f32| 1.0 / (1.0 + x * x);
+        sample(x)
     }
     let o = Options::<f32>::default();
     let options = RmQuadOptions {
@@ -373,7 +380,8 @@ fn ooura_cos_index_example_f32() {
 #[test]
 fn cauchy_pv_index_example_f32() {
     unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {
-        (|_x: f32| 1.0)(x)
+        let sample = |_x: f32| 1.0;
+        sample(x)
     }
     let o = Options::<f32>::default();
     let options = RmQuadOptions {
@@ -412,7 +420,8 @@ fn cauchy_pv_index_example_f32() {
 #[test]
 fn cauchy_pv_infinite_index_example_f32() {
     unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {
-        (|_x: f32| 1.0)(x)
+        let sample = |_x: f32| 1.0;
+        sample(x)
     }
     let o = Options::<f32>::default();
     let options = RmQuadOptions {
@@ -447,7 +456,8 @@ fn cauchy_pv_infinite_index_example_f32() {
 #[test]
 fn qag_index_example_f32() {
     unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {
-        (|x: f32| x * x)(x)
+        let sample = |x: f32| x * x;
+        sample(x)
     }
     let o = Options::<f32>::default();
     let options = RmQuadOptions {
@@ -486,7 +496,8 @@ fn qag_index_example_f32() {
 #[test]
 fn qags_index_example_f32() {
     unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {
-        (|x: f32| x * x)(x)
+        let sample = |x: f32| x * x;
+        sample(x)
     }
     let o = Options::<f32>::default();
     let options = RmQuadOptions {
@@ -523,7 +534,8 @@ fn qags_index_example_f32() {
 #[test]
 fn qagp_index_example_f32() {
     unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {
-        (|x: f32| (x - 0.25).abs())(x)
+        let sample = |x: f32| (x - 0.25).abs();
+        sample(x)
     }
     let points = [0.25];
     let o = Options::<f32>::default();
@@ -564,7 +576,8 @@ fn qagp_index_example_f32() {
 #[test]
 fn romberg_index_example_f32() {
     unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {
-        (|x: f32| x * x)(x)
+        let sample = |x: f32| x * x;
+        sample(x)
     }
     let o = Options::<f32>::default();
     let options = RmQuadOptions {
@@ -928,7 +941,8 @@ fn peak_area_with_baseline_index_example_f32() {
 #[test]
 fn tanh_sinh_index_example_f32() {
     unsafe extern "C" fn callback(x: f32, _: *mut c_void) -> f32 {
-        (|x: f32| x * x)(x)
+        let sample = |x: f32| x * x;
+        sample(x)
     }
     let o = Options::<f32>::default();
     let options = RmQuadOptions {
