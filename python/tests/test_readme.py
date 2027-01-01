@@ -38,7 +38,7 @@ FENCE = re.compile(r"```(\w+)\n(.*?)```", re.DOTALL)
     ("code", "expected"),
     [
         (code, blocks[index + 1][1] if index + 1 < len(blocks) else "")
-        for blocks in [FENCE.findall(README)]
+        for blocks in (FENCE.findall(README),)
         for index, (kind, code) in enumerate(blocks)
         if kind == "python"
     ],
@@ -182,6 +182,7 @@ def test_call_signatures_match_the_type_stubs() -> None:
     aliases = {
         "_F": "Callable[[float], float]",
         "_T": "float",
+        "_Samples": "Sequence[float]",
         "_O": "Options | None",
         "_I": "Integral",
         "_P": "Pair",
