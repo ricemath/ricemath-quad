@@ -81,7 +81,13 @@ function checkBindings(members: string[], available: Record<string, unknown>): v
       (m) => m[1],
     ),
   );
+  const singleForms = new Set(Array.from(declarations.matchAll(/  (\w+F32)\(/g), (m) => m[1]));
   for (const member of members) {
+    // Worksheets use double precision; each declared F32 alias shares its base binding.
+    if (singleForms.has(member)) {
+      assert.ok(members.includes(member.slice(0, -3)), `missing base for: ${member}`);
+      continue;
+    }
     if (callbacks.has(member)) continue;
     const name = member.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
     assert.equal(typeof available[name], "function", `missing custom function: ${member}`);
@@ -92,6 +98,16 @@ await test("Given a missing binding, when checked, then the wrapper member is na
   assert.throws(() => {
     checkBindings(["epsilonLimit"], {});
   }, /missing custom function: epsilonLimit/);
+});
+
+await test("Given F32 aliases, when excluded, then the base still needs a custom function", (): void => {
+  assert.throws(() => {
+    checkBindings(["trapezoid", "trapezoidF32"], {});
+  }, /missing custom function: trapezoid/);
+  assert.throws(() => {
+    checkBindings(["trapezoidF32"], {});
+  }, /missing base for: trapezoidF32/);
+  checkBindings(["trapezoid", "trapezoidF32"], { trapezoid: functions.trapezoid });
 });
 
 await test("Given wrapper members, when checked, then each non-callback has one custom function", async (): Promise<void> => {

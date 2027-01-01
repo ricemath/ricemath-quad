@@ -1007,6 +1007,54 @@ If a callback throws, the wrapper throws the same value again after the module c
 - The work area of `qag`, `qags` and `qagi` has 50, 200 or 1000 subintervals, chosen with `limit`.
 - The types are in `quad.d.ts`: `Options`, `Integral`, `RuleEstimate`, `Extrapolation`, `Integrand`, `Samples`, `QuadError`, `CODE`, `STATUS`.
 
+
+The `F32` ending selects single precision on either namespace. For example,
+`quad.f64.trapezoidF32` calls the same native routine as `quad.f32.trapezoid`.
+Each real input, array element, option and callback result rounds to single
+precision at the WebAssembly boundary, with the same rounding as `Math.fround`.
+Results use single precision too, including intermediate arithmetic. Counts and
+indices stay unsigned 32-bit integers. Existing names keep their behavior.
+
+```js
+import { load } from '@ricemath/quad';
+const quad = await load();
+console.log(quad.f64.trapezoid([0, 1, 2], 1));
+console.log(quad.f64.trapezoidF32([0, 1, 2], 1));
+console.log(quad.f32.trapezoid([0, 1, 2], 1));
+```
+
+```text
+2
+2
+2
+```
+
+There is no exact ratio or integer form in this package. The shared list requests
+these forms only for batch functions, which the present C and wasm boundary cannot
+carry. Fractions passed to existing functions keep their existing behavior; those
+functions do not compute exact fractions. Real inputs are JavaScript numbers, not
+`bigint` or `{ num, den }`. In particular, `2n ** 53n + 1n` is rejected rather than
+silently rounded, and a fraction with a zero denominator is rejected. Numbers
+above the single-precision range become infinite and the routine reports an error
+where finite inputs are required.
+
+These forms from the shared list have no binding:
+
+| Function | Forms | Reason |
+|---|---|---|
+| trapezoid_u | f32 | No uniform-grid uncertainty interface in the present C or wasm binding. |
+| simpson_u | f32 | No uniform-grid uncertainty interface in the present C or wasm binding. |
+| trapezoid_batch | f32, ratio, integer | No array of batch results and states in the C or wasm boundary. |
+| simpson_batch | f32, ratio, integer | No array of batch results and states in the C or wasm boundary. |
+| genz_malik_rule | f32 | The structured rule has Rust arrays with no existing C or wasm layout. |
+| genz_malik_box | f32 | The structured box estimate has no existing C or wasm layout. |
+| nested2 | f32 | No nested bound-callback and two-workspace interface in this binding. |
+| nested3 | f32 | No nested bound-callback and three-workspace interface in this binding. |
+| qagp | f32 | No break-point input and workspace interface in the present wasm binding. |
+
+A dash in the shared list requests no new form. Existing `quad.f32` methods
+for infinite ranges remain available, even when that list has no finite f32 example.
+
 ## Accuracy
 
 - The results of the binding were compared with the Rust library on every test case, for single and double precision. All bits are equal.

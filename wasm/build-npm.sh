@@ -5,7 +5,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
-cargo build --locked --release --target wasm32-unknown-unknown --manifest-path "$ROOT/wasm/Cargo.toml"
+nice -n 10 cargo build --offline --locked -j 2 --release --target wasm32-unknown-unknown --manifest-path "$ROOT/wasm/Cargo.toml"
 cp "$TARGET_DIR/wasm32-unknown-unknown/release/ricemath_quad_wasm.wasm" "$ROOT/wasm/js/quad.wasm"
 for file in LICENSE-MIT LICENSE-APACHE NOTICE; do
   cp "$ROOT/$file" "$ROOT/wasm/js/$file"
