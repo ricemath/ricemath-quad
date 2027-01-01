@@ -1,6 +1,7 @@
 // Number-form contract: node --test wasm/tests/number_forms.mjs <module.wasm>.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import { load } from '../js/quad.js';
 
@@ -31,7 +32,7 @@ test('Given table forms, when coverage runs, then each has a binding or a page r
 test('Given no rounded ratio binding, when unsafe integers or fractions arrive, then no exactness is claimed', () => {
   assert.equal(rows.filter(row => row.ratio !== '-').every(row => row.module === 'batch'), true);
   assert.equal(Object.keys(quad.f64).some(name => name.endsWith('Ratio')), false);
-  for (const input of [9007199254740993n, 1n << 63n, { num: 1n, den: 0n }]) {
+  for (const input of [9007199254740993n, 1n << 63n, -(1n << 63n) - 1n, { num: 1n, den: 0n }]) {
     assert.throws(() => quad.f64.trapezoid([0, 1], input));
     assert.throws(() => quad.f64.trapezoidF32([0, 1], input));
   }
@@ -61,4 +62,32 @@ test('Given suffix forms, when selected, then they use native f32 defaults and a
   assert.equal(integrated.abserr, Math.fround(integrated.abserr));
   assert.throws(() => quad.f64.gaussLegendreF32(() => Number.MAX_VALUE, 0, 1, 3), { code: 2 });
   assert.throws(() => quad.f64.trapezoidF32([0, Number.MAX_VALUE], 1), { code: 3 });
+});
+
+test('Given an unimplemented form request, when generation runs, then it refuses silent omission', () => {
+  const script = `
+import csv
+import runpy
+from pathlib import Path
+
+g = runpy.run_path('tools/gen_wasm_number_forms.py')
+with Path('docs/number-forms.tsv').open() as stream:
+    row = next(r for r in csv.DictReader(stream, delimiter='\\t') if r['function'] == 'trapezoid')
+template = Path('wasm/js/quad.d.ts.in').read_text()
+for form in ('ratio', 'integer'):
+    requested = {**row, form: 'rounded'}
+    try:
+        g['requested']([requested], template)
+    except SystemExit as error:
+        assert 'needs an implementation' in str(error), error
+    else:
+        raise AssertionError('silently omitted requested form: ' + form)
+try:
+    g['requested']([row], template.replace('  trapezoid(', '  removed('))
+except SystemExit as error:
+    assert 'missing plain binding' in str(error), error
+else:
+    raise AssertionError('accepted a removed binding')
+`;
+  execFileSync('python3', ['-I', '-c', script], { cwd: root, stdio: 'pipe' });
 });
