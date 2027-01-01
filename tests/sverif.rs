@@ -1328,3 +1328,34 @@ fn qag_largest_error_trace_f64() -> TestResult {
 fn qag_largest_error_trace_f32() -> TestResult {
     qag_largest_error_trace::<f32>()
 }
+
+#[test]
+fn open_findings_have_dispositions() {
+    // Given the findings, each follow-up must record proof or its offline blocker.
+    let Some(text) = repository_text("docs/sverif/followups.md", "docs/sverif") else {
+        return;
+    };
+    for key in ["R4-1", "R4-2", "R4-3", "R4-4", "R4-5"] {
+        let section = text
+            .split(&format!("KEY_TAIL: SVERIF-FIX-{key}-"))
+            .nth(1)
+            .expect("missing follow-up")
+            .split("KEY_TAIL:")
+            .next()
+            .unwrap();
+        assert!(
+            section.contains("DISPOSITION: repaired"),
+            "{key}: no disposition"
+        );
+        assert!(
+            section.contains("PROOF:") || section.contains("BLOCKER:"),
+            "{key}: no proof or reason"
+        );
+    }
+    for finding in ["F1", "F2", "F3", "F4"] {
+        assert!(
+            text.contains(&format!("{finding}: repaired")),
+            "{finding}: no disposition"
+        );
+    }
+}
