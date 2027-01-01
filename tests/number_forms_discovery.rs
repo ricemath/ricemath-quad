@@ -2,8 +2,11 @@
 
 fn python(script: &str) {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    if !root.join("tools").is_dir() {
-        eprintln!("tools/ is absent from the unpacked crate; generator check skipped");
+    // The unpacked crate includes tools/lint/, but not the generator or its lists.
+    if !root.join("tools/gen_number_forms.py").is_file()
+        || !root.join("docs/number-forms").is_dir()
+    {
+        eprintln!("number-form generator or lists absent; source-checkout check skipped");
         return;
     }
     let output = std::process::Command::new("python3")
