@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from mpmath.ctx_mp_python import _mpf
+    from numpy import ndarray
 
 ROOT = Path(__file__).resolve().parents[2]
 FINITE = ("gauss_legendre", "gauss_kronrod", "qag", "qags", "qagp",
@@ -35,7 +36,7 @@ def packages(upstream_src: Path | None) -> dict[str, str]:
     if upstream_src:
         sys.path.insert(0, str(upstream_src))
     versions = {}
-    for name in ("mpmath", "scipy", "gen_fixtures", "gen_qagp", "problems", "rules"):
+    for name in ("mpmath", "scipy", "numpy", "gen_fixtures", "gen_qagp", "problems", "rules"):
         versions[name] = "unavailable"
         with suppress(Exception):
             module = importlib.import_module(name)
@@ -84,6 +85,11 @@ def point(routine: str, i: int, pi: Decimal) -> tuple[float, float, float, int, 
 
 
 try:
+    import numpy as np
+except ImportError:
+    np = None
+
+try:
     from scipy import integrate
 except ImportError:
     integrate = None
@@ -110,18 +116,55 @@ def scipy_value(
         return format(float(fn(ys, x=xs)), ".17g")
     if routine == "epsilon_table" or routine in ("gauss_legendre", "gauss_kronrod"):
         return "-"
+    if routine in ("tanh_sinh", "exp_sinh", "sinh_sinh"):
+        return scipy_double_exponential(routine, regime, span)
+    bound = a if math.isfinite(a) else b
     f = {"exp": math.exp, "cusp": lambda x: abs(x - p),
          "jump": lambda x: 1.0 if x < p else 3.0,
+         "peak": lambda x: 1.0 / (1.0 / 64 + (x - p)**2),
          "sqrt": lambda x: 1.0 / math.sqrt(x - a)}.get(regime, lambda x: x + p)
+    if routine == "qagi":
+        def f(x: float) -> float:
+            return 1.0 / (1.0 + abs(x - bound))**2
     pts = [p] if regime in ("cusp", "jump") else None
-    return format(float(integrate.quad(f, a, b, points=pts, limit=200)[0]), ".17g")
+    return format(float(integrate.quad(f, a, b, points=pts, limit=50)[0]), ".17g")
+
+
+def scipy_double_exponential(routine: str, regime: str, span: tuple[float, float, float]) -> str:
+    """SciPy tanhsinh X, splitting cusps and shifting endpoint distances before rounding."""
+    if np is None or integrate is None:
+        return "-"
+    numpy = np
+    a, b, p = span
+    bound = a if math.isfinite(a) else b
+    def vector_f(x: ndarray) -> ndarray:
+        with numpy.errstate(over="ignore", divide="ignore", invalid="ignore"):
+            if routine == "exp_sinh":
+                return 1.0 / (1.0 + numpy.abs(x - bound))**2
+            if routine == "sinh_sinh":
+                return 1.0 / (1.0 + (x - p)**2)
+            return {"exp": numpy.exp, "cusp": lambda t: numpy.abs(t - p),
+                    "sqrt": lambda t: 1.0 / numpy.sqrt(t)}.get(
+                        regime, lambda t: t + p)(x)
+    # Use u=x-a for the singular family, avoiding rounded x-a == 0 near a.
+    spans = [(0.0, b-a)] if regime == "sqrt" else [(a, b)]
+    if regime == "cusp":
+        spans = [(a, p), (p, b)]
+    results = [integrate.tanhsinh(vector_f, lo, hi) for lo, hi in spans]
+    if not all(result.success for result in results):
+        msg = f"SciPy tanhsinh did not converge: {routine}:{regime}"
+        raise ValueError(msg)
+    return format(math.fsum(float(result.integral) for result in results), ".17g")
 
 
 def rule_sum(routine: str, xs: list, ys: list) -> _mpf:
     """Exact sampled-rule value in mpmath arithmetic (trapezoid, or composite Simpson)."""
+    if mpmath is None:
+        msg = "mpmath is required for sampled-rule sums (route O)"
+        raise ValueError(msg)
     n = len(ys)
     if routine != "simpson" or n == 2:
-        return mpmath.fsum((xs[i+1]-xs[i])*(ys[i]+ys[i+1])/2 for i in range(n-1))
+        return mpmath.mpf(mpmath.fsum((xs[i+1]-xs[i])*(ys[i]+ys[i+1])/2 for i in range(n-1)))
     h = xs[1] - xs[0]
     stop = n-1 if n % 2 else n-2
     value = h/3 * mpmath.fsum(ys[i]+4*ys[i+1]+ys[i+2] for i in range(0, stop, 2))
@@ -135,28 +178,47 @@ def mpmath_value(routine: str, regime: str, span: tuple, n: int,
     """Route O: mpmath 60-digit quadrature of the integrand, or "-" without mpmath."""
     if mpmath is None:
         return "-"
-    with mpmath.workdps(60):
-        a, b, p = (mpmath.mpf(x if isinstance(x, float) else str(x)) for x in span)
+    mp = mpmath
+    with mp.workdps(60):
+        a, b, p = (mp.mpf(x if isinstance(x, float) else str(x)) for x in span)
         if routine == "epsilon_table":
             value = p
         elif routine in ("trapezoid", "trapezoid_x", "simpson"):
             if samples is None:
-                ys = [mpmath.mpf(i + 1) for i in range(n)]
+                ys = [mp.mpf(i + 1) for i in range(n)]
                 xs = [i * p for i in range(n)]
             else:
-                xs, ys = ([mpmath.mpf(str(v)) for v in s] for s in samples)
+                xs, ys = ([mp.mpf(str(v)) for v in s] for s in samples)
             value = rule_sum(routine, xs, ys)
         elif routine in ("qagi", "exp_sinh"):
-            bound = a if mpmath.isfinite(a) else b
-            value = mpmath.quad(lambda x: 1 / (1 + abs(x - bound))**2, [a, b])
+            bound = a if mp.isfinite(a) else b
+            value = mp.quad(lambda x: 1 / (1 + abs(x - bound))**2, [a, b])
         elif routine == "sinh_sinh":
-            value = mpmath.quad(lambda x: 1 / (1 + (x - p)**2), [-mpmath.inf, mpmath.inf])
+            value = mp.quad(lambda x: 1 / (1 + (x - p)**2), [-mp.inf, mp.inf])
         else:
-            f = {"exp": mpmath.exp, "cusp": lambda x: abs(x - p),
+            f = {"exp": mp.exp, "cusp": lambda x: abs(x - p),
                  "jump": lambda x: 1 if x < p else 3,
-                 "sqrt": lambda x: 1 / mpmath.sqrt(x - a)}.get(regime, lambda x: x + p)
-            value = mpmath.quad(f, [a, p, b] if regime in ("cusp", "jump") else [a, b])
-        return format(Decimal(mpmath.nstr(value, 40)), ".17g")
+                 "peak": lambda x: 1 / (mp.mpf(1)/64 + (x - p)**2),
+                 "sqrt": lambda x: 1 / mp.sqrt(x - a)}.get(regime, lambda x: x + p)
+            value = mp.quad(f, [a, p, b] if regime in ("cusp", "jump") else [a, b])
+        text = mp.nstr(value, 40)
+        assert text is not None
+        return format(Decimal(text), ".17g")
+
+
+def finite_closed_form(regime: str, a: Decimal, b: Decimal, p: Decimal) -> Decimal:
+    """Elementary antiderivatives at exact dyadic bounds, independent of quadrature."""
+    if regime == "peak":
+        if mpmath is None:
+            msg = "mpmath is required for the peak antiderivative"
+            raise ValueError(msg)
+        with mpmath.workdps(60):
+            A, B, P = (mpmath.mpf(str(x)) for x in (a, b, p))
+            text = mpmath.nstr(8*(mpmath.atan(8*(B-P)) - mpmath.atan(8*(A-P))), 60)
+            assert text is not None
+            return Decimal(text)
+    return {"exp": b.exp() - a.exp(), "cusp": ((p-a)**2 + (b-p)**2) / 2,
+            "jump": (p-a) + 3*(b-p), "sqrt": 2*(b-a).sqrt()}[regime]
 
 
 def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
@@ -168,19 +230,18 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
         regimes = ("exp", "cusp") if routine != "qagp" else ("exp", "cusp", "jump")
         if routine in {"qags", "qagp", "tanh_sinh"}:
             regimes += ("sqrt",)
+        regimes = {"qag": ("exp", "cusp", "peak")}.get(routine, regimes)
         for regime in regimes:
             a, b, p = Decimal("0.21875"), Decimal("1.59375"), Decimal("0.6875")
-            value = {"exp": b.exp() - a.exp(),
-                     "cusp": ((p-a)**2 + (b-p)**2) / 2,
-                     "jump": (p-a) + 3*(b-p),
-                     "sqrt": 2*(b-a).sqrt()}[regime]
+            value = finite_closed_form(regime, a, b, p)
             tol = 4*max(ea, er*abs(float(value))) + 64*eps*max(abs(float(value)), 1)
-            rows.append("	".join(map(str, (kind, f"{routine}:{regime}", a, b, p, 21,
+            selectors = [15, 21, 31, 41, 51, 61] if routine == "qag" else [21]
+            rows.extend("	".join(map(str, (kind, f"{routine}:{regime}", a, b, p, selector,
                                            format(value, ".17g"),
                                            scipy_value(routine, regime,
                                                        (float(a), float(b), float(p))),
                                            mpmath_value(routine, regime, (a, b, p), 21),
-                                           tol))))
+                                           tol))) for selector in selectors)
     for routine in ("trapezoid", "trapezoid_x", "simpson"):
         for n in (2, 3, 4, 5, 6):
             p = Decimal("-0.34375")
@@ -204,7 +265,9 @@ def extra_points(kind: str, ea: float, er: float, eps: float) -> list[str]:
     p = Decimal("0.71875")
     tol = 4*max(ea, er*float(p)) + 64*eps
     rows.append("	".join(map(str, (kind, "epsilon_table:alternating", 0, 1, p, 12,
-                                   format(p, ".17g"), "-",
+                                   format(p, ".17g"), shanks_value(
+                                       [typed(kind, float(p) + typed(kind, (-0.5)**i))
+                                        for i in range(12)]),
                                    mpmath_value("epsilon_table", "alternating", (0, 1, p), 12),
                                    tol))))
     rows.extend(epsilon_boundaries(kind, ea, er, eps))
@@ -244,6 +307,7 @@ def epsilon_boundaries(kind: str, ea: float, er: float, eps: float) -> list[str]
              ("precision_ulp", Decimal(2) ** (2 - shift), Decimal("-0.5"), Decimal("1.09375"), 10),
              ("precision_cross", Decimal(2) ** (12 - shift), Decimal("-0.5"),
               Decimal("1.09375"), 16),
+             ("zero_long", Decimal("0.25"), Decimal("-0.875"), Decimal("0.71875"), 80),
              ("precision_cross", Decimal(2) ** (6 - shift), Decimal("0.75"),
               Decimal("0.84375"), 24))
     rows = []
@@ -525,12 +589,12 @@ def generate(upstream_src: Path | None) -> str:
     date = dt.datetime.now(dt.UTC).date()
     rows = [(f"# generator: tools/sverif/fresh_points.py {date} "
              f"python {sys.version.split()[0]} mpmath {versions['mpmath']} "
-             f"scipy {versions['scipy']} upstream {pinned}"),
+             f"scipy {versions['scipy']} numpy {versions['numpy']} upstream {pinned}"),
             ("# precision: 60 decimal digits; Decimal closed forms; "
-             "route X SciPy 1.16.3 quad/trapezoid/simpson in upstream column; "
+             "route X SciPy 1.16.3 quad/tanhsinh/trapezoid/simpson in upstream column; "
              "route O mpmath 60-digit quad or exact rule sum in mpmath column; "
              "nodesum rows: mpmath 90-digit GL/Kronrod nodes, 60-digit sums at float nodes; "
-             "epsilon_table zero_/precision_ rows: X mpmath.shanks on the same float terms"),
+             "all epsilon_table rows: X mpmath.shanks on the same float terms"),
             "kind\troutine\ta\tb\tparameter\tn\toracle\tupstream\tmpmath\ttol"]
     selectors = {"gauss_legendre": [*range(1, 21), 24, 32, 40, 48, 64, 96, 128],
                  "gauss_kronrod": [15, 21, 31, 41, 51, 61], "qag": [15, 21, 31, 41, 51, 61]}
@@ -550,9 +614,15 @@ def generate(upstream_src: Path | None) -> str:
                     elif routine in {"gauss_legendre", "gauss_kronrod"}:
                         # Replay rule allowance k*eps*resabs: k=pow2ceil(2*(points+4)).
                         tol = 16 * eps * abs(float(value))
-                    up = ("-" if routine in ("trapezoid", "trapezoid_x", "simpson", "qagi",
-                                             "exp_sinh", "sinh_sinh", "epsilon_table")
-                          else scipy_value(routine, "linear", (a, b, p)))
+                    if routine == "epsilon_table":
+                        up = shanks_value([typed(kind, p + typed(kind, 0.75**j))
+                                           for j in range(12)])
+                    elif routine in ("trapezoid", "trapezoid_x", "simpson"):
+                        up = scipy_value(routine, "linear", (a, b, p),
+                                         [float(j+1) for j in range(n)],
+                                         [j*p for j in range(n)])
+                    else:
+                        up = scipy_value(routine, "linear", (a, b, p))
                     rows.extend("\t".join(map(str, (kind, routine, a, b, p, selector,
                                                   format(value, ".17g"), up,
                                                   mpmath_value(routine, "linear", (a, b, p),

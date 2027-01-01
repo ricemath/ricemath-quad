@@ -90,7 +90,8 @@ fn tanh_sinh_budget_boundary_and_mirror() {
     let down = run_tanh(&mut |x| x * x * x, 3.0, 1.0, &o);
     assert_eq!(up.value.to_bits(), (-down.value).to_bits());
     assert_eq!((up.evaluations, up.steps), (down.evaluations, down.steps));
-    assert!((up.value - 20.0).abs() <= 1e-12);
+    // R7: a roundoff-only cubic check, below the requested route tolerance.
+    assert!((up.value - 20.0).abs() <= 32.0 * f64::EPSILON * 20.0);
 }
 
 #[test]
@@ -110,7 +111,7 @@ fn tanh_sinh_endpoint_power_either_end() {
         for r in [at_lo, at_hi] {
             assert_eq!(r.status, Status::Converged, "{a} {b}");
             assert!(
-                (r.value - exact).abs() <= 1e-8 * exact,
+                (r.value - exact).abs() <= 0.5 * o.tolerance(exact),
                 "{a} {b}: {}",
                 r.value
             );
@@ -144,9 +145,13 @@ fn exp_sinh_budget_boundary_and_direction() {
     let up = run_exp(&mut |x| exp_neg(x), 0.0, f64::INFINITY, &o);
     let down = run_exp(&mut |x| exp_neg(x), f64::INFINITY, 0.0, &o);
     assert_eq!(up.value.to_bits(), (-down.value).to_bits());
-    assert!((up.value - 1.0).abs() <= 1e-12);
+    // R7: pow2ceil(2*(evaluations+4))*eps*l1 accounts for the weighted sum.
+    let roundoff = |r: &Integral<f64>, l1: f64| {
+        f64::from((2 * (r.evaluations + 4)).next_power_of_two()) * f64::EPSILON * l1
+    };
+    assert!((up.value - 1.0).abs() <= roundoff(&up, 1.0));
     let left = run_exp(&mut |x| exp_pos(x), f64::NEG_INFINITY, 0.0, &o);
-    assert!((left.value - 1.0).abs() <= 1e-12);
+    assert!((left.value - 1.0).abs() <= roundoff(&left, 1.0));
 }
 
 #[test]
@@ -155,10 +160,15 @@ fn sinh_sinh_budget_boundary_and_odd_symmetry() {
     let o = Options::default();
     let root_pi = libm::sqrt(core::f64::consts::PI);
     let r = run_sinh(&mut |x| gauss(x), f64::NEG_INFINITY, f64::INFINITY, &o);
-    assert!((r.value - root_pi).abs() <= 1e-12);
+    assert!(
+        // R7 weighted-sum roundoff bound, using l1 = sqrt(pi) for this positive function.
+        (r.value - root_pi).abs()
+            <= f64::from((2 * (r.evaluations + 4)).next_power_of_two()) * f64::EPSILON * root_pi
+    );
     // An odd integrand integrates to zero; the sign of each side matters.
     let odd = run_sinh(&mut |x| x * gauss(x), f64::NEG_INFINITY, f64::INFINITY, &o);
-    assert!(odd.value.abs() <= 1e-14);
+    // R7: an absolute ulp bound for the exactly cancelling odd pair sum.
+    assert!(odd.value.abs() <= 32.0 * f64::EPSILON);
     let reflected = sinh_sinh(|x: f64| gauss(-x), &o).unwrap();
     assert_eq!(reflected, r);
 }
@@ -188,7 +198,10 @@ fn gauss_legendre_batch_passes_chunk_start_index() {
     assert_eq!(firsts, [0, 64, 128]);
     for ((a, b), o) in a.iter().zip(&b).zip(&out) {
         let exact = (b.powi(4) - a.powi(4)) / 4.0;
-        assert!((o.as_ref().unwrap() - exact).abs() <= 1e-12 * exact);
+        assert!(
+            // R1 for the positive cubic, five nodes: pow2ceil(2*(5+4)) = 32.
+            (o.as_ref().unwrap() - exact).abs() <= 32.0 * f64::EPSILON * exact
+        );
     }
 }
 
