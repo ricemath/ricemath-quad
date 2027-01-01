@@ -91,3 +91,30 @@ else:
 `;
   execFileSync('python3', ['-I', '-c', script], { cwd: root, stdio: 'pipe' });
 });
+
+test('Given Rust-only uncertainty forms, when generation runs, then exclusions require page reasons', () => {
+  const script = `
+import csv
+import runpy
+from pathlib import Path
+from unittest.mock import patch
+
+g = runpy.run_path('tools/gen_wasm_number_forms.py')
+with Path('docs/number-forms.tsv').open() as stream:
+    rows = [r for r in csv.DictReader(stream, delimiter='\\t') if r['function'] in ('trapezoid_u', 'simpson_u')]
+assert len(rows) == 2
+template = Path('wasm/js/quad.d.ts.in').read_text()
+page = Path('wasm/js/README.md').read_text()
+for row in rows:
+    assert row['f32'] == 'native'
+    assert g['requested']([row], template) == []
+    with patch.object(Path, 'read_text', return_value=page.replace('| ' + row['function'] + ' |', '| removed |')):
+        try:
+            g['requested']([row], template)
+        except SystemExit as error:
+            assert 'missing number-form reason' in str(error), error
+        else:
+            raise AssertionError('accepted an undocumented exclusion: ' + row['function'])
+`;
+  execFileSync('python3', ['-I', '-c', script], { cwd: root, stdio: 'pipe' });
+});

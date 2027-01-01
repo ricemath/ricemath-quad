@@ -1042,6 +1042,8 @@ These forms from the shared list have no binding:
 
 | Function | Forms | Reason |
 |---|---|---|
+| trapezoid_u | f32 | No uniform-grid uncertainty interface in the present C or wasm binding. |
+| simpson_u | f32 | No uniform-grid uncertainty interface in the present C or wasm binding. |
 | trapezoid_batch | f32, ratio, integer | No array of batch results and states in the C or wasm boundary. |
 | simpson_batch | f32, ratio, integer | No array of batch results and states in the C or wasm boundary. |
 | genz_malik_rule | f32 | The structured rule has Rust arrays with no existing C or wasm layout. |
