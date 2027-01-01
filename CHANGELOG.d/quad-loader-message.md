@@ -1,0 +1,1 @@
+- Java loader: the library is found before the native linker is asked, so a platform with no native linker gets the `ricemath.quad.lib` message; `LoaderTest` has a `sparcv9` case.
