@@ -13,6 +13,12 @@ Never join both sides: this brings back lines of finished functions.
 
 | Language | C function | Reason |
 |---|---|---|
+| ada | code_name | Ada returns typed `Types.Error` values instead of C integer return codes; `Types.Message` formats the error. |
+| ada | epsilon_limit | The epsilon table and its operations are private to the body of `Generic_Qags`; there is no public sequence-extrapolation API. |
+| ada | gauss_legendre_order | the name is `Ricemath_Quad.Gauss_Legendre_Orders (Index)` (Ada indices start at 1). |
+| ada | gauss_legendre_order_count | the name is `Ricemath_Quad.Gauss_Legendre_Orders'Length`. |
+| ada | options_default | the name is `Types.Default_Options`. |
+| ada | pair_points | the name is `Generic_Kronrod.Kronrod_Points (P)`. |
 | excel | adaptive_simpson | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
 | excel | cauchy_pv | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
 | excel | cauchy_pv_infinite | the function takes an integrand, a callback; a cell holds a value and a custom function cannot receive a function as an argument |
