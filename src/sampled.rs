@@ -906,7 +906,7 @@ pub fn integral_u_with_common<T: Float>(
 }
 
 /// Uniform-grid trapezoid integral and its standard uncertainty for independent sample
-/// uncertainties: `u(I) = dx * sqrt(sum w_i^2 u_i^2)` with `w = 1/2` at the ends and `1` inside.
+/// uncertainties: `u(I) = |dx| * sqrt(sum w_i^2 u_i^2)` with `w = 1/2` at the ends and `1` inside.
 /// Returns `(I, u)`; `I` is the result of [`crate::trapezoid()`] bit for bit.
 ///
 /// # Errors

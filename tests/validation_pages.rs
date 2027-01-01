@@ -207,6 +207,10 @@ fn belongs(name: &str, entry: &str) -> bool {
         "gauss_legendre" => entry.starts_with("gl"),
         "gauss_kronrod" => entry.starts_with("gk"),
         "epsilon_table" => entry == "sequences",
+        // The uncertainty forms return the plain value bit for bit. Their pages use the
+        // same fixture measurements; independent analytic tests check propagation.
+        "trapezoid_u" => entry == "trapezoid",
+        "simpson_u" => entry == "simpson",
         _ => name == entry,
     }
 }
