@@ -3,3 +3,4 @@
 - Found: generator emits '&mut out' in batch tests; batch.tsv example uses 'out' and kind_of misclassifies Result slice. Regen gives no diff, so fix generator + row, then regen.
 - Fixed: ratio_test wrap rule + batch example to '&mut [Ok(0.0); 2]'; regenerated batch. Now running focused tests.
 - Committed fix: batch generated tests compile, clippy quad clean, check ok. Next: tests/number_forms.rs + docs.
+- Final: batch fix, join, tests number_forms/doc_examples/readme pass, clippy quad clean. Remaining unverified: packaged-crate check, ruff, full gate (not run here).
